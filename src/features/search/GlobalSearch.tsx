@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LoaderCircle, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -13,10 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useSchool } from "@/contexts/school-context";
+import { workspacePages } from "@/lib/workspace-navigation";
 
 type SearchResult = {
   id: string;
-  type: "Student" | "Teacher" | "Admission" | "Receipt" | "Query";
+  type: "Student" | "Teacher" | "Admission" | "Receipt" | "Query" | "Page";
   title: string;
   description: string;
   href: string;
@@ -30,16 +32,26 @@ type ApiEnvelope = {
 
 export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const router = useRouter();
+  const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [kind, setKind] = useState<"All" | SearchResult["type"]>("All");
+  const pageResults = useMemo<SearchResult[]>(() => {
+    const term = query.trim().toLowerCase();
+    if (term.length < 2) return [];
+    return workspacePages(school, membership, teacherAccess)
+      .filter(page => `${page.title} ${page.group} ${page.href}`.toLowerCase().includes(term))
+      .slice(0, 10).map(page => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` }));
+  }, [query, school, membership, teacherAccess, schoolSlug]);
+  const matches = [...pageResults, ...results].filter(result => kind === "All" || result.type === kind);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen(true);
       }
@@ -56,7 +68,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   useEffect(() => {
     const normalized = query.trim();
-    if (!open || normalized.length < 2) return;
+    if (!open || normalized.length < 2 || kind === "Page") return;
 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -75,9 +87,9 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         if (!response.ok || !payload.success) {
           throw new Error(payload.message || "Search is unavailable.");
         }
-        setResults(payload.data || []);
+        if (!controller.signal.aborted) setResults(payload.data || []);
       } catch (searchError) {
-        if (searchError instanceof DOMException && searchError.name === "AbortError") return;
+        if (controller.signal.aborted || (searchError instanceof DOMException && searchError.name === "AbortError")) return;
         setResults([]);
         setError(searchError instanceof Error ? searchError.message : "Search is unavailable.");
       } finally {
@@ -89,7 +101,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [open, query, schoolSlug]);
+  }, [open, query, schoolSlug, kind]);
 
   function openResult(result: SearchResult) {
     setOpen(false);
@@ -100,17 +112,16 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   function updateQuery(value: string) {
     setQuery(value);
-    if (value.trim().length < 2) {
-      setResults([]);
-      setLoading(false);
-      setError("");
-    }
+    setResults([]);
+    setLoading(value.trim().length >= 2 && kind !== "Page");
+    setError("");
   }
 
   function updateOpen(nextOpen: boolean) {
     setOpen(nextOpen);
     if (!nextOpen) {
       setQuery("");
+      setKind("All");
       setResults([]);
       setLoading(false);
       setError("");
@@ -136,7 +147,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           <DialogHeader>
             <DialogTitle>Search SchoolDB</DialogTitle>
             <DialogDescription>
-              Find students, teachers, admissions, receipts, and support queries you can access.
+              Find accessible pages, students, teachers, admissions, receipts and support queries.
             </DialogDescription>
           </DialogHeader>
 
@@ -146,7 +157,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              placeholder="Search by name, admission number, receipt, or ticket..."
+              placeholder="Search pages, names, admission numbers or tickets..."
               aria-label="Search SchoolDB records"
               className="pl-10 pr-10"
             />
@@ -155,16 +166,19 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
             )}
           </div>
 
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Search category">
+            {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setKind(type); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
+          </div>
           <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card">
-            {error ? (
+            {error && matches.length === 0 ? (
               <p className="p-5 text-sm text-red-600">{error}</p>
             ) : query.trim().length < 2 ? (
               <p className="p-5 text-sm text-muted-foreground">Enter at least two characters.</p>
-            ) : !loading && results.length === 0 ? (
+            ) : !loading && matches.length === 0 ? (
               <p className="p-5 text-sm text-muted-foreground">No accessible records match this search.</p>
             ) : (
               <div className="divide-y">
-                {results.map((result) => (
+                {matches.map((result) => (
                   <button
                     key={result.id}
                     type="button"
