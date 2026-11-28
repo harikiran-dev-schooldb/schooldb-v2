@@ -1,19 +1,10 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ClipboardList, ChevronRight, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 
-export function AdmissionSelect({name,label,options,value,defaultValue,onChange,placeholder="Select an option",className}:{name?:string;label:string;options:{id:string;name:string}[];value?:string;defaultValue?:string;onChange?:(value:string)=>void;placeholder?:string;className?:string}) {
- const [local,setLocal]=useState(defaultValue??"");
- const current=value??local;
- return <><Select value={current||"__empty__"} onValueChange={next=>{const val=next==="__empty__"?"":next;setLocal(val);onChange?.(val);}}>
-  <SelectTrigger aria-label={label} className={cn(className)}><SelectValue placeholder={placeholder}/></SelectTrigger>
-  <SelectContent>{current&&!options.some(o=>o.id===current)&&<SelectItem value={current} disabled>Unavailable selection</SelectItem>}{!options.some(o=>o.id==="")&&<SelectItem value="__empty__" disabled>{placeholder}</SelectItem>}{options.map(o=><SelectItem key={o.id||"__empty__"} value={o.id||"__empty__"}>{o.name}</SelectItem>)}</SelectContent>
- </Select>{name&&<input type="hidden" name={name} value={current}/>}</>;
-}
+export { WorkspaceFilterSelect as AdmissionSelect } from "@/components/common/WorkspaceFilterSelect";
 
 export function AdmissionPanel({title,description,icon:Icon=ClipboardList,children,action}:{title:string;description?:string;icon?:LucideIcon;children:ReactNode;action?:ReactNode}) {
  return <section className="premium-card group min-w-0 overflow-hidden rounded-3xl">
