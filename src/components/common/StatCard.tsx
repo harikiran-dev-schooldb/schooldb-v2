@@ -29,32 +29,32 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "premium-card group relative overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.07]",
+        "premium-card group relative overflow-hidden rounded-2xl transition-colors duration-200 hover:border-primary/25",
         className,
       )}
     >
       {/* Subtle premium accent */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
 
-      <CardContent className="p-5 sm:p-6">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
               {title}
             </p>
 
-            <p className="mt-3 truncate text-3xl font-bold tracking-[-0.04em] text-foreground">
+            <p className="mt-3 truncate text-3xl font-black tracking-tight tabular-nums text-foreground">
               {value}
             </p>
           </div>
 
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.08] text-primary transition-transform duration-300 group-hover:scale-110">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-primary/[0.08] text-primary transition-transform duration-300 group-hover:scale-110">
             <Icon className="size-5" strokeWidth={2} />
           </div>
         </div>
 
         {(description || trend) && (
-          <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             {trend && (
               <span
                 className={cn(
