@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { WorkspaceMetricCard } from "@/components/common/WorkspaceMetricCard";
 
 export function AdmissionHero({ eyebrow = "Admissions workspace", title, description, aside, children }: { eyebrow?: string; title: string; description: string; aside?: ReactNode; children?: ReactNode }) {
   return <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
@@ -14,9 +14,8 @@ export function AdmissionHero({ eyebrow = "Admissions workspace", title, descrip
   </section>;
 }
 
-export function AdmissionMetric({ icon: Icon, label, value, helper, tone = "primary" }: { icon: LucideIcon; label: string; value: ReactNode; helper: string; tone?: "primary" | "success" | "warning" | "danger" }) {
-  const toneClass = tone === "success" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : tone === "warning" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : tone === "danger" ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-primary/10 text-primary";
-  return <article className="premium-card rounded-2xl p-4 sm:p-5"><div className={cn("grid size-10 place-items-center rounded-xl", toneClass)}><Icon className="size-5" /></div><p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-black tracking-tight tabular-nums">{value}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</p></article>;
+export function AdmissionMetric({ icon, label, value, helper, tone = "primary" }: { icon: LucideIcon; label: string; value: ReactNode; helper: string; tone?: "primary" | "success" | "warning" | "danger" }) {
+  return <WorkspaceMetricCard icon={icon} label={label} value={value} helper={helper} tone={tone}/>;
 }
 
 export function AdmissionAction({ href, icon: Icon, title, description }: { href: string; icon: LucideIcon; title: string; description: string }) {
