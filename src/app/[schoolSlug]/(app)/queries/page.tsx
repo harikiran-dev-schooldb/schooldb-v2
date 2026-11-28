@@ -16,6 +16,8 @@ import { notFound } from "next/navigation";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { WorkspaceFilterSelect } from "@/components/common/WorkspaceFilterSelect";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDate } from "@/lib/date-time";
@@ -180,16 +182,16 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
           </div>
         </div>
 
-        <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[160px_170px_150px_minmax(240px,1fr)_120px] xl:items-center">
+        <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(130px,1fr)_minmax(140px,1fr)_150px_minmax(180px,2fr)_auto] xl:items-center">
           {status !== "ALL" && <input type="hidden" name="status" value={status} />}
-          <select name="priority" defaultValue={priority} aria-label="Filter by priority" className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm font-medium outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"><option value="ALL">All priorities</option><option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="NORMAL">Normal</option><option value="LOW">Low</option></select>
-          <select name="source" defaultValue={source} aria-label="Filter by source" className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm font-medium outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"><option value="ALL">All sources</option>{sources.map((item) => <option key={item.source} value={item.source}>{item.source.replaceAll("_", " ")}</option>)}</select>
+          <WorkspaceFilterSelect key={priority} name="priority" label="Filter by priority" defaultValue={priority} options={[{id:"ALL",name:"All priorities"},{id:"URGENT",name:"Urgent"},{id:"HIGH",name:"High"},{id:"NORMAL",name:"Normal"},{id:"LOW",name:"Low"}]}/>
+          <WorkspaceFilterSelect key={source} name="source" label="Filter by source" defaultValue={source} options={[{id:"ALL",name:"All sources"},...sources.map(item=>({id:item.source,name:item.source.replaceAll("_"," ")}))]}/>
           <label className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-border/70 bg-background px-3 text-sm font-semibold"><input className="size-4 accent-primary" type="checkbox" name="unread" value="1" defaultChecked={unreadOnly} /> Unread only</label>
           <div className="relative min-w-0">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-11 w-full rounded-xl border border-border/70 bg-background pl-10 pr-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10" />
+            <Input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-11 pl-10"/>
           </div>
-          <Button type="submit" className="h-11 px-5"><Search className="size-4" />Search</Button>
+          <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 flex-1"><Search className="size-4" />Search</Button><Button asChild variant="outline" className="h-11"><Link href={`/${schoolSlug}/queries`}>Reset</Link></Button></div>
         </form>
 
         <div className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/20 px-4 py-3">
