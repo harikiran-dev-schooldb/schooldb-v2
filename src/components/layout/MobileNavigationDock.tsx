@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 
 import { useSchool } from "@/contexts/school-context";
 import { isRouteAllowed } from "@/lib/route-access";
+import { workspacePages } from "@/lib/workspace-navigation";
 import { cn } from "@/lib/utils";
 
 type DockItem = {
@@ -60,9 +61,18 @@ function isActive(pathname: string, schoolSlug: string, href: string) {
 
 export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
-  const { role, school } = useSchool();
+  const { role, school, membership, teacherAccess } = useSchool();
   const candidates = roleItems[role] ?? adminItems;
-  const items = candidates.filter((item) => isRouteAllowed(school, item.href)).slice(0, 4);
+  const allowed = new Set(workspacePages(school, membership, teacherAccess).map(page => page.href));
+  const fallback: DockItem[] = [
+    { label: "Admissions", href: "admissions/dashboard", icon: ClipboardList },
+    { label: "Enquiries", href: "admissions/intake", icon: ClipboardList },
+    { label: "Support", href: "queries", icon: Megaphone },
+    { label: "Inbox", href: "notification-inbox", icon: Megaphone },
+  ];
+  const items = [...candidates, ...fallback]
+    .filter((item, index, all) => all.findIndex(other => other.href === item.href) === index)
+    .filter(item => isRouteAllowed(school, item.href) && allowed.has(item.href)).slice(0, 4);
 
   return (
     <nav
@@ -81,7 +91,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
               className={cn(
                 "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[10px] font-semibold text-muted-foreground transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                active && "bg-primary/10 text-primary ring-1 ring-primary/15",
+                active && "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300",
               )}
             >
               <Icon className="size-[19px]" aria-hidden="true" />
