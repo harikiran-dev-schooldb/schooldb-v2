@@ -19,7 +19,7 @@ export function PageHeader({
   eyebrow = "School Workspace",
 }: Props) {
   return (
-    <header className="flex min-w-0 flex-col items-start gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <header className="flex min-w-0 flex-col items-start gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
       <div className="min-w-0">
         {eyebrow && (
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">

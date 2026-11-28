@@ -69,9 +69,9 @@ export function DataGrid<TData>({
       ) : null}
 
       {/* Table */}
-      <div className="w-full overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
-        <Table className="min-w-max">
-          <TableHeader>
+      <div className="w-full min-w-0" aria-busy={loading}>
+        <Table className="min-w-max" containerClassName="max-h-[65dvh] overflow-auto [scrollbar-width:thin] print:max-h-none print:overflow-visible">
+          <TableHeader className="sticky top-0 z-10 bg-card shadow-sm print:static">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}

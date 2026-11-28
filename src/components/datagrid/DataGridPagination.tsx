@@ -19,13 +19,13 @@ export function DataGridPagination({
   totalPages,
   onPageChange,
 }: Props) {
-  const first = pageSize ? (page - 1) * pageSize + 1 : null;
+  const first = pageSize ? (totalItems === 0 ? 0 : (page - 1) * pageSize + 1) : null;
   const last = pageSize && totalItems !== undefined
     ? Math.min(page * pageSize, totalItems)
     : null;
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <nav aria-label="Table pagination" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-xs font-medium text-muted-foreground">
         {first !== null && last !== null && totalItems !== undefined ? (
           <>
@@ -41,7 +41,7 @@ export function DataGridPagination({
       </p>
 
       {totalPages > 1 && (
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex sm:items-center">
           <Button
             type="button"
             variant="outline"
@@ -54,6 +54,7 @@ export function DataGridPagination({
             Previous
           </Button>
 
+          <span aria-current="page" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold tabular-nums text-primary">{page} / {totalPages}</span>
           <Button
             type="button"
             variant="outline"
@@ -67,6 +68,6 @@ export function DataGridPagination({
           </Button>
         </div>
       )}
-    </div>
+    </nav>
   );
 }
