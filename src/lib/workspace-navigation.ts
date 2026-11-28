@@ -1,7 +1,7 @@
-import { navigation } from "./navigation";
-import { isMemberSchoolPathAllowed, type MemberRouteAccess } from "./navigation-access";
-import type { RouteAccessConfig } from "./route-access";
-import { isTeacherRouteAllowed, type TeacherAccessSettings } from "./teacher-access";
+import { navigation } from "./navigation.ts";
+import { isMemberSchoolPathAllowed, type MemberRouteAccess } from "./navigation-access.ts";
+import type { RouteAccessConfig } from "./route-access.ts";
+import { isTeacherRouteAllowed, type TeacherAccessSettings } from "./teacher-access.ts";
 
 export function workspacePages(school: RouteAccessConfig & {slug: string}, membership: MemberRouteAccess, teacherAccess?: TeacherAccessSettings | null) {
   return navigation.flatMap(item => item.href
