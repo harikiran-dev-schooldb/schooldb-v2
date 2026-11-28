@@ -224,7 +224,7 @@ export default async function AdmissionsPage({
         <AdmissionSelect key={yearId||"no-year"} name="year" label="Academic year" defaultValue={yearId} options={years}/>
         <AdmissionSelect key={query.status||"all-statuses"} name="status" label="Status" defaultValue={query.status||""} options={[{id:"",name:"All statuses"},...statuses.map(item=>({id:item,name:label(item)}))]}/>
         <AdmissionSelect key={query.classId||"all-classes"} name="classId" label="Class" defaultValue={query.classId||""} options={[{id:"",name:"All classes"},...classes]}/>
-        <Button type="submit" className="h-11 rounded-xl">Apply filters</Button>
+        <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 rounded-xl">Apply filters</Button><Button asChild variant="outline" className="h-11"><Link href={`/${schoolSlug}/admissions${query.review==="1"?"?review=1":""}`}>Reset</Link></Button></div>
       </form>
       <section className="space-y-4">
         {applications.length === 0 && (
