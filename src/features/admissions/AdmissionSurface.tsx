@@ -16,7 +16,7 @@ export function AdmissionHero({ eyebrow = "Admissions workspace", title, descrip
 
 export function AdmissionMetric({ icon: Icon, label, value, helper, tone = "primary" }: { icon: LucideIcon; label: string; value: ReactNode; helper: string; tone?: "primary" | "success" | "warning" | "danger" }) {
   const toneClass = tone === "success" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : tone === "warning" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : tone === "danger" ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-primary/10 text-primary";
-  return <article className="premium-card rounded-2xl p-4 sm:p-5"><div className={cn("grid size-10 place-items-center rounded-xl", toneClass)}><Icon className="size-5" /></div><p className="mt-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-black tracking-tight tabular-nums">{value}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</p></article>;
+  return <article className="premium-card rounded-2xl p-4 sm:p-5"><div className={cn("grid size-10 place-items-center rounded-xl", toneClass)}><Icon className="size-5" /></div><p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-black tracking-tight tabular-nums">{value}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</p></article>;
 }
 
 export function AdmissionAction({ href, icon: Icon, title, description }: { href: string; icon: LucideIcon; title: string; description: string }) {
