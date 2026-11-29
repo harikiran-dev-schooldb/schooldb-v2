@@ -84,7 +84,7 @@ export async function GET() {
           ...schoolWhere,
           resolvedAt: { not: null, gte: monthStart },
         },
-        select: { createdAt: true, resolvedAt: true },
+        select: { createdAt: true, resolvedAt: true, assignedToId: true },
       }),
       prisma.supportTicket.findMany({
         where: { ...schoolWhere, createdAt: { gte: new Date(now.getTime() - 13 * 86_400_000) } },
@@ -94,6 +94,7 @@ export async function GET() {
         where: { ...schoolWhere, createdAt: { gte: monthStart } },
         select: {
           createdAt: true,
+          assignedToId: true,
           messages: {
             where: { isInternal: false },
             orderBy: { createdAt: "asc" },
@@ -104,9 +105,7 @@ export async function GET() {
       }),
     ]);
 
-    const staffIds = assignees
-      .map((row) => row.assignedToId)
-      .filter((id): id is string => Boolean(id));
+    const staffIds = [...new Set([...assignees, ...resolvedForTiming, ...responseSamples].map(row=>row.assignedToId).filter((id):id is string=>Boolean(id)))];
 
     const staff = staffIds.length
       ? await prisma.user.findMany({
@@ -163,13 +162,12 @@ export async function GET() {
       byType: byType
         .map((row) => ({ type: row.type, count: row._count._all }))
         .sort((a, b) => b.count - a.count),
-      staffWorkload: assignees
-        .filter((row) => row.assignedToId)
-        .map((row) => ({
-          userId: row.assignedToId!,
-          name: names.get(row.assignedToId!) ?? "Staff",
-          active: row._count._all,
-        }))
+      staffWorkload: staffIds.map(userId => {
+        const responses=responseSamples.filter(t=>t.assignedToId===userId&&t.messages.length).map(t=>(t.messages[0]!.createdAt.getTime()-t.createdAt.getTime())/3600000);
+        const resolutions=resolvedForTiming.filter(t=>t.assignedToId===userId&&t.resolvedAt).map(t=>(t.resolvedAt!.getTime()-t.createdAt.getTime())/3600000);
+        const average=(items:number[])=>items.length?Math.round(items.reduce((a,b)=>a+b,0)/items.length*10)/10:null;
+        return {userId,name:names.get(userId)??"Staff",active:assignees.find(t=>t.assignedToId===userId)?._count._all??0,averageResponseHours:average(responses),averageResolutionHours:average(resolutions),responseSamples:responses.length,resolutionSamples:resolutions.length};
+      })
         .sort((a, b) => b.active - a.active),
       dailyTrend,
     });
