@@ -461,7 +461,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                             val trendMax = analytics.dailyTrend.maxOf { maxOf(it.created, it.resolved) }.coerceAtLeast(1)
                             analytics.dailyTrend.takeLast(7).forEach { day ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(day.date.takeLast(5), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = Muted)
+                                    Text(formatSupportTrendDate(day.date), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = Muted)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         LinearProgressIndicator(
                                             progress = { day.created.toFloat() / trendMax },
