@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
-import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import { staffEmailDisplay, teacherEmailNeedsRegistration } from "@/features/auth/staff-email-policy";
 import type { AuditActor } from "@/lib/audit";
 import { teacherRepository } from "../repositories/teacher.repository";
 import {
@@ -210,7 +210,11 @@ export const teacherService = {
     }
 
     const linked = actor && teacher.clerkId ? await prisma.membership.findFirst({where:{schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},include:{user:{select:{email:true}}}}) : null;
-    const emailChanged = input.email !== undefined && (input.email.trim().toLowerCase() !== (teacher.email??"").trim().toLowerCase() || (!!input.email && (!linked || staffEmailDisplay(linked).emailStatus==="NOT_REGISTERED" && !linked.loginEmailManaged)));
+    const emailChanged = teacherEmailNeedsRegistration(
+      input.email,
+      teacher.email,
+      linked ? staffEmailDisplay(linked).email : null,
+    );
     if(actor && emailChanged && (!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) || linked?.userId===actor.userId)) throw new ApiError(403,"Only another authorized administrator can change a login email.");
     if(actor && emailChanged) await assertStaffEmailAvailable(schoolId,input.email,linked?.id);
     const updated = await teacherRepository.update(
@@ -266,8 +270,15 @@ export const teacherService = {
       },
     );
 
+    // A linked teacher may be detached during deactivation. Apply explicit email
+    // changes to the known school membership before provisioning can detach it.
+    if (actor && emailChanged && linked) {
+      await setStaffLoginEmail(actor, linked.id, input.email);
+    }
     const loginAccess = await safelyProvisionTeacherLogin(updated.id, schoolId);
-    if(actor && emailChanged) await registerTeacherEmail(actor,updated.id,input.email);
+    if (actor && emailChanged && !linked) {
+      await registerTeacherEmail(actor, updated.id, input.email);
+    }
     return { ...updated, loginAccess };
   },
 
