@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { validCalendarDate } from "./age-policy";
-import { reviewStages, followUpOutcomes, enquiryCloseReasons } from "./intake-policy";
+import { validCalendarDate } from "./age-policy.ts";
+import { reviewStages, followUpOutcomes, enquiryCloseReasons } from "./intake-policy.ts";
 const id = z.string().cuid();
 const text = z.string().trim().max(1000);
 const date = z.string().refine(validCalendarDate, "Enter a valid date.");
