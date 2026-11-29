@@ -2920,6 +2920,7 @@ model BusinessLead {
 }
 
 model BusinessSubscription {
+  renewalAlerts BusinessRenewalAlert[]
   id String @id @default(cuid())
   schoolId String? @unique
   school School? @relation(fields: [schoolId], references: [id], onDelete: SetNull)
@@ -2961,4 +2962,16 @@ model BusinessEvent {
   entityId String
   createdAt DateTime @default(now())
   @@index([createdAt])
+}
+
+model BusinessRenewalAlert {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription BusinessSubscription @relation(fields:[subscriptionId], references:[id], onDelete:Cascade)
+  termEnd DateTime
+  threshold Int
+  createdAt DateTime @default(now())
+  acknowledgedAt DateTime?
+  @@unique([subscriptionId, termEnd, threshold])
+  @@index([acknowledgedAt,createdAt])
 }
