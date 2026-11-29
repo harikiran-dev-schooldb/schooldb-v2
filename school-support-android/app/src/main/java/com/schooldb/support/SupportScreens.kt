@@ -1172,7 +1172,7 @@ private fun SupportStudentFilterDropdown(
 internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, staff: List<StaffOption>,
     duplicateCandidates: List<TicketSummary>,
     reply: String, onReplyChange: (String) -> Unit,
-    onReply: (String, Boolean) -> Unit, onStatus: (TicketStatus) -> Unit,
+    onReply: (String, Boolean, String?) -> Unit, onStatus: (TicketStatus) -> Unit,
     onPriority: (TicketPriority) -> Unit, onAssign: (String?) -> Unit,
     onScheduleFollowUp: (String?) -> Unit,
     onAiDraft: suspend () -> String,
@@ -1186,6 +1186,8 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     var labelsText by remember(ticket.id, ticket.labels) { mutableStateOf(ticket.labels.joinToString(", ")) }
     var detailTab by remember(ticket.id) { mutableStateOf("Conversation") }
     var templatesOpen by remember(ticket.id) { mutableStateOf(false) }
+    var replyToId by remember(ticket.id) { mutableStateOf<String?>(null) }
+    val replyTarget = ticket.messages.firstOrNull { it.id == replyToId }
     var messageSearch by remember(ticket.id) { mutableStateOf("") }
     var showMessageSearch by remember(ticket.id) { mutableStateOf(false) }
     val draftScope = rememberCoroutineScope()
@@ -1270,7 +1272,9 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                             Text(if (mine) "You" else message.author, color = Indigo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                             if (message.isInternal) Text("Internal note · staff only", color = Color(0xFF92400E), style = MaterialTheme.typography.labelSmall)
                             else if (ticket.source == "PARENT_QR") Text("Parent-visible", color = SchoolGreen, style = MaterialTheme.typography.labelSmall)
+                            message.replyToId?.let { reference -> ticket.messages.firstOrNull { it.id == reference && (!it.isInternal || message.isInternal) }?.let { quoted -> Text("Reply to " + quoted.author + ": " + quoted.body.take(100), color = Muted, style = MaterialTheme.typography.labelSmall) } }
                             Text(message.body, color = Ink, style = MaterialTheme.typography.bodyMedium)
+                            if (!message.isInternal && message.id.isNotBlank() && ticket.status != "CLOSED") TextButton(onClick = { replyToId = message.id }) { Text("Reply") }
                             if (message.createdAt.isNotBlank()) Text(formatSupportTimestamp(message.createdAt), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.End))
                         }
                     }
@@ -1528,12 +1532,14 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                             color = if (replyVisibility == "INTERNAL_ONLY") Color(0xFF92400E) else SchoolGreen,
                             style = MaterialTheme.typography.bodySmall)
                     }
+                    replyTarget?.let { target -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Reply to " + target.author + ": " + target.body.take(100), modifier = Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.bodySmall); TextButton(onClick = { replyToId = null }) { Text("Clear") } } }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(reply, onReplyChange, modifier = Modifier.weight(1f), enabled = !busy,
                             placeholder = { Text(if (replyVisibility == "INTERNAL_ONLY" && admin && ticket.source == "PARENT_QR") "Write a note" else "Write a reply") },
                             minLines = 1, maxLines = 3, shape = RoundedCornerShape(14.dp))
                         FilledIconButton(onClick = {
-                            onReply(reply.trim(), ticket.source == "PARENT_QR" && admin && replyVisibility == "INTERNAL_ONLY")
+                            onReply(reply.trim(), ticket.source == "PARENT_QR" && admin && replyVisibility == "INTERNAL_ONLY", replyTarget?.id)
+                            replyToId = null
                         }, enabled = !busy && reply.isNotBlank()) {
                             Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send message")
                         }
