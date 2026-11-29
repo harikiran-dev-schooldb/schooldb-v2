@@ -1,5 +1,8 @@
 import {
+  Activity,
+  ArrowUpRight,
   GraduationCap,
+  LockKeyhole,
   Search,
   ShieldCheck,
   Sparkles,
@@ -7,7 +10,6 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/common/PageHeader";
 import { CreateStaffAccountButton } from "@/features/users/StaffAccountActions";
 import {
   canManageStaffAccount,
@@ -66,6 +68,9 @@ export default async function StaffUsersPage({ params }: Props) {
     (account) => account.role === "TEACHER",
   ).length;
   const disabled = accounts.length - active;
+  const activeRate = accounts.length
+    ? Math.round((active / accounts.length) * 100)
+    : 0;
 
   const rows: StaffUserRow[] = accounts.map((account) => {
     const name =
@@ -94,117 +99,82 @@ export default async function StaffUsersPage({ params }: Props) {
   });
 
   return (
-    <div className="schooldb-page-enter space-y-6 pb-10">
-      <PageHeader
-        title="User Accounts"
-        description="Create, search, filter, and control staff access to this school workspace."
-        action={
-          <CreateStaffAccountButton
-            canCreateAdministrators={actor.role === "SUPER_ADMIN"}
-            admissionsOnly={isAdmissionsSupportWorkspace(actor.school)}
-          />
-        }
-      />
+    <div className="schooldb-page-enter space-y-7 pb-12">
+      <section className="relative isolate overflow-hidden rounded-[2rem] border border-slate-800 bg-slate-950 px-5 py-6 text-white shadow-[0_24px_70px_-28px_rgba(15,23,42,0.8)] sm:px-7 sm:py-8 lg:px-9">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
+        <div className="pointer-events-none absolute -right-24 -top-28 -z-10 size-80 rounded-full bg-indigo-500/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 left-1/4 -z-10 size-80 rounded-full bg-cyan-400/10 blur-3xl" />
 
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 px-6 py-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] md:px-8 md:py-7">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute right-1/4 top-1/2 size-40 -translate-y-1/2 rounded-full bg-indigo-400/5 blur-3xl" />
-
-        <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[0_10px_25px_rgba(79,70,229,0.20)] ring-1 ring-indigo-500/10">
-              <UserCog className="size-6" strokeWidth={2} />
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-200 backdrop-blur">
+              <Sparkles className="size-3.5" />
+              Identity & access
             </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-3 text-indigo-500" />
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">
-                  Access Management
-                </p>
-              </div>
-
-              <h2 className="mt-2 text-xl font-bold tracking-[-0.025em] text-slate-950 md:text-2xl">
-                Manage every staff login from one place
-              </h2>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Find users quickly, review their role and designation, and
-                enable or disable access without leaving the directory.
-              </p>
-            </div>
+            <h1 className="mt-5 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
+              User accounts
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-[15px]">
+              Create staff identities, control workspace privileges, and keep
+              every sign-in method healthy from one secure command centre.
+            </p>
           </div>
 
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto">
-            <SummaryPill
-              icon={ShieldCheck}
-              label="Active access"
-              value={active + " enabled"}
-            />
-            <SummaryPill
-              icon={UserCog}
-              label="Disabled"
-              value={disabled + " accounts"}
-            />
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur">
+              <div className="relative flex size-9 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+                <Activity className="size-4" />
+                <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-slate-950 bg-emerald-400" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Access health</p>
+                <p className="mt-0.5 text-sm font-semibold text-white">{activeRate}% active</p>
+              </div>
+            </div>
+            <div className="[&_button]:h-12 [&_button]:rounded-xl [&_button]:border-0 [&_button]:bg-white [&_button]:px-5 [&_button]:font-bold [&_button]:text-slate-950 [&_button]:shadow-lg [&_button]:shadow-black/20 [&_button:hover]:bg-indigo-50">
+              <CreateStaffAccountButton
+                canCreateAdministrators={actor.role === "SUPER_ADMIN"}
+                admissionsOnly={isAdmissionsSupportWorkspace(actor.school)}
+              />
+            </div>
           </div>
         </div>
-      </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          icon={UsersRound}
-          label="Staff accounts"
-          value={accounts.length}
-          hint="All staff logins"
-        />
-        <Stat
-          icon={ShieldCheck}
-          label="Active access"
-          value={active}
-          hint="Can sign in now"
-        />
-        <Stat
-          icon={UserCog}
-          label="Administrators"
-          value={administrators}
-          hint="Admin-level accounts"
-        />
-        <Stat
-          icon={GraduationCap}
-          label="Teachers"
-          value={teachers}
-          hint="Teacher logins"
-        />
+        <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 xl:grid-cols-4">
+          <HeroMetric icon={UsersRound} label="Total accounts" value={accounts.length} detail="Staff identities" />
+          <HeroMetric icon={ShieldCheck} label="Active access" value={active} detail="Can sign in now" tone="emerald" />
+          <HeroMetric icon={UserCog} label="Administrators" value={administrators} detail="Elevated access" tone="violet" />
+          <HeroMetric icon={GraduationCap} label="Teachers" value={teachers} detail={disabled ? `${disabled} disabled overall` : "All accounts enabled"} tone="blue" />
+        </div>
       </section>
 
       {["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && <StaffAccessHealth records={rows} />}
 
-      <section className="premium-card overflow-hidden rounded-3xl bg-white">
-        <div className="flex flex-col gap-4 border-b border-slate-200/70 bg-white px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
+      <section className="overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_20px_55px_-35px_rgba(15,23,42,0.35)]">
+        <div className="flex flex-col gap-4 border-b border-border/70 bg-gradient-to-r from-card via-card to-indigo-500/[0.04] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7 md:py-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-inset ring-indigo-500/10 dark:text-indigo-300">
               <Search className="size-4" strokeWidth={2} />
             </div>
 
             <div>
-              <p className="text-sm font-bold tracking-tight text-slate-900">
+              <p className="text-base font-bold tracking-tight text-foreground">
                 Staff Directory
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Search by name, mobile number, designation, or filter by role
                 and access status.
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-2 text-xs font-medium text-slate-400 sm:flex">
+          <div className="hidden items-center gap-2 rounded-full border border-emerald-500/15 bg-emerald-500/[0.07] px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 sm:flex">
             <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.35)]" />
-            Access controls synchronized
+            Directory ready
           </div>
         </div>
 
-        <div className="p-3 md:p-5">
+        <div className="p-2 sm:p-3 md:p-4">
           <StaffUsersDirectory
             rows={rows}
             canCreateAdministrators={actor.role === "SUPER_ADMIN"}
@@ -215,56 +185,43 @@ export default async function StaffUsersPage({ params }: Props) {
   );
 }
 
-function SummaryPill({
+function HeroMetric({
   icon: Icon,
   label,
   value,
-}: {
-  icon: typeof UsersRound;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-white/85 px-4 py-3 shadow-[0_10px_30px_rgba(79,70,229,0.06)] backdrop-blur-xl">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-        <Icon className="size-4" strokeWidth={2} />
-      </div>
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-          {label}
-        </p>
-        <p className="mt-0.5 text-sm font-semibold text-slate-800">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  hint,
+  detail,
+  tone = "indigo",
 }: {
   icon: typeof UsersRound;
   label: string;
   value: number;
-  hint: string;
+  detail: string;
+  tone?: "indigo" | "emerald" | "violet" | "blue";
 }) {
+  const tones = {
+    indigo: "bg-indigo-400/15 text-indigo-200",
+    emerald: "bg-emerald-400/15 text-emerald-200",
+    violet: "bg-violet-400/15 text-violet-200",
+    blue: "bg-sky-400/15 text-sky-200",
+  };
+
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-          <Icon className="size-5" strokeWidth={2} />
+    <div className="group bg-slate-950/65 p-4 backdrop-blur transition-colors hover:bg-white/[0.06] sm:p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">{label}</p>
+          <p className="mt-2 text-3xl font-black tracking-tight text-white tabular-nums">{value}</p>
+          <p className="mt-1 text-xs text-slate-400">{detail}</p>
         </div>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-          Staff
-        </span>
+        <div className={`flex size-10 items-center justify-center rounded-xl ${tones[tone]}`}>
+          <Icon className="size-4.5" strokeWidth={2} />
+        </div>
       </div>
-      <p className="mt-4 text-3xl font-black tracking-tight text-foreground">
-        {value}
-      </p>
-      <p className="mt-1 text-sm font-semibold text-foreground">{label}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      <div className="mt-4 flex items-center gap-1 text-[10px] font-semibold text-slate-500 transition-colors group-hover:text-slate-300">
+        <LockKeyhole className="size-3" />
+        Protected workspace
+        <ArrowUpRight className="ml-auto size-3" />
+      </div>
     </div>
   );
 }

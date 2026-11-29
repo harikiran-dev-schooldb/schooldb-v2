@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Filter } from "lucide-react";
+import { Check, Filter, Mail, Phone, Shield, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CrudToolbar } from "@/components/common/crud";
@@ -79,8 +79,9 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
 
       return (
         <div className="flex min-w-56 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-violet-50 text-xs font-black text-indigo-700 ring-1 ring-indigo-100">
+          <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 to-violet-500/10 text-xs font-black text-indigo-700 ring-1 ring-inset ring-indigo-500/15 dark:text-indigo-300">
             {initials}
+            <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card ${account.isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -107,16 +108,20 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
   {
     accessorKey: "phone",
     header: "Mobile",
-    cell: ({ row }) => (
-      <span className="font-medium text-muted-foreground">
-        {row.original.phone || "Not registered"}
-      </span>
-    ),
+    cell: ({ row }) => row.original.phone ? (
+      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Phone className="size-3.5" /></span>
+        {row.original.phone}
+      </div>
+    ) : <span className="text-xs font-medium text-muted-foreground">Not registered</span>,
   },
   {
     accessorKey: "email",
     header: "Login email",
-    cell: ({row}) => <div className="max-w-64"><p className="break-all text-sm">{row.original.email || "Not registered"}</p><p className="text-xs text-muted-foreground">{row.original.emailStatus === "PENDING" ? "ready for first email login" : row.original.emailStatus.replaceAll("_"," ").toLowerCase()}</p></div>,
+    cell: ({row}) => row.original.email ? <div className="flex max-w-72 items-start gap-2">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Mail className="size-3.5" /></span>
+      <div><p className="break-all text-sm font-medium">{row.original.email}</p><p className="mt-0.5 text-[11px] capitalize text-muted-foreground">{row.original.emailStatus === "PENDING" ? "Ready for first email login" : row.original.emailStatus.replaceAll("_"," ").toLowerCase()}</p></div>
+    </div> : <span className="text-xs font-medium text-muted-foreground">Not registered</span>,
   },
   {
     accessorKey: "role",
@@ -141,15 +146,15 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
     header: "Access",
     cell: ({ row }) =>
       row.original.isActive ? (
-        <Badge className="border-0 bg-emerald-100 font-semibold text-emerald-700 hover:bg-emerald-100">
-          Active
+        <Badge className="gap-1.5 border border-emerald-500/15 bg-emerald-500/10 font-semibold text-emerald-700 shadow-none hover:bg-emerald-500/10 dark:text-emerald-300">
+          <Check className="size-3" /> Active
         </Badge>
       ) : (
         <Badge
           variant="secondary"
-          className="bg-slate-100 font-semibold text-slate-600"
+          className="gap-1.5 bg-slate-500/10 font-semibold text-slate-600 dark:text-slate-300"
         >
-          Disabled
+          <X className="size-3" /> Disabled
         </Badge>
       ),
   },
@@ -161,7 +166,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
 
       if (account.canManage) {
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl border border-border/60 bg-muted/20 p-1">
             {!['SUPER_ADMIN', 'SCHOOL_ADMIN'].includes(account.role) ? (
               <StaffPermissionsButton
                 account={{
@@ -198,7 +203,8 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
       }
 
       return (
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
+          <Shield className="size-3" />
           {account.isCurrentUser ? "Current account" : "Protected"}
         </span>
       );
