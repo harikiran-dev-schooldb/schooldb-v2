@@ -333,11 +333,12 @@ fun AdminSectionScreen(
     onBack: () -> Unit,
     onTicket: (String) -> Unit,
     onStudent: (String) -> Unit,
+    initialQuery: String = "",
 ) {
     val viewModel: AdminSectionViewModel = viewModel(key = "admin-section-$section")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val title = sectionTitles[section] ?: "School data"
-    var query by rememberSaveable(section) { mutableStateOf("") }
+    var query by rememberSaveable(section, initialQuery) { mutableStateOf(initialQuery) }
     var studentClassId by rememberSaveable(section) { mutableStateOf("") }
     var studentSectionId by rememberSaveable(section) { mutableStateOf("") }
     var studentGender by rememberSaveable(section) { mutableStateOf("") }
