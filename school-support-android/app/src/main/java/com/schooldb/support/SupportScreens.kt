@@ -1333,8 +1333,29 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                             else if (ticket.source == "PARENT_QR") Text("Parent-visible", color = SchoolGreen, style = MaterialTheme.typography.labelSmall)
                             message.replyToId?.let { reference -> ticket.messages.firstOrNull { it.id == reference && (!it.isInternal || message.isInternal) }?.let { quoted -> Text("Reply to " + quoted.author + ": " + quoted.body.take(100), color = Muted, style = MaterialTheme.typography.labelSmall) } }
                             Text(message.body, color = Ink, style = MaterialTheme.typography.bodyMedium)
-                            if (!message.isInternal && message.id.isNotBlank() && ticket.status != "CLOSED") TextButton(onClick = { replyToId = message.id }) { Text("Reply") }
-                            if (message.createdAt.isNotBlank()) Text(formatSupportTimestamp(message.createdAt), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.End))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (message.createdAt.isNotBlank()) Text(
+                                    formatSupportTimestamp(message.createdAt),
+                                    color = Muted,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!message.isInternal && message.id.isNotBlank() && ticket.status != "CLOSED") {
+                                    TextButton(
+                                        onClick = { replyToId = message.id },
+                                        enabled = !busy,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    ) {
+                                        Text("Reply", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
