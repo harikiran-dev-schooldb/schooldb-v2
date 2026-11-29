@@ -163,3 +163,16 @@ test("every API route has an explicit access classification", () => {
     );
   }
 });
+
+
+test("support templates require SUPPORT view to read and manage to edit", () => {
+  const path = "/api/v1/support/templates";
+  assert.equal(classifyApiRequestPath(path), "DELEGATED");
+  assert.deepEqual(permissionPolicyForRequest(path, "demo", "GET"), { modules: ["SUPPORT"], required: "VIEW", route: null });
+  assert.deepEqual(permissionPolicyForRequest(path, "demo", "PUT"), { modules: ["SUPPORT"], required: "MANAGE", route: null });
+  const viewer = { role: "ACCOUNTANT", customPermissionsEnabled: true, permissions: ["SUPPORT:VIEW"] };
+  assert.equal(hasModuleAccess(viewer, "SUPPORT", "VIEW"), true);
+  assert.equal(hasModuleAccess(viewer, "SUPPORT", "MANAGE"), false);
+  assert.equal(hasModuleAccess({ ...viewer, permissions: ["SUPPORT:MANAGE"] }, "SUPPORT", "MANAGE"), true);
+  assert.equal(hasModuleAccess({ ...viewer, permissions: [] }, "SUPPORT", "VIEW"), false);
+});
