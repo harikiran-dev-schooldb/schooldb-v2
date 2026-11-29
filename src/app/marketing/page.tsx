@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 
 import { publicBusiness } from "@/lib/public-business";
+import { MarketingMobileMenu, DemoEnquiry } from "./MarketingActions";
 
 export const metadata: Metadata = {
   title: { absolute: "SchoolDB — School ERP, Admissions & Support for Indian Schools" },
@@ -257,9 +258,9 @@ export default function MarketingPage() {
     <main className="min-h-screen bg-[#f7f8fc] text-slate-950">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-indigo-700">Skip to content</a>
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-8">
           <Brand />
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-500 lg:flex">
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-500 xl:flex">
             <a href="#solutions" className="transition hover:text-indigo-600">Solutions</a>
             <a href="#platform" className="transition hover:text-indigo-600">Platform</a>
             <a href="#roles" className="transition hover:text-indigo-600">
@@ -279,13 +280,7 @@ export default function MarketingPage() {
             </a>
           </nav>
           <div className="flex items-center gap-2">
-            <details className="relative lg:hidden">
-              <summary className="cursor-pointer list-none rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold marker:content-none">Menu</summary>
-              <nav aria-label="Mobile navigation" className="absolute right-0 top-full mt-3 grid w-52 gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm font-semibold shadow-xl">
-                {[["Solutions", "#solutions"], ["Platform", "#platform"], ["Mobile apps", "#mobile"], ["Onboarding", "#onboarding"], ["Pricing", "#pricing"], ["Security", "/security"]].map(([label, href]) => <a key={href} href={href} className="rounded-lg p-3 hover:bg-indigo-50 focus-visible:bg-indigo-50">{label}</a>)}
-                <a href={whatsappDemo} className="rounded-lg bg-indigo-600 p-3 text-white">Book a demo</a>
-              </nav>
-            </details>
+            <MarketingMobileMenu whatsappDemo={whatsappDemo} />
             <Link
               href="/login"
               className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600"
@@ -734,7 +729,7 @@ export default function MarketingPage() {
       <section id="demo" className="scroll-mt-24 px-5 pb-16 sm:px-8 lg:pb-20">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/80 px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
-          <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div className="relative grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-indigo-600">
                 See SchoolDB with your workflow
@@ -746,22 +741,9 @@ export default function MarketingPage() {
                 Tell us how your school works today. We will show the relevant
                 SchoolDB workflows and discuss a practical path to launch.
               </p>
+              <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold"><a href={demoMailto} className="text-indigo-700 hover:underline">Email us</a><span className="text-slate-400">·</span><a href={`tel:${publicBusiness.phoneHref}`} className="text-indigo-700 hover:underline">Call {publicBusiness.phone}</a></div>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <a
-                href={whatsappDemo}
-                className="inline-flex min-w-48 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
-              >
-                Request demo on WhatsApp <ArrowRight className="size-4" />
-              </a>
-              <a href={demoMailto} className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:text-indigo-700">Request demo by email</a>
-              <a
-                href={`tel:${publicBusiness.phoneHref}`}
-                className="inline-flex min-w-48 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-indigo-700"
-              >
-                Call {publicBusiness.phone}
-              </a>
-            </div>
+            <DemoEnquiry email={publicBusiness.email} phone={publicBusiness.phoneHref} />
           </div>
         </div>
       </section>
@@ -775,7 +757,7 @@ function Brand() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-3"
+      className="flex shrink-0 items-center gap-2 sm:gap-3"
       aria-label="SchoolDB home"
     >
       <Image
@@ -784,13 +766,13 @@ function Brand() {
         width={42}
         height={42}
         priority
-        className="size-10 rounded-xl object-cover shadow-[0_8px_22px_rgba(30,64,175,0.20)]"
+        className="size-9 rounded-xl object-cover sm:size-10 shadow-[0_8px_22px_rgba(30,64,175,0.20)]"
       />
       <span>
         <span className="block text-[17px] font-black tracking-tight">
           SchoolDB
         </span>
-        <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+        <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
           School Operations
         </span>
       </span>
