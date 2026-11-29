@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -170,6 +172,8 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     val viewModel: AdminTicketViewModel = viewModel(key = "admin-ticket-$id")
     val state by viewModel.state.collectAsStateWithLifecycle()
     var note by rememberSaveable(id) { mutableStateOf("") }
+    var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    pendingStatus?.let { status -> AlertDialog(onDismissRequest = { pendingStatus = null }, title = { Text("Change ticket status?") }, text = { Text("Move this ticket to " + status.replace('_',' ') + "?") }, confirmButton = { TextButton(onClick = { pendingStatus = null; viewModel.updateStatus(id,status) }) { Text("Confirm") } }, dismissButton = { TextButton(onClick = { pendingStatus = null }) { Text("Cancel") } }) }
     BackHandler(onBack = onBack)
     LaunchedEffect(id) { viewModel.load(id) }
 
@@ -227,9 +231,9 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("OPEN", "IN_PROGRESS", "RESOLVED").forEach { status ->
+                        allowedTicketStatuses(ticket.status).forEach { status ->
                             FilterChip(selected = ticket.status == status,
-                                onClick = { viewModel.updateStatus(id, status) },
+                                onClick = { pendingStatus = status },
                                 enabled = !state.saving,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = Color.White,
@@ -266,6 +270,16 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
             }
         }
     }
+}
+
+internal fun allowedTicketStatuses(current: String): List<String> = when(current) {
+    "OPEN" -> listOf("ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED")
+    "ASSIGNED" -> listOf("OPEN","IN_PROGRESS","WAITING","RESOLVED","CLOSED")
+    "IN_PROGRESS","REOPENED" -> listOf("ASSIGNED","WAITING","RESOLVED","CLOSED") + if(current=="REOPENED") listOf("IN_PROGRESS") else emptyList()
+    "WAITING" -> listOf("ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED")
+    "RESOLVED" -> listOf("REOPENED","CLOSED")
+    "CLOSED" -> listOf("REOPENED")
+    else -> emptyList()
 }
 
 @Composable
