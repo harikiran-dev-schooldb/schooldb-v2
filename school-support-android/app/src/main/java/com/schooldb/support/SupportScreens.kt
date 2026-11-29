@@ -1186,6 +1186,8 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     var labelsText by remember(ticket.id, ticket.labels) { mutableStateOf(ticket.labels.joinToString(", ")) }
     var detailTab by remember(ticket.id) { mutableStateOf("Conversation") }
     var templatesOpen by remember(ticket.id) { mutableStateOf(false) }
+    var messageSearch by remember(ticket.id) { mutableStateOf("") }
+    var showMessageSearch by remember(ticket.id) { mutableStateOf(false) }
     val draftScope = rememberCoroutineScope()
     var aiDraftLoading by remember(ticket.id) { mutableStateOf(false) }
     var aiDraft by remember(ticket.id) { mutableStateOf<String?>(null) }
@@ -1206,7 +1208,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
             val newMessages = ticket.messages.size > lastSeenMessageCount
             val lastIsMine = ticket.messages.lastOrNull()?.let { it.authorId.isNotBlank() && it.authorId == ticket.currentUserId } == true
             val nearBottom = conversationScroll.value >= (lastConversationHeight - 120).coerceAtLeast(0)
-            if (lastSeenMessageCount < 0 || (newMessages && (nearBottom || lastIsMine))) {
+            if (messageSearch.isBlank() && (lastSeenMessageCount < 0 || (newMessages && (nearBottom || lastIsMine)))) {
                 conversationScroll.scrollTo(conversationScroll.maxValue)
             }
             lastSeenMessageCount = ticket.messages.size
@@ -1245,13 +1247,17 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(contentScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (detailTab == "Conversation") {
+            TextButton(onClick = { showMessageSearch = !showMessageSearch; if (!showMessageSearch) messageSearch = "" }) { Text(if (showMessageSearch) "Close message search" else "Search conversation") }
+            if (showMessageSearch) OutlinedTextField(value = messageSearch, onValueChange = { messageSearch = it }, label = { Text("Search messages or author") }, singleLine = true, modifier = Modifier.fillMaxWidth())
              SurfaceCard(Modifier.fillMaxWidth()) {
                 SectionTitle("Original request", ticket.type.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
                 Spacer(Modifier.height(8.dp))
                 Text(ticket.description, color = Ink, style = MaterialTheme.typography.bodyMedium)
             }
             if (ticket.messages.isEmpty()) SupportEmptyState("No replies yet", "Use the reply box to start the conversation.")
-            ticket.messages.sortedBy { it.createdAt }.forEach { message ->
+            val matchingMessages = ticket.messages.filter { messageSearch.isBlank() || it.body.contains(messageSearch.trim(), ignoreCase = true) || it.author.contains(messageSearch.trim(), ignoreCase = true) }
+            if (messageSearch.isNotBlank() && matchingMessages.isEmpty()) SupportEmptyState("No matching replies", "Try another search.")
+            matchingMessages.sortedBy { it.createdAt }.forEach { message ->
                 val mine = message.authorId.isNotBlank() && message.authorId == ticket.currentUserId
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                     Surface(
