@@ -447,7 +447,7 @@ class SupportRepository {
         )
     }
 
-    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null, replyToId: String? = null) =
+    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null, replyToId: String? = null, expectedUserId: String? = null) =
         withContext(Dispatchers.IO) {
             request(
                 "POST",
@@ -457,6 +457,7 @@ class SupportRepository {
                     .put("body", body)
                     .put("isInternal", isInternal)
                     .apply { if (clientRequestId != null) put("clientRequestId", clientRequestId); if (replyToId != null) put("replyToId", replyToId) },
+                expectedUserId = expectedUserId,
             )
         }
 
@@ -630,11 +631,19 @@ class SupportRepository {
         school: String?,
         body: JSONObject? = null,
         retryOnUnauthorized: Boolean = true,
+        expectedUserId: String? = null,
     ): JSONObject {
         // Clerk session JWTs are intentionally short-lived. Normally the SDK refreshes them,
         // but a restored/backgrounded Android session can briefly hand us a stale cached token.
         // On the first 401, force-mint a fresh token and retry the API request exactly once.
         val authToken = if (school != null) token(forceRefresh = !retryOnUnauthorized) else null
+        if (expectedUserId != null) {
+            val subject = runCatching {
+                val payload = authToken.orEmpty().split(".")[1]
+                JSONObject(String(android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP), Charsets.UTF_8)).optString("sub")
+            }.getOrNull()
+            if (subject != expectedUserId || Clerk.activeUser?.id != expectedUserId) throw SupportSessionExpiredException()
+        }
         val connection = URL(BuildConfig.API_BASE_URL + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method
@@ -670,6 +679,7 @@ class SupportRepository {
                         school = school,
                         body = body,
                         retryOnUnauthorized = false,
+                        expectedUserId = expectedUserId,
                     )
                 }
                 throw SupportSessionExpiredException()
