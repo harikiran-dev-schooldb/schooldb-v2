@@ -434,9 +434,6 @@ model Membership {
   loginEmail               String?
   loginEmailManaged        Boolean @default(false)
   loginEmailVerifiedAt     DateTime?
-  loginEmailCodeHash       String?
-  loginEmailCodeExpiresAt  DateTime?
-  loginEmailCodeAttempts   Int @default(0)
   id                       String   @id @default(cuid())
   userId                   String
   schoolId                 String
