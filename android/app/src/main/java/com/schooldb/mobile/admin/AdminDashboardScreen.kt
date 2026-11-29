@@ -1649,34 +1649,17 @@ private data class AdminTool(
 
 @Composable
 private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?, toolCount: Int) {
-    val shape = RoundedCornerShape(30.dp)
-    Box(
-        Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = .06f),
-            spotColor = Color(0xFF0F172A).copy(alpha = .08f)).clip(shape)
-            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF1F3FF), Color(0xFFF5F3FF))))
-            .border(1.dp, Color(0xFFE0E7FF), shape),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(Modifier.size(190.dp).align(Alignment.TopEnd).offset(x = 62.dp, y = (-70).dp)
-            .background(Color(0xFF818CF8).copy(alpha = .09f), CircleShape))
-        Box(Modifier.size(135.dp).align(Alignment.BottomStart).offset(x = (-42).dp, y = 72.dp)
-            .background(Color(0xFFA78BFA).copy(alpha = .09f), CircleShape))
-        Column(Modifier.fillMaxWidth().padding(22.dp)) {
-            Surface(color = Color(0xFFEEF2FF), shape = RoundedCornerShape(50.dp),
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                Text("  SCHOOL COMMAND  ", Modifier.padding(vertical = 7.dp), color = Color(0xFF4F46E5),
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-            }
-            Spacer(Modifier.height(24.dp))
-            Text("See clearly.\nLead decisively.", color = Color(0xFF0F172A),
-                fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-.4).sp)
-            Text(school.schoolName, Modifier.padding(top = 10.dp), color = Color(0xFF64748B),
-                fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                CommandHeroChip("${dashboard?.students ?: 0} students")
-                CommandHeroChip("$toolCount controls")
-            }
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("SCHOOL WORKSPACE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(school.schoolName, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(school.userName, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
