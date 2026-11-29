@@ -29,7 +29,7 @@ class SupportReplyOutbox(context: Context) {
         }.apply()
     }
 
-    fun enqueue(userId: String, school: String, ticketId: String, body: String, isInternal: Boolean, requestId: String = UUID.randomUUID().toString(), replyToId: String? = null) {
+    fun enqueue(userId: String, school: String, ticketId: String, body: String, isInternal: Boolean, requestId: String = UUID.randomUUID().toString(), replyToId: String? = null) = synchronized(outboxLock) {
         require(userId.isNotBlank()) { "A signed-in user is required to queue a reply." }
         val items = pending().toMutableList()
         val key = "${supportReplyOwnerKey(userId, school)}:$ticketId:$requestId"
@@ -49,9 +49,11 @@ class SupportReplyOutbox(context: Context) {
         }
     }.getOrDefault(emptyList())
 
-    fun remove(key: String) = save(pending().filterNot { it.key == key })
+    fun remove(key: String) = synchronized(outboxLock) { save(pending().filterNot { it.key == key }) }
 
-    fun setFailed(key: String, failed: Boolean) = save(pending().map { if (it.key == key) it.copy(failed = failed) else it })
+    fun setFailed(key: String, failed: Boolean) = synchronized(outboxLock) { save(pending().map { if (it.key == key) it.copy(failed = failed) else it }) }
+
+    private companion object { val outboxLock = Any() }
 
     private fun save(items: List<PendingSupportReply>) {
         val array = JSONArray()
