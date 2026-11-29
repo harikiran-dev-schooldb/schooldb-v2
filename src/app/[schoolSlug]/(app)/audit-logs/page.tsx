@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrintAuditPage } from "./print-button";
 import {
   Activity,
   Clock3,
@@ -24,7 +25,7 @@ const PAGE_SIZE = 25;
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
-  searchParams: Promise<AuditFilters>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 function humanize(value: string) {
@@ -50,7 +51,12 @@ function pageHref(schoolSlug: string, values: AuditFilters, page: number) {
 }
 
 export default async function AuditLogsPage({ params, searchParams }: Props) {
-  const [{ schoolSlug }, filters] = await Promise.all([params, searchParams]);
+  const [{ schoolSlug }, raw] = await Promise.all([params, searchParams]);
+  const filters: AuditFilters = {};
+  for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive", "page"] as const) {
+    const value = raw[key];
+    if (typeof value === "string") filters[key] = value;
+  }
   const membership = await requireRole(
     ["SUPER_ADMIN", "SCHOOL_ADMIN"],
     schoolSlug,
@@ -142,7 +148,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
         <strong>Selected user timeline</strong> · Latest observed authenticated session: {latestSession ? formatSchoolDateTimeMedium(latestSession.createdAt) : "Not recorded"}
       </div>}
 
-      <form className="mt-6 rounded-2xl border bg-card p-5 shadow-sm">
+      <form className="mt-6 rounded-2xl border bg-card p-5 shadow-sm print:hidden">
         <div className="mb-4 flex items-center gap-2">
           <Filter className="size-4 text-indigo-600" />
           <h2 className="font-bold">Filter activity</h2>
@@ -244,7 +250,8 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               {total} matching record{total === 1 ? "" : "s"}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <PrintAuditPage />
             <Badge variant="outline">Newest first</Badge>
             <Button asChild variant="outline" size="sm"><a href={`/${schoolSlug}/audit-logs/export?${auditQuery(filters)}`}>Export Excel</a></Button>
           </div>
@@ -307,7 +314,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t px-5 py-4">
+          <div className="flex items-center justify-between border-t px-5 py-4 print:hidden">
             <p className="text-xs text-muted-foreground">
               Page {Math.min(page, totalPages)} of {totalPages}
             </p>
