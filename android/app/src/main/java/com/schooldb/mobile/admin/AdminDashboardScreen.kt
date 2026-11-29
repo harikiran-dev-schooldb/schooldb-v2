@@ -556,11 +556,6 @@ fun AdminDashboardScreen(
             } else if (tab == "Queries") {
                 QueriesTab(dashboard, Modifier.padding(padding),
                     onTicket = { selectedTicket = it }, onAllQueries = { selectedSection = "queries" })
-            } else if (tab == "Students") {
-                AdminStudentsTab(
-                    modifier = Modifier.padding(padding),
-                    onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
-                )
             } else {
                 AdminHomeTab(
                     school = school,
@@ -796,8 +791,7 @@ private fun PremiumAdminNavigation(
     }
     Surface(
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = 0.30f),
-                spotColor = Color.Black.copy(alpha = 0.38f)),
+,
         shape = RoundedCornerShape(31.dp),
         color = Color.Transparent,
         border = BorderStroke(1.dp, dockBorder),
@@ -816,10 +810,7 @@ private fun PremiumAdminNavigation(
                     }
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (selected) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = Color(0xFF3154D9).copy(alpha = 0.18f),
-                                spotColor = Color(0xFF3154D9).copy(alpha = 0.22f))
-                                .background(selectedColor) else Modifier)
+                            .then(if (selected) Modifier.background(selectedColor) else Modifier)
                             .selectable(selected = selected, role = Role.Tab) {
                                 if (!selected) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -963,7 +954,8 @@ private fun AdminHomeTab(
     val metrics = buildList {
         if ("SUPPORT" in modules) add(Triple("Active queries", dashboard.openTickets + dashboard.inProgressTickets, "queries"))
         if ("STUDENTS" in modules) add(Triple("Students", dashboard.students, "students"))
-        if ("ACADEMICS" in modules) { add(Triple("Classes", dashboard.classes, "classes")); add(Triple("Teachers", dashboard.teachers, "teachers")) }
+        if ("ACADEMICS" in modules) add(Triple("Classes", dashboard.classes, "classes"))
+        if ("ACADEMICS" in modules && "STAFF" in modules) add(Triple("Teachers", dashboard.teachers, "teachers"))
         if ("ATTENDANCE" in modules) add(Triple("Today's sessions", dashboard.attendanceSessionsToday, "attendance"))
         if ("CALENDAR" in modules) add(Triple("Pending leave", dashboard.pendingLeaveRequests, "leave"))
     }
