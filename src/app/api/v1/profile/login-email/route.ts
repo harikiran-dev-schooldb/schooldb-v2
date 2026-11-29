@@ -9,15 +9,29 @@ import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { generateOtp, otpHash, otpMatches, OTP_EXPIRY_MS, OTP_MAX_ATTEMPTS } from "@/features/auth/otp";
 import { emailVerificationHash, STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { writeAuditLog } from "@/lib/audit";
+import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+
+export async function GET() {
+  return apiHandler(async () => {
+    const actor = await requireMembership();
+    if (!STAFF_EMAIL_ROLES.some(role => role === actor.role)) {
+      return ApiResponse.success({ supported: false });
+    }
+    return ApiResponse.success({ supported: true, ...staffEmailDisplay(actor) });
+  });
+}
 
 export async function POST(request:Request) {
   return apiHandler(async()=>{
     const actor=await requireMembership();
     if(!STAFF_EMAIL_ROLES.some(role=>role===actor.role)) throw new ApiError(403,"Staff access required.");
-    const input=z.discriminatedUnion("action",[z.object({action:z.literal("SEND")}),z.object({action:z.literal("VERIFY"),code:z.string().regex(/^\d{6}$/)})]).parse(await request.json());
+    const input=z.discriminatedUnion("action",[z.object({action:z.literal("SEND"),expectedEmail:z.string().max(254).optional()}),z.object({action:z.literal("VERIFY"),code:z.string().regex(/^\d{6}$/),expectedEmail:z.string().max(254).optional()})]).parse(await request.json());
     const current=await prisma.membership.findFirst({where:{id:actor.id,schoolId:actor.schoolId,userId:actor.userId,isActive:true,loginEmailManaged:true,loginEmailVerifiedAt:null},select:{loginEmail:true}});
     if(!current?.loginEmail) throw new ApiError(409,"No pending registered email. Ask your school administrator.");
     const email=current.loginEmail;
+    if (input.expectedEmail !== undefined && input.expectedEmail !== email) {
+      throw new ApiError(409, "Email changed. Refresh your settings.");
+    }
     const key=emailVerificationHash(actor.schoolId,actor.userId,email);
     const hashIdentifier="staff-verify:"+actor.userId+":"+email;
     const limit=await consumeRateLimit("staff-email-"+input.action+":"+actor.schoolId,actor.userId,input.action==="SEND"?3:10,10*60_000);
@@ -40,7 +54,7 @@ export async function POST(request:Request) {
         await prisma.otpChallenge.deleteMany({where:{schoolId:actor.schoolId,phoneHash:key,codeHash}});
         throw new ApiError(502,"Email could not be sent. Try again.");
       }
-      return ApiResponse.success(null,"Verification code sent to your registered email.");
+      return ApiResponse.success({email,emailStatus:"PENDING"},"Verification code sent to your registered email.");
     }
     const verified=await runSerializableTransaction(async tx=>{
       const challenge=await tx.otpChallenge.findUnique({where:{schoolId_phoneHash:{schoolId:actor.schoolId,phoneHash:key}}});
@@ -55,6 +69,6 @@ export async function POST(request:Request) {
       return true;
     });
     if(!verified)throw new ApiError(400,"Invalid or expired verification code.");
-    return ApiResponse.success(null,"Email OTP login is now enabled.");
+    return ApiResponse.success({email,emailStatus:"VERIFIED"},"Email OTP login is now enabled.");
   });
 }
