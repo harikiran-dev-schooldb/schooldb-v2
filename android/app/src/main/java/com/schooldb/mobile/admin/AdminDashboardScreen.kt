@@ -372,6 +372,8 @@ fun AdminDashboardScreen(
     val homeTab = if ("DASHBOARD" in school.staffModules) "Home" else "More"
     var selectedTab by rememberSaveable(school.schoolSlug, homeTab) { mutableStateOf(homeTab) }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
+    var sectionSearch by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
+    var showGlobalSearch by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var selectedStudent by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var showAnnouncements by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
@@ -384,7 +386,7 @@ fun AdminDashboardScreen(
             showHomeworkComposer -> showHomeworkComposer = false
             selectedTicket != null -> selectedTicket = null
             selectedStudent != null -> selectedStudent = null
-            selectedSection != null -> selectedSection = null
+            selectedSection != null -> { selectedSection = null; sectionSearch = "" }
             showAnnouncements -> showAnnouncements = false
             else -> selectedTab = homeTab
         }
@@ -434,13 +436,14 @@ fun AdminDashboardScreen(
     }
     selectedSection?.let { section ->
         if (section == "admissions") {
-            MobileAdmissionsScreen(school, onBack = { selectedSection = null })
+            MobileAdmissionsScreen(school, onBack = { selectedSection = null; sectionSearch = "" }, initialQuery=sectionSearch)
             return
         }
         AdminSectionScreen(
             section,
             canUnlockAttendance = school.canUnlockAttendance,
-            onBack = { selectedSection = null },
+            onBack = { selectedSection = null; sectionSearch = "" },
+            initialQuery = sectionSearch,
             onTicket = { selectedTicket = it },
             onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
         )
@@ -494,6 +497,7 @@ fun AdminDashboardScreen(
                 },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (school.staffModules.any { it in setOf("STUDENTS","ACADEMICS","ADMISSIONS","FEES","SUPPORT") }) SchoolDbHeaderAction(onClick = { showGlobalSearch = true }) { Icon(Lucide.Search, contentDescription = "Search SchoolDB", modifier = Modifier.size(20.dp)) }
                     if ("COMMUNICATION" in school.staffModules) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
                             val unread = state.dashboard?.unreadAnnouncements ?: 0
@@ -577,6 +581,16 @@ fun AdminDashboardScreen(
         }
     }
 
+    if (showGlobalSearch) AdminGlobalSearchDialog(onClose={showGlobalSearch=false}) { type,id,term ->
+        showGlobalSearch=false
+        when(type){
+            "Student" -> if(school.role!="ACCOUNTANT") selectedStudent=id.removePrefix("student-") else {sectionSearch=term;selectedSection="students"}
+            "Query" -> selectedTicket=id.removePrefix("query-")
+            "Admission" -> {sectionSearch=term;selectedSection="admissions"}
+            "Teacher" -> {sectionSearch=term;selectedSection="teachers"}
+            "Receipt" -> {sectionSearch=term;selectedSection="fees"}
+        }
+    }
     if (showSignOutConfirmation) {
         AlertDialog(
             onDismissRequest = { showSignOutConfirmation = false },
