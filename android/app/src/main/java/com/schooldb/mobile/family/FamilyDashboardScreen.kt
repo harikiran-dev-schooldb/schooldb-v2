@@ -152,7 +152,7 @@ private fun StudentPremiumTopBar(
     SchoolDbRoleHeader(
         schoolName = schoolName,
         schoolLogoUrl = schoolLogoUrl,
-        title = if (isParent) "Parent Space" else "Student Space",
+        title = "My School",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SchoolDbHeaderAction(onClick = onNotifications) {
@@ -292,7 +292,6 @@ fun FamilyDashboardScreen(
     LaunchedEffect(refreshKey) {
         if (refreshKey == 0) {
             withFrameNanos { }
-            delay(50)
         }
         if (refreshKey > 0) viewModel.refreshForAccountChange() else viewModel.load()
     }
@@ -590,7 +589,7 @@ private fun StudentHome(
     ) {
         item {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
-                Text(if (isParent) "YOUR CHILD’S SCHOOL DAY" else "YOUR SCHOOL DAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
+                Text("STUDENT & FAMILY WORKSPACE", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
                 Text("Welcome back, $firstName", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 29.sp, letterSpacing = (-.7).sp)
                 Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
@@ -1615,7 +1614,7 @@ private fun StudentMoreTab(
         item { StudentMoreAction(Icons.Outlined.Description, "Documents", "School-shared records and certificates", FamilyIndigo, onOpenDocuments) }
         item { StudentMoreAction(Icons.AutoMirrored.Outlined.EventNote, "Leave requests", "Request leave and track decisions", FamilyIndigo, onOpenLeave) }
         item { Spacer(Modifier.height(5.dp)) }
-        item { StudentSectionHeading("Account", "Your school account") }
+        item { StudentSectionHeading("Family & account", "Fees, security and account settings") }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
