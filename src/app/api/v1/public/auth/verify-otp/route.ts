@@ -1,3 +1,4 @@
+import { managedStaffChallengeMatches } from "@/features/auth/staff-email-policy";
 import { clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 
@@ -73,9 +74,10 @@ async function activeAccounts(schoolId: string, userIds: string[]) {
       clerkUserId: true,
       firstName: true,
       lastName: true,
+      phone: true,
       memberships: {
         where: { schoolId, isActive: true },
-        select: { role: true },
+        select: { role: true, loginEmailManaged:true, loginEmail:true, loginEmailVerifiedAt:true },
         take: 1,
       },
     },
@@ -212,7 +214,7 @@ export async function POST(request: Request) {
           consumedAt: null,
           expiresAt: { gt: new Date() },
         },
-        select: { id: true, candidateUserIds: true },
+        select: { id: true, candidateUserIds: true, phoneHash:true },
       });
       const candidateIds = readCandidateIds(challenge?.candidateUserIds);
       if (!challenge || !candidateIds.includes(parsed.data.accountId)) {
@@ -224,7 +226,7 @@ export async function POST(request: Request) {
       const account = (
         await activeAccounts(school.id, [parsed.data.accountId])
       )[0];
-      if (!account) {
+      if (!account || !account.memberships[0] || !managedStaffChallengeMatches(school.id,challenge.phoneHash,account.memberships[0],account.phone)) {
         await prisma.otpChallenge.deleteMany({ where: { id: challenge.id } });
         return Response.json(
           { error: "This account is no longer active." },
@@ -350,7 +352,7 @@ export async function POST(request: Request) {
         school.id,
         readCandidateIds(challenge.candidateUserIds),
       )
-    ).filter((account) => Boolean(account.memberships[0]));
+    ).filter((account) => Boolean(account.memberships[0]) && managedStaffChallengeMatches(school.id,hashedIdentifier,account.memberships[0],account.phone));
     if (accounts.length === 0) {
       await prisma.otpChallenge.delete({ where: { id: challenge.id } });
       return Response.json(
