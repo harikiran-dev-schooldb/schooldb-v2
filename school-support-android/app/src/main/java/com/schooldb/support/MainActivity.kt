@@ -178,6 +178,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         ActivityResultContracts.StartActivityForResult(),
     ) { result -> appLocked = result.resultCode != Activity.RESULT_OK }
     val isAuthenticated = school.isNotBlank() && sessionReady
+    LaunchedEffect(isAuthenticated, school, cacheUserId) {
+        preferences.edit { if (isAuthenticated && cacheUserId.isNotBlank()) putString("notification_owner", cacheUserId) else remove("notification_owner") }
+    }
     DisposableEffect(lifecycleOwner, isAuthenticated, secureReentry) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeVersion++
@@ -272,7 +275,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
 
     fun handleSessionExpired() {
         if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         ticketViewModel.reset()
         adminViewModel.reset()
         authViewModel.clearCredentials()
@@ -340,7 +343,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         if (signingOut) return
         signingOut = true
         page = SupportPage.LOGIN
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         context.getSharedPreferences("support_push", 0).edit { putBoolean("delete_token", true) }
         scope.launch {
@@ -364,7 +367,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             } catch (exception: Exception) {
                 Log.w("SupportAuth", "Remote sign out cleanup failed", exception)
             } finally {
-                preferences.edit { remove("school") }
+                preferences.edit { remove("school"); remove("notification_owner") }
                 if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
                 ticketViewModel.reset()
                 adminViewModel.reset()
@@ -1129,7 +1132,11 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         loadTickets()
                     }
                 } }
-                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket -> TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
+                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket ->
+                    val muteKey = "$cacheUserId:$school:${ticket.id}"
+                    val mutePreferences = remember { context.getSharedPreferences("support_muted_tickets", 0) }
+                    var muted by remember(muteKey) { mutableStateOf(mutePreferences.getBoolean(muteKey, false)) }
+                    TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
                     duplicateCandidates = ticketState.tickets,
                     reply = replyDrafts[ticket.id].orEmpty(),
                     onReplyChange = {
@@ -1156,6 +1163,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onScheduleFollowUp = { due -> run { api.scheduleFollowUp(school, ticket.id, due); refreshTicketAfterMutation(ticket.id) } },
                     onAiDraft = { api.aiDraft(school, ticket.id) },
                     onLoadSharedTemplate = { api.sharedReplyTemplate(school) },
+                    notificationsMuted = muted,
+                    onMuteChange = { value -> muted = value; mutePreferences.edit { putBoolean(muteKey, value) } },
                     onSaveSharedTemplate = { body -> api.saveSharedReplyTemplate(school, body) },
                     onLabels = { labels -> run { api.updateLabels(school, ticket.id, labels); refreshTicketAfterMutation(ticket.id) } },
                     onDuplicate = { duplicateOfId -> run { api.linkDuplicate(school, ticket.id, duplicateOfId); refreshTicketAfterMutation(ticket.id) } },
