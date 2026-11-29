@@ -88,7 +88,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         val currentYear = year.ifBlank { data?.string("yearId").orEmpty() }
-        if (years.isNotEmpty()) AdmissionChoice("Academic year", currentYear, years.map { it.string("id") to it.string("name") }) { year = it; page = 1 }
+        if (!busy && years.isNotEmpty()) AdmissionChoice("Academic year", currentYear, years.map { it.string("id") to it.string("name") }) { year = it; page = 1 }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val tabs = listOf("overview" to "Overview","enquiries" to "Enquiries","applications" to "Applications","followups" to "Follow-ups","fees" to "Fees","calculator" to "Age calculator") +
                 if (admin) listOf("recovery" to "Recovery","parent-inbox" to "Parent inbox") else emptyList()
@@ -111,7 +111,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                         listOf("enquiries","applications").forEach { kind ->
                             val group=counts?.optJSONObject(kind)
                             Text(label(kind),style=MaterialTheme.typography.titleSmall)
-                            group?.keys()?.asSequence()?.forEach { key -> Text("${label(key)}: ${group.optInt(key)}") }
+                            group?.keys()?.asSequence()?.forEach { key -> Text("${label(key)}: ${group?.optInt(key) ?: 0}") }
                         }
                         Text("Pending follow-ups: ${counts?.optInt("pendingFollowups")?:0}")
                     } else Text("Use Enquiries, Applications and Follow-ups to manage assigned work.")
@@ -249,7 +249,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
         }
     },confirmButton={Button(enabled=valid&&!busy,onClick={
         val body=when(action){
-            "new"->JSONObject().put("classId",cls).put("studentName",name.trim()).put("parentName",parent.trim()).put("mobile",mobile).put("dob",dob.ifBlank{null}?:JSONObject.NULL).put("source","WALK_IN").put("notes",note)
+            "new"->JSONObject().put("classId",cls).put("studentName",name.trim()).put("parentName",parent.trim()).put("mobile",mobile).put("dob",if(dob.isBlank())JSONObject.NULL else dob).put("source","WALK_IN").put("notes",note)
             "application"->JSONObject().put("gender",option).put("dob",dob)
             "status"->JSONObject().put("status",option).put("note",note)
             "stage"->JSONObject().put("stage",stage).put("status",option).put("scheduledAt",if(option=="SCHEDULED")scheduled else JSONObject.NULL).put("assignedMemberId",if(option=="SCHEDULED")member else JSONObject.NULL)
