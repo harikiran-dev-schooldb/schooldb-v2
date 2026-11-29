@@ -18,6 +18,7 @@ import {
   type StaffUserRow,
 } from "@/features/users/StaffUsersDirectory";
 import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import { StaffAccessHealth } from "@/features/users/StaffAccessHealth";
 import { requireRole } from "@/lib/auth";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
 import { prisma } from "@/lib/prisma";
@@ -176,6 +177,8 @@ export default async function StaffUsersPage({ params }: Props) {
           hint="Teacher logins"
         />
       </section>
+
+      {["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && <StaffAccessHealth records={rows} />}
 
       <section className="premium-card overflow-hidden rounded-3xl bg-white">
         <div className="flex flex-col gap-4 border-b border-slate-200/70 bg-white px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7">
