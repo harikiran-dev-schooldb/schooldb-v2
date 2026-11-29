@@ -1,6 +1,8 @@
 package com.schooldb.mobile.teacher
 
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceNavigation
+import com.schooldb.mobile.ui.WorkspaceDestination
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -469,17 +471,6 @@ private fun SchoolDbBottomBar(
     unreadNotices: Int,
     onTabSelected: (TeacherTab) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val dockColors = if (darkTheme) {
-        listOf(Color(0xEE454547), Color(0xF52D2D30), Color(0xF23A3A3D))
-    } else {
-        listOf(Color(0xF8FFFFFF), Color(0xF3F4F6FF), Color(0xF8FFFFFF))
-    }
-    val border = if (darkTheme) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.96f)
-    val inactive = if (darkTheme) Color.White.copy(alpha = 0.72f) else Color(0xFF667085)
-    val selectedFill = if (darkTheme) Color(0xF0121213) else Color(0xFFE1E9FF)
-    val selectedTint = if (darkTheme) Color.White else SchoolDbIndigo
     val items = buildList {
         add(TeacherNavItem(TeacherTab.HOME, "Home", Icons.Outlined.Home))
         if (access.attendance) {
@@ -492,64 +483,10 @@ private fun SchoolDbBottomBar(
         add(TeacherNavItem(TeacherTab.MORE, "More", Icons.Outlined.GridView))
     }
 
-    Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = 0.30f),
-                spotColor = Color.Black.copy(alpha = 0.38f)),
-        shape = RoundedCornerShape(31.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, border),
-    ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp))
-            .background(Brush.linearGradient(dockColors))) {
-            Box(Modifier.fillMaxWidth().height(23.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.Transparent))))
-            Row(Modifier.fillMaxWidth().padding(5.dp)) {
-                items.forEach { item ->
-                    val selected = selectedTab == item.tab
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (selected) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = SchoolDbIndigo.copy(alpha = 0.18f),
-                                spotColor = SchoolDbIndigo.copy(alpha = 0.22f))
-                                .background(selectedFill) else Modifier)
-                            .selectable(selected = selected, role = Role.Tab) {
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onTabSelected(item.tab)
-                                }
-                            }.padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BadgedBox(badge = {
-                            if (item.tab == TeacherTab.NOTICES && unreadNotices > 0) {
-                                Badge(containerColor = SchoolDbDangerBadge, contentColor = Color.White) {
-                                    Text(if (unreadNotices > 99) "99+" else unreadNotices.toString(),
-                                        fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }) {
-                            Icon(item.icon, contentDescription = item.label,
-                                tint = if (selected) selectedTint else inactive,
-                                modifier = Modifier.size(22.dp))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.label,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (selected) selectedTint else inactive,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    WorkspaceNavigation(
+        destinations = items.map { WorkspaceDestination(it.tab, it.label, it.icon, if (it.tab == TeacherTab.NOTICES) unreadNotices else 0) },
+        selected = selectedTab, onSelect = onTabSelected,
+    )
 }
 
 /* ==========================================================================
