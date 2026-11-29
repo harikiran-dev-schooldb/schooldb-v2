@@ -1,6 +1,10 @@
 package com.schooldb.mobile.admin
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import android.content.Intent
+import java.io.File
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
@@ -35,6 +39,7 @@ private fun schoolTime(value: String): String? = runCatching {
 @Composable
 internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "") {
     val api = remember { AuthenticatedApiClient() }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JSONObject?>(null) }
     var year by remember { mutableStateOf("") }
@@ -48,6 +53,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
     var message by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<JSONObject?>(null) }
+    var selectedDocument by remember { mutableStateOf<JSONObject?>(null) }
     val admin = school.role in setOf("SUPER_ADMIN","SCHOOL_ADMIN")
     val manage = "ADMISSIONS" in school.staffManagedModules && data?.optBoolean("canManage") == true
     val years = data?.rows("years").orEmpty()
@@ -163,7 +169,32 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                                 Text("Closed by: "+row.string("closedByName").ifBlank{"Not recorded"})
                                 Text(row.string("closedAt")); Text(row.string("closeRemarks"))
                             }
-                            if(view=="applications"&&row.optBoolean("documentReviewRequired")) Text("Document verification required")
+                            if(view=="applications") {
+                                if(row.optBoolean("documentReviewRequired")) Text("Document verification required")
+                                row.rows("documents").forEach { doc ->
+                                    Text(doc.string("originalName")+" · "+label(doc.string("reviewStatus")))
+                                    Row {
+                                        TextButton(enabled=!busy,onClick={
+                                            scope.launch {
+                                                busy=true;error=""
+                                                try {
+                                                    val file=withContext(Dispatchers.IO){
+                                                        val response=api.download("api/v1/admissions/"+row.string("id")+"/documents/"+doc.string("id"))
+                                                        val directory=File(context.cacheDir,"document-previews").apply{mkdirs();listFiles()?.forEach{it.delete()}}
+                                                        val filename=doc.string("originalName").replace(Regex("[^A-Za-z0-9._-]"),"_").take(100).ifBlank{"document"}
+                                                        File(directory,doc.string("id")+"-"+filename).apply{writeBytes(response.bytes)} to response.contentType
+                                                    }
+                                                    val uri=FileProvider.getUriForFile(context,context.packageName+".files",file.first)
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,file.second).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                                } catch(cancel:CancellationException){throw cancel}
+                                                catch(e:Exception){error=e.message?:"Unable to open document."}
+                                                finally{busy=false}
+                                            }
+                                        }){Text("Open")}
+                                        if(admin&&manage)TextButton(enabled=!busy,onClick={selected=row;selectedDocument=doc;editing="document"}){Text("Review")}
+                                    }
+                                }
+                            }
                             if(manage&&view=="applications") {
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick={selected=row;editing="status"}){Text("Update status")}
@@ -194,6 +225,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 "application" -> save("api/v1/admissions/intake/$id/application",body)
                 "status" -> save("api/v1/admissions/$id",body,true)
                 "stage" -> save("api/v1/admissions/$id/stages",body,true)
+                "document" -> save("api/v1/admissions/$id/document-review",body.put("documentId",selectedDocument?.string("id").orEmpty()),true)
                 "followup" -> save("api/v1/admissions/contact-tasks",body.put("targetId",id).put("target",if(view=="applications")"APPLICATION" else "ENQUIRY"))
                 "complete" -> save("api/v1/admissions/contact-tasks",body.put("taskId",id))
                 "reopen","accept","close" -> save("api/v1/admissions/intake/$id",body,true)
@@ -243,6 +275,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
         "new"->name.trim().length>=2&&parent.trim().length>=2&&mobile.matches(Regex("[0-9]{10}"))&&cls.isNotBlank()&&(dob.isBlank()||validDate)
         "application"->validDate&&option.isNotBlank()
         "status","complete"->option.isNotBlank()
+        "document"->option.isNotBlank()&&(option!="REJECTED"||note.isNotBlank())
         "close"->option.isNotBlank()&&(option!="OTHER"||note.isNotBlank())
         "stage"->option.isNotBlank()&&(option!="SCHEDULED"||(scheduled!=null&&member.isNotBlank()))
         "followup"->scheduled!=null&&member.isNotBlank()&&note.isNotBlank()
@@ -256,6 +289,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
                     OutlinedTextField(dob,{dob=it},label={Text("DOB (optional, YYYY-MM-DD)")});OutlinedTextField(note,{note=it},label={Text("Notes")})
                 }
                 "application"->{OutlinedTextField(dob,{dob=it},label={Text("DOB (YYYY-MM-DD)")});AdmissionChoice("Gender",option,listOf("MALE","FEMALE","OTHER").map{it to label(it)}){option=it};Text("Age exceptions and signed undertakings must be reviewed on the web.")}
+                "document"->{Text("Review the actual document before verifying it.");AdmissionChoice("Verification",option,listOf("PENDING","VERIFIED","REJECTED").map{it to label(it)}){option=it};OutlinedTextField(note,{note=it.take(500)},label={Text("Review note")})}
                 "status"->{AdmissionChoice("Status",option,listOf("UNDER_REVIEW","APPROVED","WAITLISTED","REJECTED").map{it to label(it)}){option=it};OutlinedTextField(note,{note=it},label={Text("Note")})}
                 "stage"->{AdmissionChoice("Stage",stage,listOf("ENTRANCE","INTERVIEW").map{it to label(it)}){stage=it};AdmissionChoice("Status",option,(listOf("PENDING","SCHEDULED","PASSED","FAILED")+(if(admin)listOf("NOT_REQUIRED")else emptyList())).map{it to label(it)}){option=it};if(option=="SCHEDULED"){OutlinedTextField(whenText,{whenText=it},label={Text("IST date/time (YYYY-MM-DDTHH:MM)")});AdmissionChoice("Staff",member,staff.map{it.string("id") to it.string("name")}){member=it}}}
                 "followup"->{AdmissionChoice("Staff",member,staff.filter{it.string("role")!="TEACHER"}.map{it.string("id") to it.string("name")}){member=it};OutlinedTextField(whenText,{whenText=it},label={Text("IST date/time (YYYY-MM-DDTHH:MM)")});OutlinedTextField(note,{note=it},label={Text("Follow-up note")})}
@@ -269,6 +303,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
         val body=when(action){
             "new"->JSONObject().put("classId",cls).put("studentName",name.trim()).put("parentName",parent.trim()).put("mobile",mobile).put("dob",if(dob.isBlank())JSONObject.NULL else dob).put("source","WALK_IN").put("notes",note)
             "application"->JSONObject().put("gender",option).put("dob",dob)
+            "document"->JSONObject().put("action","REVIEW").put("status",option).put("note",note)
             "status"->JSONObject().put("status",option).put("note",note)
             "stage"->JSONObject().put("stage",stage).put("status",option).put("scheduledAt",if(option=="SCHEDULED")scheduled else JSONObject.NULL).put("assignedMemberId",if(option=="SCHEDULED")member else JSONObject.NULL)
             "followup"->JSONObject().put("action","CREATE").put("assignedMemberId",member).put("dueAt",scheduled).put("note",note)
