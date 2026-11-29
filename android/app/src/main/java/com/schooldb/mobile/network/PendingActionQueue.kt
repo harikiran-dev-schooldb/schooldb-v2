@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.clerk.api.Clerk
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.json.JSONArray
@@ -56,7 +57,7 @@ object PendingActionQueue {
         (0 until actions.length())
             .map(actions::getJSONObject)
             .firstOrNull {
-                it.optString("userId") == userId && it.optString("schoolSlug") == schoolSlug
+                it.optString("userId") == userId && it.optString("schoolSlug") == schoolSlug && !it.optBoolean("failed")
             }
     }
 
@@ -69,18 +70,71 @@ object PendingActionQueue {
         write(context, kept)
     }
 
-    internal fun count(context: Context): Int = synchronized(lock) { read(context).length() }
+    data class SyncItem(val id: String, val operation: String, val failed: Boolean, val createdAt: Long)
 
-    fun pendingCount(): Int {
-        val context = applicationContext ?: return 0
-        val userId = Clerk.activeUser?.id?.takeIf(String::isNotBlank) ?: return 0
-        val schoolSlug = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return 0
+    internal fun markFailed(context: Context, id: String) = synchronized(lock) {
+        val actions = read(context)
+        repeat(actions.length()) { index ->
+            val action = actions.getJSONObject(index)
+            if (action.optString("id") == id) action.put("failed", true)
+        }
+        write(context, actions)
+    }
+
+    private fun currentScope(): Pair<String,String>? {
+        val userId = Clerk.activeUser?.id?.takeIf(String::isNotBlank) ?: return null
+        val schoolSlug = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return null
+        return userId to schoolSlug
+    }
+
+    private fun matches(action: JSONObject, owner: Pair<String,String>) =
+        action.optString("userId") == owner.first && action.optString("schoolSlug") == owner.second
+
+    fun syncItems(): List<SyncItem> {
+        val context = applicationContext ?: return emptyList()
+        val owner = currentScope() ?: return emptyList()
         return synchronized(lock) {
             val actions = read(context)
-            (0 until actions.length()).count { index ->
-                val action = actions.getJSONObject(index)
-                action.optString("userId") == userId && action.optString("schoolSlug") == schoolSlug
+            (0 until actions.length()).map(actions::getJSONObject).filter { matches(it, owner) }.map {
+                val operation = when {
+                    it.optString("path").contains("attendance", true) -> "Attendance"
+                    it.optString("path").contains("homework", true) -> "Homework"
+                    it.optString("path").contains("marks", true) || it.optString("path").contains("exam", true) -> "Marks"
+                    else -> "Saved change"
+                }
+                SyncItem(it.optString("id"), operation, it.optBoolean("failed"), it.optLong("createdAt"))
             }
+        }
+    }
+
+    fun pendingCount() = syncItems().count { !it.failed }
+    fun failedCount() = syncItems().count { it.failed }
+
+    fun retryFailed(id: String) {
+        val context = applicationContext ?: return
+        val owner = currentScope() ?: return
+        synchronized(lock) {
+            val actions = read(context)
+            repeat(actions.length()) { index ->
+                val action = actions.getJSONObject(index)
+                if (matches(action, owner) && action.optString("id") == id && action.optBoolean("failed")) action.remove("failed")
+            }
+            write(context, actions)
+        }
+        enqueueSync()
+    }
+
+    fun discardFailed(id: String) {
+        val context = applicationContext ?: return
+        val owner = currentScope() ?: return
+        synchronized(lock) {
+            val actions = read(context)
+            val kept = JSONArray()
+            repeat(actions.length()) { index ->
+                val action = actions.getJSONObject(index)
+                if (!(matches(action, owner) && action.optString("id") == id && action.optBoolean("failed"))) kept.put(action)
+            }
+            write(context, kept)
         }
     }
 
@@ -122,18 +176,21 @@ class PendingActionWorker(context: Context, parameters: WorkerParameters) :
             val action = PendingActionQueue.next(applicationContext, userId, schoolSlug)
                 ?: return Result.success()
             try {
+                if (Clerk.activeUser?.id != userId || runCatching { SchoolContext.schoolSlug() }.getOrNull() != schoolSlug) return Result.success()
                 api.replay(
                     method = action.getString("method"),
                     path = action.getString("path"),
                     body = action.getJSONObject("body"),
                 )
                 PendingActionQueue.remove(applicationContext, action.getString("id"))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 val retryable = error is IOException || (error is ApiException && error.isRetryable)
                 if (retryable) return Result.retry()
-                PendingActionQueue.remove(applicationContext, action.getString("id"))
+                PendingActionQueue.markFailed(applicationContext, action.getString("id"))
             }
         }
-        return if (PendingActionQueue.count(applicationContext) > 0) Result.retry() else Result.success()
+        return if (PendingActionQueue.next(applicationContext, userId, schoolSlug) != null) Result.retry() else Result.success()
     }
 }
