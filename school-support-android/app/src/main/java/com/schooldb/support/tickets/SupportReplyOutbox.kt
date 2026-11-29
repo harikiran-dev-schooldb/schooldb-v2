@@ -13,6 +13,7 @@ data class PendingSupportReply(
     val body: String,
     val isInternal: Boolean,
     val failed: Boolean = false,
+    val replyToId: String? = null,
 )
 
 class SupportReplyOutbox(context: Context) {
@@ -28,11 +29,11 @@ class SupportReplyOutbox(context: Context) {
         }.apply()
     }
 
-    fun enqueue(userId: String, school: String, ticketId: String, body: String, isInternal: Boolean, requestId: String = UUID.randomUUID().toString()) {
+    fun enqueue(userId: String, school: String, ticketId: String, body: String, isInternal: Boolean, requestId: String = UUID.randomUUID().toString(), replyToId: String? = null) {
         require(userId.isNotBlank()) { "A signed-in user is required to queue a reply." }
         val items = pending().toMutableList()
         val key = "${supportReplyOwnerKey(userId, school)}:$ticketId:$requestId"
-        items += PendingSupportReply(key, userId, school, ticketId, body, isInternal)
+        items += PendingSupportReply(key, userId, school, ticketId, body, isInternal, replyToId = replyToId)
         save(items)
         setDraft(userId, school, ticketId, "")
     }
@@ -43,7 +44,7 @@ class SupportReplyOutbox(context: Context) {
             val item = array.getJSONObject(index)
             PendingSupportReply(
                 item.getString("key"), item.getString("userId"), item.getString("school"), item.getString("ticketId"),
-                item.getString("body"), item.optBoolean("isInternal"), item.optBoolean("failed"),
+                item.getString("body"), item.optBoolean("isInternal"), item.optBoolean("failed"), item.optString("replyToId").takeUnless { it.isBlank() || it == "null" },
             )
         }
     }.getOrDefault(emptyList())
@@ -56,7 +57,7 @@ class SupportReplyOutbox(context: Context) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().put("key", item.key).put("userId", item.userId).put("school", item.school)
-                .put("ticketId", item.ticketId).put("body", item.body).put("isInternal", item.isInternal).put("failed", item.failed))
+                .put("ticketId", item.ticketId).put("body", item.body).put("isInternal", item.isInternal).put("failed", item.failed).put("replyToId", item.replyToId ?: JSONObject.NULL))
         }
         preferences.edit().putString("pending", array.toString()).apply()
     }
