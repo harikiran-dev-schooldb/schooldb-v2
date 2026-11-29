@@ -279,12 +279,13 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
             <Input placeholder="Phone number" {...form.register("phone")} />
           </FormField>
 
-          <FormField label="Email" error={form.formState.errors.email?.message}>
+          <FormField label="Email (contact and login)" error={form.formState.errors.email?.message}>
             <Input
               type="email"
               placeholder="teacher@example.com"
               {...form.register("email")}
             />
+            <p className="text-xs text-muted-foreground">With an active teacher login, a newly registered or changed email requires verification in Settings.</p>
           </FormField>
           {canManageProfileImages ? (
             <div className="md:col-span-2">
