@@ -27,17 +27,18 @@ export async function GET(request: Request, context: Context) {
     const actor = await supportActor();
     const ticket = await visibleTicket((await context.params).id, actor);
     const firstResponse = ticket.messages.find((message) => !message.isInternal)?.createdAt;
-    const delivery = ticket.source === "PARENT_QR"
-      ? await prisma.whatsappCampaign.findFirst({
+    const deliveries = ticket.source === "PARENT_QR"
+      ? await prisma.whatsappCampaign.findMany({
           where: { schoolId: actor.schoolId, sourceType: "PARENT_QUERY", sourceId: ticket.id },
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: "desc" }, take: 30,
           select: {
             id: true,
             updatedAt: true,
             recipients: { take: 1, select: { status: true, errorMessage: true } },
           },
         })
-      : null;
+      : [];
+    const delivery = deliveries[0] ?? null;
     if (new URL(request.url).searchParams.get("markRead") === "1") {
       await prisma.supportTicketRead.upsert({
         where: { ticketId_userId: { ticketId: ticket.id, userId: actor.userId } },
@@ -55,6 +56,7 @@ export async function GET(request: Request, context: Context) {
         firstResponseAt: firstResponse,
         resolvedAt: ticket.resolvedAt,
       }),
+      parentDeliveryHistory: deliveries.map(item => ({campaignId:item.id,status:item.recipients[0]?.status??"QUEUED",error:item.recipients[0]?.errorMessage??null,updatedAt:item.updatedAt})),
       parentDelivery: delivery ? {
         campaignId: delivery.id,
         status: delivery.recipients[0]?.status ?? "QUEUED",
