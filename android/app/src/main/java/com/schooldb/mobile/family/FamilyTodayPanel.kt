@@ -51,9 +51,9 @@ internal fun FamilyTodayPanel(
                 AgendaRow("Classes today", if (periods.isEmpty()) "No scheduled classes" else "${periods.size} classes · ${periods.first().subjectName} first", onTimetable)
                 AgendaRow("Homework due today", if (due.isEmpty()) "No assignments with today's due date" else "${due.size} · ${due.first().title}", onHomework)
                 AgendaRow("Today's attendance", if (records.isEmpty()) "No record available yet" else records.map { it.status.lowercase().replaceFirstChar(Char::uppercase) }.distinct().joinToString(" · "), onAttendance)
-                if (isParent) {
+                run {
                     val next = details.fees.installments.filter { it.outstanding > 0 }.minByOrNull { it.dueDate }
-                    AgendaRow("Fees", next?.let { "Next outstanding installment · " + it.dueDate.take(10) } ?: "No outstanding installments", onFees)
+                    AgendaRow("Fees", next?.let { "Next outstanding installment · " + runCatching { LocalDate.parse(it.dueDate.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")) }.getOrDefault(it.dueDate.take(10)) } ?: "No outstanding installments", onFees)
                 }
             } else if (!state.detailsLoading && state.detailsError == null) {
                 Text("Today's details are not available.")
