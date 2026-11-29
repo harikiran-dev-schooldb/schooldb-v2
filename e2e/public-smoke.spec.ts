@@ -7,6 +7,30 @@ test.describe("public and PWA smoke checks", () => {
     await expectUsablePage(page, "/", /Your school,/i);
   });
 
+  test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Admissions", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "School Support", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Complete School ERP", exact: true })).toBeVisible();
+    await page.getByLabel("School name (optional)").fill("Example School");
+    await page.getByLabel("Number of students").selectOption("300–800");
+    await page.getByRole("checkbox", { name: "Admissions", exact: true }).check();
+    await page.getByRole("checkbox", { name: "School Support", exact: true }).check();
+    const link = await page.getByRole("link", { name: "WhatsApp", exact: true }).getAttribute("href");
+    expect(link).toBeTruthy();
+    const message = new URL(link!).searchParams.get("text");
+    expect(message).toContain("School: Example School");
+    expect(message).toContain("Student count: 300–800");
+    expect(message).toContain("Interested in: Admissions, School Support");
+    await expect(page.getByRole("link", { name: "Email enquiry" })).toHaveAttribute("href", /^mailto:/);
+    const mobileMenu = page.getByRole("button", { name: "Open navigation" });
+    if (await mobileMenu.isVisible()) {
+      await mobileMenu.click();
+      await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Solutions" }).click();
+      await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+
   test("school chooser remains usable on desktop and mobile", async ({ page }) => {
     await expectUsablePage(page, "/choose-school", "Enter your school slug");
     await expect(page.getByRole("textbox")).toBeVisible();
