@@ -54,7 +54,7 @@ data class TicketDetail(
     val followUpAt: String? = null,
 )
 
-data class TicketMessage(val body: String, val author: String, val isInternal: Boolean, val createdAt: String, val authorId: String = "")
+data class TicketMessage(val body: String, val author: String, val isInternal: Boolean, val createdAt: String, val authorId: String = "", val id: String = "", val replyToId: String? = null)
 data class SupportUpdate(val id: String, val ticketNo: String, val subject: String, val status: String, val priority: String, val updatedAt: String, val unread: Boolean)
 data class SupportUpdates(val unreadCount: Int, val items: List<SupportUpdate>)
 data class WorkTicket(val id: String, val ticketNo: String, val subject: String, val priority: String, val status: String)
@@ -318,6 +318,8 @@ class SupportRepository {
                         .joinToString(" ")
                         .ifBlank { "Staff" },
                     authorId = author.optString("id"),
+                    id = message.optString("id"),
+                    replyToId = message.optString("replyToId").takeUnless { it.isBlank() || it == "null" },
                     isInternal = message.optBoolean("isInternal", false),
                     createdAt = message.optString("createdAt"),
                 )
@@ -435,7 +437,7 @@ class SupportRepository {
         )
     }
 
-    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null) =
+    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null, replyToId: String? = null) =
         withContext(Dispatchers.IO) {
             request(
                 "POST",
@@ -444,7 +446,7 @@ class SupportRepository {
                 JSONObject()
                     .put("body", body)
                     .put("isInternal", isInternal)
-                    .apply { if (clientRequestId != null) put("clientRequestId", clientRequestId) },
+                    .apply { if (clientRequestId != null) put("clientRequestId", clientRequestId); if (replyToId != null) put("replyToId", replyToId) },
             )
         }
 
