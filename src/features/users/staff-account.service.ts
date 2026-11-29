@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { registeredEmailInput } from "@/features/auth/staff-email-policy";
+import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
+import type { AuditActor } from "@/lib/audit";
 
 import { provisionStaffLogin } from "@/features/auth/account-provisioning";
 import { normalizeIndianMobile } from "@/features/auth/otp";
@@ -26,6 +29,7 @@ const editableRoleSchema = z.enum([
 
 export const createStaffAccountSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
+  email: registeredEmailInput,
   phone: z
     .string()
     .trim()
@@ -38,6 +42,7 @@ export const createStaffAccountSchema = z.object({
 
 export const updateStaffAccountSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
+  email: registeredEmailInput,
   phone: z
     .string()
     .trim()
@@ -92,6 +97,7 @@ export async function createStaffAccount(
   schoolSlug: string,
   actorRole: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   const input = createStaffAccountSchema.parse(value);
   const access = presetAccess[input.preset];
@@ -109,7 +115,8 @@ export async function createStaffAccount(
 
   await assertPhoneAvailable(schoolId, input.phone);
 
-  return provisionStaffLogin({
+  await assertStaffEmailAvailable(schoolId, input.email);
+  const user = await provisionStaffLogin({
     schoolId,
     schoolSlug,
     displayName: input.fullName,
@@ -117,6 +124,11 @@ export async function createStaffAccount(
     role: access.role,
     designation: access.designation,
   });
+  if (auditActor && input.email !== undefined) {
+    const membership = await prisma.membership.findUniqueOrThrow({where:{userId_schoolId:{userId:user.id,schoolId}},select:{id:true}});
+    await setStaffLoginEmail(auditActor,membership.id,input.email);
+  }
+  return user;
 }
 
 export async function updateStaffAccount(
@@ -126,6 +138,7 @@ export async function updateStaffAccount(
   actorUserId: string,
   actorRole: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   if (actorRole !== "SUPER_ADMIN") {
     throw new ApiError(403, "Only a super administrator can edit staff users.");
@@ -178,6 +191,7 @@ export async function updateStaffAccount(
     membershipId,
   );
 
+  await assertStaffEmailAvailable(schoolId, input.email, membershipId);
   await provisionStaffLogin({
     schoolId,
     schoolSlug,
@@ -203,6 +217,7 @@ export async function updateStaffAccount(
     });
   }
 
+  if (auditActor) await setStaffLoginEmail(auditActor, account.id, input.email);
   return { id: account.id };
 }
 
