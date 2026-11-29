@@ -55,11 +55,15 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
     val staff = data?.rows("staff").orEmpty()
     val activeYear = years.find { it.string("id") == (year.ifBlank { data?.string("yearId").orEmpty() }) }
     val rows = data?.rows("rows").orEmpty()
+    var admissionAlerts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     LaunchedEffect(year, view, submittedQuery, page, refresh) {
         busy = true; error = ""; data = null
         try {
             data = withContext(Dispatchers.IO) {
-                api.get("api/v1/admissions/mobile?view=${if(view in listOf("fees","calculator")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&page=$page")
+                api.get("api/v1/admissions/mobile?view=${if(view in listOf("fees","calculator","guide","alerts")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&page=$page")
+            }
+            if (view == "alerts") admissionAlerts = withContext(Dispatchers.IO) {
+                api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}").rows("items").filter { it.string("sourceType") in listOf("ADMISSION_EVENT","ADMISSION_REMINDER") }
             }
         } catch (cancel: CancellationException) { throw cancel }
         catch (e: Exception) { error = e.message ?: "Unable to load admissions." }
@@ -90,8 +94,8 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
         val currentYear = year.ifBlank { data?.string("yearId").orEmpty() }
         if (!busy && years.isNotEmpty()) AdmissionChoice("Academic year", currentYear, years.map { it.string("id") to it.string("name") }) { year = it; page = 1 }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val tabs = listOf("overview" to "Overview","enquiries" to "Enquiries","applications" to "Applications","followups" to "Follow-ups","fees" to "Fees","calculator" to "Age calculator") +
-                if (admin) listOf("recovery" to "Recovery","parent-inbox" to "Parent inbox") else emptyList()
+            val tabs = listOf("overview" to "Overview","enquiries" to "Enquiries","applications" to "Applications","followups" to "Follow-ups","fees" to "Fees","calculator" to "Age calculator","guide" to "Guide") +
+                if (admin) listOf("recovery" to "Recovery","parent-inbox" to "Parent inbox","alerts" to "Alerts") else emptyList()
             tabs.forEach { (key,name) -> FilterChip(selected = view == key, enabled = !busy, onClick = { view = key; page = 1; query = ""; submittedQuery = "" }, label = { Text(name) }) }
         }
         if (view in listOf("enquiries","applications","recovery","parent-inbox")) {
@@ -127,6 +131,11 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                 }
             } else if (view == "calculator") {
                 item { AdmissionAgeCalculator(activeYear,classes) }
+            } else if (view == "guide") {
+                item { Text("Admissions workflow",style=MaterialTheme.typography.titleMedium); Text("1. Choose an enabled academic year.\n2. Record enquiry and check age eligibility.\n3. Create application, arrange entrance and interview.\n4. Review documents and update status.\n5. Schedule parent follow-ups.\n6. Close unsuccessful enquiries with a reason. Administrators can restore them.") }
+            } else if (view == "alerts") {
+                items(admissionAlerts,key={it.string("id")}) { alert -> ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(alert.string("title"),style=MaterialTheme.typography.titleMedium); Text(alert.string("body")); if(!alert.optBoolean("read")) TextButton(enabled=!busy,onClick={save("api/v1/notifications",JSONObject().put("schoolSlug",school.schoolSlug).put("announcementId",alert.string("id")).put("read",true),true)}) { Text("Mark read") } } } }
+                if(admissionAlerts.isEmpty()) item{Text("No recent admissions alerts.")}
             } else {
                 if (rows.isEmpty() && !busy) item { Text("No records on this page.") }
                 items(rows,key={it.string("id")}) { row ->
@@ -154,6 +163,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                                 Text("Closed by: "+row.string("closedByName").ifBlank{"Not recorded"})
                                 Text(row.string("closedAt")); Text(row.string("closeRemarks"))
                             }
+                            if(view=="applications"&&row.optBoolean("documentReviewRequired")) Text("Document verification required")
                             if(manage&&view=="applications") {
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick={selected=row;editing="status"}){Text("Update status")}
