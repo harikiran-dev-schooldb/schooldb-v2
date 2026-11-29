@@ -9,9 +9,10 @@ test.describe("public and PWA smoke checks", () => {
 
   test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Admissions", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "School Support", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Complete School ERP", exact: true })).toBeVisible();
+    const solutions = page.locator("#solutions");
+    await expect(solutions.getByRole("heading", { name: "Admissions", exact: true })).toBeVisible();
+    await expect(solutions.getByRole("heading", { name: "School Support", exact: true })).toBeVisible();
+    await expect(solutions.getByRole("heading", { name: "Complete School ERP", exact: true })).toBeVisible();
     await page.getByLabel("School name (optional)").fill("Example School");
     await page.getByLabel("Number of students").selectOption("300–800");
     await page.getByRole("checkbox", { name: "Admissions", exact: true }).check();
