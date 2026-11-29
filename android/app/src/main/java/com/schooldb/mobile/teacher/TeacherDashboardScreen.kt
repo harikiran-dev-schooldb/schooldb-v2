@@ -1371,25 +1371,26 @@ private fun DashboardContent(
         item {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp),
+                        .padding(18.dp),
                 ) {
                     Text(
-                        text = "Good day,",
-                        color = MaterialTheme.colorScheme.onPrimary.copy(
+                        text = "TODAY’S WORKSPACE",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
                             alpha = 0.8f,
                         ),
                     )
 
                     Text(
                         text = dashboard.teacherName,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1399,7 +1400,7 @@ private fun DashboardContent(
                     )
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         SummaryLabel(
                             icon = Icons.Default.Schedule,
@@ -1437,8 +1438,8 @@ private fun DashboardContent(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         actions.forEach { (label, action) ->
                             Surface(onClick = action, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(label, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                                Text(label, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                         if (actions.size == 1) Spacer(Modifier.weight(1f))
@@ -1817,7 +1818,7 @@ private fun SummaryLabel(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
         )
 
@@ -1828,13 +1829,13 @@ private fun SummaryLabel(
         ) {
             Text(
                 text = value,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold,
             )
 
             Text(
                 text = label,
-                color = MaterialTheme.colorScheme.onPrimary.copy(
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
                     alpha = 0.75f,
                 ),
                 fontSize = 12.sp,
