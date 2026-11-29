@@ -524,7 +524,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         try {
             queued.filterNot { it.failed }.forEach { pending ->
                 try {
-                    api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'))
+                    api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'), pending.replyToId)
                     replyOutbox.remove(pending.key)
                     outboxCount = (outboxCount - 1).coerceAtLeast(0)
                     if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
@@ -1136,15 +1136,15 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         replyDrafts[ticket.id] = it
                         replyOutbox.setDraft(cacheUserId, school, ticket.id, it)
                     },
-                    onReply = { body, isInternal -> run {
+                    onReply = { body, isInternal, replyToId -> run {
                         val requestId = java.util.UUID.randomUUID().toString()
                         try {
-                            api.reply(school, ticket.id, body, isInternal, requestId)
+                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId)
                             replyDrafts.remove(ticket.id)
                             replyOutbox.setDraft(cacheUserId, school, ticket.id, "")
                             refreshTicketAfterMutation(ticket.id)
                         } catch (network: SupportNetworkException) {
-                            replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal, requestId)
+                            replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal, requestId, replyToId)
                             outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
                             replyDrafts.remove(ticket.id)
                             notice = "No connection. Reply saved and will send automatically."
