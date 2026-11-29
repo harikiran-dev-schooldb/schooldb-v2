@@ -8,6 +8,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.clerk.api.Clerk
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -121,6 +124,17 @@ private fun AttachmentPicker(
             }
         }
     }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) {
+            val bytes = java.io.ByteArrayOutputStream().use { stream ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, stream)
+                stream.toByteArray()
+            }
+            if (bytes.isEmpty() || bytes.size > MAX_SUPPORT_ATTACHMENT_BYTES) error = "Camera image exceeds the attachment limit."
+            else onAttachment(PendingAttachment("camera-" + System.currentTimeMillis() + ".jpg", "image/jpeg", bytes))
+        }
+    }
+    OutlinedButton(onClick = { runCatching { camera.launch(null) }.onFailure { error = "Camera is unavailable." } }, enabled=enabled&&!loading, modifier=Modifier.fillMaxWidth()) { Text("Take quick photo") }
     OutlinedButton(
         onClick = { launcher.launch("*/*") },
         enabled = enabled && !loading,
@@ -166,6 +180,10 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
     onCreate: () -> Unit, onManageAdmins: () -> Unit,
     onRefresh: () -> Unit, onTicket: (String) -> Unit) {
     val context = LocalContext.current
+    val localPrefs = remember(school) { context.getSharedPreferences("support_ticket_preferences", Context.MODE_PRIVATE) }
+    val owner = Clerk.activeUser?.id.orEmpty() + ":" + school
+    var pinned by remember(owner) { mutableStateOf(localPrefs.getStringSet("$owner:pinned", emptySet()).orEmpty().toSet()) }
+    var savedFilters by remember(owner) { mutableStateOf(localPrefs.getString("$owner:filters", null)) }
     val overviewScroll = rememberLazyListState()
     val ticketsScroll = rememberLazyListState()
     val exportScope = rememberCoroutineScope()
@@ -675,7 +693,24 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 if (query.isNotBlank() || filtersActive) "Try another search or filter."
                 else "Raise the first ticket to start tracking a concern.")
         }
-        items(tickets, key = { it.id }, contentType = { "ticket" }) { ticket ->
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(enabled = !busy, onClick = {
+                    val value = JSONArray(listOf(queueFilter, priorityFilter, typeFilter, sourceFilter)).toString()
+                    localPrefs.edit().putString("$owner:filters", value).apply(); savedFilters = value
+                }) { Text("Save filters") }
+                TextButton(enabled = !busy && savedFilters != null, onClick = {
+                    val values = runCatching { JSONArray(savedFilters.orEmpty()) }.getOrNull()
+                    if (values != null && values.length() == 4) onFiltersChange(values.getString(0),values.getString(1),values.getString(2),values.getString(3))
+                }) { Text("Restore filters") }
+            }
+        }
+        items(tickets.sortedByDescending { it.id in pinned }, key = { it.id }, contentType = { "ticket" }) { ticket ->
+            Column {
+            if (!selectionMode) TextButton(onClick = {
+                pinned = if (ticket.id in pinned) pinned - ticket.id else pinned + ticket.id
+                localPrefs.edit().putStringSet("$owner:pinned", pinned).apply()
+            }) { Text(if(ticket.id in pinned) "Unpin" else "Pin on this device") }
             TicketCard(
                 ticket = ticket,
                 selectable = selectionMode,
@@ -684,6 +719,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     if (ticket.id in selectedTicketIds) selectedTicketIds.remove(ticket.id) else selectedTicketIds.add(ticket.id)
                 },
             ) { onTicket(ticket.id) }
+            }
         }
         if (ticketsLoaded) item {
             SurfaceCard(Modifier.fillMaxWidth()) {
@@ -1186,6 +1222,10 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     var labelsText by remember(ticket.id, ticket.labels) { mutableStateOf(ticket.labels.joinToString(", ")) }
     var detailTab by remember(ticket.id) { mutableStateOf("Conversation") }
     var templatesOpen by remember(ticket.id) { mutableStateOf(false) }
+    val templatePrefs = remember { context.getSharedPreferences("support_ticket_preferences", Context.MODE_PRIVATE) }
+    val templateOwner = Clerk.activeUser?.id.orEmpty() + ":" + context.getSharedPreferences("support_session", Context.MODE_PRIVATE).getString("school", "")
+    var customTemplate by remember(templateOwner) { mutableStateOf(templatePrefs.getString("$templateOwner:replyTemplate", "").orEmpty()) }
+    var editingTemplate by remember(ticket.id) { mutableStateOf(false) }
     var replyToId by remember(ticket.id) { mutableStateOf<String?>(null) }
     val replyTarget = ticket.messages.firstOrNull { it.id == replyToId }
     var messageSearch by remember(ticket.id) { mutableStateOf("") }
@@ -1598,6 +1638,12 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                     TextButton(onClick = { templatesOpen = false; summaryOpen = true }) { Text("Conversation overview") }
                     HorizontalDivider(color = Line)
                     Text("Quick reply templates", fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { editingTemplate = !editingTemplate }) { Text("Edit personal school template") }
+                    if (editingTemplate) {
+                        OutlinedTextField(customTemplate,{customTemplate=it.take(1000)},label={Text("Template text")})
+                        TextButton(onClick={templatePrefs.edit().putString("$templateOwner:replyTemplate",customTemplate.trim()).apply();editingTemplate=false}){Text("Save template")}
+                    }
+                    if(customTemplate.isNotBlank()&&!editingTemplate) OutlinedButton(onClick={onReplyChange(if(reply.isBlank())customTemplate else reply.trimEnd()+"\\n\\n"+customTemplate);templatesOpen=false},modifier=Modifier.fillMaxWidth()){Text("Use my school template")}
                     listOf(
                         "Acknowledgement" to "Thank you for bringing this to our attention. We will review your request.",
                         "Investigating" to "We are looking into this issue and will share an update when available.",
