@@ -82,7 +82,7 @@ export default async function SettingsPage({
         { label: "School", value: membership.school.name },
       ]}
     >
-      {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
+      {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification schoolSlug={schoolSlug} email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
       {canManagePayments ? (
         <DirectUpiSettingsCard
           schoolSlug={schoolSlug}
