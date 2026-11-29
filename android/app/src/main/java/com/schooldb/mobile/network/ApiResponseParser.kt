@@ -28,6 +28,8 @@ internal object ApiResponseParser {
             throw ApiException(message, status)
         }
 
+        if (json.optBoolean("success") && json.has("data") && json.isNull("data")) return JSONObject()
+        if (json.optBoolean("success") && json.optJSONArray("data") != null) return JSONObject().put("items", json.optJSONArray("data"))
         return json.optJSONObject("data")
             ?: throw ApiException(
                 "SchoolDB returned an incomplete response. Please try again.",
