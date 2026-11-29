@@ -1517,7 +1517,7 @@ private fun MoreTab(
             OutlinedTextField(value = toolQuery, onValueChange = { toolQuery = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Find school tools") }, singleLine = true)
         }
-        items(visibleTools.filter { it.destination.contains(toolQuery, true) || it.title.contains(toolQuery, true) }, key = { it.destination }) { tool ->
+        items(visibleTools.filter { it.destination.contains(toolQuery, true) || it.label.contains(toolQuery, true) }, key = { it.destination }) { tool ->
             WideAdminTool(tool) { destination ->
                 when (destination) {
                     "homework" -> onHomework()
