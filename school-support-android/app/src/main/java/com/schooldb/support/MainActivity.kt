@@ -491,6 +491,35 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         }
     }
 
+    if (showOutbox) {
+        val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
+        AlertDialog(onDismissRequest = { showOutbox = false }, title = { Text("Reply sync centre") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (queued.isEmpty()) Text("All replies are synced.")
+                queued.forEach { pending ->
+                    Text(if (pending.failed) "Needs review" else "Waiting to send", fontWeight = FontWeight.Bold)
+                    Text(pending.body.take(160), color = Muted)
+                    if (pending.failed) Row {
+                        TextButton(enabled = !outboxSyncing, onClick = { replyOutbox.setFailed(pending.key, false); showOutbox = false; outboxRetry++ }) { Text("Retry") }
+                        TextButton(enabled = !outboxSyncing, onClick = { discardReplyKey = pending.key }) { Text("Discard") }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { showOutbox = false; outboxRetry++ }, enabled = !outboxSyncing) { Text("Sync now") } }, dismissButton = { TextButton(onClick = { showOutbox = false }) { Text("Close") } })
+    }
+    discardReplyKey?.let { key ->
+        AlertDialog(onDismissRequest = { discardReplyKey = null }, title = { Text("Discard saved reply?") },
+            text = { Text("This removes only the local queued reply. Verify the ticket before discarding.") },
+            confirmButton = { TextButton(onClick = {
+                if (!outboxSyncing && replyOutbox.pending().any { it.key == key && it.userId == cacheUserId && it.school == school && it.failed }) {
+                    replyOutbox.remove(key)
+                    outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+                }
+                discardReplyKey = null; showOutbox = false
+            }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { discardReplyKey = null }) { Text("Keep") } })
+    }
+
     LaunchedEffect(page, school, ticketState.isAdmin) {
         if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank()) {
             try {
@@ -512,26 +541,34 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     val online by rememberSupportOnline()
     var outboxRetry by remember(school, cacheUserId) { mutableIntStateOf(0) }
     var outboxCount by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    var outboxSyncing by remember(school, cacheUserId) { mutableStateOf(false) }
+    var showOutbox by remember(school, cacheUserId) { mutableStateOf(false) }
+    var discardReplyKey by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
     LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry, online) {
         if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
         val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
         outboxCount = queued.size
         if (!online) return@LaunchedEffect
-        queued.forEach { pending ->
-            try {
-                api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'))
-                replyOutbox.remove(pending.key)
-                outboxCount = (outboxCount - 1).coerceAtLeast(0)
-                if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
-                notice = "Saved reply sent."
-            } catch (_: SupportNetworkException) {
-                return@LaunchedEffect
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                error = "A saved reply could not be sent. It has been retained for retry: " + (e.message ?: "Unknown error")
-                return@LaunchedEffect
+        outboxSyncing = true
+        try {
+            queued.filterNot { it.failed }.forEach { pending ->
+                try {
+                    api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'))
+                    replyOutbox.remove(pending.key)
+                    outboxCount = (outboxCount - 1).coerceAtLeast(0)
+                    if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
+                    notice = "Saved reply sent."
+                } catch (_: SupportNetworkException) {
+                    return@LaunchedEffect
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    replyOutbox.setFailed(pending.key, true)
+                    error = "A saved reply needs review. It has been retained in the sync centre."
+                }
             }
+        } finally {
+            outboxSyncing = false
         }
     }
 
@@ -723,8 +760,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             if (sessionReady && school.isNotBlank() && outboxCount > 0 && page in listOf(SupportPage.DASHBOARD, SupportPage.TICKET_DETAIL)) {
                 Surface(color = Color(0xFFFFF4DB), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(12.dp)) {
                     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("$outboxCount saved replies awaiting sync", modifier = Modifier.weight(1f), color = Ink, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { outboxRetry++ }, enabled = !busy) { Text("Retry") }
+                        Text("$outboxCount saved replies · ${if(outboxSyncing) "Syncing" else "Pending / failed"}", modifier = Modifier.weight(1f), color = Ink, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { showOutbox = true }, enabled = !busy) { Text("Sync centre") }
                     }
                 }
             }
