@@ -76,6 +76,7 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   admissions: "ADMISSIONS",
   "admissions/dashboard": "ADMISSIONS",
   "admissions/pipeline": "ADMISSIONS",
+  "admissions/governance": "ADMISSIONS",
   "admissions/intake": "ADMISSIONS",
   "admissions/age-calculator": "ADMISSIONS",
   "admissions/fees": "ADMISSIONS",
