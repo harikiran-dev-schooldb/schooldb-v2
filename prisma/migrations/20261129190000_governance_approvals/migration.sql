@@ -31,6 +31,7 @@ CREATE TABLE "GovernanceRequest" (
   "decisionNote" TEXT,
   "decidedAt" TIMESTAMP(3),
   "dueAt" TIMESTAMP(3) NOT NULL,
+  "escalatedAt" TIMESTAMP(3),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "GovernanceRequest_pkey" PRIMARY KEY ("id"),
