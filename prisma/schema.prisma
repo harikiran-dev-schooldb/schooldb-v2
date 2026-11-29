@@ -2839,6 +2839,11 @@ model AdmissionEnquiry {
   notes          String?
   state          AdmissionEnquiryState  @default(OPEN)
   applicationId  String?                @unique
+  closeReason    String?
+  closeRemarks   String?
+  closedAt       DateTime?
+  closedByUserId String?
+  closedByName   String?
   consentAt      DateTime?
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
