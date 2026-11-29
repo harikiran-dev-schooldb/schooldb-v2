@@ -331,6 +331,7 @@ const SELF_SERVICE_API_PREFIXES = [
   "/api/v1/notification-preferences",
   "/api/v1/online-payments/cashfree/orders",
   "/api/v1/pwa",
+  "/api/v1/profile/login-email",
   "/api/v1/settings/profile-image",
   "/api/v1/web-push/devices",
 ] as const;

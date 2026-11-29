@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { registeredEmailInput, staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
+import type { AuditActor } from "@/lib/audit";
 
 import { provisionStaffLogin } from "@/features/auth/account-provisioning";
 import { normalizeIndianMobile } from "@/features/auth/otp";
@@ -8,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 export const adminAccountInput = z.object({
   fullName: z.string().trim().min(2).max(100),
+  email: registeredEmailInput,
   phone: z
     .string()
     .trim()
@@ -41,7 +45,8 @@ export async function listAdminAccounts(schoolId: string) {
       role: true,
       designation: true,
       isActive: true,
-      user: { select: { firstName: true, lastName: true, phone: true } },
+      loginEmail:true, loginEmailManaged:true, loginEmailVerifiedAt:true,
+      user: { select: { firstName: true, lastName: true, phone: true, email:true } },
     },
   });
   return memberships.map((membership) => ({
@@ -51,6 +56,7 @@ export async function listAdminAccounts(schoolId: string) {
       .filter(Boolean)
       .join(" "),
     phone: membership.user.phone ?? "",
+    ...staffEmailDisplay(membership),
     role: membership.role,
     designation: membership.designation ?? "",
     isActive: membership.isActive,
@@ -83,9 +89,11 @@ export async function createAdminAccount(
   schoolId: string,
   schoolSlug: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   const input = adminAccountInput.parse(value);
   await assertPhoneAvailable(schoolId, input.phone);
+  await assertStaffEmailAvailable(schoolId,input.email);
   const user = await provisionStaffLogin({
     schoolId,
     schoolSlug,
@@ -99,10 +107,12 @@ export async function createAdminAccount(
         : input.designation ?? "School Administrator",
     isActive: input.isActive,
   });
-  return prisma.membership.findUniqueOrThrow({
+  const membership = await prisma.membership.findUniqueOrThrow({
     where: { userId_schoolId: { userId: user.id, schoolId } },
     select: { id: true },
   });
+  if(auditActor) await setStaffLoginEmail(auditActor,membership.id,input.email);
+  return membership;
 }
 
 export async function updateAdminAccount(
@@ -111,6 +121,7 @@ export async function updateAdminAccount(
   actorUserId: string,
   membershipId: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   const input = adminAccountInput.parse(value);
   const current = await prisma.membership.findFirst({
@@ -124,6 +135,7 @@ export async function updateAdminAccount(
       "You cannot edit your own administrator access here.",
     );
   await assertPhoneAvailable(schoolId, input.phone, membershipId);
+  await assertStaffEmailAvailable(schoolId,input.email,membershipId);
   await provisionStaffLogin({
     schoolId,
     schoolSlug,
@@ -137,5 +149,6 @@ export async function updateAdminAccount(
     existingClerkUserId: current.user.clerkUserId,
     isActive: input.isActive,
   });
+  if(auditActor) await setStaffLoginEmail(auditActor,membershipId,input.email);
   return { id: membershipId };
 }

@@ -29,6 +29,8 @@ export type StaffUserRow = {
   clerkUserId: string;
   name: string;
   phone: string;
+  email: string;
+  emailStatus: string;
   role: string;
   designation: string;
   isActive: boolean;
@@ -112,6 +114,11 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
     ),
   },
   {
+    accessorKey: "email",
+    header: "Login email",
+    cell: ({row}) => <div className="max-w-64"><p className="break-all text-sm">{row.original.email || "Not registered"}</p><p className="text-xs text-muted-foreground">{row.original.emailStatus.replaceAll("_"," ").toLowerCase()}</p></div>,
+  },
+  {
     accessorKey: "role",
     header: "Role",
     cell: ({ row }) => (
@@ -174,6 +181,8 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
                   clerkUserId: account.clerkUserId,
                   name: account.name,
                   phone: account.phone,
+                  email: account.email,
+                  emailStatus: account.emailStatus,
                   role: account.role,
                   designation: account.designation,
                   isActive: account.isActive,
@@ -217,6 +226,7 @@ export function StaffUsersDirectory({
         !query ||
         account.name.toLowerCase().includes(query) ||
         account.phone.toLowerCase().includes(query) ||
+        account.email.toLowerCase().includes(query) ||
         account.designation.toLowerCase().includes(query) ||
         roleLabel(account.role).toLowerCase().includes(query);
 
@@ -271,7 +281,7 @@ export function StaffUsersDirectory({
             setSearch(value);
             setPage(1);
           }}
-          placeholder="Search name, phone number or designation..."
+          placeholder="Search name, mobile, email or designation..."
         >
           <div className="flex flex-wrap items-center gap-2">
             <div className="hidden items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground lg:flex">

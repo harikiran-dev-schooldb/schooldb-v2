@@ -1187,9 +1187,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onCreate = { adminViewModel.select(null); page = SupportPage.ADMIN_FORM },
                     onEdit = { adminViewModel.select(it); page = SupportPage.ADMIN_FORM },
                     onRefresh = { run { adminViewModel.setAccounts(api.adminAccounts(school)) } }) }
-                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active -> run {
+                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active, email -> run {
                     val creatingAdmin = adminState.selected == null
-                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active)
+                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active, email)
                     adminViewModel.setAccounts(api.adminAccounts(school))
                     page = SupportPage.ADMINS
                     notice = if (creatingAdmin) "Administrator account created." else "Administrator account updated."

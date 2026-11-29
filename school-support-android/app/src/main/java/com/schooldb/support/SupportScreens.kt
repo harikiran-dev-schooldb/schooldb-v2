@@ -1778,6 +1778,7 @@ internal fun AdminAccountsScreen(result: AdminAccounts, busy: Boolean,
                             fontWeight = FontWeight.Bold, color = Ink)
                         Spacer(Modifier.height(4.dp))
                         Text(account.phone, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(if (account.email.isBlank()) "Email not registered" else account.email + " · " + account.emailStatus.replace('_', ' ').lowercase(), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     if (!ownAccount) Icon(Icons.Outlined.ChevronRight, contentDescription = "Edit administrator", tint = Indigo)
                 }
@@ -1799,9 +1800,10 @@ internal fun AdminAccountsScreen(result: AdminAccounts, busy: Boolean,
 
 @Composable
 internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
-    onSave: (String, String, String, String?, Boolean) -> Unit) {
+    onSave: (String, String, String, String?, Boolean, String) -> Unit) {
     var fullName by remember(account?.id) { mutableStateOf(account?.fullName.orEmpty()) }
     var phone by remember(account?.id) { mutableStateOf(account?.phone?.filter(Char::isDigit)?.takeLast(10).orEmpty()) }
+    var email by remember(account?.id) { mutableStateOf(account?.email.orEmpty()) }
     var position by remember(account?.id) {
         mutableStateOf(
             when {
@@ -1818,7 +1820,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(2.dp))
         SupportPageHeading(if (account == null) "Create administrator" else "Update administrator",
-            "This account signs in with a WhatsApp code sent to its mobile number.")
+            "WhatsApp remains available. Registered email requires verification in web Settings.")
         SurfaceCard(Modifier.fillMaxWidth()) {
             Text("ACCOUNT DETAILS", style = MaterialTheme.typography.labelSmall,
                 color = Indigo, fontWeight = FontWeight.Bold)
@@ -1826,6 +1828,9 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
             SupportField(fullName, { fullName = it }, "Full name")
             Spacer(Modifier.height(12.dp))
             SupportField(phone, { phone = it.filter(Char::isDigit).take(10) }, "10-digit mobile number", keyboardType = KeyboardType.Phone)
+            Spacer(Modifier.height(16.dp))
+            SupportField(email, { email = it.take(254) }, "Registered email (optional)", keyboardType = KeyboardType.Email)
+            Text("Email OTP requires verification in web Settings. Changing an address disables the previous email login.", style = MaterialTheme.typography.bodySmall, color = Muted)
             Spacer(Modifier.height(16.dp))
             Text("Access role", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(7.dp))
@@ -1863,7 +1868,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
                 "SCHOOL_ADMIN" -> "School Administrator"
                 else -> null
             }
-            onSave(fullName.trim(), phone, role, designation, active)
+            onSave(fullName.trim(), phone, role, designation, active, email.trim())
         }
         Spacer(Modifier.height(20.dp))
     }

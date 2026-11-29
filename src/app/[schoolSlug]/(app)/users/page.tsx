@@ -17,6 +17,7 @@ import {
   StaffUsersDirectory,
   type StaffUserRow,
 } from "@/features/users/StaffUsersDirectory";
+import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { requireRole } from "@/lib/auth";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
 import { prisma } from "@/lib/prisma";
@@ -43,12 +44,14 @@ export default async function StaffUsersPage({ params }: Props) {
       customPermissionsEnabled: true,
       permissions: true,
       userId: true,
+      loginEmail:true, loginEmailManaged:true, loginEmailVerifiedAt:true,
       user: {
         select: {
           clerkUserId: true,
           firstName: true,
           lastName: true,
           phone: true,
+          email: true,
         },
       },
     },
@@ -77,6 +80,7 @@ export default async function StaffUsersPage({ params }: Props) {
       clerkUserId: account.user.clerkUserId,
       name,
       phone: account.user.phone || "",
+      ...staffEmailDisplay(account),
       role: account.role,
       designation: account.designation || "",
       isActive: account.isActive,

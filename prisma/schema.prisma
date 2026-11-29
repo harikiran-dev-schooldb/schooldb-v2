@@ -431,6 +431,9 @@ model SchoolCalendarEvent {
 }
 
 model Membership {
+  loginEmail               String?
+  loginEmailManaged        Boolean @default(false)
+  loginEmailVerifiedAt     DateTime?
   id                       String   @id @default(cuid())
   userId                   String
   schoolId                 String
@@ -445,6 +448,7 @@ model Membership {
   user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, schoolId])
+  @@unique([schoolId, loginEmail])
   @@index([schoolId, isActive, role])
 }
 

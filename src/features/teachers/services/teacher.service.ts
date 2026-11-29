@@ -1,3 +1,8 @@
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
+import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import type { AuditActor } from "@/lib/audit";
 import { teacherRepository } from "../repositories/teacher.repository";
 import {
   TeacherFormOutput,
@@ -75,7 +80,8 @@ export const teacherService = {
 
   async create(
     schoolId: string,
-    input: TeacherFormOutput
+    input: TeacherFormOutput,
+    actor?: AuditActor,
   ) {
     const exists =
       await teacherRepository.findByEmployeeId(
@@ -89,6 +95,8 @@ export const teacherService = {
       );
     }
 
+    if(actor && input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403,"Administrator required to register login email.");
+    if(actor) await assertStaffEmailAvailable(schoolId,input.email);
     const teacher = await teacherRepository.create({
       employeeId: input.employeeId,
 
@@ -145,6 +153,7 @@ export const teacherService = {
     });
 
     const loginAccess = await safelyProvisionTeacherLogin(teacher.id, schoolId);
+    if(actor && input.email) await registerTeacherEmail(actor,teacher.id,input.email);
     return { ...teacher, loginAccess };
   },
 
@@ -170,7 +179,8 @@ export const teacherService = {
   async update(
     id: string,
     schoolId: string,
-    input: TeacherFormOutput
+    input: TeacherFormOutput,
+    actor?: AuditActor,
   ) {
     const teacher =
       await teacherRepository.findById(
@@ -199,6 +209,10 @@ export const teacherService = {
       );
     }
 
+    const linked = actor && teacher.clerkId ? await prisma.membership.findFirst({where:{schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},include:{user:{select:{email:true}}}}) : null;
+    const emailChanged = input.email !== undefined && (input.email.trim().toLowerCase() !== (teacher.email??"").trim().toLowerCase() || (!!input.email && (!linked || staffEmailDisplay(linked).emailStatus==="NOT_REGISTERED" && !linked.loginEmailManaged)));
+    if(actor && emailChanged && (!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) || linked?.userId===actor.userId)) throw new ApiError(403,"Only another authorized administrator can change a login email.");
+    if(actor && emailChanged) await assertStaffEmailAvailable(schoolId,input.email,linked?.id);
     const updated = await teacherRepository.update(
       id,
       schoolId,
@@ -253,6 +267,7 @@ export const teacherService = {
     );
 
     const loginAccess = await safelyProvisionTeacherLogin(updated.id, schoolId);
+    if(actor && emailChanged) await registerTeacherEmail(actor,updated.id,input.email);
     return { ...updated, loginAccess };
   },
 
@@ -271,3 +286,10 @@ export const teacherService = {
     }));
   },
 };
+
+async function registerTeacherEmail(actor:AuditActor,teacherId:string,email:string|undefined) {
+  const teacher=await prisma.teacher.findFirst({where:{id:teacherId,schoolId:actor.schoolId},select:{clerkId:true}});
+  if(!teacher?.clerkId)return;
+  const membership=await prisma.membership.findFirst({where:{schoolId:actor.schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},select:{id:true}});
+  if(membership)await setStaffLoginEmail(actor,membership.id,email);
+}
