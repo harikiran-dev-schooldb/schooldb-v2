@@ -100,6 +100,7 @@ export async function createStaffAccount(
   auditActor?: AuditActor,
 ) {
   const input = createStaffAccountSchema.parse(value);
+  if (input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actorRole)) throw new ApiError(403,"Administrator required to register login email.");
   const access = presetAccess[input.preset];
   if(input.preset==="ADMISSIONS_OFFICER"){
     const school=await prisma.school.findUnique({where:{id:schoolId},select:{routeAccessRestricted:true,allowedRoutes:true}});
