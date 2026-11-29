@@ -3,6 +3,7 @@ import { requireTenant, teacherClassScope } from "@/lib/auth";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { prisma } from "@/lib/prisma";
+import { hasModuleAccess } from "@/lib/staff-permissions";
 import { ApiResponse } from "@/lib/response";
 
 type SearchResult = {
@@ -151,6 +152,7 @@ export async function GET(request: Request) {
         ? prisma.supportTicket.findMany({
             where: {
               schoolId,
+              ...(!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role)&&!hasModuleAccess(membership,"SUPPORT","MANAGE")?{AND:[{OR:[{createdById:membership.userId},{assignedToId:membership.userId}]}]}:{}),
               OR: [
                 { ticketNo: { contains: query, mode: "insensitive" } },
                 { subject: { contains: query, mode: "insensitive" } },
