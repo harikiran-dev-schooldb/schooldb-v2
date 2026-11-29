@@ -108,7 +108,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                     Text("Admissions overview",style=MaterialTheme.typography.titleMedium)
                     if (admin) {
                         val counts=data?.optJSONObject("counts")
-                        listOf("enquiries","applications").forEach { kind ->
+                        listOf("enquiries","applications","closureReasons").forEach { kind ->
                             val group=counts?.optJSONObject(kind)
                             Text(label(kind),style=MaterialTheme.typography.titleSmall)
                             group?.keys()?.asSequence()?.forEach { key -> Text("${label(key)}: ${group?.optInt(key) ?: 0}") }
@@ -148,6 +148,12 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                                     TextButton(onClick={selected=row;editing="followup"}){Text("Follow-up")}
                                 }
                             }
+                            if(manage&&view=="enquiries"&&row.string("state")=="OPEN") TextButton(onClick={selected=row;editing="close"}) { Text("Close enquiry") }
+                            if(view=="recovery") {
+                                Text("Reason: "+row.string("closeReason").ifBlank{"Not recorded"}.let(::label))
+                                Text("Closed by: "+row.string("closedByName").ifBlank{"Not recorded"})
+                                Text(row.string("closedAt")); Text(row.string("closeRemarks"))
+                            }
                             if(manage&&view=="applications") {
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick={selected=row;editing="status"}){Text("Update status")}
@@ -180,7 +186,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
                 "stage" -> save("api/v1/admissions/$id/stages",body,true)
                 "followup" -> save("api/v1/admissions/contact-tasks",body.put("targetId",id).put("target",if(view=="applications")"APPLICATION" else "ENQUIRY"))
                 "complete" -> save("api/v1/admissions/contact-tasks",body.put("taskId",id))
-                "reopen","accept" -> save("api/v1/admissions/intake/$id",body,true)
+                "reopen","accept","close" -> save("api/v1/admissions/intake/$id",body,true)
             }
         }
     }
@@ -227,6 +233,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
         "new"->name.trim().length>=2&&parent.trim().length>=2&&mobile.matches(Regex("[0-9]{10}"))&&cls.isNotBlank()&&(dob.isBlank()||validDate)
         "application"->validDate&&option.isNotBlank()
         "status","complete"->option.isNotBlank()
+        "close"->option.isNotBlank()&&(option!="OTHER"||note.isNotBlank())
         "stage"->option.isNotBlank()&&(option!="SCHEDULED"||(scheduled!=null&&member.isNotBlank()))
         "followup"->scheduled!=null&&member.isNotBlank()&&note.isNotBlank()
         else->true
@@ -242,6 +249,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
                 "status"->{AdmissionChoice("Status",option,listOf("UNDER_REVIEW","APPROVED","WAITLISTED","REJECTED").map{it to label(it)}){option=it};OutlinedTextField(note,{note=it},label={Text("Note")})}
                 "stage"->{AdmissionChoice("Stage",stage,listOf("ENTRANCE","INTERVIEW").map{it to label(it)}){stage=it};AdmissionChoice("Status",option,(listOf("PENDING","SCHEDULED","PASSED","FAILED")+(if(admin)listOf("NOT_REQUIRED")else emptyList())).map{it to label(it)}){option=it};if(option=="SCHEDULED"){OutlinedTextField(whenText,{whenText=it},label={Text("IST date/time (YYYY-MM-DDTHH:MM)")});AdmissionChoice("Staff",member,staff.map{it.string("id") to it.string("name")}){member=it}}}
                 "followup"->{AdmissionChoice("Staff",member,staff.filter{it.string("role")!="TEACHER"}.map{it.string("id") to it.string("name")}){member=it};OutlinedTextField(whenText,{whenText=it},label={Text("IST date/time (YYYY-MM-DDTHH:MM)")});OutlinedTextField(note,{note=it},label={Text("Follow-up note")})}
+                "close"->{AdmissionChoice("Closure reason",option,listOf("NOT_INTERESTED","JOINED_ANOTHER_SCHOOL","NO_RESPONSE","NOT_ELIGIBLE","FEES_OR_AFFORDABILITY","DISTANCE_OR_TRANSPORT","SEATS_UNAVAILABLE","DUPLICATE","OTHER").map{it to label(it)}){option=it};OutlinedTextField(note,{note=it},label={Text("Remarks")});Text("Pending follow-ups will be cancelled. An administrator can restore this enquiry.")}
                 "complete"->{AdmissionChoice("Outcome",option,listOf("INTERESTED","CALL_BACK","NO_RESPONSE","NOT_INTERESTED","OTHER").map{it to label(it)}){option=it};OutlinedTextField(note,{note=it},label={Text("Completion note")})}
                 else->Text("Confirm this enquiry action?")
             }
@@ -254,6 +262,7 @@ private fun AdmissionActionDialog(action:String,row:JSONObject?,classes:List<JSO
             "status"->JSONObject().put("status",option).put("note",note)
             "stage"->JSONObject().put("stage",stage).put("status",option).put("scheduledAt",if(option=="SCHEDULED")scheduled else JSONObject.NULL).put("assignedMemberId",if(option=="SCHEDULED")member else JSONObject.NULL)
             "followup"->JSONObject().put("action","CREATE").put("assignedMemberId",member).put("dueAt",scheduled).put("note",note)
+            "close"->JSONObject().put("action","CLOSE").put("reason",option).put("remarks",note)
             "complete"->JSONObject().put("action","COMPLETE").put("outcome",option).put("completionNote",note)
             else->JSONObject().put("action",action.uppercase())
         };onSave(body)
