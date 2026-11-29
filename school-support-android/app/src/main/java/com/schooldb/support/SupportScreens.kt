@@ -1648,7 +1648,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                         OutlinedTextField(customTemplate,{customTemplate=it.take(1000)},label={Text("Template text")})
                         TextButton(onClick={templatePrefs.edit().putString("$templateOwner:replyTemplate",customTemplate.trim()).apply();editingTemplate=false}){Text("Save template")}
                     }
-                    if(customTemplate.isNotBlank()&&!editingTemplate) OutlinedButton(onClick={onReplyChange(if(reply.isBlank())customTemplate else reply.trimEnd()+"\\n\\n"+customTemplate);templatesOpen=false},modifier=Modifier.fillMaxWidth()){Text("Use my school template")}
+                    if(customTemplate.isNotBlank()&&!editingTemplate) OutlinedButton(onClick={onReplyChange(if(reply.isBlank())customTemplate else reply.trimEnd()+"\n\n"+customTemplate);templatesOpen=false},modifier=Modifier.fillMaxWidth()){Text("Use my school template")}
                     listOf(
                         "Acknowledgement" to "Thank you for bringing this to our attention. We will review your request.",
                         "Investigating" to "We are looking into this issue and will share an update when available.",
