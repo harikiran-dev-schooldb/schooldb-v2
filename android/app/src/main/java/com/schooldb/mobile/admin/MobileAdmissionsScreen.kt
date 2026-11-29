@@ -33,14 +33,14 @@ private fun schoolTime(value: String): String? = runCatching {
 }.getOrNull()
 
 @Composable
-internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit) {
+internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "") {
     val api = remember { AuthenticatedApiClient() }
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JSONObject?>(null) }
     var year by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf("overview") }
-    var query by remember { mutableStateOf("") }
-    var submittedQuery by remember { mutableStateOf("") }
+    var view by remember { mutableStateOf(if(initialQuery.isBlank()) "overview" else "applications") }
+    var query by remember { mutableStateOf(initialQuery) }
+    var submittedQuery by remember { mutableStateOf(initialQuery) }
     var page by remember { mutableIntStateOf(1) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
