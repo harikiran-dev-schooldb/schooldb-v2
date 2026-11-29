@@ -40,6 +40,7 @@ export type StaffUserRow = {
   canEdit: boolean;
   isCurrentUser: boolean;
   lastSignInAt?: number | null;
+  lastActiveAt?: number | null;
   androidRegistered: boolean;
 };
 
