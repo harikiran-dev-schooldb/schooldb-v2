@@ -356,7 +356,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
 
         if (selectedTab == "Analytics") {
             item {
-                SupportPageHeading("Support performance", "School-wide trends, workload and resolution performance.", "ANALYTICS")
+                Text("School performance", style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
+                Text("All-time overview and month-to-date results", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             if (!admin) {
                 item {
@@ -392,36 +393,6 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                             AnalyticsValue("Resolved", if (ticketsLoaded) summary[3].toString() else "—", Modifier.weight(1f))
                         }
                     }
-                }
-                item {
-                    OutlinedButton(onClick = {
-                        val report = buildString {
-                            appendLine("SchoolDB monthly support summary")
-                            appendLine("School: " + school)
-                            appendLine("Month to date")
-                            appendLine("Created: " + analytics.month.total)
-                            appendLine("Resolved from this month's requests: " + analytics.month.resolved)
-                            appendLine("Pending from this month's requests: " + analytics.month.pending)
-                            appendLine("Resolution rate: " + formatPercent(analytics.month.resolutionRate))
-                            appendLine("Average response: " + formatResolutionTime(analytics.month.averageResponseHours))
-                            appendLine("Average resolution: " + formatResolutionTime(analytics.month.averageResolutionHours))
-                            appendLine("Categories")
-                            analytics.byType.forEach { category -> appendLine(category.type + ": " + category.count) }
-                        }
-                        val share = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, report)
-                        }
-                        context.startActivity(Intent.createChooser(share, "Share monthly summary"))
-                    }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Share monthly summary") }
-                    OutlinedButton(onClick = {
-                        pendingReport = supportMonthlyCsv(school, analytics)
-                        reportMessage = null
-                        reportDocument.launch("schooldb-support-monthly.csv")
-                    }, enabled = !reportSaving && pendingReport == null, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                        Text(if (reportSaving) "Saving CSV…" else "Download monthly CSV")
-                    }
-                    reportMessage?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -475,6 +446,10 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     item {
                         SurfaceCard(Modifier.fillMaxWidth()) {
                             SectionTitle("7-day trend", "Created versus resolved tickets")
+                        if (analytics.dailyTrend.all { it.created == 0 && it.resolved == 0 }) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("No tickets created or resolved in the last 7 days.", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                        } else {
                             Spacer(Modifier.height(14.dp))
                             val trendMax = analytics.dailyTrend.maxOf { maxOf(it.created, it.resolved) }.coerceAtLeast(1)
                             analytics.dailyTrend.takeLast(7).forEach { day ->
@@ -501,7 +476,39 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                             Spacer(Modifier.height(6.dp))
                             Text("Created / resolved", style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
+                        }
                     }
+                }
+                item {
+                    SectionTitle("Reports", "Month-to-date exports")
+                    OutlinedButton(onClick = {
+                        val report = buildString {
+                            appendLine("SchoolDB monthly support summary")
+                            appendLine("School: " + school)
+                            appendLine("Month to date")
+                            appendLine("Created: " + analytics.month.total)
+                            appendLine("Resolved from this month's requests: " + analytics.month.resolved)
+                            appendLine("Pending from this month's requests: " + analytics.month.pending)
+                            appendLine("Resolution rate: " + formatPercent(analytics.month.resolutionRate))
+                            appendLine("Average response: " + formatResolutionTime(analytics.month.averageResponseHours))
+                            appendLine("Average resolution: " + formatResolutionTime(analytics.month.averageResolutionHours))
+                            appendLine("Categories")
+                            analytics.byType.forEach { category -> appendLine(category.type + ": " + category.count) }
+                        }
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, report)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Share monthly summary"))
+                    }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Share monthly summary") }
+                    OutlinedButton(onClick = {
+                        pendingReport = supportMonthlyCsv(school, analytics)
+                        reportMessage = null
+                        reportDocument.launch("schooldb-support-monthly.csv")
+                    }, enabled = !reportSaving && pendingReport == null, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                        Text(if (reportSaving) "Saving CSV…" else "Download monthly CSV")
+                    }
+                    reportMessage?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                 }
                 if (analytics.staffWorkload.isNotEmpty()) {
                     item {
@@ -523,18 +530,18 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
 
         if (selectedTab == "Tickets") {
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.weight(1f)) {
-                    Column(Modifier.padding(vertical = 8.dp)) {
-                        Text("Ticket inbox", style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Search and follow up", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (ticketsLoading) "Updating inbox…" else if (ticketsLoaded) "$total tickets" else "Your requests",
+                        style = MaterialTheme.typography.titleLarge, color = Ink, fontWeight = FontWeight.Bold)
+                    Text("Manage and follow up", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-                FilledTonalIconButton(onClick = onCreate, enabled = !busy) {
-                    Icon(Icons.Outlined.Add, contentDescription = "New ticket")
+                Button(onClick = onCreate, enabled = !busy, shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp)); Text("New")
                 }
-                IconButton(onClick = onRefresh, enabled = !busy) {
+                IconButton(onClick = onRefresh, enabled = !busy && !ticketsLoading) {
                     Icon(Icons.Outlined.Refresh, contentDescription = "Refresh tickets", tint = Indigo)
                 }
             }
@@ -568,25 +575,22 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         unfocusedContainerColor = Color.White,
                     ),
                 )
-                Text(if (ticketsLoading) "Updating results…" else if (ticketsLoaded) "$total tickets" else "Tickets are loading…",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("ALL" to "All", "MY_ACTIVE" to "Assigned to me", "MY_RAISED" to "My requests", "UNRESOLVED" to "Unresolved", "OPEN" to "Open", "ACTIVE" to "In progress", "WAITING" to "Waiting",
-                        "URGENT" to "Urgent", "MY_OVERDUE" to "My overdue", "RESOLVED" to "Resolved").forEach { (value, label) ->
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("ALL" to "All", "UNRESOLVED" to "Active", "MY_ACTIVE" to "Assigned").forEach { (value, label) ->
                         FilterChip(selected = queueFilter == value,
                             onClick = { onFiltersChange(value, priorityFilter, typeFilter, sourceFilter) },
-                            label = { Text(label) }, enabled = !busy && !ticketsLoading)
+                            label = { Text(label, maxLines = 1) }, modifier = Modifier.weight(1f), enabled = !busy && !ticketsLoading)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { showAdvancedFilters = !showAdvancedFilters }) {
-                        Text(if (showAdvancedFilters) "Hide filters" else if (hasAdvancedFilters) "Filters applied · Edit" else "More filters")
+                        Text(if (showAdvancedFilters) "Hide filters" else if (hasAdvancedFilters || queueFilter !in setOf("ALL", "UNRESOLVED", "MY_ACTIVE")) "Filters applied · Edit" else "More filters")
                         Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
                     }
-                    if (queueFilter != "ALL" || hasAdvancedFilters) {
-                        TextButton(onClick = { onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy && !ticketsLoading) { Text("Clear all") }
+                    if (query.isNotBlank() || queueFilter != "ALL" || hasAdvancedFilters) {
+                        TextButton(onClick = { onQueryChange(""); onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy && !ticketsLoading) { Text("Clear all") }
                     }
                 }
             }
@@ -688,13 +692,15 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
         if (ticketsLoading && !ticketsLoaded) item(contentType = "ticket-loading") {
             LoadingTicketCard()
         }
-        if (tickets.isEmpty() && ticketsLoaded) item(contentType = "ticket-empty") {
+        if (tickets.isEmpty() && ticketsLoaded && !ticketsLoading) item(contentType = "ticket-empty") {
             val filtersActive = listOf(queueFilter, priorityFilter, typeFilter, sourceFilter).any { it != "ALL" }
             SupportEmptyState(if (query.isNotBlank() || filtersActive) "No matching tickets" else "No tickets yet",
                 if (query.isNotBlank() || filtersActive) "Try another search or filter."
                 else "Raise the first ticket to start tracking a concern.")
+            if (query.isNotBlank() || filtersActive) TextButton(onClick = { onQueryChange(""); onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy) { Text("Show all tickets") }
+            else Button(onClick = onCreate, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Create ticket") }
         }
-        item {
+        if (showAdvancedFilters) item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(enabled = !busy, onClick = {
                     val value = JSONArray(listOf(queueFilter, priorityFilter, typeFilter, sourceFilter)).toString()
@@ -722,7 +728,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
             ) { onTicket(ticket.id) }
             }
         }
-        if (ticketsLoaded) item {
+        if (ticketsLoaded && total > 0 && totalPages > 1) item {
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text(
                     "Showing ${tickets.size} of $total tickets · Page $page of ${totalPages.coerceAtLeast(1)}",
