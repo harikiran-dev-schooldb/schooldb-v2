@@ -9,6 +9,8 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceNavigation
+import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -187,17 +189,6 @@ private fun StudentPremiumNavigation(
     unread: Int,
     onSelect: (FamilyTab) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < .5f
-    val dockColors = if (darkTheme) {
-        listOf(Color(0xEE454547), Color(0xF52D2D30), Color(0xF23A3A3D))
-    } else {
-        listOf(Color(0xF8FFFFFF), Color(0xF3F4F6FF), Color(0xF8FFFFFF))
-    }
-    val border = if (darkTheme) Color.White.copy(alpha = .16f) else Color.White.copy(alpha = .96f)
-    val inactive = if (darkTheme) Color.White.copy(alpha = .72f) else Color(0xFF667085)
-    val selectedFill = if (darkTheme) Color(0xF0121213) else Color(0xFFE1E9FF)
-    val selectedTint = if (darkTheme) Color.White else MaterialTheme.colorScheme.primary
     val items = listOf(
         StudentNavItem(FamilyTab.HOME, Lucide.House),
         StudentNavItem(FamilyTab.ATTENDANCE, Lucide.CalendarCheck),
@@ -205,59 +196,10 @@ private fun StudentPremiumNavigation(
         StudentNavItem(FamilyTab.RESULTS, Lucide.GraduationCap),
         StudentNavItem(FamilyTab.MORE, Lucide.LayoutGrid),
     )
-    Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = .30f),
-                spotColor = Color.Black.copy(alpha = .38f)),
-        shape = RoundedCornerShape(31.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, border),
-    ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp)).background(Brush.linearGradient(dockColors))) {
-            Box(Modifier.fillMaxWidth().height(23.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .13f), Color.Transparent))))
-            Row(Modifier.fillMaxWidth().padding(5.dp)) {
-                items.forEach { item ->
-                    val active = selected == item.tab
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (active) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = .18f),
-                                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = .22f))
-                                .background(selectedFill) else Modifier)
-                            .selectable(selected = active, role = Role.Tab) {
-                                if (!active) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelect(item.tab)
-                                }
-                            }.padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BadgedBox(badge = {
-                            if (item.tab == FamilyTab.MORE && unread > 0) {
-                                Badge { Text(if (unread > 99) "99+" else unread.toString(), fontSize = 8.sp) }
-                            }
-                        }) {
-                            Icon(item.icon, contentDescription = item.tab.label,
-                                tint = if (active) selectedTint else inactive, modifier = Modifier.size(22.dp))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.tab.label,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (active) selectedTint else inactive,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    WorkspaceNavigation(
+        destinations = items.map { WorkspaceDestination(it.tab, it.tab.label, it.icon, if (it.tab == FamilyTab.MORE) unread else 0) },
+        selected = selected, onSelect = onSelect,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -586,12 +528,12 @@ private fun StudentHome(
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
                 Text(if (isParent) "YOUR CHILD’S SCHOOL DAY" else "YOUR SCHOOL DAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
-                Text("Welcome back, $firstName", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 29.sp, letterSpacing = (-.7).sp)
+                Text("Hello, $firstName", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 25.sp, letterSpacing = (-.4).sp)
                 Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
@@ -710,7 +652,7 @@ private fun StudentQuickActions(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { action ->
                         Surface(onClick = action.third, modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(action.second, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(21.dp))
@@ -726,16 +668,15 @@ private fun StudentQuickActions(
 
 @Composable
 private fun StudentHero(student: FamilyStudent) {
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF1F3FF), Color(0xFFF5F3FF)))),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 60.dp, y = (-65).dp).size(180.dp).background(Color.White.copy(alpha = .07f), CircleShape))
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = 38.dp, y = 60.dp).size(145.dp).background(Color.White.copy(alpha = .06f), CircleShape))
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("STUDENT PROFILE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
             Text(student.fullName, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString("  ·  ").ifBlank { "Enrollment details unavailable" },
