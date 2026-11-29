@@ -573,6 +573,7 @@ private fun StudentHome(
     val today = LocalDate.now()
     val upcomingEvents = state.details?.calendarEvents
         ?.filter { it.endDate.take(10) >= today.toString() }
+        ?.sortedBy { it.startDate }
         ?.take(3)
         .orEmpty()
     val todayClasses = state.details?.timetable
@@ -664,10 +665,10 @@ private fun StudentHome(
             }
         }
         state.details?.results?.firstOrNull()?.let { latest ->
-            item { StudentSectionHeading("Latest result", "Your most recently published performance") }
+            item { StudentSectionHeading("Latest result", if (isParent) "Your child’s most recently published performance" else "Your most recently published performance") }
             item { ResultCard(latest, student.fullName) }
         }
-        state.details?.fees?.installments?.firstOrNull { it.outstanding > 0 }?.let { due ->
+        state.details?.fees?.installments?.filter { it.outstanding > 0 }?.minByOrNull { it.dueDate }?.let { due ->
             item { StudentSectionHeading("Next fee due", "Stay ahead of upcoming payments") }
             item { InstallmentCard(due) }
         }
@@ -678,7 +679,7 @@ private fun StudentHome(
             items(upcomingEvents, key = { it.id }) { CalendarEventCard(it) }
         }
         item { SectionHeader("Recent homework", onRefresh) }
-        if (student.recentHomework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "All caught up", "No active homework right now.") }
+        if (student.recentHomework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "No recent homework", "Open Homework to review assignments.") }
         else items(student.recentHomework, key = { it.id }) { HomeworkSummaryCard(it) }
     }
 }
@@ -945,9 +946,9 @@ private fun HomeworkTab(
         if (visible.isEmpty()) item {
             StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.")
         }
-        else if (dashboard.role == "STUDENT") {
+        else {
             item { StudentHomeworkSummary(visible) }
-            items(visible, key = { it.id }) { StudentHomeworkCard(it) }
+            items(visible.sortedBy { it.dueDate ?: "9999-12-31" }, key = { it.id }) { StudentHomeworkCard(it) }
         }
     }
 }
@@ -1014,6 +1015,7 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
 
 @Composable
 private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
+    var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
     val today = LocalDate.now()
     val due = item.dueDate?.let(::calendarDate)
     val daysUntilDue = due?.let { ChronoUnit.DAYS.between(today, it) }
@@ -1055,7 +1057,8 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
             }
             Text(item.title, Modifier.padding(top = 15.dp), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp)
             item.description?.let {
-                Text(it, Modifier.padding(top = 7.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(it, Modifier.padding(top = 7.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Read full instructions") }
             }
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
