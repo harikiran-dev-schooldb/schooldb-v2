@@ -142,6 +142,7 @@ private data class StudentNavItem(val tab: FamilyTab, val icon: ImageVector)
 private fun StudentPremiumTopBar(
     schoolName: String,
     schoolLogoUrl: String?,
+    isParent: Boolean,
     studentName: String,
     studentImageUrl: String?,
     unread: Int,
@@ -151,7 +152,7 @@ private fun StudentPremiumTopBar(
     SchoolDbRoleHeader(
         schoolName = schoolName,
         schoolLogoUrl = schoolLogoUrl,
-        title = "Student Space",
+        title = if (isParent) "Parent Space" else "Student Space",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SchoolDbHeaderAction(onClick = onNotifications) {
@@ -328,6 +329,7 @@ fun FamilyDashboardScreen(
                 StudentPremiumTopBar(
                     schoolName = dashboard?.schoolName ?: "SchoolDB",
                     schoolLogoUrl = dashboard?.schoolLogoUrl,
+                    isParent = dashboard?.role == "PARENT",
                     studentName = student?.fullName ?: dashboard?.userName.orEmpty(),
                     studentImageUrl = student?.imageUrl,
                     unread = state.unreadNotificationCount,
@@ -571,13 +573,15 @@ private fun StudentHome(
     val today = LocalDate.now()
     val upcomingEvents = state.details?.calendarEvents
         ?.filter { it.endDate.take(10) >= today.toString() }
+        ?.sortedBy { it.startDate }
         ?.take(3)
         .orEmpty()
     val todayClasses = state.details?.timetable
         ?.filter { it.day.equals(today.dayOfWeek.name, ignoreCase = true) }
         ?.sortedBy { it.displayOrder }
         .orEmpty()
-    val firstName = student.fullName.trim().substringBefore(' ').ifBlank { "Student" }
+    val isParent = dashboard.role == "PARENT"
+    val firstName = (if (isParent) dashboard.userName else student.fullName).trim().substringBefore(' ').ifBlank { if (isParent) "Parent" else "Student" }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -586,7 +590,7 @@ private fun StudentHome(
     ) {
         item {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
-                Text("YOUR SCHOOL DAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
+                Text(if (isParent) "YOUR CHILD’S SCHOOL DAY" else "YOUR SCHOOL DAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
                 Text("Welcome back, $firstName", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 29.sp, letterSpacing = (-.7).sp)
                 Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
@@ -607,6 +611,7 @@ private fun StudentHome(
             }
         }
         item { StudentHero(student) }
+        item { FamilyTodayPanel(student, state, today, isParent, onOpenAttendance, onOpenHomework, onOpenTimetable, onOpenFees, onRefresh) }
         state.notifications.firstOrNull { !it.read }?.let { notice ->
             item {
                 Card(
@@ -634,6 +639,9 @@ private fun StudentHome(
                 onOpenHomework,
                 onOpenResults,
                 onOpenFees,
+                onOpenTimetable,
+                onOpenNotifications,
+                isParent,
             )
         }
         item {
@@ -657,10 +665,10 @@ private fun StudentHome(
             }
         }
         state.details?.results?.firstOrNull()?.let { latest ->
-            item { StudentSectionHeading("Latest result", "Your most recently published performance") }
+            item { StudentSectionHeading("Latest result", if (isParent) "Your child’s most recently published performance" else "Your most recently published performance") }
             item { ResultCard(latest, student.fullName) }
         }
-        state.details?.fees?.installments?.firstOrNull { it.outstanding > 0 }?.let { due ->
+        state.details?.fees?.installments?.filter { it.outstanding > 0 }?.minByOrNull { it.dueDate }?.let { due ->
             item { StudentSectionHeading("Next fee due", "Stay ahead of upcoming payments") }
             item { InstallmentCard(due) }
         }
@@ -671,7 +679,7 @@ private fun StudentHome(
             items(upcomingEvents, key = { it.id }) { CalendarEventCard(it) }
         }
         item { SectionHeader("Recent homework", onRefresh) }
-        if (student.recentHomework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "All caught up", "No active homework right now.") }
+        if (student.recentHomework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "No recent homework", "Open Homework to review assignments.") }
         else items(student.recentHomework, key = { it.id }) { HomeworkSummaryCard(it) }
     }
 }
@@ -682,29 +690,33 @@ private fun StudentQuickActions(
     onHomework: () -> Unit,
     onResults: () -> Unit,
     onFees: () -> Unit,
+    onTimetable: () -> Unit,
+    onNotifications: () -> Unit,
+    isParent: Boolean,
 ) {
-    val actions = listOf(
-        Triple("Attendance", Lucide.CalendarCheck, onAttendance),
+    val learning = listOf(
         Triple("Homework", Lucide.ClipboardCheck, onHomework),
+        Triple("Timetable", Icons.Outlined.Schedule, onTimetable),
+        Triple("Attendance", Lucide.CalendarCheck, onAttendance),
         Triple("Results", Lucide.GraduationCap, onResults),
+        Triple("Notifications", Lucide.Bell, onNotifications),
         Triple("Fees", Icons.Outlined.Payments, onFees),
     )
+    val actions = if (isParent) listOf(learning[2], learning[5], learning[0], learning[3], learning[1], learning[4]) else learning
     Column {
         StudentSectionHeading("Quick actions", "Everything important, one tap away")
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(actions, key = { it.first }) { action ->
-                Surface(
-                    onClick = action.third,
-                    shape = RoundedCornerShape(17.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(action.second, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(19.dp))
-                        Text(action.first, Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            actions.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { action ->
+                        Surface(onClick = action.third, modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(action.second, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(21.dp))
+                                Text(action.first, Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -903,7 +915,8 @@ private fun HomeworkTab(
     onRefresh: () -> Unit,
     modifier: Modifier,
 ) {
-    var statusFilter by rememberSaveable(student.id) { mutableStateOf("CURRENT") }
+    var statusFilter by rememberSaveable(student.id) { mutableStateOf("ALL") }
+    var homeworkSearch by rememberSaveable(student.id) { mutableStateOf("") }
     var subjectFilter by rememberSaveable(student.id) { mutableStateOf("ALL") }
     DetailList(modifier, dashboard, student, "Homework", state, onSelect, onRefresh) { details ->
         val today = LocalDate.now()
@@ -915,9 +928,11 @@ private fun HomeworkTab(
                 "CURRENT" -> due == null || !due.isBefore(today)
                 else -> true
             }
-            matchesStatus && (subjectFilter == "ALL" || item.subjectName == subjectFilter)
+            matchesStatus && (subjectFilter == "ALL" || item.subjectName == subjectFilter) &&
+                (homeworkSearch.isBlank() || item.title.contains(homeworkSearch.trim(), true) || item.subjectName.contains(homeworkSearch.trim(), true) || item.description.orEmpty().contains(homeworkSearch.trim(), true))
         }
-        if (dashboard.role == "STUDENT" && details.homework.isNotEmpty()) {
+        if (details.homework.isNotEmpty()) {
+            item { OutlinedTextField(homeworkSearch, { homeworkSearch = it.take(100) }, label = { Text("Search homework") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) }
             item {
                 StudentHomeworkFilters(
                     status = statusFilter,
@@ -929,14 +944,11 @@ private fun HomeworkTab(
             }
         }
         if (visible.isEmpty()) item {
-            if (dashboard.role == "STUDENT") StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.")
-            else EmptyMessage("No active homework right now.")
+            StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.")
         }
-        else if (dashboard.role == "STUDENT") {
+        else {
             item { StudentHomeworkSummary(visible) }
-            items(visible, key = { it.id }) { StudentHomeworkCard(it) }
-        } else {
-            items(visible, key = { it.id }) { HomeworkCard(it) }
+            items(visible.sortedBy { it.dueDate ?: "9999-12-31" }, key = { it.id }) { StudentHomeworkCard(it) }
         }
     }
 }
@@ -955,7 +967,7 @@ private fun StudentHomeworkFilters(
                 FilterChip(
                     selected = status == value,
                     onClick = { onStatus(value) },
-                    label = { Text(value.lowercase().replaceFirstChar(Char::uppercase)) },
+                    label = { Text(when(value) { "CURRENT" -> "Upcoming / no due date"; "OVERDUE" -> "Past due date"; else -> "All" }) },
                 )
             }
         }
@@ -1003,6 +1015,7 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
 
 @Composable
 private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
+    var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
     val today = LocalDate.now()
     val due = item.dueDate?.let(::calendarDate)
     val daysUntilDue = due?.let { ChronoUnit.DAYS.between(today, it) }
@@ -1044,7 +1057,8 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
             }
             Text(item.title, Modifier.padding(top = 15.dp), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp)
             item.description?.let {
-                Text(it, Modifier.padding(top = 7.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(it, Modifier.padding(top = 7.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Read full instructions") }
             }
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

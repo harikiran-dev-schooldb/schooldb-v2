@@ -55,6 +55,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -366,6 +367,14 @@ private fun TeacherShell(
                             moreScreen = "STUDENTS"
                         },
                         onSwitchAccount = onSwitchAccount,
+                        quickActions = buildList {
+                            if (access.attendance) add("Mark attendance" to { tab = TeacherTab.ATTENDANCE })
+                            if (access.homework) add("Manage homework" to { tab = TeacherTab.HOMEWORK })
+                            if (access.timetable) add("My timetable" to { tab = TeacherTab.MORE; moreScreen = "TIMETABLE" })
+                            if (canUseResults) add("Exams & results" to { tab = TeacherTab.MORE; moreScreen = "RESULTS" })
+                            if (access.students) add("My students" to { tab = TeacherTab.MORE; moreScreen = "STUDENTS" })
+                            add("School notices" to { tab = TeacherTab.NOTICES })
+                        },
                     )
                 }
 
@@ -1163,6 +1172,7 @@ private fun TeacherHome(
     onOpenDailyAttendance: (DailyAttendanceTarget) -> Unit,
     onOpenStudents: () -> Unit,
     onSwitchAccount: () -> Unit,
+    quickActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -1244,6 +1254,7 @@ private fun TeacherHome(
                     onOpenAttendance = onOpenAttendance,
                     onOpenDailyAttendance = onOpenDailyAttendance,
                     onOpenStudents = onOpenStudents,
+                    quickActions = quickActions,
                     modifier = Modifier.padding(padding),
                 )
             }
@@ -1383,6 +1394,7 @@ private fun DashboardContent(
     onOpenAttendance: (TeachingPeriod) -> Unit,
     onOpenDailyAttendance: (DailyAttendanceTarget) -> Unit,
     onOpenStudents: () -> Unit,
+    quickActions: List<Pair<String, () -> Unit>> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val dailyMode = attendanceEnabled &&
@@ -1475,6 +1487,24 @@ private fun DashboardContent(
                                 label = "Academic year",
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        if (quickActions.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Your work", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (attendanceEnabled) Text("Attendance: $completed marked · ${((if (dailyMode) dashboard.dailyTargets.size else dashboard.periods.size) - completed).coerceAtLeast(0)} not marked", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                quickActions.chunked(2).forEach { actions ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        actions.forEach { (label, action) ->
+                            Surface(onClick = action, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer) {
+                                Text(label, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+                        if (actions.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -1994,8 +2024,20 @@ private fun AttendanceScreen(
     onBack: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
-    var confirmLock by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = !saving, onBack = onBack)
+    var confirmLock by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var edited by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var search by rememberSaveable(sheet.sessionId) { mutableStateOf("") }
+    var filter by rememberSaveable(sheet.sessionId) { mutableStateOf("ALL") }
+    val visible = filterAttendanceStudents(sheet.students, search, filter)
+    val requestBack: () -> Unit = { if (!saving) { if (edited) confirmDiscard = true else onBack() } }
+    BackHandler(enabled = true, onBack = requestBack)
+    if (confirmDiscard) {
+        AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("Leave without saving?") },
+            text = { Text("Your unsaved attendance changes will be lost.") },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; onBack() }) { Text("Discard changes") } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } })
+    }
 
     if (confirmLock) {
         AlertDialog(
@@ -2055,7 +2097,7 @@ private fun AttendanceScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = requestBack,
                         enabled = !saving,
                     ) {
                         Icon(
@@ -2131,15 +2173,25 @@ private fun AttendanceScreen(
                 )
             }
 
+            item {
+                OutlinedTextField(search, { search = it.take(100) }, label = { Text("Search name, roll or admission no.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
+                        FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) })
+                    }
+                }
+                Text("Showing ${visible.size} of ${sheet.students.size} students", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (visible.isEmpty()) Text("No matching students. Clear search or filters.")
+            }
             items(
-                items = sheet.students,
+                items = visible,
                 key = {
                     it.studentId
                 },
             ) { student ->
                 StudentAttendanceCard(
                     student = student,
-                    onStatusChange = onStatusChange,
+                    onStatusChange = { studentId, status -> if (!saving) { edited = true; onStatusChange(studentId, status) } },
                 )
             }
         }
