@@ -2763,6 +2763,7 @@ model SupportTicketMessage {
   schoolId   String
   ticketId   String
   authorId   String
+  replyToId  String?
   body       String
   isInternal Boolean       @default(false)
   createdAt  DateTime      @default(now())
@@ -2770,6 +2771,10 @@ model SupportTicketMessage {
   ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author     User          @relation(fields: [authorId], references: [id])
 
+  replyTo    SupportTicketMessage? @relation("SupportMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies    SupportTicketMessage[] @relation("SupportMessageReplies")
+
+  @@index([replyToId])
   @@index([ticketId, createdAt])
   @@index([ticketId, isInternal, createdAt])
   @@index([schoolId, createdAt])
