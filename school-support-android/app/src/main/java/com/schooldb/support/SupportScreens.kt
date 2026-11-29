@@ -511,6 +511,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                             val maxActive = analytics.staffWorkload.maxOf { it.active }.coerceAtLeast(1)
                             analytics.staffWorkload.sortedByDescending { it.active }.forEach { person ->
                                 AnalyticsRow(person.name, person.active.toString() + " active")
+                                Text("Assigned-ticket averages: response "+formatResolutionTime(person.averageResponseHours)+" ("+person.responseSamples+") · resolution "+formatResolutionTime(person.averageResolutionHours)+" ("+person.resolutionSamples+")",style=MaterialTheme.typography.bodySmall,color=Muted)
                                 LinearProgressIndicator(progress = { person.active.toFloat() / maxActive }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape), color = Indigo, trackColor = Line)
                                 Spacer(Modifier.height(8.dp))
                             }
@@ -1401,6 +1402,10 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 Spacer(Modifier.height(8.dp))
                 Text("Resolution target · ${formatSupportTimestamp(ticket.resolutionDueAt)}", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
+        }
+        if(ticket.parentDeliveryHistory.isNotEmpty()) SurfaceCard(Modifier.fillMaxWidth()) {
+            SectionTitle("Parent delivery history","Latest 30 recorded WhatsApp deliveries")
+            ticket.parentDeliveryHistory.forEach { delivery -> Text(delivery.status+" · "+formatSupportTimestamp(delivery.updatedAt),style=MaterialTheme.typography.bodySmall); delivery.error?.let { Text(it,color=Muted,style=MaterialTheme.typography.bodySmall) } }
         }
         ticket.parentDelivery?.let { delivery ->
             SurfaceCard(Modifier.fillMaxWidth()) {
