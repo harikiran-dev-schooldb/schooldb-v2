@@ -445,7 +445,6 @@ fun AdminDashboardScreen(
     LaunchedEffect(refreshKey) {
         if (refreshKey == 0) {
             withFrameNanos { }
-            delay(50)
         }
         viewModel.refresh()
     }
@@ -463,7 +462,7 @@ fun AdminDashboardScreen(
         bottomBar = {
             PremiumAdminNavigation(
                 selectedTab = selectedTab,
-                showReports = isAdministrator,
+                showReports = isAdministrator && "REPORTS" in school.staffModules,
                 showStudents = "STUDENTS" in school.staffModules,
                 showQueries = "SUPPORT" in school.staffModules,
                 homeBadge = state.dashboard?.unreadAnnouncements ?: 0,
@@ -488,7 +487,7 @@ fun AdminDashboardScreen(
                 },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isAdministrator) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
+                    if ("COMMUNICATION" in school.staffModules) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
                             val unread = state.dashboard?.unreadAnnouncements ?: 0
                             if (unread > 0) Badge { Text(unread.coerceAtMost(99).toString()) }
@@ -521,7 +520,8 @@ fun AdminDashboardScreen(
             },
             modifier = Modifier.fillMaxSize(),
         ) {
-        Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "admin-tabs") { tab ->
+        val tab = selectedTab
+        androidx.compose.runtime.key(tab) {
             if (tab == "Reports" && isAdministrator) {
                 ReportsTab(state, Modifier.padding(padding)) { viewModel.loadReport(forceRefresh = true) }
             } else if (tab == "More") {
@@ -943,172 +943,83 @@ private fun AdminHomeTab(
     onTicket: (String) -> Unit,
     onAnnouncements: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val modules = school.staffModules
     val greeting = when (java.time.LocalTime.now().hour) {
         in 5..11 -> "Good morning"
         in 12..16 -> "Good afternoon"
         else -> "Good evening"
     }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val heroColors = if (darkTheme) {
-        listOf(Color(0xFF171719), Color(0xFF202024))
-    } else {
-        listOf(Color.White, Color(0xFFF6F6F8))
+    val shortcuts = adminWorkspaceTools().filter { adminToolModule(it.destination) in modules }
+    val metrics = buildList {
+        if ("SUPPORT" in modules) add(Triple("Active queries", dashboard.openTickets + dashboard.inProgressTickets, "queries"))
+        if ("STUDENTS" in modules) add(Triple("Students", dashboard.students, "students"))
+        if ("ACADEMICS" in modules) { add(Triple("Classes", dashboard.classes, "classes")); add(Triple("Teachers", dashboard.teachers, "teachers")) }
+        if ("ATTENDANCE" in modules) add(Triple("Today's sessions", dashboard.attendanceSessionsToday, "attendance"))
+        if ("CALENDAR" in modules) add(Triple("Pending leave", dashboard.pendingLeaveRequests, "leave"))
     }
-    val heroTitleColor = MaterialTheme.colorScheme.onSurface
-    val heroBodyColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val heroAccent = if (darkTheme) MaterialTheme.colorScheme.primary else Color(0xFF4F46E5)
-    val heroChipColor = if (darkTheme) Color(0xFF222B40) else Color.White.copy(alpha = 0.88f)
-    val heroChipBorder = if (darkTheme) MaterialTheme.colorScheme.outlineVariant else Color(0xFFE0E7FF)
-    val urgentCardColor = if (darkTheme) Color(0xFF351923) else Color(0xFFFFECEE)
-    val urgentIconColor = if (darkTheme) Color(0xFF4A202B) else Color(0xFFFFD6DB)
-    val urgentTint = if (darkTheme) Color(0xFFFFA1AC) else Color(0xFFB42335)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            val heroShape = RoundedCornerShape(28.dp)
-            Box(
-                Modifier.fillMaxWidth()
-                    .shadow(16.dp, heroShape, ambientColor = Color(0xFF4F46E5).copy(alpha = 0.10f),
-                        spotColor = Color(0xFF4F46E5).copy(alpha = 0.12f))
-                    .clip(heroShape)
-                    .background(Brush.linearGradient(heroColors)),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlossyLucideIcon(Lucide.Activity,
-                            listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)), 48.dp)
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(Lucide.Sparkles, contentDescription = null,
-                                    tint = heroAccent, modifier = Modifier.size(13.dp))
-                                Text("SCHOOL OPERATIONS", color = heroAccent,
-                                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.4.sp)
-                            }
-                            Text("$greeting, ${school.userName}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold, color = heroTitleColor,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Text("Today at ${school.schoolName}", color = heroTitleColor,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("A live view of school activity, announcements and items that need attention.",
-                        color = heroBodyColor, style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Surface(shape = RoundedCornerShape(14.dp), color = heroChipColor,
-                            border = BorderStroke(1.dp, heroChipBorder), shadowElevation = 2.dp) {
-                            Text(dashboard.academicYear ?: "No active year",
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                color = heroAccent, style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold)
-                        }
-                        Surface(shape = RoundedCornerShape(14.dp), color = heroChipColor,
-                            border = BorderStroke(1.dp, heroChipBorder), shadowElevation = 2.dp) {
-                            Text("${dashboard.openTickets + dashboard.inProgressTickets} active tickets",
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                color = heroBodyColor, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+            Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFF17254A)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, dd MMMM", Locale.ENGLISH)), color = Color(0xFFC7D2FE), style = MaterialTheme.typography.labelMedium)
+                    Text("$greeting, ${school.userName.substringBefore(' ')}", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(dashboard.academicYear?.let { "Academic year $it" } ?: "School workspace", color = Color(0xFFE0E7FF), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-
-        item {
-            val hasUrgent = dashboard.urgentTickets > 0
-            val hasLeave = dashboard.pendingLeaveRequests > 0
-            Card(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (hasUrgent) onQueries()
-                    else if (hasLeave) onSection("leave")
-                    else if (school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")) onAnnouncements()
-                },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (hasUrgent) urgentCardColor
-                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                ),
-            ) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(shape = RoundedCornerShape(15.dp),
-                        color = if (hasUrgent) urgentIconColor else MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Lucide.CircleAlert, contentDescription = null,
-                                tint = if (hasUrgent) urgentTint else MaterialTheme.colorScheme.primary)
-                        }
-                    }
+        if (state.error != null) item { Text("Couldn't refresh. Showing last available information.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        if ("SUPPORT" in modules && dashboard.urgentTickets > 0) item {
+            Surface(onClick = onQueries, shape = RoundedCornerShape(16.dp), color = Color(0xFFFFECEE)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Lucide.CircleAlert, null, tint = Color(0xFFB42335))
                     Column(Modifier.weight(1f)) {
-                        Text(when {
-                            hasUrgent -> "${dashboard.urgentTickets} urgent support ${if (dashboard.urgentTickets == 1) "ticket" else "tickets"}"
-                            hasLeave -> "${dashboard.pendingLeaveRequests} leave requests need review"
-                            else -> "Operations are up to date"
-                        }, fontWeight = FontWeight.Bold)
-                        Text(when {
-                            hasUrgent -> "Open the support inbox to take action"
-                            hasLeave -> "Review pending requests from students"
-                            else -> "Check the latest school announcements"
-                        }, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${dashboard.urgentTickets} urgent support tickets", fontWeight = FontWeight.Bold)
+                        Text("Review the priority queue", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(Lucide.ArrowRight, contentDescription = null)
+                    Icon(Lucide.ArrowRight, null)
                 }
             }
         }
-
-        item { SectionTitle("Quick actions") }
-        item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(
-                    AdminTool("Attendance", "LIVE", "Daily status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF12BFA5), Color(0xFF168C7D))),
-                    AdminTool("Students", "PEOPLE", "Student records", Lucide.GraduationCap, "students", listOf(Color(0xFF3977F6), Color(0xFF3154D9))),
-                    AdminTool("Fees", "FINANCE", "Fee status", Lucide.WalletCards, "fees", listOf(Color(0xFF34C989), Color(0xFF149669))),
-                    AdminTool("Leave", "APPROVALS", "Leave requests", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFF2B641), Color(0xFFD58A18))),
-                ).filter { tool ->
-                    val module = when (tool.destination) {
-                        "attendance" -> "ATTENDANCE"
-                        "students" -> "STUDENTS"
-                        "fees" -> "FEES"
-                        else -> "CALENDAR"
+        if ("CALENDAR" in modules && dashboard.pendingLeaveRequests > 0) item {
+            Surface(onClick = { onSection("leave") }, shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF4DF)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Lucide.ClipboardCheck, null, tint = Color(0xFFB45309))
+                    Text("${dashboard.pendingLeaveRequests} leave requests to review", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Icon(Lucide.ArrowRight, null)
+                }
+            }
+        }
+        if (shortcuts.isNotEmpty()) item { SectionTitle("Your workspace") }
+        items(shortcuts.take(6).chunked(2)) { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { tool -> FocusedAdminTool(tool, Modifier.weight(1f)) {
+                    when (tool.destination) {
+                        "queries" -> onQueries()
+                        "announcements" -> onAnnouncements()
+                        else -> onSection(tool.destination)
                     }
-                    module in school.staffModules
-                }.forEach { tool ->
-                    Surface(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSection(tool.destination)
-                    }, modifier = Modifier.width(92.dp),
-                        shape = RoundedCornerShape(18.dp), color = Color.Transparent) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            GlossyLucideIcon(tool.icon, tool.colors, 48.dp)
-                            Spacer(Modifier.height(8.dp))
-                            Text(tool.label, style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
+                } }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (metrics.isNotEmpty()) item { SectionTitle("At a glance") }
+        items(metrics.chunked(2)) { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (label, value, destination) ->
+                    Surface(onClick = { if (destination == "queries") onQueries() else onSection(destination) },
+                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-            }
-        }
-
-        item { SectionTitle("Today at a glance") }
-        item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AdminCompactMetric("Students", dashboard.students)
-                AdminCompactMetric("Teachers", dashboard.teachers)
-                AdminCompactMetric("Classes", dashboard.classes)
-                AdminCompactMetric("Sessions", dashboard.attendanceSessionsToday)
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
 
@@ -1481,8 +1392,32 @@ private fun MoreTab(
         StaffToolsTab(school, dashboard, modifier, onSection, onSwitchAccount, onSignOut)
         return
     }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val tools = listOf(
+    val availableTools = adminWorkspaceTools().filter { adminToolModule(it.destination) in school.staffModules }
+    var search by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
+    val filtered = availableTools.filter { it.label.contains(search, ignoreCase = true) || it.description.contains(search, ignoreCase = true) }
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("School tools", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Only enabled school modules are shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Find a tool") }, leadingIcon = { Icon(Lucide.Search, null) }, shape = RoundedCornerShape(14.dp)) }
+        items(filtered, key = { it.destination }) { tool -> FocusedAdminTool(tool, Modifier.fillMaxWidth()) {
+            when (tool.destination) {
+                "announcements" -> onAnnouncement()
+                "homework" -> onHomework()
+                else -> onSection(tool.destination)
+            }
+        } }
+        if (filtered.isEmpty()) item { EmptyHomeCard("No matching tools", "Try another search.") }
+        item { SectionTitle("Account") }
+        item { AdminAccountActions(school, onSwitchAccount, onSignOut) }
+    }
+}
+
+private fun adminWorkspaceTools(): List<AdminTool> {
+    return listOf(
+        AdminTool("Admissions", "ADMISSIONS", "Applications and enquiries", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
+        AdminTool("Queries", "SUPPORT", "Tickets and parent concerns", Lucide.MessageSquareText, "queries", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
         AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences and daily status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Students", "PEOPLE", "Profiles, enrollment and records", Lucide.UserRoundSearch, "students", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Teachers", "TEAM", "Faculty directory and allocations", Lucide.BriefcaseBusiness, "teachers", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
@@ -1495,73 +1430,44 @@ private fun MoreTab(
         AdminTool("Calendar", "SCHOOL LIFE", "Events, holidays and milestones", Lucide.CalendarRange, "calendar", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Announcements", "COMMUNICATION", "Send targeted school updates", Lucide.Megaphone, "announcements", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
         AdminTool("Fee collection", "COLLECTIONS", "Pending installments and follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
-        AdminTool("Admissions", "GROWTH", "New applications and onboarding", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Library", "RESOURCES", "Books, copies and shelf records", Lucide.Library, "library", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Transport", "OPERATIONS", "Routes, vehicles and student assignments", Lucide.Bus, "transport", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
         AdminTool("Inventory", "ASSETS", "Stock, condition and reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))),
         AdminTool("Birthdays", "SCHOOL LIFE", "Upcoming student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
         AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
     )
-    val byId = tools.associateBy { it.destination }
-    LazyColumn(
-        modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                if (darkTheme) listOf(Color(0xFF060A13), Color(0xFF09101D), Color(0xFF060A13))
-                else listOf(Color(0xFFF8FAFC), Color(0xFFF4F6FF), Color(0xFFF8FAFC)),
-            ),
-        ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            SchoolCommandHero(school, dashboard, tools.size)
-        }
-        item { DecisionCommandPanel(dashboard, onSection) }
-        item { PremiumSectionTitle("Today’s essentials", "Fast access to the work that moves your school") }
-        item { FeaturedAdminTool(byId.getValue("attendance"), onSection) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("students"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("teachers"), Modifier.weight(1f), onSection)
+}
+private fun adminToolModule(destination: String): String = when(destination) {
+    "admissions" -> "ADMISSIONS"
+    "queries", "workflows" -> "SUPPORT"
+    "students" -> "STUDENTS"
+    "teachers", "classes" -> "ACADEMICS"
+    "attendance" -> "ATTENDANCE"
+    "homework", "exams" -> "LEARNING"
+    "fees", "fee-collection" -> "FEES"
+    "leave", "calendar" -> "CALENDAR"
+    "timetable" -> "TIMETABLE"
+    "announcements" -> "COMMUNICATION"
+    "library" -> "LIBRARY"
+    "transport" -> "TRANSPORT"
+    "inventory" -> "INVENTORY"
+    "birthdays" -> "STUDENT_RECORDS"
+    else -> ""
+}
+
+@Composable
+private fun FocusedAdminTool(tool: AdminTool, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(36.dp).background(tool.colors.last().copy(alpha = .10f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Icon(tool.icon, null, tint = tool.colors.last(), modifier = Modifier.size(20.dp))
             }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("fees"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("leave"), Modifier.weight(1f), onSection)
+            Column(Modifier.weight(1f)) {
+                Text(tool.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            Icon(Lucide.ArrowRight, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { PremiumSectionTitle("Academic command", "Plan the rhythm of teaching and learning") }
-        item { WideAdminTool(byId.getValue("classes"), onSection) }
-        item { WideAdminTool(byId.getValue("homework")) { onHomework() } }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("timetable"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("exams"), Modifier.weight(1f), onSection)
-            }
-        }
-        item { WideAdminTool(byId.getValue("calendar"), onSection) }
-        item { WideAdminTool(byId.getValue("workflows"), onSection) }
-        item { WideAdminTool(byId.getValue("announcements")) { onAnnouncement() } }
-        item { PremiumSectionTitle("Office & growth", "Money, admissions and front-office momentum") }
-        item { WideAdminTool(byId.getValue("fee-collection"), onSection) }
-        item { WideAdminTool(byId.getValue("admissions"), onSection) }
-        item { PremiumSectionTitle("Campus operations", "Keep shared resources and daily services visible") }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("library"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("transport"), Modifier.weight(1f), onSection)
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("inventory"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("birthdays"), Modifier.weight(1f), onSection)
-            }
-        }
-        item { PremiumSectionTitle("Account", "Manage the administrator signed in on this device") }
-        item { AdminAccountActions(school, onSwitchAccount, onSignOut) }
-        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
