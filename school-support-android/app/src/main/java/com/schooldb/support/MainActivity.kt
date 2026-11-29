@@ -490,12 +490,12 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             loadTickets()
             if (page == SupportPage.TICKET_DETAIL) ticketState.detail?.id?.let { ticketViewModel.loadDetail(school, it) }
             ticketViewModel.invalidateAnalytics()
-            if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school)
+            if (ticketState.isAdmin && page == SupportPage.DASHBOARD && dashboardTab != DashboardTab.TICKETS && dashboardTab != DashboardTab.PROFILE) ticketViewModel.loadAnalytics(school)
         }
     }
 
-    LaunchedEffect(page, school, ticketState.isAdmin) {
-        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank()) {
+    LaunchedEffect(page, school, ticketState.isAdmin, dashboardTab) {
+        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank() && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) {
             try {
                 ticketViewModel.loadAnalytics(school)
             } catch (e: SupportSessionExpiredException) {
@@ -1036,7 +1036,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     },
                     onFiltersChange = { queue, priority, type, source ->
                         ticketViewModel.setInboxFilters(queue, priority, type, source)
-                        run { loadTickets(queue, ticketState.query, 1, priority, type, source) }
+                        run { loadTickets(queue, ticketViewModel.state.value.query, 1, priority, type, source) }
                     },
                     onBulkStatus = { ids, status -> run {
                         api.bulkUpdate(school, ids, status = status)
@@ -1088,7 +1088,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                             try {
                                 ticketViewModel.invalidateAnalytics()
                                 loadTickets()
-                                if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school, force = true)
+                                if (ticketState.isAdmin && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) ticketViewModel.loadAnalytics(school, force = true)
                             } finally {
                                 manualRefreshing = false
                             }
