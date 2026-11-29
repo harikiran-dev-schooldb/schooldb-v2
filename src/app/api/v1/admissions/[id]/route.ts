@@ -19,7 +19,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if(app?.ageUndertaking!==null&&app?.ageUndertaking!==undefined)throw new ApiError(403,"Administrator approval is required for an age-undertaking application.");
     }
     const changedBy = [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff";
-    const application = await changeAdmissionStatus({ id, schoolId: actor.schoolId, status: input.status, note: input.note, changedBy });
+    const application = await changeAdmissionStatus({ id, schoolId: actor.schoolId, status: input.status, note: input.note, changedBy, actor });
+    if (application.approvalRequested) return ApiResponse.success(application, "Approval request pending. Open Admissions → Approval Inbox.");
     await recordAuditLog({ actor, module: "ADMISSIONS", action: "UPDATE", entityType: "ADMISSION_APPLICATION", entityId: application.id, summary: `Changed ${application.applicationNo} (${application.studentName}) to ${application.status.replaceAll("_", " ")}.` });
     return ApiResponse.success(application, "Application status updated.");
   });
