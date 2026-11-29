@@ -207,8 +207,7 @@ private fun StudentPremiumNavigation(
     )
     Surface(
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = .30f),
-                spotColor = Color.Black.copy(alpha = .38f)),
+,
         shape = RoundedCornerShape(31.dp),
         color = Color.Transparent,
         border = BorderStroke(1.dp, border),
@@ -221,10 +220,7 @@ private fun StudentPremiumNavigation(
                     val active = selected == item.tab
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (active) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = .18f),
-                                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = .22f))
-                                .background(selectedFill) else Modifier)
+                            .then(if (active) Modifier.background(selectedFill) else Modifier)
                             .selectable(selected = active, role = Role.Tab) {
                                 if (!active) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
