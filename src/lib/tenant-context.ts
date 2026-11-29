@@ -21,7 +21,7 @@ const RESERVED_PATH_SEGMENTS = new Set([
 const PUBLIC_PATH_PATTERNS = [
   /^\/$/,
   /^\/(?:account-deletion|about|contact|faq|privacy-policy|refund-policy|security|terms)\/?$/,
-  /^\/marketing(?:\/.*)?$/,
+  /^\/marketing(?:\/(?!business(?:\/|$)).*)?$/,
   /^\/choose-school\/?$/,
   /^\/login(?:\/.*)?$/,
   /^\/register(?:\/.*)?$/,
