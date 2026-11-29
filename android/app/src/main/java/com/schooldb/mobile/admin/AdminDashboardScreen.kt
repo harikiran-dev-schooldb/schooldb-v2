@@ -887,7 +887,7 @@ private fun AdminHomeTab(
     val heroColors = if (darkTheme) {
         listOf(Color(0xFF171719), Color(0xFF202024))
     } else {
-        listOf(Color.White, Color(0xFFF6F6F8))
+        listOf(Color.White, Color(0xFFEEF2FF))
     }
     val heroTitleColor = MaterialTheme.colorScheme.onSurface
     val heroBodyColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -903,12 +903,11 @@ private fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            val heroShape = RoundedCornerShape(28.dp)
+            val heroShape = RoundedCornerShape(20.dp)
             Box(
                 Modifier.fillMaxWidth()
-                    .shadow(16.dp, heroShape, ambientColor = Color(0xFF4F46E5).copy(alpha = 0.10f),
-                        spotColor = Color(0xFF4F46E5).copy(alpha = 0.12f))
                     .clip(heroShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, heroShape)
                     .background(Brush.linearGradient(heroColors)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -1000,49 +999,62 @@ private fun AdminHomeTab(
             }
         }
 
-        item { SectionTitle("Quick actions") }
-        item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(
-                    AdminTool("Attendance", "LIVE", "Daily status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF12BFA5), Color(0xFF168C7D))),
-                    AdminTool("Students", "PEOPLE", "Student records", Lucide.GraduationCap, "students", listOf(Color(0xFF3977F6), Color(0xFF3154D9))),
-                    AdminTool("Fees", "FINANCE", "Fee status", Lucide.WalletCards, "fees", listOf(Color(0xFF34C989), Color(0xFF149669))),
-                    AdminTool("Leave", "APPROVALS", "Leave requests", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFF2B641), Color(0xFFD58A18))),
-                ).filter { tool ->
-                    val module = when (tool.destination) {
-                        "attendance" -> "ATTENDANCE"
-                        "students" -> "STUDENTS"
-                        "fees" -> "FEES"
-                        else -> "CALENDAR"
-                    }
-                    module in school.staffModules
-                }.forEach { tool ->
-                    Surface(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSection(tool.destination)
-                    }, modifier = Modifier.width(92.dp),
-                        shape = RoundedCornerShape(18.dp), color = Color.Transparent) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            GlossyLucideIcon(tool.icon, tool.colors, 48.dp)
-                            Spacer(Modifier.height(8.dp))
-                            Text(tool.label, style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
+        val quickTools = listOf(
+            AdminTool("Attendance", "LIVE", "Daily registers", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF12BFA5), Color(0xFF168C7D))),
+            AdminTool("Students", "PEOPLE", "Student records", Lucide.GraduationCap, "students", listOf(Color(0xFF3977F6), Color(0xFF3154D9))),
+            AdminTool("Fees", "FINANCE", "Fee status", Lucide.WalletCards, "fees", listOf(Color(0xFF34C989), Color(0xFF149669))),
+            AdminTool("Leave", "APPROVALS", "Leave requests", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFF2B641), Color(0xFFD58A18))),
+        ).filter { tool ->
+            val module = when (tool.destination) {
+                "attendance" -> "ATTENDANCE"
+                "students" -> "STUDENTS"
+                "fees" -> "FEES"
+                else -> "CALENDAR"
+            }
+            module in school.staffModules
+        }
+        if (quickTools.isNotEmpty()) {
+            item { SectionTitle("Quick actions") }
+            quickTools.chunked(2).forEach { row ->
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { tool ->
+                            Surface(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSection(tool.destination)
+                            }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(Modifier.size(36.dp).background(tool.colors.first().copy(alpha = .12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(tool.icon, contentDescription = null, tint = tool.colors.last(), modifier = Modifier.size(20.dp))
+                                    }
+                                    Text(tool.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
         }
 
-        item { SectionTitle("Today at a glance") }
-        item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AdminCompactMetric("Students", dashboard.students)
-                AdminCompactMetric("Teachers", dashboard.teachers)
-                AdminCompactMetric("Classes", dashboard.classes)
-                AdminCompactMetric("Sessions", dashboard.attendanceSessionsToday)
+        val permittedMetrics = buildList {
+            if ("STUDENTS" in school.staffModules) add("Students" to dashboard.students)
+            if ("STAFF" in school.staffModules) add("Teachers" to dashboard.teachers)
+            if ("ACADEMIC_SETUP" in school.staffModules || "ACADEMICS" in school.staffModules) add("Classes" to dashboard.classes)
+            if ("ATTENDANCE" in school.staffModules) add("Sessions today" to dashboard.attendanceSessionsToday)
+        }
+        if (permittedMetrics.isNotEmpty()) {
+            item { SectionTitle("Today at a glance") }
+            permittedMetrics.chunked(2).forEach { row ->
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (label, value) -> AdminMetric(label, value, Modifier.weight(1f)) }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
 
