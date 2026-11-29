@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     if (view === "overview") return ApiResponse.success({...shared,rows:[],total:0});
     if (view === "applications") {
       const where = {...scope,...(search?{OR:[{studentName:text},{applicationNo:text}]}:{})};
-      const [total,rows]=await Promise.all([prisma.admissionApplication.count({where}),prisma.admissionApplication.findMany({where,orderBy:[{submittedAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,applicationNo:true,status:true,applyingClass:{select:{name:true}},entranceStage:true,interviewStage:true,entranceAt:true,interviewAt:true,entranceMemberId:true,interviewMemberId:true,documentReviewRequired:true}})]);
+      const [total,rows]=await Promise.all([prisma.admissionApplication.count({where}),prisma.admissionApplication.findMany({where,orderBy:[{submittedAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,applicationNo:true,status:true,applyingClass:{select:{name:true}},entranceStage:true,interviewStage:true,entranceAt:true,interviewAt:true,entranceMemberId:true,interviewMemberId:true,documentReviewRequired:true,documents:{where:{schoolId:actor.schoolId},select:{id:true,type:true,originalName:true,mimeType:true,reviewStatus:true,reviewNote:true},orderBy:{createdAt:"asc"}}}})]);
       return ApiResponse.success({...shared,total,rows});
     }
     if (view === "followups") {
