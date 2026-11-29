@@ -33,6 +33,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/[^/]+\/parent-query(?:\/qr)?\/?$/,
   /^\/api\/v1\/public\/business\/enquiry$/,
   /^\/api\/health$/,
+  /^\/api\/cron\/business-renewals$/,
   /^\/api\/cron\/whatsapp$/,
   /^\/api\/cron\/cashfree-reconciliation$/,
   /^\/api\/v1\/public\/whatsapp\/webhook$/,
