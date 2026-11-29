@@ -5,7 +5,7 @@ import { requirePlatformOwner } from "@/lib/business-owner";
 import { prisma } from "@/lib/prisma";
 import { SCHOOL_MODULES } from "@/lib/route-access";
 import { leadStages, subscriptionStates, onboardingChecklist, renewalDays, canTransitionDocument } from "@/lib/business-policy";
-import { updateLead, saveSubscription, saveOnboarding, createTrial, createQuote, updateDocument, invoiceQuote } from "./actions";
+import { updateLead, saveSubscription, saveOnboarding, createTrial, createQuote, updateDocument, invoiceQuote, acknowledgeRenewal } from "./actions";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"SchoolDB Business",robots:{index:false,follow:false}};
@@ -24,7 +24,7 @@ export default async function BusinessPage({searchParams}:{searchParams:Promise<
  const params=await searchParams;
  const q=params.q?.trim().slice(0,100)||"";
  const now=new Date();
- const [schools,leads,subs,docs,leadCounts,activeCount,activeValue,unpaidValue,events]=await Promise.all([
+ const [schools,leads,subs,docs,leadCounts,activeCount,activeValue,unpaidValue,events,alerts]=await Promise.all([
   prisma.school.findMany({select:{id:true,name:true,slug:true},orderBy:{name:"asc"}}),
   prisma.businessLead.findMany({where:q?{OR:[{schoolName:{contains:q,mode:"insensitive"}},{contactName:{contains:q,mode:"insensitive"}},{email:{contains:q,mode:"insensitive"}}]}:{},orderBy:{createdAt:"desc"},take:100}),
   prisma.businessSubscription.findMany({include:{school:{select:{slug:true}}},orderBy:{endsAt:"asc"}}),
@@ -33,7 +33,8 @@ export default async function BusinessPage({searchParams}:{searchParams:Promise<
   prisma.businessSubscription.count({where:{status:"ACTIVE",startsAt:{lte:now},endsAt:{gte:new Date(now.toISOString().slice(0,10)+"T00:00:00Z")},schoolId:{not:null}}}),
   prisma.businessSubscription.aggregate({where:{status:"ACTIVE",schoolId:{not:null},startsAt:{lte:now},endsAt:{gte:new Date(now.toISOString().slice(0,10)+"T00:00:00Z")}},_sum:{annualPaise:true}}),
   prisma.businessDocument.aggregate({where:{kind:"INVOICE",status:"ISSUED"},_sum:{totalPaise:true}}),
-  prisma.businessEvent.findMany({orderBy:{createdAt:"desc"},take:15})
+  prisma.businessEvent.findMany({orderBy:{createdAt:"desc"},take:15}),
+  prisma.businessRenewalAlert.findMany({where:{acknowledgedAt:null},include:{subscription:{select:{schoolName:true,endsAt:true,status:true,schoolId:true}}},orderBy:{createdAt:"desc"},take:100})
  ]);
  const renewals=subs.filter(s=>s.schoolId&&["ACTIVE","TRIAL"].includes(s.status)&&renewalDays(s.endsAt,now)<=30);
  const openLeads=leadCounts.filter(s=>!["SUBSCRIBED","LOST"].includes(s.status)).reduce((sum,s)=>sum+s._count._all,0);
@@ -45,6 +46,7 @@ export default async function BusinessPage({searchParams}:{searchParams:Promise<
    <Section id="overview" title="Business overview" detail="Commercial records are independent of school permissions. Existing schools are not automatically suspended.">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["School workspaces",schools.length],["Open sales leads",openLeads],["Active paid-plan records",activeCount],["Annual contract value",money(activeValue._sum.annualPaise??0)],["Issued invoice balance",money(unpaidValue._sum.totalPaise??0)],["Renewals due / overdue",renewals.length]].map(([label,value])=><div key={label} className={panel}><p className="text-xs text-slate-600">{label}</p><p className="mt-2 text-xl font-bold text-indigo-800">{value}</p></div>)}</div>
     <div className={panel}><h3 className="font-bold">Renewal reminders · next 30 days</h3>{renewals.length?renewals.map(s=><div key={s.id} className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-3 text-sm"><span>{s.schoolName} · {day(s.endsAt)}</span><span className="font-semibold text-amber-800">{renewalDays(s.endsAt,now)<0?"Overdue":renewalDays(s.endsAt,now)+" days left"}</span></div>):<p className="mt-3 text-sm text-slate-600">No renewals due.</p>}</div>
+    <div className={panel}><h3 className="font-bold">Renewal alert inbox</h3><p className="text-xs text-slate-600">Daily reminders at 30, 14 and 7 days, on the due date and when overdue. Latest 100 unacknowledged alerts.</p>{alerts.filter(a=>a.subscription.schoolId&&["ACTIVE","TRIAL"].includes(a.subscription.status)&&a.termEnd.getTime()===a.subscription.endsAt.getTime()).map(a=><form key={a.id} action={acknowledgeRenewal} className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"><input type="hidden" name="id" value={a.id}/><input type="hidden" name="section" value="overview"/><span>{a.subscription.schoolName} · {a.threshold<0?"Overdue":a.threshold===0?"Due today":a.threshold+"-day reminder"} · {day(a.termEnd)}</span><button className="rounded-lg border px-3 py-2">Acknowledge</button></form>)}</div>
    </Section>
    <Section id="leads" title="Sales pipeline" detail="Website demo requests with consent; update stages, next follow-up and internal notes.">
     <div className="flex flex-wrap gap-2">{leadStages.map(s=><span key={s} className="rounded-full border bg-white px-3 py-1 text-sm">{statusLabel(s)} · {leadCounts.find(v=>v.status===s)?._count._all??0}</span>)}</div>
