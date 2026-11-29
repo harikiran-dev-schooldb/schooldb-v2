@@ -432,6 +432,10 @@ fun AdminDashboardScreen(
         return
     }
     selectedSection?.let { section ->
+        if (section == "admissions") {
+            MobileAdmissionsScreen(school, onBack = { selectedSection = null })
+            return
+        }
         AdminSectionScreen(
             section,
             canUnlockAttendance = school.canUnlockAttendance,
@@ -450,7 +454,7 @@ fun AdminDashboardScreen(
         viewModel.refresh()
     }
     LaunchedEffect(selectedTab) {
-        if (isAdministrator && selectedTab == "Reports" && state.report == null && !state.reportLoading) {
+        if (isAdministrator && "REPORTS" in school.staffModules && selectedTab == "Reports" && state.report == null && !state.reportLoading) {
             withFrameNanos { }
             delay(50)
             viewModel.loadReport()
@@ -463,7 +467,7 @@ fun AdminDashboardScreen(
         bottomBar = {
             PremiumAdminNavigation(
                 selectedTab = selectedTab,
-                showReports = isAdministrator,
+                showReports = isAdministrator && "REPORTS" in school.staffModules,
                 showStudents = "STUDENTS" in school.staffModules,
                 showQueries = "SUPPORT" in school.staffModules,
                 homeBadge = state.dashboard?.unreadAnnouncements ?: 0,
@@ -488,7 +492,7 @@ fun AdminDashboardScreen(
                 },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isAdministrator) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
+                    if ("COMMUNICATION" in school.staffModules) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
                             val unread = state.dashboard?.unreadAnnouncements ?: 0
                             if (unread > 0) Badge { Text(unread.coerceAtMost(99).toString()) }
@@ -1481,7 +1485,6 @@ private fun MoreTab(
         StaffToolsTab(school, dashboard, modifier, onSection, onSwitchAccount, onSignOut)
         return
     }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val tools = listOf(
         AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences and daily status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Students", "PEOPLE", "Profiles, enrollment and records", Lucide.UserRoundSearch, "students", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
@@ -1502,61 +1505,25 @@ private fun MoreTab(
         AdminTool("Birthdays", "SCHOOL LIFE", "Upcoming student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
         AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
     )
-    val byId = tools.associateBy { it.destination }
+    val visibleTools = tools.filter { adminSectionModule(it.destination) in school.staffModules }
+    var toolQuery by rememberSaveable { mutableStateOf("") }
     LazyColumn(
-        modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                if (darkTheme) listOf(Color(0xFF060A13), Color(0xFF09101D), Color(0xFF060A13))
-                else listOf(Color(0xFFF8FAFC), Color(0xFFF4F6FF), Color(0xFFF8FAFC)),
-            ),
-        ),
+        modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { SchoolCommandHero(school, dashboard, visibleTools.size) }
         item {
-            SchoolCommandHero(school, dashboard, tools.size)
+            OutlinedTextField(value = toolQuery, onValueChange = { toolQuery = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Find school tools") }, singleLine = true)
         }
-        item { DecisionCommandPanel(dashboard, onSection) }
-        item { PremiumSectionTitle("Today’s essentials", "Fast access to the work that moves your school") }
-        item { FeaturedAdminTool(byId.getValue("attendance"), onSection) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("students"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("teachers"), Modifier.weight(1f), onSection)
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("fees"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("leave"), Modifier.weight(1f), onSection)
-            }
-        }
-        item { PremiumSectionTitle("Academic command", "Plan the rhythm of teaching and learning") }
-        item { WideAdminTool(byId.getValue("classes"), onSection) }
-        item { WideAdminTool(byId.getValue("homework")) { onHomework() } }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("timetable"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("exams"), Modifier.weight(1f), onSection)
-            }
-        }
-        item { WideAdminTool(byId.getValue("calendar"), onSection) }
-        item { WideAdminTool(byId.getValue("workflows"), onSection) }
-        item { WideAdminTool(byId.getValue("announcements")) { onAnnouncement() } }
-        item { PremiumSectionTitle("Office & growth", "Money, admissions and front-office momentum") }
-        item { WideAdminTool(byId.getValue("fee-collection"), onSection) }
-        item { WideAdminTool(byId.getValue("admissions"), onSection) }
-        item { PremiumSectionTitle("Campus operations", "Keep shared resources and daily services visible") }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("library"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("transport"), Modifier.weight(1f), onSection)
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumAdminTool(byId.getValue("inventory"), Modifier.weight(1f), onSection)
-                PremiumAdminTool(byId.getValue("birthdays"), Modifier.weight(1f), onSection)
+        items(visibleTools.filter { it.destination.contains(toolQuery, true) || it.title.contains(toolQuery, true) }, key = { it.destination }) { tool ->
+            WideAdminTool(tool) { destination ->
+                when (destination) {
+                    "homework" -> onHomework()
+                    "announcements" -> onAnnouncement()
+                    else -> onSection(destination)
+                }
             }
         }
         item { PremiumSectionTitle("Account", "Manage the administrator signed in on this device") }
