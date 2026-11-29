@@ -4,11 +4,14 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 import { supportActor } from "@/lib/support-tickets";
+import { requireTenant } from "@/lib/auth";
+import { hasModuleAccess } from "@/lib/staff-permissions";
 
 export async function GET() {
   return apiHandler(async () => {
     const actor = await supportActor();
-    if (!actor.isAdmin && !["TEACHER", "STAFF"].includes(actor.role)) throw new ApiError(403, "Support staff only.");
+    const membership = await requireTenant();
+    if (!hasModuleAccess(membership, "SUPPORT", "VIEW")) throw new ApiError(403, "Support access required.");
     const item = await prisma.supportReplyTemplate.findUnique({ where: { schoolId: actor.schoolId } });
     return ApiResponse.success({ body: item?.body ?? "" });
   });
