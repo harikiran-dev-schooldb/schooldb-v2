@@ -491,35 +491,6 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         }
     }
 
-    if (showOutbox) {
-        val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
-        AlertDialog(onDismissRequest = { showOutbox = false }, title = { Text("Reply sync centre") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (queued.isEmpty()) Text("All replies are synced.")
-                queued.forEach { pending ->
-                    Text(if (pending.failed) "Needs review" else "Waiting to send", fontWeight = FontWeight.Bold)
-                    Text(pending.body.take(160), color = Muted)
-                    if (pending.failed) Row {
-                        TextButton(enabled = !outboxSyncing, onClick = { replyOutbox.setFailed(pending.key, false); showOutbox = false; outboxRetry++ }) { Text("Retry") }
-                        TextButton(enabled = !outboxSyncing, onClick = { discardReplyKey = pending.key }) { Text("Discard") }
-                    }
-                }
-            }
-        }, confirmButton = { TextButton(onClick = { showOutbox = false; outboxRetry++ }, enabled = !outboxSyncing) { Text("Sync now") } }, dismissButton = { TextButton(onClick = { showOutbox = false }) { Text("Close") } })
-    }
-    discardReplyKey?.let { key ->
-        AlertDialog(onDismissRequest = { discardReplyKey = null }, title = { Text("Discard saved reply?") },
-            text = { Text("This removes only the local queued reply. Verify the ticket before discarding.") },
-            confirmButton = { TextButton(onClick = {
-                if (!outboxSyncing && replyOutbox.pending().any { it.key == key && it.userId == cacheUserId && it.school == school && it.failed }) {
-                    replyOutbox.remove(key)
-                    outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
-                }
-                discardReplyKey = null; showOutbox = false
-            }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { discardReplyKey = null }) { Text("Keep") } })
-    }
-
     LaunchedEffect(page, school, ticketState.isAdmin) {
         if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank()) {
             try {
@@ -570,6 +541,35 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         } finally {
             outboxSyncing = false
         }
+    }
+
+    if (showOutbox) {
+        val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
+        AlertDialog(onDismissRequest = { showOutbox = false }, title = { Text("Reply sync centre") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (queued.isEmpty()) Text("All replies are synced.")
+                queued.forEach { pending ->
+                    Text(if (pending.failed) "Needs review" else "Waiting to send", fontWeight = FontWeight.Bold)
+                    Text(pending.body.take(160), color = Muted)
+                    if (pending.failed) Row {
+                        TextButton(enabled = !outboxSyncing, onClick = { replyOutbox.setFailed(pending.key, false); showOutbox = false; outboxRetry++ }) { Text("Retry") }
+                        TextButton(enabled = !outboxSyncing, onClick = { discardReplyKey = pending.key }) { Text("Discard") }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { showOutbox = false; outboxRetry++ }, enabled = !outboxSyncing) { Text("Sync now") } }, dismissButton = { TextButton(onClick = { showOutbox = false }) { Text("Close") } })
+    }
+    discardReplyKey?.let { key ->
+        AlertDialog(onDismissRequest = { discardReplyKey = null }, title = { Text("Discard saved reply?") },
+            text = { Text("This removes only the local queued reply. Verify the ticket before discarding.") },
+            confirmButton = { TextButton(onClick = {
+                if (!outboxSyncing && replyOutbox.pending().any { it.key == key && it.userId == cacheUserId && it.school == school && it.failed }) {
+                    replyOutbox.remove(key)
+                    outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+                }
+                discardReplyKey = null; showOutbox = false
+            }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { discardReplyKey = null }) { Text("Keep") } })
     }
 
     LaunchedEffect(page, school, ticketState.isAdmin) {
