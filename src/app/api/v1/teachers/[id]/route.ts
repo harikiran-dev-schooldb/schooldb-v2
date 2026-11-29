@@ -21,7 +21,7 @@ export async function PUT(req: Request, { params }: Props) {
     const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
     const { id } = await params;
     const body = teacherSchema.parse(await req.json());
-    const teacher = await teacherService.update(id, tenant.schoolId, body);
+    const teacher = await teacherService.update(id, tenant.schoolId, body, tenant);
     return ApiResponse.success(
       teacher,
       `Teacher updated successfully. ${teacher.loginAccess.message}`,
