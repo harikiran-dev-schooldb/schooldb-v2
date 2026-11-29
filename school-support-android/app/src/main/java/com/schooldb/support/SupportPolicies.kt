@@ -2,6 +2,7 @@ package com.schooldb.support
 
 import com.schooldb.support.tickets.TicketStatus
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -53,3 +54,9 @@ internal fun rankStaff(type: String, staff: List<com.schooldb.support.tickets.St
     return staff.sortedWith(compareBy<com.schooldb.support.tickets.StaffOption> { if (it.role in preferred) 0 else 1 }
         .thenBy { it.activeTickets ?: Int.MAX_VALUE }.thenBy { it.name.lowercase() })
 }
+
+private val supportTrendDateFormatter = DateTimeFormatter.ofPattern("dd-MM", Locale.ENGLISH)
+
+internal fun formatSupportTrendDate(value: String): String = runCatching {
+    LocalDate.parse(value).format(supportTrendDateFormatter)
+}.getOrDefault(value)
