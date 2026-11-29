@@ -267,7 +267,7 @@ export default function MarketingPage() {
               For your team
             </a>
             <a href="#mobile" className="transition hover:text-indigo-600">
-              Mobile app
+              Mobile apps
             </a>
             <a href="#onboarding" className="transition hover:text-indigo-600">
               Onboarding
