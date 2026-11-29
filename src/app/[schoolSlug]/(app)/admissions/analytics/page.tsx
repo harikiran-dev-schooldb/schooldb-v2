@@ -5,6 +5,7 @@ import { AdmissionPanel, AdmissionSelect } from "@/features/admissions/Admission
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { enquiryCloseReasonLabel } from "@/features/admissions/intake-policy";
 
 const sourceNames: Record<string, string> = {
   WALK_IN: "Walk-in",
@@ -34,16 +35,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const year = years.find((item) => item.id === query.year) ?? years[0];
   if (!year) return <PageContainer><PageHeader title="Admissions Analytics" description="No academic year enabled for admissions." /></PageContainer>;
   const scope = { schoolId: actor.schoolId, academicYearId: year.id };
-  const [enquiries, applications, classes, sources] = await Promise.all([
+  const [enquiries, applications, classes, sources, lostReasons] = await Promise.all([
     prisma.admissionEnquiry.groupBy({ by: ["state"], where: scope, _count: { _all: true } }),
     prisma.admissionApplication.groupBy({ by: ["status", "applyingClassId"], where: scope, _count: { _all: true } }),
     prisma.class.findMany({ where: { schoolId: actor.schoolId }, select: { id: true, name: true }, orderBy: { displayOrder: "asc" } }),
     prisma.admissionEnquiry.groupBy({ by: ["source"], where: { ...scope, state: { in: ["OPEN", "LINKED", "CLOSED"] } }, _count: { _all: true } }),
+    prisma.admissionEnquiry.groupBy({ by: ["closeReason"], where: { ...scope, state: "CLOSED" }, _count: { _all: true } }),
   ]);
   const total = applications.reduce((sum, item) => sum + item._count._all, 0);
   const converted = applications.filter((item) => item.status === "CONVERTED").reduce((sum, item) => sum + item._count._all, 0);
   const accepted = enquiries.filter((item) => ["OPEN", "LINKED", "CLOSED"].includes(item.state)).reduce((sum, item) => sum + item._count._all, 0);
   const conversion = total ? Math.round(converted / total * 100) : 0;
+  const closedTotal = lostReasons.reduce((sum, item) => sum + item._count._all, 0);
   const sourceTotal = sources.reduce((sum, item) => sum + item._count._all, 0);
 
   return <PageContainer>
@@ -56,7 +59,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </div>
     </section>
     <section aria-label="Admissions overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label="Enquiries" value={accepted} helper="Parents in the active funnel" icon={Inbox} />
+      <StatCard label="Enquiries" value={accepted} helper="Accepted enquiries, including closed records" icon={Inbox} />
       <StatCard label="Applications" value={total} helper={`${accepted ? Math.round(total / accepted * 100) : 0}% of enquiries applied`} icon={FileCheck2} />
       <StatCard label="Converted" value={converted} helper="Students successfully enrolled" icon={UserRoundCheck} tone="success" />
       <StatCard label="Conversion rate" value={`${conversion}%`} helper={conversion >= 60 ? "Healthy application conversion" : "Opportunity to improve follow-up"} icon={TrendingUp} tone={conversion >= 60 ? "success" : "warning"} />
@@ -72,6 +75,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="space-y-3">{sources.length ? sources.sort((a, b) => b._count._all - a._count._all).map((item) => { const share = sourceTotal ? Math.round(item._count._all / sourceTotal * 100) : 0; return <div key={item.source} className="rounded-2xl border border-border/60 bg-muted/15 p-3"><div className="flex items-center justify-between gap-3"><span className="font-semibold">{sourceNames[item.source] ?? item.source.replaceAll("_", " ")}</span><span className="font-black tabular-nums">{item._count._all}</span></div><p className="mt-1 text-xs text-muted-foreground">{share}% of all enquiries</p></div>; }) : <div className="rounded-2xl border border-dashed border-border p-8 text-center"><Sparkles className="mx-auto size-5 text-muted-foreground" /><p className="mt-2 text-sm text-muted-foreground">Source insights appear after enquiries arrive.</p></div>}</div>
       </AdmissionPanel>
     </div>
+    <AdmissionPanel title="Lost admission opportunities" description="Currently closed enquiries for the selected academic year; duplicate enquiries are counted separately, not assumed to be lost admissions.">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <StatCard label="Closed enquiries" value={closedTotal} helper="Currently closed, including duplicates" icon={Inbox} tone="warning"/>
+        <StatCard label="Closure rate" value={`${accepted ? Math.round(closedTotal / accepted * 100) : 0}%`} helper="Closed / accepted enquiries" icon={TrendingUp}/>
+      </div>
+      <div className="mt-4 space-y-3">{lostReasons.length ? [...lostReasons].sort((a,b)=>b._count._all-a._count._all).map(item=>{
+        const share=closedTotal?Math.round(item._count._all/closedTotal*100):0;
+        return <div key={item.closeReason??"legacy"} className="rounded-xl border border-border/60 p-3"><div className="flex justify-between gap-3 text-sm"><strong>{enquiryCloseReasonLabel(item.closeReason)}</strong><span className="tabular-nums">{item._count._all} · {share}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary/70" style={{width:`${share}%`}}/></div></div>;
+      }):<p className="text-sm text-muted-foreground">No closed enquiries for this academic year.</p>}</div>
+    </AdmissionPanel>
     <div className="flex justify-end"><Button asChild variant="outline" className="rounded-xl"><a href={`/api/v1/admissions/report?year=${encodeURIComponent(year.id)}`}><Download className="size-4" />Export applications CSV</a></Button></div>
   </PageContainer>;
 }
