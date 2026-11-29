@@ -29,7 +29,7 @@ export async function POST(request: Request) {
         if (changed.count !== 1) throw new ApiError(404, "Open follow-up assigned to you was not found.");
         await writeAuditLog(tx, { actor, module: "ADMISSIONS", action: "UPDATE", entityType: "ADMISSION_CONTACT_TASK", entityId: input.taskId, summary: "Completed parent follow-up: " + input.outcome });
       }
-    });
+    }, { isolationLevel: "Serializable" });
     return ApiResponse.success(null, "Follow-up saved.");
   });
 }
