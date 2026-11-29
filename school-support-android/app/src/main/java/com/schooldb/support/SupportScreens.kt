@@ -1213,6 +1213,8 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     onPriority: (TicketPriority) -> Unit, onAssign: (String?) -> Unit,
     onScheduleFollowUp: (String?) -> Unit,
     onAiDraft: suspend () -> String,
+    onLoadSharedTemplate: suspend () -> String,
+    onSaveSharedTemplate: suspend (String) -> String,
     onLabels: (List<String>) -> Unit, onDuplicate: (String?) -> Unit,
     onRetryDelivery: () -> Unit,
     onOpenAttachment: (TicketAttachment) -> Unit,
@@ -1227,6 +1229,19 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     val templateOwner = Clerk.activeUser?.id.orEmpty() + ":" + context.getSharedPreferences("support_session", Context.MODE_PRIVATE).getString("school", "")
     var customTemplate by remember(templateOwner) { mutableStateOf(templatePrefs.getString("$templateOwner:replyTemplate", "").orEmpty()) }
     var editingTemplate by remember(ticket.id) { mutableStateOf(false) }
+    var sharedTemplate by remember(ticket.id) { mutableStateOf("") }
+    var sharedLoading by remember(ticket.id) { mutableStateOf(false) }
+    var sharedEditing by remember(ticket.id) { mutableStateOf(false) }
+    var sharedError by remember(ticket.id) { mutableStateOf("") }
+    LaunchedEffect(templatesOpen, ticket.id) {
+        if (templatesOpen) {
+            sharedLoading = true; sharedError = ""; sharedEditing = false; sharedTemplate = ""
+            try { sharedTemplate = onLoadSharedTemplate() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { sharedError = e.message ?: "Shared template unavailable." }
+            finally { sharedLoading = false }
+        }
+    }
     var replyToId by remember(ticket.id) { mutableStateOf<String?>(null) }
     val replyTarget = ticket.messages.firstOrNull { it.id == replyToId }
     var messageSearch by remember(ticket.id) { mutableStateOf("") }
@@ -1643,6 +1658,27 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                     TextButton(onClick = { templatesOpen = false; summaryOpen = true }) { Text("Conversation overview") }
                     HorizontalDivider(color = Line)
                     Text("Quick reply templates", fontWeight = FontWeight.SemiBold)
+                    Text("School-wide template", fontWeight = FontWeight.Medium)
+                    if (sharedLoading) Text("Loading…", color = Muted)
+                    if (sharedError.isNotBlank()) Text(sharedError, color = MaterialTheme.colorScheme.error)
+                    if (admin && !sharedLoading && sharedError.isBlank()) TextButton(onClick = { sharedEditing = !sharedEditing }) { Text("Edit shared template") }
+                    if (sharedEditing) {
+                        OutlinedTextField(sharedTemplate, { sharedTemplate = it.take(2000) }, label = { Text("Shared template text") })
+                        Button(enabled = !sharedLoading, onClick = {
+                            sharedLoading = true; sharedError = ""
+                            draftScope.launch {
+                                try { sharedTemplate = onSaveSharedTemplate(sharedTemplate); sharedEditing = false }
+                                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (e: Exception) { sharedError = e.message ?: "Save failed." }
+                                finally { sharedLoading = false }
+                            }
+                        }) { Text("Save for school") }
+                    }
+                    if (!sharedEditing && !sharedLoading && sharedTemplate.isNotBlank()) OutlinedButton(onClick = {
+                        onReplyChange(if (reply.isBlank()) sharedTemplate else reply.trimEnd() + "\\n\\n" + sharedTemplate)
+                        templatesOpen = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use shared template") }
+
                     TextButton(onClick = { editingTemplate = !editingTemplate }) { Text("Edit personal school template") }
                     if (editingTemplate) {
                         OutlinedTextField(customTemplate,{customTemplate=it.take(1000)},label={Text("Template text")})
