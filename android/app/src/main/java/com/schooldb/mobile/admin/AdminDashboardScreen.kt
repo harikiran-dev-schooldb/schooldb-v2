@@ -218,8 +218,11 @@ internal class AdminDashboardViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(AdminUiState())
     val state = mutableState.asStateFlow()
 
+    private var dashboardRequestRunning = false
+
     fun refresh(forceRefresh: Boolean = false) {
-        if (mutableState.value.loading && mutableState.value.dashboard != null) return
+        if (dashboardRequestRunning) return
+        dashboardRequestRunning = true
         mutableState.value = mutableState.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
@@ -290,6 +293,8 @@ internal class AdminDashboardViewModel : ViewModel() {
                         else -> "Could not load the admin dashboard."
                     },
                 )
+            } finally {
+                dashboardRequestRunning = false
             }
         }
     }
@@ -369,6 +374,7 @@ fun AdminDashboardScreen(
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
+    val hasDashboard = "DASHBOARD" in school.staffModules
     var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -446,10 +452,10 @@ fun AdminDashboardScreen(
         if (refreshKey == 0) {
             withFrameNanos { }
         }
-        viewModel.refresh()
+        if (hasDashboard) viewModel.refresh()
     }
     LaunchedEffect(selectedTab) {
-        if (isAdministrator && selectedTab == "Reports" && state.report == null && !state.reportLoading) {
+        if (isAdministrator && "REPORTS" in school.staffModules && selectedTab == "Reports" && state.report == null && !state.reportLoading) {
             withFrameNanos { }
             delay(50)
             viewModel.loadReport()
@@ -513,10 +519,10 @@ fun AdminDashboardScreen(
     ) { padding ->
         val dashboard = state.dashboard
         PullToRefreshBox(
-            isRefreshing = if (selectedTab == "Reports") state.reportLoading else state.loading,
+            isRefreshing = if (selectedTab == "Reports") state.reportLoading else hasDashboard && state.loading,
             onRefresh = {
                 if (selectedTab == "Reports") viewModel.loadReport(forceRefresh = true)
-                else viewModel.refresh(forceRefresh = true)
+                else if (hasDashboard) viewModel.refresh(forceRefresh = true)
             },
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -524,7 +530,7 @@ fun AdminDashboardScreen(
         androidx.compose.runtime.key(tab) {
             if (tab == "Reports" && isAdministrator) {
                 ReportsTab(state, Modifier.padding(padding)) { viewModel.loadReport(forceRefresh = true) }
-            } else if (tab == "More") {
+            } else if (tab == "More" || (tab == "Home" && !hasDashboard)) {
                 MoreTab(
                     school = school,
                     dashboard = state.dashboard,
@@ -535,6 +541,10 @@ fun AdminDashboardScreen(
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = { showSignOutConfirmation = true },
                 )
+            } else if (tab == "Students") {
+                AdminStudentsTab(modifier = Modifier.padding(padding), onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it })
+            } else if (tab == "Queries" && !hasDashboard) {
+                LaunchedEffect(Unit) { selectedSection = "queries"; selectedTab = "Home" }
             } else if (dashboard == null && state.loading) {
                 AdminDashboardSkeleton(Modifier.padding(padding))
             } else if (dashboard == null) {
