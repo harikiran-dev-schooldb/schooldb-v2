@@ -27,13 +27,14 @@ export async function GET(request: Request) {
     const scope = { schoolId: actor.schoolId, academicYearId: year.id };
     const search = (query.get("q") ?? "").trim().slice(0, 100);
     const text = { contains: search, mode: "insensitive" as const };
-    const [enquiryCounts, applicationCounts, staff, pendingFollowups] = await Promise.all([
+    const [enquiryCounts, applicationCounts, staff, pendingFollowups, closureCounts] = await Promise.all([
       admin ? prisma.admissionEnquiry.groupBy({by:["state"], where:scope, _count:{_all:true}}) : Promise.resolve([]),
       admin ? prisma.admissionApplication.groupBy({by:["status"], where:scope, _count:{_all:true}}) : Promise.resolve([]),
       canManage ? prisma.membership.findMany({where:{schoolId:actor.schoolId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST","TEACHER"]}},select:{id:true,role:true,designation:true,user:{select:{firstName:true,lastName:true}}},take:200}) : Promise.resolve([]),
       admin ? prisma.admissionContactTask.count({where:{schoolId:actor.schoolId,completedAt:null,OR:[{enquiry:{...scope,state:{in:["OPEN","LINKED"]}}},{application:scope}]}}) : Promise.resolve(0),
+      admin ? prisma.admissionEnquiry.groupBy({by:["closeReason"],where:{...scope,state:"CLOSED"},_count:{_all:true}}) : Promise.resolve([]),
     ]);
-    const shared = {...base, staff:staff.map(x=>({id:x.id,role:x.role,name:[x.user.firstName,x.user.lastName].filter(Boolean).join(" ")||x.designation||"School staff"})),counts:{enquiries:Object.fromEntries(enquiryCounts.map(x=>[x.state,x._count._all])),applications:Object.fromEntries(applicationCounts.map(x=>[x.status,x._count._all])),pendingFollowups}};
+    const shared = {...base, staff:staff.map(x=>({id:x.id,role:x.role,name:[x.user.firstName,x.user.lastName].filter(Boolean).join(" ")||x.designation||"School staff"})),counts:{enquiries:Object.fromEntries(enquiryCounts.map(x=>[x.state,x._count._all])),applications:Object.fromEntries(applicationCounts.map(x=>[x.status,x._count._all])),pendingFollowups,closureReasons:Object.fromEntries(closureCounts.map(x=>[x.closeReason??"NOT_RECORDED",x._count._all]))}};
     if (view === "overview") return ApiResponse.success({...shared,rows:[],total:0});
     if (view === "applications") {
       const where = {...scope,...(search?{OR:[{studentName:text},{applicationNo:text}]}:{})};
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
       return ApiResponse.success({...shared,total,rows});
     }
     const where = {...scope,state:view==="recovery"?"CLOSED" as const:view==="parent-inbox"?"PENDING" as const:{in:["OPEN","LINKED"] as ("OPEN"|"LINKED")[]},...(search?{OR:[{studentName:text},{parentName:text},{mobile:{contains:search}}]}:{})};
-    const [total,rows]=await Promise.all([prisma.admissionEnquiry.count({where}),prisma.admissionEnquiry.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,parentName:true,mobile:true,dob:true,state:true,classId:true,applyingClass:{select:{name:true}},notes:true,application:{select:{applicationNo:true}}}})]);
+    const [total,rows]=await Promise.all([prisma.admissionEnquiry.count({where}),prisma.admissionEnquiry.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,parentName:true,mobile:true,dob:true,state:true,classId:true,applyingClass:{select:{name:true}},notes:true,closeReason:true,closeRemarks:true,closedAt:true,closedByName:true,application:{select:{applicationNo:true}}}})]);
     const dob = query.get("dob") ?? "";
     return ApiResponse.success({...shared,total,rows,age:year.policy?calculateExactAge(dob,year.policy.ageAsOfDate):null,eligibleClassIds:eligibleClassIds(dob,year.policy)});
   });
