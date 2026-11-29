@@ -7,17 +7,26 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,34 +83,50 @@ fun OfflineDataBanner(modifier: Modifier = Modifier) {
 
 @Composable
 fun PendingSyncBanner(modifier: Modifier = Modifier) {
-    val pending by produceState(initialValue = PendingActionQueue.pendingCount()) {
+    val items by produceState(initialValue = PendingActionQueue.syncItems()) {
         while (true) {
-            value = PendingActionQueue.pendingCount()
+            value = PendingActionQueue.syncItems()
             delay(2_000)
         }
     }
-    if (pending <= 0) return
+    val pending = items.count { !it.failed }
+    val failed = items.count { it.failed }
+    var showSync by remember { mutableStateOf(false) }
+    var discard by remember { mutableStateOf<String?>(null) }
+    if (items.isEmpty() && !showSync) return
     Row(
-        modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 18.dp, vertical = 7.dp),
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 18.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        Text(
-            "$pending ${if (pending == 1) "change" else "changes"} waiting to sync",
-            Modifier.padding(start = 8.dp).weight(1f),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-        )
-        Text(
-            "Syncs automatically when online",
-            Modifier.padding(start = 12.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-        )
+        Text("$pending pending · $failed failed", Modifier.padding(start = 8.dp).weight(1f),
+            color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        TextButton(onClick = { showSync = true }) { Text("Sync centre") }
+    }
+    if (showSync) AlertDialog(
+        onDismissRequest = { showSync = false },
+        title = { Text("Sync centre") },
+        text = {
+            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                Text("Only changes belonging to your current school and account are shown. Rejected changes require review before retry.")
+                items.forEach { item ->
+                    Text(item.operation + if (item.failed) " · Needs review" else " · Waiting to sync", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+                    if (item.failed) Row {
+                        TextButton(onClick = { PendingActionQueue.retryFailed(item.id) }) { Text("Retry") }
+                        TextButton(onClick = { discard = item.id }) { Text("Discard") }
+                    }
+                }
+                if (items.isEmpty()) Text("No changes awaiting sync.")
+            }
+        },
+        confirmButton = { TextButton(onClick = { PendingActionQueue.retryNow(); showSync = false }) { Text("Sync now") } },
+        dismissButton = { TextButton(onClick = { showSync = false }) { Text("Close") } },
+    )
+    discard?.let { id ->
+        AlertDialog(onDismissRequest = { discard = null }, title = { Text("Discard rejected change?") },
+            text = { Text("This removes the local queued change only. Verify the school record first.") },
+            confirmButton = { TextButton(onClick = { PendingActionQueue.discardFailed(id); discard = null }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { discard = null }) { Text("Keep") } })
     }
 }
 
