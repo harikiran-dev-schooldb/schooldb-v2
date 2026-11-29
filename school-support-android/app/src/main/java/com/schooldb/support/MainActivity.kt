@@ -1155,6 +1155,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onAssign = { userId -> run { api.assign(school, ticket.id, userId); refreshTicketAfterMutation(ticket.id) } },
                     onScheduleFollowUp = { due -> run { api.scheduleFollowUp(school, ticket.id, due); refreshTicketAfterMutation(ticket.id) } },
                     onAiDraft = { api.aiDraft(school, ticket.id) },
+                    onLoadSharedTemplate = { api.sharedReplyTemplate(school) },
+                    onSaveSharedTemplate = { body -> api.saveSharedReplyTemplate(school, body) },
                     onLabels = { labels -> run { api.updateLabels(school, ticket.id, labels); refreshTicketAfterMutation(ticket.id) } },
                     onDuplicate = { duplicateOfId -> run { api.linkDuplicate(school, ticket.id, duplicateOfId); refreshTicketAfterMutation(ticket.id) } },
                     onRetryDelivery = { run { api.retryParentDelivery(school, ticket.id); refreshTicketAfterMutation(ticket.id) } },
