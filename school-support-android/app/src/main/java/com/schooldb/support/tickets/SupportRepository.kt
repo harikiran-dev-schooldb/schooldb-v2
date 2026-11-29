@@ -64,7 +64,7 @@ data class TicketActivity(val action: String, val detail: String, val actor: Str
 data class ParentDelivery(val campaignId: String, val status: String, val error: String?, val updatedAt: String)
 data class StaffOption(val id: String, val name: String, val role: String, val activeTickets: Int? = null)
 data class AdminAccount(val id: String, val userId: String, val fullName: String,
-    val phone: String, val role: String, val designation: String, val isActive: Boolean)
+    val phone: String, val role: String, val designation: String, val isActive: Boolean, val email: String = "", val emailStatus: String = "NOT_REGISTERED")
 data class AdminAccounts(val accounts: List<AdminAccount>, val actorUserId: String)
 data class TicketList(val tickets: List<TicketSummary>, val isAdmin: Boolean,
     val canManageAdmins: Boolean,
@@ -574,15 +574,16 @@ class SupportRepository {
             val item = items.getJSONObject(index)
             AdminAccount(item.getString("id"), item.getString("userId"), item.getString("fullName"),
                 item.optString("phone"), item.getString("role"), item.optString("designation"),
-                item.getBoolean("isActive"))
+                item.getBoolean("isActive"), item.optString("email"), item.optString("emailStatus", "NOT_REGISTERED"))
         }, data.getString("actorUserId"))
     }
 
     suspend fun saveAdminAccount(school: String, accountId: String?, fullName: String,
-        phone: String, role: String, designation: String?, isActive: Boolean) = withContext(Dispatchers.IO) {
+        phone: String, role: String, designation: String?, isActive: Boolean, email: String? = null) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("fullName", fullName).put("phone", phone)
             .put("role", role).put("isActive", isActive)
         if (designation != null) body.put("designation", designation)
+        if (email != null) body.put("email", email)
         if (accountId == null) request("POST", "api/v1/support/admin-accounts", school, body)
         else request("POST", "api/v1/support/admin-accounts/$accountId", school, body)
     }
