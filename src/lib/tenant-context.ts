@@ -31,6 +31,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/[^/]+\/login(?:\/.*)?$/,
   /^\/[^/]+\/apply(?:\/.*)?$/,
   /^\/[^/]+\/parent-query(?:\/qr)?\/?$/,
+  /^\/api\/v1\/public\/business\/enquiry$/,
   /^\/api\/health$/,
   /^\/api\/cron\/whatsapp$/,
   /^\/api\/cron\/cashfree-reconciliation$/,
