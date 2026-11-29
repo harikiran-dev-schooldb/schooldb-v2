@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, Filter, Mail, Phone, Shield, X } from "lucide-react";
+import { Check, Clock3, Filter, Mail, Phone, Shield, Smartphone, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CrudToolbar } from "@/components/common/crud";
@@ -39,6 +39,8 @@ export type StaffUserRow = {
   canManage: boolean;
   canEdit: boolean;
   isCurrentUser: boolean;
+  lastSignInAt?: number | null;
+  androidRegistered: boolean;
 };
 
 type RoleFilter =
@@ -139,6 +141,27 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
       <span className="text-muted-foreground">
         {row.original.designation || "—"}
       </span>
+    ),
+  },
+  {
+    accessorKey: "lastSignInAt",
+    header: "Last sign-in",
+    cell: ({ row }) => (
+      <div className="min-w-36">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Clock3 className="size-3.5 text-muted-foreground" />
+          {row.original.lastSignInAt === undefined
+            ? "Unavailable"
+            : row.original.lastSignInAt === null
+              ? "Never signed in"
+              : formatLastSignIn(row.original.lastSignInAt)}
+        </p>
+        {row.original.androidRegistered ? (
+          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-300">
+            <Smartphone className="size-3" /> Android registered
+          </p>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -388,4 +411,12 @@ function roleBadgeClass(role: string) {
     default:
       return "font-semibold";
   }
+}
+
+function formatLastSignIn(timestamp: number) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(timestamp);
 }
