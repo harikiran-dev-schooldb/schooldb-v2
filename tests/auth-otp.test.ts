@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   emailHash,
+  managedClerkIdentifiers,
   normalizeLoginEmail,
   phoneHash,
 } from "../src/features/auth/otp-identifiers.ts";
@@ -24,5 +25,32 @@ test("keeps email and mobile OTP challenge keys separate", () => {
   assert.notEqual(
     emailHash("school-1", "parent@example.com"),
     phoneHash("school-1", "parent@example.com"),
+  );
+});
+
+test("new Clerk accounts reserve real email and E.164 mobile identifiers", () => {
+  const identifiers = managedClerkIdentifiers({
+    externalId: "schooldb:school:staff:9876543210",
+    email: " Staff@Example.org ",
+    phone: "98765 43210",
+  });
+  assert.equal(identifiers.emails[0], "staff@example.org");
+  assert.match(
+    identifiers.emails[1],
+    /^account_[a-f0-9]{20}@schooldb\.example\.com$/,
+  );
+  assert.deepEqual(identifiers.phones, ["+919876543210"]);
+});
+
+test("shared or absent contacts retain the internal Clerk fallback", () => {
+  const identifiers = managedClerkIdentifiers({
+    externalId: "schooldb:school:student:student-id",
+    email: null,
+    phone: null,
+  });
+  assert.deepEqual(identifiers.phones, []);
+  assert.match(
+    identifiers.emails[0],
+    /^account_[a-f0-9]{20}@schooldb\.example\.com$/,
   );
 });

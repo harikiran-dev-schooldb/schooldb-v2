@@ -99,6 +99,7 @@ export async function createAdminAccount(
     schoolSlug,
     displayName: input.fullName,
     phone: input.phone,
+    email: input.email,
     role: input.role,
     externalId: `schooldb:${schoolId}:admin:${randomUUID()}`,
     designation:
@@ -141,6 +142,7 @@ export async function updateAdminAccount(
     schoolSlug,
     displayName: input.fullName,
     phone: input.phone,
+    email: input.email,
     role: input.role,
     designation:
       input.role === "SUPER_ADMIN"

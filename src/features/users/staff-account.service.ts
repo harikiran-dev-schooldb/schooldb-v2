@@ -122,6 +122,7 @@ export async function createStaffAccount(
     schoolSlug,
     displayName: input.fullName,
     phone: input.phone,
+    email: input.email,
     role: access.role,
     designation: access.designation,
   });
@@ -198,6 +199,7 @@ export async function updateStaffAccount(
     schoolSlug,
     displayName: input.fullName,
     phone: normalizedPhone,
+    email: input.email,
     role: input.role,
     designation: input.designation,
     existingClerkUserId: account.user.clerkUserId,
