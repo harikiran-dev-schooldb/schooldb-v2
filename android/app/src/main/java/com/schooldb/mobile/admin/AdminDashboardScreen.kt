@@ -1,6 +1,8 @@
 package com.schooldb.mobile.admin
 
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceNavigation
+import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -758,18 +760,6 @@ private fun PremiumAdminNavigation(
     queriesBadge: Int,
     onSelect: (String) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val dockColors = if (darkTheme) {
-        listOf(Color(0xEE454547), Color(0xF52D2D30), Color(0xF23A3A3D))
-    } else {
-        listOf(Color(0xF8FFFFFF), Color(0xF3F4F6FF), Color(0xF8FFFFFF))
-    }
-    val dockBorder = if (darkTheme) Color.White.copy(alpha = 0.16f)
-        else Color.White.copy(alpha = 0.96f)
-    val inactiveColor = if (darkTheme) Color.White.copy(alpha = 0.72f) else Color(0xFF667085)
-    val selectedColor = if (darkTheme) Color(0xF0121213) else Color(0xFFE1E9FF)
-    val selectedIconColor = if (darkTheme) Color.White else Color(0xFF3154D9)
     val items = listOf(
         AdminNavDestination("Home", "Home", Lucide.House),
         AdminNavDestination("Students", "Students", Lucide.GraduationCap),
@@ -784,66 +774,10 @@ private fun PremiumAdminNavigation(
             else -> true
         }
     }
-    Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = 0.30f),
-                spotColor = Color.Black.copy(alpha = 0.38f)),
-        shape = RoundedCornerShape(31.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, dockBorder),
-    ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp))
-            .background(Brush.linearGradient(dockColors))) {
-            Box(Modifier.fillMaxWidth().height(23.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.Transparent))))
-            Row(Modifier.fillMaxWidth().padding(5.dp)) {
-                items.forEach { item ->
-                    val selected = selectedTab == item.key
-                    val badge = when (item.key) {
-                        "Home" -> homeBadge
-                        "Queries" -> queriesBadge
-                        else -> 0
-                    }
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (selected) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = Color(0xFF3154D9).copy(alpha = 0.18f),
-                                spotColor = Color(0xFF3154D9).copy(alpha = 0.22f))
-                                .background(selectedColor) else Modifier)
-                            .selectable(selected = selected, role = Role.Tab) {
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelect(item.key)
-                                }
-                            }.padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BadgedBox(badge = {
-                            if (badge > 0) Badge {
-                                Text(if (badge > 99) "99+" else badge.toString(), fontSize = 8.sp)
-                            }
-                        }) {
-                            Icon(item.icon, contentDescription = item.label,
-                                tint = if (selected) selectedIconColor else inactiveColor,
-                                modifier = Modifier.size(22.dp))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.label,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (selected) selectedIconColor else inactiveColor,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    WorkspaceNavigation(
+        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, when (it.key) { "Home" -> homeBadge; "Queries" -> queriesBadge; else -> 0 }) },
+        selected = selectedTab, onSelect = onSelect,
+    )
 }
 
 @Composable
