@@ -4,13 +4,13 @@ import {useRouter} from "next/navigation";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {toast} from "sonner";
-export function StaffEmailVerification({email,status}:{email:string;status:string}){
+export function StaffEmailVerification({schoolSlug,email,status}:{schoolSlug:string;email:string;status:string}){
   const router=useRouter();
   const [busy,setBusy]=useState(false),[sent,setSent]=useState(false),[code,setCode]=useState("");
   async function submit(action:"SEND"|"VERIFY"){
     setBusy(true);
     try{
-      const response=await fetch("/api/v1/profile/login-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(action==="SEND"?{action}:{action,code})});
+      const response=await fetch("/api/v1/profile/login-email",{method:"POST",headers:{"Content-Type":"application/json","x-school-slug":schoolSlug},body:JSON.stringify(action==="SEND"?{action}:{action,code})});
       const result=await response.json();
       if(!response.ok||!result.success)throw new Error(result.message||"Unable to verify email.");
       toast.success(result.message);
