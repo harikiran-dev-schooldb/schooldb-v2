@@ -509,12 +509,14 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         lastOverdueReminderCount = overdue
     }
 
+    val online by rememberSupportOnline()
     var outboxRetry by remember(school, cacheUserId) { mutableIntStateOf(0) }
     var outboxCount by remember(school, cacheUserId) { mutableIntStateOf(0) }
-    LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry) {
+    LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry, online) {
         if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
         val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
         outboxCount = queued.size
+        if (!online) return@LaunchedEffect
         queued.forEach { pending ->
             try {
                 api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'))
