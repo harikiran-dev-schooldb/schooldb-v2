@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DemoWorkspace } from "./DemoWorkspace";
+export const metadata:Metadata={title:"SchoolDB interactive preview",description:"Explore sample SchoolDB workflows with fictional data."};
+export default function DemoPage(){return <main className="min-h-screen bg-[#f5f7fb] text-slate-900"><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 p-5"><Link href="/" className="font-bold text-indigo-700">SchoolDB</Link><Link href="/#demo" className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">Request a real demo</Link></div></header><div className="mx-auto max-w-6xl space-y-6 p-5 py-10"><h1 className="text-3xl font-bold">Explore SchoolDB</h1><p className="text-slate-600">Interactive product preview with fictional data. This is not a live school workspace. Changes stay in your browser memory and reset when you reload.</p><DemoWorkspace/></div></main>;}
