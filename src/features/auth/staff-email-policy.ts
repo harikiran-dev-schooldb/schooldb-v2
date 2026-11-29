@@ -15,3 +15,19 @@ export function managedStaffChallengeMatches(schoolId:string, hash:string, membe
   const digits=normalizeIndianMobile(phone??"");
   return (!!digits && phoneHash(schoolId,digits)===hash) || (!!membership.loginEmail && !!membership.loginEmailVerifiedAt && emailHash(schoolId,membership.loginEmail)===hash);
 }
+
+/** Retry explicit registration if the contact was saved but the login email was not. */
+export function teacherEmailNeedsRegistration(
+  value: string | undefined,
+  contact: string | null,
+  registered: string | null,
+) {
+  if (value === undefined) return false;
+  const normalized = (email: string | null) => (email ?? "").trim().toLowerCase();
+  return normalized(value) !== normalized(contact) || normalized(value) !== normalized(registered);
+}
+
+/** Call only after the original email OTP has been validated. */
+export function pendingStaffEmailMatches(schoolId: string, hash: string, membership: {loginEmailManaged: boolean; loginEmail: string | null; loginEmailVerifiedAt: Date | null}) {
+  return membership.loginEmailManaged && !membership.loginEmailVerifiedAt && !!membership.loginEmail && emailHash(schoolId, membership.loginEmail) === hash;
+}

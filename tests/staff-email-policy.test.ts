@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registeredEmailInput, staffEmailDisplay, managedStaffChallengeMatches } from "../src/features/auth/staff-email-policy.ts";
+import { registeredEmailInput, staffEmailDisplay, managedStaffChallengeMatches, teacherEmailNeedsRegistration, pendingStaffEmailMatches } from "../src/features/auth/staff-email-policy.ts";
 import { emailHash, phoneHash } from "../src/features/auth/otp-identifiers.ts";
 
 const school="test-school";
@@ -32,4 +32,28 @@ test("pending and changed staff addresses cannot redeem old email challenges",()
   assert.equal(managedStaffChallengeMatches(school,emailHash("other-school",email),verified,phone),false);
   assert.equal(managedStaffChallengeMatches(school,phoneHash(school,phone),pending,phone),true);
   assert.equal(managedStaffChallengeMatches(school,emailHash(school,email),{...verified,loginEmail:null},phone),false);
+});
+
+test("teacher email registration retries a saved contact after a failed login update", () => {
+  assert.equal(teacherEmailNeedsRegistration(email, email, "old@example.org"), true);
+  assert.equal(teacherEmailNeedsRegistration(email, email, ""), true);
+  assert.equal(teacherEmailNeedsRegistration(email, email, null), true);
+});
+test("teacher email registration handles clearing, unchanged and omitted fields", () => {
+  assert.equal(teacherEmailNeedsRegistration("", null, email), true);
+  assert.equal(teacherEmailNeedsRegistration("", email, email), true);
+  assert.equal(teacherEmailNeedsRegistration("", null, null), false);
+  assert.equal(teacherEmailNeedsRegistration(undefined, email, "old@example.org"), false);
+  assert.equal(teacherEmailNeedsRegistration(" STAFF@EXAMPLE.ORG ", email, email), false);
+});
+
+test("first email OTP confirms only the current pending registered address in the same school", () => {
+  const pending = {...base, loginEmailManaged: true, loginEmail: email};
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), pending), true);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, "old@example.org"), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash("other-school", email), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, phoneHash(school, phone), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmail: null}), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmailVerifiedAt: new Date()}), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmailManaged: false}), false);
 });
