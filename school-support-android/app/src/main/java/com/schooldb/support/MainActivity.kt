@@ -518,31 +518,26 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     var outboxSyncing by remember(school, cacheUserId) { mutableStateOf(false) }
     var showOutbox by remember(school, cacheUserId) { mutableStateOf(false) }
     var discardReplyKey by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
+    val outboxPreferences = remember { context.getSharedPreferences("support_reply_outbox", 0) }
+    var outboxVersion by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    DisposableEffect(outboxPreferences, school, cacheUserId) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "pending") outboxVersion++
+        }
+        outboxPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { outboxPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry, online) {
         if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
         val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
         outboxCount = queued.size
-        if (!online) return@LaunchedEffect
-        outboxSyncing = true
-        try {
-            queued.filterNot { it.failed }.forEach { pending ->
-                try {
-                    api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'), pending.replyToId)
-                    replyOutbox.remove(pending.key)
-                    outboxCount = (outboxCount - 1).coerceAtLeast(0)
-                    if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
-                    notice = "Saved reply sent."
-                } catch (_: SupportNetworkException) {
-                    return@LaunchedEffect
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    replyOutbox.setFailed(pending.key, true)
-                    error = "A saved reply needs review. It has been retained in the sync centre."
-                }
-            }
-        } finally {
-            outboxSyncing = false
+        if (queued.any { !it.failed }) com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
+    }
+    LaunchedEffect(outboxVersion, school, cacheUserId) {
+        val previous = outboxCount
+        outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+        if (outboxCount < previous && sessionReady) {
+            ticketState.detail?.id?.let { id -> if (page == SupportPage.TICKET_DETAIL) ticketViewModel.loadDetail(school, id) }
         }
     }
 
@@ -1146,12 +1141,13 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onReply = { body, isInternal, replyToId -> run {
                         val requestId = java.util.UUID.randomUUID().toString()
                         try {
-                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId)
+                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId, expectedUserId = cacheUserId)
                             replyDrafts.remove(ticket.id)
                             replyOutbox.setDraft(cacheUserId, school, ticket.id, "")
                             refreshTicketAfterMutation(ticket.id)
                         } catch (network: SupportNetworkException) {
                             replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal, requestId, replyToId)
+                            com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
                             outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
                             replyDrafts.remove(ticket.id)
                             notice = "No connection. Reply saved and will send automatically."
