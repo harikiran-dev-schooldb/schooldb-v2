@@ -369,7 +369,8 @@ fun AdminDashboardScreen(
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
-    var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
+    val homeTab = if ("DASHBOARD" in school.staffModules) "Home" else "More"
+    var selectedTab by rememberSaveable(school.schoolSlug, homeTab) { mutableStateOf(homeTab) }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var selectedStudent by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -377,7 +378,7 @@ fun AdminDashboardScreen(
     var showAnnouncementComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showHomeworkComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
-    BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
+    BackHandler(enabled = selectedTab != homeTab || selectedSection != null || selectedTicket != null || selectedStudent != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
         when {
             showAnnouncementComposer -> showAnnouncementComposer = false
             showHomeworkComposer -> showHomeworkComposer = false
@@ -385,7 +386,7 @@ fun AdminDashboardScreen(
             selectedStudent != null -> selectedStudent = null
             selectedSection != null -> selectedSection = null
             showAnnouncements -> showAnnouncements = false
-            else -> selectedTab = "Home"
+            else -> selectedTab = homeTab
         }
     }
 
@@ -451,7 +452,7 @@ fun AdminDashboardScreen(
             withFrameNanos { }
             delay(50)
         }
-        viewModel.refresh()
+        if ("DASHBOARD" in school.staffModules) viewModel.refresh()
     }
     LaunchedEffect(selectedTab) {
         if (isAdministrator && "REPORTS" in school.staffModules && selectedTab == "Reports" && state.report == null && !state.reportLoading) {
@@ -467,6 +468,7 @@ fun AdminDashboardScreen(
         bottomBar = {
             PremiumAdminNavigation(
                 selectedTab = selectedTab,
+                showHome = "DASHBOARD" in school.staffModules,
                 showReports = isAdministrator && "REPORTS" in school.staffModules,
                 showStudents = "STUDENTS" in school.staffModules,
                 showQueries = "SUPPORT" in school.staffModules,
@@ -521,12 +523,12 @@ fun AdminDashboardScreen(
             isRefreshing = if (selectedTab == "Reports") state.reportLoading else state.loading,
             onRefresh = {
                 if (selectedTab == "Reports") viewModel.loadReport(forceRefresh = true)
-                else viewModel.refresh(forceRefresh = true)
+                else if ("DASHBOARD" in school.staffModules) viewModel.refresh(forceRefresh = true)
             },
             modifier = Modifier.fillMaxSize(),
         ) {
         Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "admin-tabs") { tab ->
-            if (tab == "Reports" && isAdministrator) {
+            if (tab == "Reports" && isAdministrator && "REPORTS" in school.staffModules) {
                 ReportsTab(state, Modifier.padding(padding)) { viewModel.loadReport(forceRefresh = true) }
             } else if (tab == "More") {
                 MoreTab(
@@ -539,6 +541,10 @@ fun AdminDashboardScreen(
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = { showSignOutConfirmation = true },
                 )
+            } else if (tab == "Students") {
+                AdminStudentsTab(modifier = Modifier.padding(padding), onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it })
+            } else if (tab == "Queries" && dashboard == null) {
+                AdminSectionScreen("queries", canUnlockAttendance = school.canUnlockAttendance, onBack = { selectedTab = homeTab }, onTicket = { selectedTicket = it }, onStudent = {})
             } else if (dashboard == null && state.loading) {
                 AdminDashboardSkeleton(Modifier.padding(padding))
             } else if (dashboard == null) {
@@ -755,6 +761,7 @@ private fun AdminStudentsTab(
 @Composable
 private fun PremiumAdminNavigation(
     selectedTab: String,
+    showHome: Boolean,
     showReports: Boolean,
     showStudents: Boolean,
     showQueries: Boolean,
@@ -782,6 +789,7 @@ private fun PremiumAdminNavigation(
         AdminNavDestination("More", "More", Lucide.LayoutGrid),
     ).filter { item ->
         when (item.key) {
+            "Home" -> showHome
             "Reports" -> showReports
             "Students" -> showStudents
             "Queries" -> showQueries
