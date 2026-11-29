@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun RegisteredEmailCard(school: String) {
     val userId = Clerk.activeUser?.id ?: return
-    
+
     key(userId, school) {
         val repository = remember { SupportRepository() }
         var email by remember { mutableStateOf("") }
