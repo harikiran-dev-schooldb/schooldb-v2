@@ -125,3 +125,13 @@ export async function invoiceQuote(form:FormData) {
   });
  });
 }
+
+export async function acknowledgeRenewal(form:FormData) {
+ await mutate(form,async actorId=>{
+  const id=required(form,"id");
+  await prisma.$transaction(async tx=>{
+   const result=await tx.businessRenewalAlert.updateMany({where:{id,acknowledgedAt:null},data:{acknowledgedAt:new Date()}});
+   if(result.count)await tx.businessEvent.create({data:{actorId,action:"RENEWAL_ALERT_ACKNOWLEDGED",entityId:id}});
+  });
+ });
+}
