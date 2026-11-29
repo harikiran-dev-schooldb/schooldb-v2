@@ -1,3 +1,6 @@
+import { StaffEmailVerification } from "@/features/settings/StaffEmailVerification";
+import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { DirectUpiSettingsCard } from "@/features/online-payments/components/DirectUpiSettingsCard";
 import { AccountSettingsPage } from "@/features/settings/AccountSettingsPage";
 import { PendingProfileImageApprovals } from "@/features/settings/PendingProfileImageApprovals";
@@ -79,6 +82,7 @@ export default async function SettingsPage({
         { label: "School", value: membership.school.name },
       ]}
     >
+      {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
       {canManagePayments ? (
         <DirectUpiSettingsCard
           schoolSlug={schoolSlug}
