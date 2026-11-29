@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { reviewStages, followUpOutcomes, type ReviewStage } from "./intake-policy";
+import { reviewStages, followUpOutcomes, enquiryCloseReasons, enquiryCloseReasonLabels, type ReviewStage } from "./intake-policy";
 import { AgeFeePreview, type AdmissionYearChoice } from "./AdmissionCalculator";
 import { Plus, CalendarClock } from "lucide-react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -61,11 +61,32 @@ export function EnquiryForm({ years, classes, defaultYearId }: { years: Admissio
   </DialogContent></Dialog>;
 }
 export function EnquiryActions({id}:{id:string}) {
-  const {busy,save}=useSave(); const [number,setNumber]=useState("");
-  return <div className="flex flex-wrap items-center gap-2">
-    <Input aria-label="Matching application number" placeholder="Matching application number" value={number} onChange={e=>setNumber(e.target.value)} className="max-w-xs"/>
-    <Button size="sm" disabled={busy || number.trim().length<6} onClick={()=>save("/api/v1/admissions/intake/"+id,"PATCH",{action:"LINK",applicationNo:number})}>Link application</Button>
-    <Button size="sm" variant="outline" disabled={busy} onClick={()=>save("/api/v1/admissions/intake/"+id,"PATCH",{action:"CLOSE"})}>Close enquiry</Button>
+  const {busy,save}=useSave();
+  const [number,setNumber]=useState("");
+  const [confirm,setConfirm]=useState(false);
+  const [reason,setReason]=useState("");
+  const [remarks,setRemarks]=useState("");
+  async function closeEnquiry() {
+    if (!reason || (reason==="OTHER" && !remarks.trim())) return;
+    if (await save("/api/v1/admissions/intake/"+id,"PATCH",{action:"CLOSE",reason,remarks:remarks.trim()})) {
+      setConfirm(false);setReason("");setRemarks("");
+    }
+  }
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      <Input aria-label="Matching application number" placeholder="Matching application number" value={number} onChange={e=>setNumber(e.target.value)} className="max-w-xs"/>
+      <Button size="sm" disabled={busy || number.trim().length<6} onClick={()=>save("/api/v1/admissions/intake/"+id,"PATCH",{action:"LINK",applicationNo:number})}>Link application</Button>
+    </div>
+    <section className="space-y-3 rounded-2xl border border-border/70 p-4">
+      <h3 className="text-sm font-bold">Close enquiry</h3>
+      <p className="text-xs leading-5 text-muted-foreground">Remove this enquiry from the active directory. Existing information stays in Recovery; pending follow-ups are cancelled, not deleted.</p>
+      {!confirm ? <Button size="sm" variant="outline" disabled={busy} onClick={()=>setConfirm(true)}>Close enquiry</Button> : <>
+        <div className="space-y-1"><label className="text-sm font-medium">Closure reason (required)</label><AdmissionSelect label="Closure reason" value={reason} onChange={setReason} options={enquiryCloseReasons.map(id=>({id,name:enquiryCloseReasonLabels[id]}))} placeholder="Select a reason"/></div>
+        <label className="block space-y-1 text-sm font-medium">Remarks {reason==="OTHER"?"(required)":"(optional)"}<textarea aria-label="Closure remarks" className="block min-h-24 w-full rounded-xl border border-input bg-card p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/30" maxLength={1000} value={remarks} onChange={e=>setRemarks(e.target.value)} placeholder="Add context for future reference"/></label>
+        <div role="note" className="rounded-xl bg-amber-500/10 p-3 text-xs leading-5 text-foreground">Confirm closure? Only an administrator can restore it. Cancelled follow-ups will not automatically restart.</div>
+        <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setConfirm(false)}>Keep enquiry open</Button><Button variant="destructive" disabled={busy||!reason||(reason==="OTHER"&&!remarks.trim())} onClick={()=>void closeEnquiry()}>{busy?"Closing…":"Confirm closure"}</Button></div>
+      </>}
+    </section>
   </div>;
 }
 export function StageEditor({id,stage,status,at,memberId,members,admin}:{id:string;stage:"ENTRANCE"|"INTERVIEW";status:ReviewStage;at:string|null;memberId:string|null;members:Member[];admin:boolean}) {
