@@ -1,3 +1,6 @@
+import { writeAuditLog, type AuditActor } from "@/lib/audit";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { ADMISSION_APPROVAL, approvalDueAt, approvalPendingKey, canDecideApproval, sameApprovalRevision } from "@/features/governance/policy";
 import { notifyAdmissionEvent } from "@/features/admissions/event-alerts";
 import { randomBytes } from "node:crypto";
 
@@ -145,10 +148,15 @@ export async function changeAdmissionStatus(input: {
   status: AdmissionApplicationStatus;
   note: string | null;
   changedBy: string;
+  actor: AuditActor;
+  approvalRequestId?: string;
+  decisionNote?: string;
 }) {
-  const application = await prisma.$transaction(async tx=>{
+  const application = await runSerializableTransaction(async tx=>{
   const current = await tx.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, academicYearId:true, applyingClassId:true, entranceStage: true, interviewStage: true, updatedAt: true, documentReviewRequired:true, documents:{select:{reviewStatus:true}} } });
   if (!current) throw new ApiError(404, "Application not found.");
+  if (input.actor.schoolId !== input.schoolId) throw new ApiError(403, "School scope mismatch.");
+  if (input.approvalRequestId && input.status !== "APPROVED") throw new ApiError(400, "Invalid approval decision.");
   if (!transitions[current.status].includes(input.status)) throw new ApiError(400, "This status change is not allowed.");
   if (input.status === "APPROVED" && !stagesReady(current.entranceStage, current.interviewStage)) throw new ApiError(400, "Complete or waive required entrance and interview stages before approval.");
   if (input.status === "APPROVED" && !documentsReady(current.documentReviewRequired,current.documents)) throw new ApiError(400,"Complete required document verification before approval.");
@@ -158,7 +166,31 @@ export async function changeAdmissionStatus(input: {
     const plan=readPlanning(year.admissionPlanning)[current.applyingClassId];
     if(plan?.enforceCapacity){const scope={schoolId:input.schoolId,academicYearId:current.academicYearId,applyingClassId:current.applyingClassId};const occupied=await tx.admissionApplication.count({where:{...scope,status:{in:["APPROVED","CONVERTED"]}}});if(requiresSeatWaitlist(plan.seatCapacity,true,occupied,0))throw new ApiError(409,"Class admission limit reached. Move this application to the waitlist.");}
   }
-  return tx.admissionApplication.update({
+  if (input.status === "APPROVED") {
+    const policy = await tx.governancePolicy.findUnique({ where: { schoolId_kind: { schoolId: input.schoolId, kind: ADMISSION_APPROVAL } } });
+    const pending = await tx.governanceRequest.findUnique({ where: { schoolId_pendingKey: { schoolId: input.schoolId, pendingKey: approvalPendingKey(input.id) } } });
+    if (input.approvalRequestId) {
+      const checker = await tx.membership.findFirst({ where: { schoolId: input.schoolId, userId: input.actor.userId, isActive: true }, select: { role: true } });
+      if (!policy?.enabled || !pending || pending.id !== input.approvalRequestId || !checker || !canDecideApproval({ actorUserId: input.actor.userId, actorRole: checker.role, makerUserId: pending.makerUserId, checkerUserId: pending.checkerUserId, status: pending.status })) throw new ApiError(403, "This approval requires a different authorized checker.");
+      if (!sameApprovalRevision(pending.entityRevision, current.updatedAt)) throw new ApiError(409, "Application changed since submission. Reject or cancel this request and submit it again.");
+      const claimed = await tx.governanceRequest.updateMany({ where: { id: pending.id, schoolId: input.schoolId, status: "PENDING" }, data: { status: "APPROVED", pendingKey: null, decisionUserId: input.actor.userId, decisionName: input.changedBy, decisionNote: input.decisionNote || null, decidedAt: new Date() } });
+      if (claimed.count !== 1) throw new ApiError(409, "This request is no longer pending.");
+      await writeAuditLog(tx, { actor: input.actor, module: "ADMISSIONS", action: "UPDATE", entityType: "GOVERNANCE_REQUEST", entityId: pending.id, summary: "Admission approval request approved.", metadata: { decision: "APPROVED", applicationId: input.id, makerUserId: pending.makerUserId } });
+    } else if (policy?.enabled || pending) {
+      if (!policy?.enabled) throw new ApiError(409, "Resolve the outstanding governance request first.");
+      if (pending) {
+        if (pending.makerUserId !== input.actor.userId) throw new ApiError(409, "An approval request is already pending. Open the Approval Inbox.");
+        return { ...(await tx.admissionApplication.findFirstOrThrow({ where: { id: input.id, schoolId: input.schoolId }, select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt: true } })), approvalRequested: true };
+      }
+      const checkerCount = await tx.membership.count({ where: { schoolId: input.schoolId, isActive: true, role: { in: ["SUPER_ADMIN", "SCHOOL_ADMIN"] }, userId: policy.checkerUserId ? { equals: policy.checkerUserId, not: input.actor.userId } : { not: input.actor.userId } } });
+      if (!checkerCount) throw new ApiError(409, "No independent active checker is available. Ask a school administrator to review the policy.");
+      const target = await tx.admissionApplication.findFirstOrThrow({ where: { id: input.id, schoolId: input.schoolId }, select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt: true } });
+      const request = await tx.governanceRequest.create({ data: { schoolId: input.schoolId, kind: ADMISSION_APPROVAL, entityId: input.id, entityLabel: target.applicationNo, entityRevision: current.updatedAt, makerUserId: input.actor.userId, makerName: input.changedBy, checkerUserId: policy.checkerUserId, requestNote: input.note, pendingKey: approvalPendingKey(input.id), dueAt: approvalDueAt(new Date(), policy.dueHours) } });
+      await writeAuditLog(tx, { actor: input.actor, module: "ADMISSIONS", action: "CREATE", entityType: "GOVERNANCE_REQUEST", entityId: request.id, summary: "Submitted admission for independent approval.", metadata: { applicationId: input.id } });
+      return { ...target, approvalRequested: true };
+    }
+  }
+  const updated = await tx.admissionApplication.update({
     where: { id: input.id, schoolId: input.schoolId, status: current.status, updatedAt: current.updatedAt },
     data: {
       status: input.status,
@@ -168,7 +200,10 @@ export async function changeAdmissionStatus(input: {
     },
     select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt:true },
   });
-  },{isolationLevel:"Serializable"});
+  if (input.approvalRequestId) await writeAuditLog(tx, { actor: input.actor, module: "ADMISSIONS", action: "UPDATE", entityType: "ADMISSION_APPLICATION", entityId: updated.id, summary: "Admission approved through maker-checker workflow.", metadata: { before: current.status, after: updated.status, requestId: input.approvalRequestId } });
+  return { ...updated, approvalRequested: false };
+  });
+  if (application.approvalRequested) return application;
   if (application.status !== "DRAFT") await notifyAdmissionEvent(input.schoolId,application.status,application.id,application.updatedAt.toISOString());
   const details = await prisma.admissionApplication.findUnique({ where: { id: application.id }, select: { fatherPhone: true, motherPhone: true, guardianPhone: true, whatsappOptIn: true, school: { select: { name: true } } } });
   if (details?.whatsappOptIn) await queueAdmissionWhatsappUpdate({ schoolId: input.schoolId, applicationId: application.id, applicationNo: application.applicationNo, studentName: application.studentName, phone: details.fatherPhone || details.motherPhone || details.guardianPhone, status: application.status, schoolName: details.school.name });
