@@ -790,8 +790,7 @@ private fun PremiumAdminNavigation(
         }
     }
     Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-,
+        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp),
         shape = RoundedCornerShape(31.dp),
         color = Color.Transparent,
         border = BorderStroke(1.dp, dockBorder),
@@ -1438,23 +1437,6 @@ private fun adminWorkspaceTools(): List<AdminTool> {
         AdminTool("Birthdays", "SCHOOL LIFE", "Upcoming student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
         AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
     )
-}
-private fun adminToolModule(destination: String): String = when(destination) {
-    "admissions" -> "ADMISSIONS"
-    "queries", "workflows" -> "SUPPORT"
-    "students" -> "STUDENTS"
-    "teachers", "classes" -> "ACADEMICS"
-    "attendance" -> "ATTENDANCE"
-    "homework", "exams" -> "LEARNING"
-    "fees", "fee-collection" -> "FEES"
-    "leave", "calendar" -> "CALENDAR"
-    "timetable" -> "TIMETABLE"
-    "announcements" -> "COMMUNICATION"
-    "library" -> "LIBRARY"
-    "transport" -> "TRANSPORT"
-    "inventory" -> "INVENTORY"
-    "birthdays" -> "STUDENT_RECORDS"
-    else -> ""
 }
 
 @Composable
