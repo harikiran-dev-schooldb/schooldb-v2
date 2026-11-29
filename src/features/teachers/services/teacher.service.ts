@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
 import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
@@ -94,6 +95,7 @@ export const teacherService = {
       );
     }
 
+    if(actor && input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403,"Administrator required to register login email.");
     if(actor) await assertStaffEmailAvailable(schoolId,input.email);
     const teacher = await teacherRepository.create({
       employeeId: input.employeeId,
@@ -209,6 +211,7 @@ export const teacherService = {
 
     const linked = actor && teacher.clerkId ? await prisma.membership.findFirst({where:{schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},include:{user:{select:{email:true}}}}) : null;
     const emailChanged = input.email !== undefined && (input.email.trim().toLowerCase() !== (teacher.email??"").trim().toLowerCase() || (!!input.email && (!linked || staffEmailDisplay(linked).emailStatus==="NOT_REGISTERED" && !linked.loginEmailManaged)));
+    if(actor && emailChanged && (!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) || linked?.userId===actor.userId)) throw new ApiError(403,"Only another authorized administrator can change a login email.");
     if(actor && emailChanged) await assertStaffEmailAvailable(schoolId,input.email,linked?.id);
     const updated = await teacherRepository.update(
       id,
