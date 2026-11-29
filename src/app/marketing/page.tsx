@@ -31,13 +31,18 @@ import {
 } from "lucide-react";
 
 import { publicBusiness } from "@/lib/public-business";
+import { MarketingMobileMenu, DemoEnquiry } from "./MarketingActions";
 
 export const metadata: Metadata = {
-  title: "SchoolDB | One Platform for School Operations",
+  title: { absolute: "SchoolDB — School ERP, Admissions & Support for Indian Schools" },
+  alternates: { canonical: "https://www.schooldb.co.in/" },
   description:
-    "SchoolDB connects admissions, students, academics, attendance, examinations, fees, communication and reporting in one school operations platform.",
+    "Manage admissions, parent queries, attendance, fees, exams and school records with SchoolDB. Choose the modules your school needs. Request a personalised demonstration.",
   openGraph: {
-    title: "SchoolDB | One Platform for School Operations",
+    title: "SchoolDB — One platform, configured for your school",
+    url: "https://www.schooldb.co.in/",
+    siteName: "SchoolDB",
+    images: [{ url: "https://www.schooldb.co.in/schooldb-brand-logo-horizontal.png", alt: "SchoolDB" }],
     description:
       "A clear, connected workspace for school leaders, administrators, teachers, families and students.",
     type: "website",
@@ -240,22 +245,29 @@ const faqs = [
 
 const demoMailto = `mailto:${publicBusiness.email}?subject=SchoolDB%20demo%20request`;
 const quoteMailto = `mailto:${publicBusiness.email}?subject=SchoolDB%20subscription%20quotation`;
+const whatsappDemo = `https://wa.me/${publicBusiness.phoneHref.replace(/\D/g, "")}?text=${encodeURIComponent("Hello SchoolDB, I would like a personalised demo for my school. Please share the available modules and onboarding details.")}`;
+
+const solutions = [
+  { icon: UserRoundCheck, name: "Admissions", description: "From first enquiry to enrolment.", detail: "Manage enquiries, application stages, age eligibility, document review, interviews and parent follow-ups.", modules: ["Enquiry pipeline", "Age eligibility", "Application tracking", "Fee quotations"] },
+  { icon: Headphones, name: "School Support", description: "Every concern has a clear next step.", detail: "Give your team a shared desk for staff requests and parent queries, with assignment, priority, conversation history and escalation.", modules: ["Ticket inbox", "Parent query QR", "Staff workload", "Response tracking"] },
+  { icon: Layers3, name: "Complete School ERP", description: "Connect your everyday operations.", detail: "Bring academic structure, students, attendance, examinations, homework, fee records and reporting into a school-specific workspace.", modules: ["Academic setup", "Student records", "Fees & receipts", "Attendance & exams"] },
+] as const;
 
 export default function MarketingPage() {
   return (
     <main className="min-h-screen bg-[#f7f8fc] text-slate-950">
-      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-indigo-700">Skip to content</a>
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-8">
           <Brand />
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-500 lg:flex">
-            <a href="#platform" className="transition hover:text-indigo-600">
-              Platform
-            </a>
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-500 xl:flex">
+            <a href="#solutions" className="transition hover:text-indigo-600">Solutions</a>
+            <a href="#platform" className="transition hover:text-indigo-600">Platform</a>
             <a href="#roles" className="transition hover:text-indigo-600">
               For your team
             </a>
             <a href="#mobile" className="transition hover:text-indigo-600">
-              Mobile app
+              Mobile apps
             </a>
             <a href="#onboarding" className="transition hover:text-indigo-600">
               Onboarding
@@ -268,6 +280,7 @@ export default function MarketingPage() {
             </a>
           </nav>
           <div className="flex items-center gap-2">
+            <MarketingMobileMenu whatsappDemo={whatsappDemo} />
             <Link
               href="/login"
               className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600"
@@ -275,7 +288,7 @@ export default function MarketingPage() {
               Login
             </Link>
             <a
-              href={demoMailto}
+              href="#demo"
               className="hidden items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700 sm:inline-flex"
             >
               Book a demo <ArrowRight className="size-4" />
@@ -284,43 +297,40 @@ export default function MarketingPage() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white">
-        <div className="pointer-events-none absolute -right-32 -top-48 size-[680px] rounded-full bg-indigo-200/50 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-52 left-[-8%] size-[620px] rounded-full bg-violet-100/70 blur-3xl" />
+      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-[#fdfdff]">
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
           <div>
             <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
-              <Sparkles className="size-3.5" /> Built around the school day
+              <Sparkles className="size-3.5" /> Built for Indian schools
             </div>
             <h1 className="mt-6 max-w-2xl text-5xl font-black leading-[1.02] tracking-[-0.052em] sm:text-6xl lg:text-[68px]">
               Your school,
               <span className="block bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 bg-clip-text text-transparent">
-                working as one.
+                made simpler.
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              SchoolDB gives leaders, administrators, teachers and families one
-              connected platform for the work that keeps a school moving.
+              Start with admissions, parent support or a complete ERP. SchoolDB brings your school’s people, records and daily work together — with the modules you actually need.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
-                href={demoMailto}
+                href="#demo"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
               >
                 Request a school demo <ArrowRight className="size-4" />
               </a>
               <a
-                href="#platform"
+                href="#solutions"
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-indigo-700"
               >
-                Explore the platform
+                Find your solution
               </a>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-500">
               {[
-                "Web and Android",
+                "Web and separate Android apps",
                 "Role-aware workspaces",
-                "INR billing workflows",
+                "Flexible module selection",
               ].map((item) => (
                 <span key={item} className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-emerald-500" />
@@ -350,6 +360,27 @@ export default function MarketingPage() {
               <p className="mt-1 text-xs leading-5 text-slate-500">{text}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="solutions" className="scroll-mt-24 bg-white px-5 py-16 sm:px-8 lg:py-20">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading icon={<Layers3 className="size-4" />} eyebrow="Solutions that fit your school" title="Start with what you need. Expand as you grow." text="Select the operational modules that match your school’s priorities. Admissions and Support can be configured together or alongside the full ERP." />
+          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+            {solutions.map(({ icon: Icon, name, description, detail, modules }) => (
+              <article key={name} className="flex flex-col rounded-2xl border border-slate-200 bg-[#f8f9fd] p-6">
+                <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon className="size-6" /></div>
+                <h3 className="mt-5 text-xl font-bold tracking-tight">{name}</h3>
+                <p className="mt-2 font-semibold text-slate-800">{description}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p>
+                <ul className="my-5 space-y-2 border-t border-slate-200 pt-5">
+                  {modules.map(module => <li key={module} className="flex items-center gap-2 text-sm text-slate-700"><Check className="size-4 shrink-0 text-indigo-600" />{module}</li>)}
+                </ul>
+                <a href={`mailto:${publicBusiness.email}?subject=${encodeURIComponent("SchoolDB demo — " + name)}`} className="mt-auto inline-flex items-center justify-between rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-bold text-indigo-700 hover:bg-indigo-50">Discuss {name}<ArrowRight className="size-4" /></a>
+              </article>
+            ))}
+          </div>
+          <p className="mt-5 text-sm text-slate-600">Module availability and onboarding scope are confirmed in your personalised demo and written quotation.</p>
         </div>
       </section>
 
@@ -444,7 +475,7 @@ export default function MarketingPage() {
                 />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    SchoolDB for Android
+                    SchoolDB Android · student and family workspace
                   </p>
                   <p className="mt-1 font-bold text-slate-900">
                     Built for students, families and school teams
@@ -474,7 +505,7 @@ export default function MarketingPage() {
             {studentMobileScreens.map((screen) => (
               <article
                 key={screen.title}
-                className="min-w-[82vw] snap-center overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.09)] sm:min-w-[390px] lg:min-w-0"
+                className="min-w-[78vw] snap-center overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.09)] sm:min-w-[390px] lg:min-w-0"
               >
                 <div className="overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-indigo-50/80 to-slate-50">
                   <Image
@@ -483,7 +514,7 @@ export default function MarketingPage() {
                     width={1187}
                     height={2513}
                     sizes="(max-width: 640px) 82vw, (max-width: 1024px) 390px, 30vw"
-                    className="h-auto w-full"
+                    className="mx-auto h-auto max-h-[560px] w-full object-contain"
                   />
                 </div>
                 <div className="px-3 pb-4 pt-5 sm:px-4">
@@ -503,6 +534,13 @@ export default function MarketingPage() {
           <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">
             Swipe to explore the SchoolDB mobile experience
           </p>
+          <article className="mt-8 grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div>
+              <div className="mb-4 flex items-center gap-3"><div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Headphones className="size-6" /></div><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Separate Android app</p><h3 className="text-xl font-bold">SchoolDB Support</h3></div></div>
+              <p className="max-w-2xl text-sm leading-6 text-slate-600">A focused workspace for school support teams: manage assigned tickets, reply to conversations, track follow-ups and review workload. The Support app remains separate from the main SchoolDB Android app.</p>
+            </div>
+            <Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">Ask about app access <ArrowRight className="size-4" /></Link>
+          </article>
         </div>
       </section>
 
@@ -688,10 +726,10 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section className="px-5 pb-16 sm:px-8 lg:pb-20">
+      <section id="demo" className="scroll-mt-24 px-5 pb-16 sm:px-8 lg:pb-20">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/80 px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
-          <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div className="relative grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-indigo-600">
                 See SchoolDB with your workflow
@@ -703,21 +741,9 @@ export default function MarketingPage() {
                 Tell us how your school works today. We will show the relevant
                 SchoolDB workflows and discuss a practical path to launch.
               </p>
+              <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold"><a href={demoMailto} className="text-indigo-700 hover:underline">Email us</a><span className="text-slate-400">·</span><a href={`tel:${publicBusiness.phoneHref}`} className="text-indigo-700 hover:underline">Call {publicBusiness.phone}</a></div>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <a
-                href={demoMailto}
-                className="inline-flex min-w-48 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
-              >
-                Book a demo <ArrowRight className="size-4" />
-              </a>
-              <a
-                href={`tel:${publicBusiness.phoneHref}`}
-                className="inline-flex min-w-48 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-indigo-700"
-              >
-                Call {publicBusiness.phone}
-              </a>
-            </div>
+            <DemoEnquiry email={publicBusiness.email} phone={publicBusiness.phoneHref} />
           </div>
         </div>
       </section>
@@ -731,7 +757,7 @@ function Brand() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-3"
+      className="flex shrink-0 items-center gap-2 sm:gap-3"
       aria-label="SchoolDB home"
     >
       <Image
@@ -740,13 +766,13 @@ function Brand() {
         width={42}
         height={42}
         priority
-        className="size-10 rounded-xl object-cover shadow-[0_8px_22px_rgba(30,64,175,0.20)]"
+        className="size-9 rounded-xl object-cover sm:size-10 shadow-[0_8px_22px_rgba(30,64,175,0.20)]"
       />
       <span>
         <span className="block text-[17px] font-black tracking-tight">
           SchoolDB
         </span>
-        <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+        <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
           School Operations
         </span>
       </span>
@@ -792,7 +818,7 @@ function ProductPreview() {
 
   return (
     <div className="relative mx-auto w-full max-w-2xl">
-      <div className="absolute -inset-7 rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-violet-100/50 to-transparent blur-2xl" />
+
       <div className="relative overflow-hidden rounded-[1.65rem] border border-slate-200/90 bg-[#f8f9fd] shadow-[0_30px_90px_rgba(15,23,42,0.15)]">
         <div className="flex items-center justify-between border-b border-slate-200/70 bg-white px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">
@@ -807,7 +833,7 @@ function ProductPreview() {
             </div>
           </div>
           <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700">
-            2026–27
+            Illustrative data
           </span>
         </div>
         <div className="p-4 sm:p-5">
@@ -818,7 +844,7 @@ function ProductPreview() {
                   Today at your school
                 </p>
                 <h2 className="mt-1.5 text-lg font-bold tracking-tight sm:text-xl">
-                  A live view of the school day
+                  Example school dashboard
                 </h2>
                 <p className="mt-1 text-[11px] text-slate-500">
                   Attendance, students, staff and collections in one place.
