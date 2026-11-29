@@ -36,3 +36,13 @@ export function canTransitionDocument(kind: string, from: string, to: string) {
   const allowed: Record<string,string[]> = kind==="QUOTE"?{DRAFT:["ISSUED","VOID"],ISSUED:["ACCEPTED","VOID"]}:kind==="INVOICE"?{DRAFT:["ISSUED","VOID"],ISSUED:["PAID","VOID"]}:{};
   return allowed[from]?.includes(to) ?? false;
 }
+
+/** One alert per term and threshold; only the closest applicable threshold is emitted. */
+export function renewalThreshold(days:number): number|null {
+ if(days<0)return -1;
+ if(days===0)return 0;
+ if(days<=7)return 7;
+ if(days<=14)return 14;
+ if(days<=30)return 30;
+ return null;
+}
