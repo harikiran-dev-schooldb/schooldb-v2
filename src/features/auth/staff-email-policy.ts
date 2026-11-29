@@ -26,3 +26,8 @@ export function teacherEmailNeedsRegistration(
   const normalized = (email: string | null) => (email ?? "").trim().toLowerCase();
   return normalized(value) !== normalized(contact) || normalized(value) !== normalized(registered);
 }
+
+/** Call only after the original email OTP has been validated. */
+export function pendingStaffEmailMatches(schoolId: string, hash: string, membership: {loginEmailManaged: boolean; loginEmail: string | null; loginEmailVerifiedAt: Date | null}) {
+  return membership.loginEmailManaged && !membership.loginEmailVerifiedAt && !!membership.loginEmail && emailHash(schoolId, membership.loginEmail) === hash;
+}

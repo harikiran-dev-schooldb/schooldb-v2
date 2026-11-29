@@ -1,4 +1,4 @@
-import { managedStaffChallengeMatches } from "@/features/auth/staff-email-policy";
+import { managedStaffChallengeMatches, pendingStaffEmailMatches } from "@/features/auth/staff-email-policy";
 import { clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 
@@ -12,6 +12,8 @@ import {
   phoneHash,
 } from "@/features/auth/otp";
 import { prisma } from "@/lib/prisma";
+import { writeAuditLog } from "@/lib/audit";
+import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
 
@@ -328,9 +330,58 @@ export async function POST(request: Request) {
           });
         return { ok: false as const, exhausted: attempts >= OTP_MAX_ATTEMPTS };
       }
+      const verifiedAt = new Date();
+      // The login OTP itself proves mailbox ownership. Only the original
+      // challenge candidates with a still-current, active registration can
+      // be marked verified. This is atomic with successful OTP verification.
+      if (email) {
+        const pending = await tx.membership.findMany({
+          where: {
+            schoolId: school.id,
+            userId: { in: readCandidateIds(challenge.candidateUserIds) },
+            isActive: true,
+            role: { in: [...STAFF_EMAIL_ROLES] },
+            loginEmailManaged: true,
+            loginEmail: email,
+            loginEmailVerifiedAt: null,
+          },
+          include: { user: { select: { firstName: true, lastName: true, email: true } } },
+        });
+        for (const membership of pending) {
+          if (!pendingStaffEmailMatches(school.id, hashedIdentifier, membership)) continue;
+          const changed = await tx.membership.updateMany({
+            where: {
+              id: membership.id,
+              schoolId: school.id,
+              isActive: true,
+              role: { in: [...STAFF_EMAIL_ROLES] },
+              loginEmailManaged: true,
+              loginEmail: email,
+              loginEmailVerifiedAt: null,
+            },
+            data: { loginEmailVerifiedAt: verifiedAt },
+          });
+          if (changed.count !== 1) continue;
+          await writeAuditLog(tx, {
+            actor: {
+              schoolId: school.id,
+              userId: membership.userId,
+              role: membership.role,
+              designation: membership.designation,
+              user: membership.user,
+            },
+            module: "STAFF",
+            action: "ENABLE",
+            entityType: "STAFF_LOGIN_EMAIL",
+            entityId: membership.id,
+            summary: "Registered staff email ownership confirmed by login OTP.",
+            metadata: { before: "PENDING", after: "VERIFIED", method: "LOGIN_OTP" },
+          });
+        }
+      }
       await tx.otpChallenge.update({
         where: { id: challenge.id },
-        data: { verifiedAt: new Date() },
+        data: { verifiedAt },
       });
       return { ok: true as const, challenge };
     });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registeredEmailInput, staffEmailDisplay, managedStaffChallengeMatches, teacherEmailNeedsRegistration } from "../src/features/auth/staff-email-policy.ts";
+import { registeredEmailInput, staffEmailDisplay, managedStaffChallengeMatches, teacherEmailNeedsRegistration, pendingStaffEmailMatches } from "../src/features/auth/staff-email-policy.ts";
 import { emailHash, phoneHash } from "../src/features/auth/otp-identifiers.ts";
 
 const school="test-school";
@@ -45,4 +45,15 @@ test("teacher email registration handles clearing, unchanged and omitted fields"
   assert.equal(teacherEmailNeedsRegistration("", null, null), false);
   assert.equal(teacherEmailNeedsRegistration(undefined, email, "old@example.org"), false);
   assert.equal(teacherEmailNeedsRegistration(" STAFF@EXAMPLE.ORG ", email, email), false);
+});
+
+test("first email OTP confirms only the current pending registered address in the same school", () => {
+  const pending = {...base, loginEmailManaged: true, loginEmail: email};
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), pending), true);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, "old@example.org"), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash("other-school", email), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, phoneHash(school, phone), pending), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmail: null}), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmailVerifiedAt: new Date()}), false);
+  assert.equal(pendingStaffEmailMatches(school, emailHash(school, email), {...pending, loginEmailManaged: false}), false);
 });

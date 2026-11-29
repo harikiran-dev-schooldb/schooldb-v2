@@ -162,7 +162,7 @@ export async function resolveEmailOtpAccounts(schoolId: string, email: string) {
           isActive: true,
           role: { in: [...STAFF_ROLES] },
           OR: [
-            { loginEmailManaged: true, loginEmail: email, loginEmailVerifiedAt: { not: null } },
+            { loginEmailManaged: true, loginEmail: email },
             { loginEmailManaged: false, user: { email: { equals: email, mode: "insensitive" } } },
           ],
         },

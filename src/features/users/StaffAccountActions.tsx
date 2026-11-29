@@ -96,7 +96,7 @@ export function CreateStaffAccountButton({
           <DialogHeader>
             <DialogTitle>Create staff user</DialogTitle>
             <DialogDescription>
-              WhatsApp login remains available. A registered email can be verified by the staff member in Settings.
+              WhatsApp login remains available. Staff can sign in directly with their registered email and a login OTP.
             </DialogDescription>
           </DialogHeader>
 
@@ -125,7 +125,7 @@ export function CreateStaffAccountButton({
             <div className="grid gap-2">
               <Label htmlFor="staff-email">Registered email (optional)</Label>
               <Input id="staff-email" name="email" type="email" maxLength={254} placeholder="name@school.edu" />
-              <p className="text-xs text-muted-foreground">Email OTP is enabled only after the staff member verifies this address.</p>
+              <p className="text-xs text-muted-foreground">Email OTP is available immediately. The first successful email login confirms ownership.</p>
             </div>
             <div className="grid gap-2">
               <Label>Position and access</Label>
@@ -340,7 +340,7 @@ export function EditStaffAccountButton({
             <div className="grid gap-2">
               <Label htmlFor={`edit-staff-email-${account.id}`}>Registered email (optional)</Label>
               <Input id={`edit-staff-email-${account.id}`} type="email" value={email} onChange={event=>setEmail(event.target.value)} maxLength={254} />
-              <p className="text-xs text-muted-foreground">Status: {account.emailStatus.replaceAll("_"," ").toLowerCase()}. Changing or clearing the address disables the previous SchoolDB email login; the new address requires verification.</p>
+              <p className="text-xs text-muted-foreground">Status: {account.emailStatus === "PENDING" ? "ready for first email login" : account.emailStatus.replaceAll("_"," ").toLowerCase()}. Changing or clearing the address disables the previous SchoolDB email login. Staff can sign in directly with the new address.</p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`edit-staff-designation-${account.id}`}>

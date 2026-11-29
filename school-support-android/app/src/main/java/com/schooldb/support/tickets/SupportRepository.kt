@@ -108,9 +108,6 @@ class SupportRepository {
         request("GET", "api/v1/profile/login-email", school, expectedUserId = userId).getJSONObject("data")
     }
 
-    suspend fun verifyRegisteredEmail(school: String, userId: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
-        request("POST", "api/v1/profile/login-email", school, body, expectedUserId = userId).getJSONObject("data")
-    }
 
     suspend fun sharedReplyTemplate(school: String): String = withContext(Dispatchers.IO) {
         request("GET", "api/v1/support/templates", school).getJSONObject("data").optString("body")

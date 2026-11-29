@@ -285,7 +285,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
               placeholder="teacher@example.com"
               {...form.register("email")}
             />
-            <p className="text-xs text-muted-foreground">With an active teacher login, a newly registered or changed email requires verification in Settings.</p>
+            <p className="text-xs text-muted-foreground">With an active teacher login, the registered email can be used directly for email OTP sign-in.</p>
           </FormField>
           {canManageProfileImages ? (
             <div className="md:col-span-2">

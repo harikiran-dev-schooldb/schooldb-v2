@@ -1778,7 +1778,7 @@ internal fun AdminAccountsScreen(result: AdminAccounts, busy: Boolean,
                             fontWeight = FontWeight.Bold, color = Ink)
                         Spacer(Modifier.height(4.dp))
                         Text(account.phone, style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(if (account.email.isBlank()) "Email not registered" else account.email + " · " + account.emailStatus.replace('_', ' ').lowercase(), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(if (account.email.isBlank()) "Email not registered" else account.email + " · " + (if (account.emailStatus == "PENDING") "ready for first email login" else account.emailStatus.replace('_', ' ').lowercase()), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     if (!ownAccount) Icon(Icons.Outlined.ChevronRight, contentDescription = "Edit administrator", tint = Indigo)
                 }
@@ -1820,7 +1820,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(2.dp))
         SupportPageHeading(if (account == null) "Create administrator" else "Update administrator",
-            "WhatsApp remains available. Registered email requires verification in web Settings.")
+            "WhatsApp remains available. Staff can sign in directly with their registered email.")
         SurfaceCard(Modifier.fillMaxWidth()) {
             Text("ACCOUNT DETAILS", style = MaterialTheme.typography.labelSmall,
                 color = Indigo, fontWeight = FontWeight.Bold)
@@ -1830,7 +1830,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
             SupportField(phone, { phone = it.filter(Char::isDigit).take(10) }, "10-digit mobile number", keyboardType = KeyboardType.Phone)
             Spacer(Modifier.height(16.dp))
             SupportField(email, { email = it.take(254) }, "Registered email (optional)", keyboardType = KeyboardType.Email)
-            Text("Email OTP requires verification in web Settings. Changing an address disables the previous email login.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text("Email OTP is available immediately. Changing an address disables the previous email login.", style = MaterialTheme.typography.bodySmall, color = Muted)
             Spacer(Modifier.height(16.dp))
             Text("Access role", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(7.dp))

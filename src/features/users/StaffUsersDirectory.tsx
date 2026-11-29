@@ -116,7 +116,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
   {
     accessorKey: "email",
     header: "Login email",
-    cell: ({row}) => <div className="max-w-64"><p className="break-all text-sm">{row.original.email || "Not registered"}</p><p className="text-xs text-muted-foreground">{row.original.emailStatus.replaceAll("_"," ").toLowerCase()}</p></div>,
+    cell: ({row}) => <div className="max-w-64"><p className="break-all text-sm">{row.original.email || "Not registered"}</p><p className="text-xs text-muted-foreground">{row.original.emailStatus === "PENDING" ? "ready for first email login" : row.original.emailStatus.replaceAll("_"," ").toLowerCase()}</p></div>,
   },
   {
     accessorKey: "role",

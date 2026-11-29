@@ -40,7 +40,7 @@ export async function setStaffLoginEmail(actor:AuditActor, membershipId:string, 
       }
       const hashes=[previous.email,email].filter((item):item is string=>Boolean(item)).flatMap(item=>[emailHash(actor.schoolId,item),emailVerificationHash(actor.schoolId,target.userId,item)]);
       if(hashes.length) await tx.otpChallenge.deleteMany({where:{schoolId:actor.schoolId,phoneHash:{in:hashes}}});
-      await writeAuditLog(tx,{actor,module:"STAFF",action:"UPDATE",entityType:"STAFF_LOGIN_EMAIL",entityId:target.id,summary:email?"Registered staff login email; verification pending.":"Removed registered staff login email.",metadata:{before:previous.emailStatus,after:email?"PENDING":"NOT_REGISTERED"}});
+      await writeAuditLog(tx,{actor,module:"STAFF",action:"UPDATE",entityType:"STAFF_LOGIN_EMAIL",entityId:target.id,summary:email?"Registered staff login email; ready for email OTP sign-in.":"Removed registered staff login email.",metadata:{before:previous.emailStatus,after:email?"PENDING":"NOT_REGISTERED"}});
     });
   }catch(error){if(error instanceof Prisma.PrismaClientKnownRequestError && error.code==="P2002")throw new ApiError(409,"Another staff account already uses this email in this school.");throw error;}
 }
