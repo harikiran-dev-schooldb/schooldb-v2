@@ -49,6 +49,7 @@ data class TicketDetail(
     val responseDueAt: String,
     val resolutionDueAt: String,
     val parentDelivery: ParentDelivery?,
+    val parentDeliveryHistory: List<ParentDelivery> = emptyList(),
     val currentUserId: String = "",
     val parentConfirmedAt: String? = null,
     val followUpAt: String? = null,
@@ -79,7 +80,7 @@ data class MonthAnalytics(
     val resolutionRate: Double, val averageResolutionHours: Double?, val averageResponseHours: Double?,
 )
 data class CategoryAnalytics(val type: String, val count: Int)
-data class StaffWorkload(val userId: String, val name: String, val active: Int)
+data class StaffWorkload(val userId: String, val name: String, val active: Int, val averageResponseHours: Double? = null, val averageResolutionHours: Double? = null, val responseSamples: Int = 0, val resolutionSamples: Int = 0)
 data class DailySupportTrend(val date: String, val created: Int, val resolved: Int)
 data class SupportAnalytics(
     val attention: AttentionAnalytics,
@@ -347,6 +348,7 @@ class SupportRepository {
             currentUserId = item.optString("currentUserId"),
             parentConfirmedAt = item.optString("parentConfirmedAt").takeUnless { it.isBlank() || it == "null" },
             followUpAt = item.optString("followUpAt").takeUnless { it.isBlank() || it == "null" },
+            parentDeliveryHistory = item.optJSONArray("parentDeliveryHistory")?.let { history -> (0 until history.length()).mapNotNull { index -> history.optJSONObject(index)?.let { d -> ParentDelivery(d.optString("campaignId"),d.optString("status"),d.optString("error").takeUnless { it.isBlank() || it == "null" },d.optString("updatedAt")) } } }.orEmpty(),
             parentDelivery = delivery?.let {
                 ParentDelivery(
                     campaignId = it.optString("campaignId"),
@@ -539,7 +541,7 @@ class SupportRepository {
             },
             staffWorkload = (0 until workload.length()).map { index ->
                 val item = workload.getJSONObject(index)
-                StaffWorkload(item.getString("userId"), item.getString("name"), item.optInt("active"))
+                StaffWorkload(item.getString("userId"), item.getString("name"), item.optInt("active"), item.optDouble("averageResponseHours").takeIf { it.isFinite() }, item.optDouble("averageResolutionHours").takeIf { it.isFinite() },item.optInt("responseSamples"),item.optInt("resolutionSamples"))
             },
             dailyTrend = (0 until dailyTrend.length()).map { index ->
                 val item = dailyTrend.getJSONObject(index)
