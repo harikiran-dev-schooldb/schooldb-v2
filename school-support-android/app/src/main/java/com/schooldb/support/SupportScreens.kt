@@ -1214,6 +1214,8 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     onScheduleFollowUp: (String?) -> Unit,
     onAiDraft: suspend () -> String,
     onLoadSharedTemplate: suspend () -> String,
+    notificationsMuted: Boolean,
+    onMuteChange: (Boolean) -> Unit,
     onSaveSharedTemplate: suspend (String) -> String,
     onLabels: (List<String>) -> Unit, onDuplicate: (String?) -> Unit,
     onRetryDelivery: () -> Unit,
@@ -1283,6 +1285,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 Pill(ticket.priority, priorityTint(ticket.priority))
                 if (ticket.source == "PARENT_QR") Pill("PARENT QUERY", Indigo)
                 if (ticket.parentConfirmedAt != null) Pill("Parent confirmed", SchoolGreen)
+                FilterChip(selected = notificationsMuted, onClick = { onMuteChange(!notificationsMuted) }, label = { Text(if (notificationsMuted) "Muted on this device" else "Mute routine alerts") })
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1675,7 +1678,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                         }) { Text("Save for school") }
                     }
                     if (!sharedEditing && !sharedLoading && sharedTemplate.isNotBlank()) OutlinedButton(onClick = {
-                        onReplyChange(if (reply.isBlank()) sharedTemplate else reply.trimEnd() + "\\n\\n" + sharedTemplate)
+                        onReplyChange(if (reply.isBlank()) sharedTemplate else reply.trimEnd() + "\n\n" + sharedTemplate)
                         templatesOpen = false
                     }, modifier = Modifier.fillMaxWidth()) { Text("Use shared template") }
 
