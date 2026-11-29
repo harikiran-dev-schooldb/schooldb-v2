@@ -191,6 +191,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/library", read: ["LIBRARY"], write: ["LIBRARY"] },
   { prefix: "/api/v1/transport", read: ["TRANSPORT"], write: ["TRANSPORT"] },
   { prefix: "/api/v1/notifications", read: ["COMMUNICATION"], write: ["COMMUNICATION"] },
+  { prefix: "/api/v1/support/templates", read: ["SUPPORT"], write: ["SUPPORT"] },
   { prefix: "/api/v1/support/tickets", read: ["SUPPORT"], write: ["SUPPORT"] },
   { prefix: "/api/v1/operations", read: ["STAFF", "FRONT_OFFICE", "INVENTORY", "REPORTS"], write: ["STAFF", "FRONT_OFFICE", "INVENTORY"] },
   { prefix: "/api/v1/dashboard", read: ["DASHBOARD"] },
