@@ -334,6 +334,20 @@ export async function POST(request: Request) {
     });
 
     if (!verification.ok) {
+      // Unverified identity must never be attributed to an individual staff account.
+      try {
+        await prisma.auditLog.create({ data: {
+          schoolId: school.id,
+          actorName: "Unverified sign-in",
+          actorRole: "UNVERIFIED",
+          module: "SYSTEM",
+          action: "OTP_VERIFICATION_FAILED",
+          entityType: "AUTHENTICATION_ATTEMPT",
+          summary: "OTP verification rejected.",
+        } });
+      } catch (error) {
+        console.error("OTP AUDIT WRITE FAILED", { schoolId: school.id, error });
+      }
       return Response.json(
         {
           error: verification.exhausted
