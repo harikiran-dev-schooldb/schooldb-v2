@@ -60,6 +60,9 @@ class SupportMessagingService : FirebaseMessagingService() {
             putLong("updated_at", System.currentTimeMillis())
         }
 
+        val owner = getSharedPreferences("support_session", MODE_PRIVATE).getString("notification_owner", "").orEmpty()
+        if (!urgent && owner.isNotBlank() && getSharedPreferences("support_muted_tickets", MODE_PRIVATE).getBoolean("$owner:$school:$ticketId", false)) return
+
         val manager = getSystemService(NotificationManager::class.java)
         createChannel(this)
 
