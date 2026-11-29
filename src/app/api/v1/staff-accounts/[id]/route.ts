@@ -91,6 +91,7 @@ export async function PATCH(request: Request, { params }: Context) {
       membership.userId,
       membership.role,
       body,
+      membership,
     );
 
     await recordAuditLog({
