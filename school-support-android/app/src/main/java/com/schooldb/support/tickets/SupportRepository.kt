@@ -104,6 +104,14 @@ class SupportNetworkException(
 ) : Exception(message, cause)
 
 class SupportRepository {
+    suspend fun sharedReplyTemplate(school: String): String = withContext(Dispatchers.IO) {
+        request("GET", "api/v1/support/templates", school).getJSONObject("data").optString("body")
+    }
+
+    suspend fun saveSharedReplyTemplate(school: String, body: String): String = withContext(Dispatchers.IO) {
+        request("PUT", "api/v1/support/templates", school, JSONObject().put("body", body)).getJSONObject("data").optString("body")
+    }
+
     suspend fun sendCode(school: String, phone: String) = withContext(Dispatchers.IO) {
         request("POST", "api/v1/public/auth/send-otp", null,
             JSONObject().put("schoolSlug", school).put("phone", phone))
