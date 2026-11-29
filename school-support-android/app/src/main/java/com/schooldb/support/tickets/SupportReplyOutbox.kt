@@ -12,6 +12,7 @@ data class PendingSupportReply(
     val ticketId: String,
     val body: String,
     val isInternal: Boolean,
+    val failed: Boolean = false,
 )
 
 class SupportReplyOutbox(context: Context) {
@@ -42,18 +43,20 @@ class SupportReplyOutbox(context: Context) {
             val item = array.getJSONObject(index)
             PendingSupportReply(
                 item.getString("key"), item.getString("userId"), item.getString("school"), item.getString("ticketId"),
-                item.getString("body"), item.optBoolean("isInternal"),
+                item.getString("body"), item.optBoolean("isInternal"), item.optBoolean("failed"),
             )
         }
     }.getOrDefault(emptyList())
 
     fun remove(key: String) = save(pending().filterNot { it.key == key })
 
+    fun setFailed(key: String, failed: Boolean) = save(pending().map { if (it.key == key) it.copy(failed = failed) else it })
+
     private fun save(items: List<PendingSupportReply>) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().put("key", item.key).put("userId", item.userId).put("school", item.school)
-                .put("ticketId", item.ticketId).put("body", item.body).put("isInternal", item.isInternal))
+                .put("ticketId", item.ticketId).put("body", item.body).put("isInternal", item.isInternal).put("failed", item.failed))
         }
         preferences.edit().putString("pending", array.toString()).apply()
     }
