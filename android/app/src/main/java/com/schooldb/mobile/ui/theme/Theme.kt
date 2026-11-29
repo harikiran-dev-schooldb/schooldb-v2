@@ -7,7 +7,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -15,10 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RoyalBlue = Color(0xFF4F46E5)
+private val RoyalBlue = Color(0xFF4338CA)
 private val ElectricViolet = Color(0xFF7C3AED)
 private val Ink = Color(0xFF0F172A)
-private val Mist = Color(0xFFF5F7FC)
+private val Mist = Color(0xFFF5F7FA)
 private val Ice = Color(0xFFEEF2FF)
 
 private val LightColors = lightColorScheme(
@@ -41,9 +40,9 @@ private val LightColors = lightColorScheme(
     surfaceContainerHigh = Color.White,
     surfaceContainerHighest = Color(0xFFF1F4FA),
     surfaceVariant = Color(0xFFF0F3FA),
-    onSurfaceVariant = Color(0xFF64748B),
+    onSurfaceVariant = Color(0xFF475569),
     outline = Color(0xFFCBD2E1),
-    outlineVariant = Color(0xFFE0E7FF),
+    outlineVariant = Color(0xFFE2E8F0),
     error = Color(0xFFCF2D3A),
 )
 
@@ -101,16 +100,16 @@ private val PremiumTypography = Typography(
 )
 
 private val PremiumShapes = Shapes(
-    extraSmall = RoundedCornerShape(14.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable
 fun SchoolDbTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
