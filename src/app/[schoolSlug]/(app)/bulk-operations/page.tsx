@@ -97,16 +97,16 @@ const operations: BulkOperation[] = [
   {
     title: "Students",
     description:
-      "Create student records and optional academic-year enrollments from one validated file.",
+      "Create student records, enrollments and automatic login provisioning from one validated file.",
     href: "bulk-operations/students",
     icon: GraduationCap,
     status: "Ready",
     category: "people",
   },
   {
-    title: "Student Login Access",
+    title: "Account Provisioning Centre",
     description:
-      "Create Clerk login access only for the students who need to sign in.",
+      "Track student and teacher login setup, retry failures and repair missing accounts.",
     href: "bulk-operations/student-logins",
     icon: KeyRound,
     status: "Ready",

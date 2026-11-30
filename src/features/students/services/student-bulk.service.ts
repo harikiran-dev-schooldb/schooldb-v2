@@ -470,6 +470,10 @@ export const studentBulkService = {
       });
 
       if (created.length > 0) {
+        await tx.accountProvisionJob.createMany({
+          data: created.map((student) => ({ schoolId, kind: "STUDENT", subjectId: student.id, requestedByUserId: performedByUserId })),
+          skipDuplicates: true,
+        });
         await tx.studentActivity.createMany({
           data: created.map((student) => ({
             schoolId,

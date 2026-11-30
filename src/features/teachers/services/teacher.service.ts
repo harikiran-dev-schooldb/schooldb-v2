@@ -82,6 +82,7 @@ export const teacherService = {
     schoolId: string,
     input: TeacherFormOutput,
     actor?: AuditActor,
+    deferLogin = false,
   ) {
     const exists =
       await teacherRepository.findByEmployeeId(
@@ -97,7 +98,8 @@ export const teacherService = {
 
     if(actor && input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403,"Administrator required to register login email.");
     if(actor) await assertStaffEmailAvailable(schoolId,input.email);
-    const teacher = await teacherRepository.create({
+    const teacher = await prisma.$transaction(async (tx) => {
+      const created = await teacherRepository.create({
       employeeId: input.employeeId,
 
       username: teacherUsername(input.employeeId),
@@ -150,8 +152,12 @@ export const teacherService = {
           id: schoolId,
         },
       },
+      }, tx);
+      if (deferLogin) await tx.accountProvisionJob.create({ data: { schoolId, kind: "TEACHER", subjectId: created.id, requestedByUserId: actor?.userId } });
+      return created;
     });
 
+    if (deferLogin) return { ...teacher, loginAccess: { status: "SKIPPED" as const, accounts: [], message: "Login provisioning queued." } };
     const loginAccess = await safelyProvisionTeacherLogin(teacher.id, schoolId);
     if(actor && input.email) await registerTeacherEmail(actor,teacher.id,input.email);
     return { ...teacher, loginAccess };

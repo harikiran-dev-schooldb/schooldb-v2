@@ -61,6 +61,7 @@ model AcademicPeriod {
 }
 
 model School {
+  accountProvisionJobs AccountProvisionJob[]
   administrationProfile       SchoolAdministrationProfile?
   id                          String                       @id @default(cuid())
   name                        String
@@ -2902,4 +2903,25 @@ model SupportReplyTemplate {
   body String @db.VarChar(2000)
   updatedAt DateTime @updatedAt
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+// Durable, tenant-scoped Clerk provisioning outbox.
+model AccountProvisionJob {
+  id                String   @id @default(cuid())
+  schoolId          String
+  kind              String
+  subjectId         String
+  requestedByUserId String?
+  status            String   @default("PENDING")
+  attempts          Int      @default(0)
+  nextAttemptAt     DateTime @default(now())
+  leaseUntil        DateTime?
+  message           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  school            School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, kind, subjectId])
+  @@index([status, nextAttemptAt])
+  @@index([schoolId, status, updatedAt])
 }

@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { processAccountProvisioning } from "@/features/auth/account-provision-queue";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -24,6 +26,9 @@ export async function POST(req: Request) {
       tenant.userId,
     );
 
-    return ApiResponse.success(result, "Bulk student import processed.");
+    if (result.created > 0) after(async () => { await processAccountProvisioning(tenant.schoolId).catch(console.error); });
+    return ApiResponse.success(result, "Bulk student import processed; login setup queued.");
   });
 }
+
+export const maxDuration = 60;

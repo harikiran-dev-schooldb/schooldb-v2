@@ -21,7 +21,7 @@ export const BULK_OPERATION_ROUTES = [
   { title: "Salary Structures", href: "bulk-operations/admin/salary-structures" },
   { title: "Copy School Setup", href: "bulk-operations/copy-school-setup" },
   { title: "Students", href: "bulk-operations/students" },
-  { title: "Student Login Access", href: "bulk-operations/student-logins" },
+  { title: "Account Provisioning Centre", href: "bulk-operations/student-logins" },
   { title: "Student Houses", href: "bulk-operations/houses" },
   {
     title: "Student House Allocation",

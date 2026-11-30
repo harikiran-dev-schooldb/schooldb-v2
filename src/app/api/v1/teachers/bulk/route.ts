@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { processAccountProvisioning } from "@/features/auth/account-provision-queue";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -53,7 +55,7 @@ export async function POST(req: Request) {
       }
 
       try {
-        await teacherService.create(tenant.schoolId, parsed.data);
+        await teacherService.create(tenant.schoolId, parsed.data, tenant, true);
         created += 1;
       } catch (error) {
         errors.push({
@@ -66,6 +68,7 @@ export async function POST(req: Request) {
       }
     }
 
+    if (created > 0) after(async () => { await processAccountProvisioning(tenant.schoolId).catch(console.error); });
     return ApiResponse.success(
       {
         created,
@@ -76,3 +79,5 @@ export async function POST(req: Request) {
     );
   });
 }
+
+export const maxDuration = 60;
