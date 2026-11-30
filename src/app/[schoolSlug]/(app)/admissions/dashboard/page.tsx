@@ -112,13 +112,13 @@ export default async function Page({ params, searchParams }: Props) {
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
-        <AdmissionPanel title="Admission funnel" description="Current year progression" icon={TrendingUp} action={admin ? <Button asChild size="sm" variant="outline"><Link href={href("/analytics")}>Full analytics</Link></Button> : undefined}>
+        <AdmissionPanel title="Admission funnel" description="Current year progression" action={admin ? <Button asChild size="sm" variant="outline"><Link href={href("/analytics")}>Full analytics</Link></Button> : undefined}>
           <FunnelStep label="Active enquiries" value={enquiries} detail="Open or linked parent interest" />
           <FunnelStep label="Applications" value={applications} detail={`${enquiryToApplication}% of the active enquiry + application funnel`} tone="violet" />
           <FunnelStep label="Enrolled" value={converted} detail={`${applicationToEnrollment}% application conversion`} tone="emerald" />
         </AdmissionPanel>
 
-        <AdmissionPanel title="Recent application movement" description="Latest records updated in this admission year" icon={FileText} action={<Button asChild size="sm" variant="outline"><Link href={href("")}>Application register</Link></Button>}>
+        <AdmissionPanel title="Recent application movement" description="Latest records updated in this admission year" action={<Button asChild size="sm" variant="outline"><Link href={href("")}>Application register</Link></Button>}>
           {recentApplications.length ? <div className="divide-y divide-border/60">{recentApplications.map((item) => <Link key={item.id} href={href("", { search: item.applicationNo })} className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FileText className="size-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold group-hover:text-primary">{item.studentName}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.applicationNo} · {item.applyingClass.name}</p></div><div className="shrink-0 text-right"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item.status.replaceAll("_", " ")}</p><p className="mt-1 text-[10px] text-muted-foreground">{formatDate(item.updatedAt)}</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" /></Link>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">Applications will appear here after intake begins.</p>}
         </AdmissionPanel>
       </section>
