@@ -1,2 +1,2 @@
-import { redirect } from "next/navigation";
-export default async function Page({params}:{params:Promise<{schoolSlug:string}>}) {const {schoolSlug}=await params;redirect("/"+schoolSlug+"/admissions/intake?view=parent-inbox");}
+import { AdmissionIntake, type IntakeProps } from "@/features/admissions/AdmissionIntake";
+export default function Page(props:IntakeProps) { return <AdmissionIntake {...props} fixedView="parent-inbox" />; }

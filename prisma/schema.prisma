@@ -1037,9 +1037,15 @@ model AdmissionApplication {
   entranceStage          AdmissionReviewStage       @default(NOT_REQUIRED)
   entranceAt             DateTime?
   entranceMemberId       String?
+  entranceScore          Int?
+  entranceMaxScore       Int?
+  entranceEvaluation     String?
   interviewStage         AdmissionReviewStage       @default(NOT_REQUIRED)
   interviewAt            DateTime?
   interviewMemberId      String?
+  interviewScore         Int?
+  interviewMaxScore      Int?
+  interviewEvaluation    String?
   enquiry                AdmissionEnquiry?
   contactTasks           AdmissionContactTask[]
   notes                  String?
