@@ -7,5 +7,6 @@ export function meritPercentage(entrance:Stage,interview:Stage):number|null {
 }
 export function rankMerit<T extends {id:string;submittedAt:Date;percentage:number|null}>(rows:T[]) {
   const sorted=rows.filter(r=>r.percentage!==null).sort((a,b)=>b.percentage!-a.percentage!||a.submittedAt.getTime()-b.submittedAt.getTime()||a.id.localeCompare(b.id));
-  return sorted.map((row,index)=>({...row,rank:index>0&&row.percentage===sorted[index-1].percentage?sorted.findIndex(r=>r.percentage===row.percentage)+1:index+1}));
+  let rank=0;
+  return sorted.map((row,index)=>{if(index===0||row.percentage!==sorted[index-1].percentage)rank=index+1;return {...row,rank};});
 }

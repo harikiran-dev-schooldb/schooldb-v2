@@ -1,3 +1,5 @@
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import {
   AlertTriangle,
   BookOpenCheck,
@@ -174,6 +176,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         }}
       />
 
+      <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden"><div><h2 className="text-lg font-black">Management action centre</h2><p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Low attendance",value:report.attendance.lowCount,route:"attendance/reports/low"},{label:"Overdue fee installments",value:report.fees.overdueAlert.count,route:"fees/outstanding"},{label:"Admissions under review",value:report.admissions.underReview,route:"admissions/reviews"},{label:"Overdue library loans",value:report.operations.overdueLoans,route:"library"}].filter(item=>isRouteAllowed(membership.school,item.route)&&isMemberRouteAllowed(membership,item.route)).map(item=><Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50"><p className="text-2xl font-black tabular-nums">{item.value}</p><p className="text-sm font-semibold">{item.label}</p><p className="mt-2 text-xs text-primary">Open workspace</p></Link>)}</div></section>
       <div className="mt-4">
         <AnalyticsSettingsPanel initial={report.settings} />
       </div>
