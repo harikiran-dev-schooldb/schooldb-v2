@@ -1,16 +1,24 @@
 "use client";
 
 import { useSignIn, useUser } from "@clerk/nextjs";
-import Image from "next/image";
+import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
+import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isSelfServiceRole } from "@/lib/access-control";
 
-export function GoogleLoginComplete({ schoolSlug, status }: { schoolSlug: string; status: string }) {
+export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status }: { schoolSlug: string; schoolName: string; schoolLogo: string | null; status: string }) {
   const { signIn, fetchStatus } = useSignIn();
   const { isLoaded, isSignedIn } = useUser();
   const started = useRef(false);
   const [error, setError] = useState("");
+  const [verified, setVerified] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void applySchoolLogoBrandColor(schoolSlug, schoolLogo, controller.signal);
+    return () => controller.abort();
+  }, [schoolSlug, schoolLogo]);
 
   useEffect(() => {
     if (status !== "ready" || !isLoaded || fetchStatus === "fetching" || started.current) return;
@@ -22,7 +30,8 @@ export function GoogleLoginComplete({ schoolSlug, status }: { schoolSlug: string
       started.current = true;
 
       if (isSignedIn) {
-        window.location.replace("/" + schoolSlug);
+        setVerified(true);
+        navigateAfterSchoolBrand("/" + schoolSlug);
         return;
       }
 
@@ -40,7 +49,10 @@ export function GoogleLoginComplete({ schoolSlug, status }: { schoolSlug: string
           if (result.error || signIn.status !== "complete") throw new Error("Clerk sign-in failed.");
           const destination = "/" + schoolSlug + (data.role && isSelfServiceRole(data.role) ? "/my" : "");
           const final = await signIn.finalize({
-            navigate: ({ decorateUrl }) => window.location.replace(decorateUrl(destination)),
+            navigate: ({ decorateUrl }) => {
+              setVerified(true);
+              navigateAfterSchoolBrand(decorateUrl(destination));
+            },
           });
           if (final.error) throw new Error("Sign-in failed.");
         } catch {
@@ -63,13 +75,7 @@ export function GoogleLoginComplete({ schoolSlug, status }: { schoolSlug: string
         : "This Google email is not eligible for sign-in to this school. Use your registered email or WhatsApp OTP.";
 
   if (status === "ready" && !error) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-slate-950" aria-busy="true" aria-live="polite">
-        <Image src="/schooldb-app-logo.png" alt="" width={72} height={72} className="size-[72px] rounded-[22px] shadow-lg" priority />
-        <span className="mt-6 size-6 animate-spin rounded-full border-2 border-indigo-100 border-t-indigo-600 motion-reduce:animate-none" aria-hidden="true" />
-        <p className="mt-4 text-sm font-semibold">Opening your school workspace…</p>
-      </main>
-    );
+    return <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified={verified} />;
   }
 
   return (

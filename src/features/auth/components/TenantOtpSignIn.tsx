@@ -28,6 +28,7 @@ import { isSelfServiceRole } from "@/lib/access-control";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 
 import OTPLogin from "./OTPLogin";
+import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
 
 const FEATURES = [
   {
@@ -125,15 +126,8 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
       if (workspaceTransitionStartedRef.current) return;
 
       workspaceTransitionStartedRef.current = true;
-      // The login page already owns the transition. Do not ask the destination
-      // layout to render a second full-screen transition after navigation.
-      window.sessionStorage.removeItem("schooldb-workspace-transition");
-
       setIsEnteringWorkspace(true);
-      // Allow one frame for immediate feedback, then navigate without an
-      // artificial delay. The previous 1.2s timer made a successful login feel
-      // slow even when authentication and the destination were already ready.
-      window.requestAnimationFrame(() => window.location.replace(destination));
+      navigateAfterSchoolBrand(destination);
     },
     [],
   );
@@ -390,50 +384,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
 
   return (
     <main className={"schooldb-auth-scene relative min-h-screen overflow-hidden bg-[#f5f7ff] px-4 py-5 text-slate-950 sm:px-7 lg:px-9 lg:py-7 xl:px-12 " + (isArriving ? "is-arriving" : "")}>
-      {isEnteringWorkspace && (
-        <div
-          className="schooldb-workspace-launch fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
-          role="status"
-          aria-live="polite"
-          aria-label={`Signing in to ${schoolName}`}
-        >
-          <div className="schooldb-workspace-grid absolute inset-0" aria-hidden="true" />
-          <div className="schooldb-workspace-launch-flare absolute size-44 rounded-full" aria-hidden="true" />
-          <div className="schooldb-workspace-launch-content relative flex w-[min(88vw,420px)] flex-col items-center text-center">
-            <div className="relative flex size-36 items-center justify-center sm:size-40">
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-indigo-200/70" />
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-indigo-100" />
-              <div className="schooldb-workspace-logo-halo absolute inset-7 rounded-[32px]" />
-              <SchoolLogo
-                src={schoolLogo}
-                schoolName={schoolName}
-                sizes="88px"
-                className="schooldb-shared-logo relative size-[88px] rounded-[25px] border-white shadow-[0_20px_55px_rgba(15,23,42,.16)] ring-8 ring-white/70"
-                priority
-              />
-              <span className="schooldb-workspace-verified absolute bottom-3 right-2 flex size-8 items-center justify-center rounded-full border-2 border-white/70 bg-emerald-400 text-emerald-950 shadow-lg sm:right-3">
-                <CheckCircle2 className="size-4 stroke-[3]" />
-              </span>
-            </div>
-
-            <p className="mt-7 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600">
-              Access granted
-            </p>
-            <h2 className="mt-3 text-2xl font-black tracking-[-0.035em] text-slate-950 sm:text-3xl">
-              {schoolName}
-            </h2>
-            <p className="mt-2 text-sm font-semibold text-slate-500">
-              Connecting your secure workspace
-            </p>
-            <div
-              className="mt-7 h-1.5 w-full overflow-hidden rounded-full border border-slate-200/80 bg-slate-100/90 shadow-inner"
-              aria-hidden="true"
-            >
-              <div className="schooldb-workspace-progress h-full rounded-full" />
-            </div>
-          </div>
-        </div>
-      )}
+      {isEnteringWorkspace && <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified />}
       {isArriving && !isEnteringWorkspace && (
         <div className="schooldb-auth-arrival pointer-events-none fixed inset-0 z-50 flex items-center justify-center" aria-hidden="true">
           <div className="schooldb-auth-arrival-orbit absolute size-52 rounded-full border border-white/25" />
