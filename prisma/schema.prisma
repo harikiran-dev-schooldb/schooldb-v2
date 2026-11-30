@@ -1095,6 +1095,8 @@ model SchoolAdmissionSetting {
   id                        String   @id @default(cuid())
   schoolId                  String   @unique
   automaticNumbering        Boolean  @default(false)
+  adminFinalApproval        Boolean  @default(false)
+  reviewBeforeApproval      Boolean  @default(false)
   admissionRemindersEnabled Boolean  @default(false)
   admissionEventAlertsEnabled Boolean @default(false)
   admissionPrefix           String   @default("")

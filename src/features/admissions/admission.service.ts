@@ -1,3 +1,4 @@
+import { finalApprovalError } from "./approval-policy";
 import { notifyAdmissionEvent } from "@/features/admissions/event-alerts";
 import { randomBytes } from "node:crypto";
 
@@ -144,6 +145,7 @@ export async function changeAdmissionStatus(input: {
   status: AdmissionApplicationStatus;
   note: string | null;
   changedBy: string;
+  actorRole?: string;
 }) {
   const application = await prisma.$transaction(async tx=>{
   const current = await tx.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, academicYearId:true, applyingClassId:true, entranceStage: true, interviewStage: true, updatedAt: true, documentReviewRequired:true, documents:{select:{reviewStatus:true}} } });
@@ -152,6 +154,9 @@ export async function changeAdmissionStatus(input: {
   if (input.status === "APPROVED" && !stagesReady(current.entranceStage, current.interviewStage)) throw new ApiError(400, "Complete or waive required entrance and interview stages before approval.");
   if (input.status === "APPROVED" && !documentsReady(current.documentReviewRequired,current.documents)) throw new ApiError(400,"Complete required document verification before approval.");
   if(input.status==="APPROVED"){
+    const policy=await tx.schoolAdmissionSetting.findUnique({where:{schoolId:input.schoolId},select:{adminFinalApproval:true,reviewBeforeApproval:true}});
+    const approvalError=finalApprovalError(policy?.adminFinalApproval??false,policy?.reviewBeforeApproval??false,input.actorRole,current.status);
+    if(approvalError)throw new ApiError(403,approvalError);
     const year=await tx.academicYear.findFirst({where:{id:current.academicYearId,schoolId:input.schoolId},select:{admissionPlanning:true,admissionsEnabled:true}});
     if(!year?.admissionsEnabled)throw new ApiError(400,"Admissions are not enabled for this academic year.");
     const plan=readPlanning(year.admissionPlanning)[current.applyingClassId];

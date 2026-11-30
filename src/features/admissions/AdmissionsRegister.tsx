@@ -1,3 +1,5 @@
+import { finalApprovalError } from "./approval-policy";
+import { AdmissionMeritPanel } from "./AdmissionMeritPanel";
 import { isRouteAllowed,usesStrictModuleAccess } from "@/lib/route-access";
 import {
   ArrowUpRight,
@@ -237,6 +239,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
         <AdmissionSelect key={query.classId||"all-classes"} name="classId" label="Class" defaultValue={query.classId||""} options={[{id:"",name:"All classes"},...classes]}/>
         <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 rounded-xl">Apply filters</Button><Button asChild variant="outline" className="h-11"><Link href={resetHref}>Reset</Link></Button></div>
       </form>
+      {reviewMode && attention==="waitlisted" && <AdmissionMeritPanel schoolId={actor.schoolId} schoolSlug={schoolSlug} yearId={yearId} classId={classes.find(c=>c.id===query.classId)?.id} />}
       <section className="space-y-4">
         {applications.length === 0 && (
           <div className="rounded-3xl border border-dashed bg-card p-12 text-center">
@@ -368,6 +371,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                   id={item.id}
                   status={item.status}
                   admin={admin}
+                  approvalBlocked={Boolean(finalApprovalError(admissionSetting.adminFinalApproval,admissionSetting.reviewBeforeApproval,actor.role,item.status))}
                   ageException={Boolean(item.ageUndertaking)}
                   docsReady={documentsReady(item.documentReviewRequired,item.documents)}
                   feePlans={feePlans.filter(p=>usableFeePlan(p)&&(p.appliesToAllClasses||p.classes.some(c=>c.classId===item.applyingClassId))).map(p=>({id:p.id,name:p.name}))}
