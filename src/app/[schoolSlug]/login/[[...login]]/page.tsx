@@ -20,6 +20,7 @@ export default async function TenantLoginPage({ params }: Props) {
 
   return (
     <TenantOtpSignIn
+      googleEnabled={Boolean(process.env.GOOGLE_SIGN_IN_ENABLED === "true" && process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET)}
       schoolSlug={schoolSlug}
       schoolName={school.name}
       schoolLogo={publicSchoolLogoUrl(schoolSlug, school.logo, school.updatedAt)}

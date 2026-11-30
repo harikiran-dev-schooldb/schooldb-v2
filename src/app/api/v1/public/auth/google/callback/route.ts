@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
+import { prisma } from "@/lib/prisma";
+import { resolveEmailOtpAccounts } from "@/features/auth/otp";
+import { uniqueGoogleAccount } from "@/features/auth/google-login-policy";
+import { GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, exchangeGoogleCode, googleConfig, seal, stateSchema, unseal } from "@/features/auth/google-login";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const config = googleConfig();
+  if (!config || request.nextUrl.origin !== GOOGLE_ORIGIN) return NextResponse.json({ error: "Google sign-in is unavailable." }, { status: 503 });
+  const parsed = stateSchema.safeParse(unseal(request.cookies.get(GOOGLE_STATE_COOKIE)?.value, config.signingSecret));
+  const state = parsed.success ? parsed.data : null;
+  function finish(status: "ready" | "denied" | "ambiguous" | "cancelled" | "error") {
+    const path = state ? "/" + state.schoolSlug + "/login/google-complete?status=" + status : "/choose-school";
+    const response = NextResponse.redirect(GOOGLE_ORIGIN + path);
+    response.cookies.set(GOOGLE_STATE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
+  if (!state || state.expires <= Date.now() || request.nextUrl.searchParams.get("state") !== state.state) return finish("denied");
+  if ((await auth()).userId) return finish("cancelled");
+  if (request.nextUrl.searchParams.has("error")) return finish("cancelled");
+  const code = request.nextUrl.searchParams.get("code");
+  if (!code || code.length > 4096) return finish("denied");
+  try {
+    const email = await exchangeGoogleCode(code, state, config);
+    if (!email) return finish("denied");
+    const school = await prisma.school.findUnique({ where: { slug: state.schoolSlug }, select: { id: true } });
+    if (!school) return finish("denied");
+    const accounts = await resolveEmailOtpAccounts(school.id, email);
+    const selected = uniqueGoogleAccount(accounts);
+    if (!selected) return finish(accounts.length > 1 ? "ambiguous" : "denied");
+    // Use the existing identity only. No Clerk users or school memberships are created.
+    const client = await clerkClient();
+    const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
+    const response = finish("ready");
+    response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: state.schoolSlug, ticket: ticket.token, role: selected.role, expires: Date.now() + 60000 }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
+    await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Google identity verified; Clerk sign-in ticket issued." } }).catch(() => console.error("Google sign-in audit write failed"));
+    return response;
+  } catch {
+    console.error("Google sign-in callback failed");
+    return finish("error");
+  }
+}
