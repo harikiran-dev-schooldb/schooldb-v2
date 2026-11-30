@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { processAccountProvisioning } from "@/features/auth/account-provision-queue";
 import { convertAdmissionSchema } from "@/features/admissions/admission.schema";
 import { convertAdmission } from "@/features/admissions/admission.service";
 import { apiHandler } from "@/lib/api";
@@ -28,6 +30,7 @@ export async function POST(
       changedBy,
       performedByUserId: actor.userId,
     });
+    after(async () => { await processAccountProvisioning(actor.schoolId).catch(console.error); });
     await recordAuditLog({
       actor,
       module: "ADMISSIONS",
@@ -43,3 +46,5 @@ export async function POST(
     );
   });
 }
+
+export const maxDuration = 60;

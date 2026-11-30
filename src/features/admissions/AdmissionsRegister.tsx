@@ -26,6 +26,8 @@ import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { hasModuleAccess } from "@/lib/staff-permissions";
+import { admissionReviewWhere } from "./review-queue";
+import { reviewQueueFilter, scorePercent } from "./review-queue-policy";
 
 const statuses = [
   "DRAFT",
@@ -46,6 +48,7 @@ export type AdmissionsPageProps = {
     classId?: string;
     page?: string;
     review?: string;
+    attention?: string;
     year?: string;
   }>;
 };
@@ -53,6 +56,7 @@ export type AdmissionsPageProps = {
 export async function AdmissionsRegister({ params, searchParams, reviewRoute = false }: AdmissionsPageProps & { reviewRoute?: boolean }) {
   const { schoolSlug } = await params;
   const query = await searchParams;
+  const attention = reviewQueueFilter(query.attention);
   const reviewMode = reviewRoute || query.review === "1";
   const registerHref = `/${schoolSlug}/admissions${reviewRoute ? "/reviews" : ""}`;
   const resetHref = registerHref + (!reviewRoute && reviewMode ? "?review=1" : "");
@@ -64,14 +68,15 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
   const status = statuses.includes(query.status as AdmissionStatus)
     ? (query.status as AdmissionStatus)
     : undefined;
-  const page = Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
+  const page = Math.max(1, Math.min(10000, Number.parseInt(query.page || "1", 10) || 1));
   const pageSize = 20;
   const years = await prisma.academicYear.findMany({where:{schoolId:actor.schoolId,admissionsEnabled:true},orderBy:{startDate:"desc"},select:{id:true,name:true}});
   const yearId=years.find(y=>y.id===query.year)?.id??years[0]?.id??"";
   const where = {
     schoolId: actor.schoolId,
     academicYearId: yearId,
-    ...(status ? { status } : reviewMode ? {status:{in:["SUBMITTED","UNDER_REVIEW","WAITLISTED"] as AdmissionStatus[]}} : {}),
+    ...(status ? { status } : reviewMode && !attention ? {status:{in:["SUBMITTED","UNDER_REVIEW","WAITLISTED"] as AdmissionStatus[]}} : {}),
+    ...(attention ? { AND: [admissionReviewWhere(attention, new Date())] } : {}),
     ...(query.classId ? { applyingClassId: query.classId } : {}),
     ...(query.search
       ? {
@@ -100,7 +105,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
     await Promise.all([
       prisma.admissionApplication.findMany({
         where,
-        orderBy: { submittedAt: "desc" },
+        orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         include: {
@@ -116,6 +121,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
             },
           },
           preferredSection: { select: { name: true } },
+          student: { select: { id: true, admissionNo: true, clerkId: true } },
           history: { orderBy: { createdAt: "desc" }, take: 3 },
           documents: {
             orderBy: { createdAt: "desc" },
@@ -211,8 +217,12 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
           tone="violet"
         />
       </section>}
+      {reviewMode && <div className="flex flex-wrap gap-2" aria-label="Review queues">
+        {[["","All review cases"],["entrance-today","Entrance today"],["interview-today","Interviews today"],["documents","Documents pending"],["stalled","Stalled"],["approved","Approved, not enrolled"],["waitlisted","Waitlist"]].map(([value,title])=><Button key={value} asChild size="sm" variant={(attention??"")===value?"default":"outline"}><Link href={registerHref+"?"+new URLSearchParams({year:yearId,...(!reviewRoute?{review:"1"}:{}),...(value?{attention:value}:{}),...(query.classId?{classId:query.classId}:{})}).toString()}>{title}</Link></Button>)}
+      </div>}
       <form action={registerHref} className="premium-card grid gap-3 rounded-2xl p-4 md:grid-cols-2 xl:grid-cols-[minmax(160px,1fr)_repeat(3,minmax(130px,180px))_auto]">
         {!reviewRoute && reviewMode && <input type="hidden" name="review" value="1"/>}
+        {attention && <input type="hidden" name="attention" value={attention}/>}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -267,6 +277,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                       Print / PDF
                     </Link>
                   </Button>
+                  {(item.status==="APPROVED"||item.status==="CONVERTED")&&<Button asChild variant="outline" size="sm"><Link href={`/${schoolSlug}/admissions/${item.id}/print?offer=1`} target="_blank">Admission letter</Link></Button>}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {item.applicationNo} · {item.academicYear.name} · Applying for{" "}
@@ -342,7 +353,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
               </div>
             </div>
             <div className="border-t border-border/60 bg-muted/20 p-4 sm:p-5">
-              <div className="mb-3 grid gap-2 text-sm sm:grid-cols-2"><p>Entrance: <strong>{label(item.entranceStage)}</strong>{item.entranceScore!==null&&item.entranceMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.entranceScore}/{item.entranceMaxScore}</span>}</p><p>Interview: <strong>{label(item.interviewStage)}</strong>{item.interviewScore!==null&&item.interviewMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.interviewScore}/{item.interviewMaxScore}</span>}</p></div>
+              <div className="mb-3 grid gap-2 text-sm sm:grid-cols-2"><p>Entrance: <strong>{label(item.entranceStage)}</strong>{item.entranceScore!==null&&item.entranceMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.entranceScore}/{item.entranceMaxScore} ({scorePercent(item.entranceScore,item.entranceMaxScore)}%)</span>}</p><p>Interview: <strong>{label(item.interviewStage)}</strong>{item.interviewScore!==null&&item.interviewMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.interviewScore}/{item.interviewMaxScore} ({scorePercent(item.interviewScore,item.interviewMaxScore)}%)</span>}</p></div>
               <AdmissionDetails title={item.studentName} description={item.applicationNo+" · Review stages and application actions"} label={canManageAdmissions?"Manage application":"View details"}>
               {(()=>{const u=readUndertaking(item.ageUndertaking);return u?<section className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><h3 className="font-bold">Recorded parent undertaking</h3><p>Applied: {u.appliedClassName} · Eligible: {u.eligibleClasses.join(", ")||"No matching rule"}</p><p>Signed by {u.signedBy} on {u.signedDate} · Reference: {u.reference}</p><p>Authorized by {u.approvedByName} · {u.reason}</p><p className="text-xs text-muted-foreground">Age rule snapshot: {u.completedMonths} completed months; allowed {u.minMonths}–{u.maxMonths} months as on {u.cutoff}.</p></section>:null;})()}
               <DocumentVerification key={item.id+":"+item.updatedAt.toISOString()} id={item.id} required={item.documentReviewRequired} documents={item.documents} editable={admin&&["DRAFT","SUBMITTED","UNDER_REVIEW","WAITLISTED"].includes(item.status)}/>
@@ -351,6 +362,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                 <StageEditor key={item.id+":interview:"+item.updatedAt.toISOString()} id={item.id} stage="INTERVIEW" status={item.interviewStage} at={item.interviewAt?.toISOString() ?? null} memberId={item.interviewMemberId} score={item.interviewScore} maxScore={item.interviewMaxScore} evaluation={item.interviewEvaluation} members={members} admin={admin}/>
               </div>}
               {canManageAdmissions && item.status !== "CONVERTED" && <div className="mb-3"><ContactTaskForm target="APPLICATION" id={item.id} members={members}/></div>}
+              {item.status==="CONVERTED"&&<div className="mb-3 grid gap-2 rounded-xl border bg-card p-3 text-sm sm:grid-cols-2"><p>Student: <strong>{item.student?.admissionNo??"Record unavailable"}</strong></p><p>Login access: <Badge variant={item.student?.clerkId?"success":"outline"}>{item.student?.clerkId?"Clerk linked":"Awaiting provisioning"}</Badge></p></div>}
               {canManageAdmissions && (
                 <AdmissionReviewActions
                   id={item.id}
@@ -465,12 +477,13 @@ function Stat({
   );
 }
 function pageHref(
-  query: { search?: string; status?: string; classId?: string; review?: string; year?: string },
+  query: { search?: string; status?: string; classId?: string; review?: string; year?: string; attention?: string },
   page: number,
 ) {
   const params = new URLSearchParams();
   if (query.year) params.set("year", query.year);
   if (query.review) params.set("review", query.review);
+  if (query.attention) params.set("attention", query.attention);
   if (query.search) params.set("search", query.search);
   if (query.status) params.set("status", query.status);
   if (query.classId) params.set("classId", query.classId);

@@ -14,6 +14,7 @@ import { requireRole } from "@/lib/auth";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
+import { admissionReviewWhere } from "@/features/admissions/review-queue";
 
 const actions = [
   { title: "Smart Pipeline", route: "admissions/pipeline", icon: ChartNoAxesCombined, description: "Move applications through every stage." },
@@ -21,6 +22,7 @@ const actions = [
   { title: "Applications", route: "admissions", icon: FileText, description: "Review, approve and enroll applicants." },
   { title: "Entrance & Interviews", route: "admissions/reviews", icon: ClipboardCheck, description: "Record entrance and interview decisions." },
   { title: "Parent Follow-ups", route: "admissions/follow-ups", icon: UsersRound, description: "Keep every parent contact accountable." },
+  { title: "Parent Inbox", route: "admissions/parent-inbox", icon: Inbox, description: "Review incoming parent enquiries.", adminOnly: true },
   { title: "Admission Recovery", route: "admissions/recovery", icon: RefreshCcw, description: "Revisit closed opportunities worth recovering." },
   { title: "Admissions Analytics", route: "admissions/analytics", icon: BarChart3, description: "Understand conversion, demand and sources.", adminOnly: true },
   { title: "Fee Structure", route: "admissions/fees", icon: IndianRupee, description: "Publish clear class-wise admission quotes." },
@@ -54,7 +56,6 @@ export default async function Page({ params, searchParams }: Props) {
   // Rolling operational windows intentionally use the request time.
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const staleBefore = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
   const scope = { schoolId: actor.schoolId, academicYearId: year?.id ?? "" };
   const dashboard = year ? await Promise.all([
     prisma.admissionEnquiry.count({ where: { ...scope, state: { in: ["OPEN", "LINKED"] } } }),
@@ -62,13 +63,17 @@ export default async function Page({ params, searchParams }: Props) {
     prisma.admissionApplication.count({ where: { ...scope, status: "CONVERTED" } }),
     prisma.admissionApplication.count({ where: { ...scope, status: { in: ["SUBMITTED", "UNDER_REVIEW", "WAITLISTED"] } } }),
     prisma.admissionContactTask.count({ where: { schoolId: actor.schoolId, completedAt: null, dueAt: { lte: now }, OR: [{ application: { academicYearId: year.id } }, { enquiry: { academicYearId: year.id } }] } }),
-    prisma.admissionDocument.count({ where: { schoolId: actor.schoolId, reviewStatus: "PENDING", application: { academicYearId: year.id } } }),
-    prisma.admissionApplication.count({ where: { ...scope, status: { in: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "WAITLISTED"] }, updatedAt: { lt: staleBefore } } }),
+    prisma.admissionApplication.count({ where: { ...scope, ...admissionReviewWhere("documents",now) } }),
+    prisma.admissionApplication.count({ where: { ...scope, ...admissionReviewWhere("stalled",now) } }),
     prisma.admissionEnquiry.count({ where: { ...scope, createdAt: { gte: weekAgo } } }),
     prisma.admissionApplication.findMany({
       where: scope, orderBy: { updatedAt: "desc" }, take: 6,
       select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt: true, applyingClass: { select: { name: true } } },
     }),
+    prisma.admissionApplication.count({where:{...scope,...admissionReviewWhere("entrance-today",now)}}),
+    prisma.admissionApplication.count({where:{...scope,...admissionReviewWhere("interview-today",now)}}),
+    prisma.admissionApplication.count({where:{...scope,...admissionReviewWhere("approved",now)}}),
+    prisma.admissionApplication.count({where:{...scope,...admissionReviewWhere("waitlisted",now)}}),
   ]) : null;
 
   const href = (route: string, extra?: Record<string, string>) => {
@@ -104,9 +109,13 @@ export default async function Page({ params, searchParams }: Props) {
       <section aria-labelledby="admissions-pulse" className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-5 sm:px-6"><div><p className="section-label">Live operations</p><h2 id="admissions-pulse" className="mt-1 text-lg font-black tracking-tight">Admissions pulse</h2></div><p className="text-xs text-muted-foreground">Current action queues · {year?.name}</p></div>
         <div className="grid gap-px bg-border/60 sm:grid-cols-2 xl:grid-cols-4">
-          <PulseCard icon={Clock3} label="Overdue follow-ups" value={overdue} helper="Due now" href={href("/intake", { view: "follow-ups", taskFilter: "overdue" })} tone={overdue ? "warning" : "success"} />
-          <PulseCard icon={FileClock} label="Pending documents" value={pendingDocuments} helper="Awaiting verification" href={href("", { status: "UNDER_REVIEW" })} tone={pendingDocuments ? "warning" : "primary"} />
-          <PulseCard icon={AlertTriangle} label="Stalled applications" value={stalled} helper="No update for 3+ days" href={href("/pipeline")} tone={stalled ? "warning" : "success"} />
+          <PulseCard icon={Clock3} label="Overdue follow-ups" value={overdue} helper="Due now" href={href("/follow-ups", { taskFilter: "overdue" })} tone={overdue ? "warning" : "success"} />
+          <PulseCard icon={FileClock} label="Document review" value={pendingDocuments} helper="Applications awaiting verification" href={href("/reviews", { attention: "documents" })} tone={pendingDocuments ? "warning" : "primary"} />
+          <PulseCard icon={AlertTriangle} label="Stalled applications" value={stalled} helper="No update for 3+ days" href={href("/reviews",{attention:"stalled"})} tone={stalled ? "warning" : "success"} />
+          <PulseCard icon={CalendarCheck2} label="Entrance today" value={dashboard[9]} helper="Scheduled today (IST)" href={href("/reviews",{attention:"entrance-today"})} tone="primary" />
+          <PulseCard icon={UsersRound} label="Interviews today" value={dashboard[10]} helper="Scheduled today (IST)" href={href("/reviews",{attention:"interview-today"})} tone="primary" />
+          <PulseCard icon={UserRoundCheck} label="Approved, not enrolled" value={dashboard[11]} helper="Enrollment pending" href={href("/reviews",{attention:"approved"})} tone={dashboard[11]?"warning":"success"} />
+          <PulseCard icon={ClipboardCheck} label="Waitlisted" value={dashboard[12]} helper="Awaiting seat or decision" href={href("/reviews",{attention:"waitlisted"})} tone="primary" />
           <PulseCard icon={TrendingUp} label="New enquiries" value={newEnquiries} helper="Last 7 days" href={href("/intake")} tone="primary" />
         </div>
       </section>

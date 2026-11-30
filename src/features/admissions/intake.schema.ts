@@ -27,7 +27,7 @@ export const stageSchema = z.object({
   maxScore: z.number().int().min(1).max(100000).nullable().optional(),
   evaluation: text.nullable().optional(),
 }).strict().superRefine((value, context) => {
-  if ((value.score !== undefined || value.maxScore !== undefined) && ((value.score == null) !== (value.maxScore == null) || (value.score != null && value.maxScore != null && value.score > value.maxScore))) {
+  if ((value.score !== undefined || value.maxScore !== undefined) && ((value.score === undefined) !== (value.maxScore === undefined) || (value.score == null) !== (value.maxScore == null) || (value.score != null && value.maxScore != null && value.score > value.maxScore))) {
     context.addIssue({ code: "custom", path: ["score"], message: "Enter both marks and maximum marks, with marks not exceeding the maximum." });
   }
   if (value.status === "SCHEDULED" && (!value.scheduledAt || !value.assignedMemberId)) {

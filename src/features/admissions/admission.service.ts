@@ -2,7 +2,6 @@ import { notifyAdmissionEvent } from "@/features/admissions/event-alerts";
 import { randomBytes } from "node:crypto";
 
 import type { AdmissionApplicationStatus, Prisma } from "@/generated/prisma/client";
-import { safelyProvisionStudentLogin } from "@/features/auth/account-provisioning";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
@@ -260,6 +259,7 @@ export async function convertAdmission(input: {
       },
       select: { id: true, admissionNo: true, fullName: true },
     });
+    await tx.accountProvisionJob.create({data:{schoolId:input.schoolId,kind:"STUDENT",subjectId:student.id,requestedByUserId:input.performedByUserId}});
     const enrollment=await tx.studentEnrollment.create({
       data: {
         schoolId: input.schoolId,
@@ -286,7 +286,7 @@ export async function convertAdmission(input: {
   },{isolationLevel:"Serializable"});
 
   await notifyAdmissionEvent(input.schoolId,"CONVERTED",application.id);
-  const loginAccess = await safelyProvisionStudentLogin(result.id, input.schoolId);
+  const loginAccess = { status: "SKIPPED" as const, accounts: [], message: "Login setup queued automatically." };
   if (application.whatsappOptIn) {
     await queueAdmissionWhatsappUpdate({
       schoolId: input.schoolId,
