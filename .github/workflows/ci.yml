@@ -40,6 +40,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Reject unresolved merge conflicts
+        run: npm run check:conflicts
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
