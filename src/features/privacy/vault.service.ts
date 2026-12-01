@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey } from "node:crypto";
 import { z } from "zod";
 
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION, VAULT_RECOVERY_ITERATIONS } from "./vault-contract";
@@ -8,11 +8,11 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 const base64url = z.string().regex(/^[A-Za-z0-9_-]+$/);
-const publicJwk = z.object({ kty: z.literal("RSA"), n: base64url.min(300), e: base64url, alg: z.string().optional(), ext: z.boolean().optional(), key_ops: z.array(z.string()).optional() });
-const recoveryEnvelope = z.object({ label: z.string().trim().min(3).max(120), ciphertext: base64url.min(40), nonce: base64url.length(16), salt: base64url.min(22).max(24), iterations: z.literal(VAULT_RECOVERY_ITERATIONS) });
+const publicJwk = z.object({ kty: z.literal("RSA"), n: base64url.length(512), e: z.literal("AQAB"), alg: z.string().optional(), ext: z.boolean().optional(), key_ops: z.array(z.string()).optional() });
+const recoveryEnvelope = z.object({ label: z.string().trim().min(3).max(120), ciphertext: base64url.length(64), nonce: base64url.length(16), salt: base64url.length(22), iterations: z.literal(VAULT_RECOVERY_ITERATIONS) });
 export const activateVaultSchema = z.object({
   keyVerifier: base64url.length(43),
-  device: z.object({ name: z.string().trim().min(2).max(120), platform: z.string().trim().min(2).max(40), publicKeyJwk: publicJwk, publicKeyFingerprint: base64url.length(43), wrappedKey: base64url.min(300) }),
+  device: z.object({ name: z.string().trim().min(2).max(120), platform: z.string().trim().min(2).max(40), publicKeyJwk: publicJwk, publicKeyFingerprint: base64url.length(43), wrappedKey: base64url.length(512) }),
   recoveryEnvelopes: z.array(recoveryEnvelope).length(2).refine((items) => new Set(items.map((item) => item.label.toLowerCase())).size === 2, "Recovery labels must be different."),
 });
 
@@ -35,6 +35,12 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
   }
   await requireRecentAuthentication(actor);
   const input = activateVaultSchema.parse(value);
+  try {
+    const key = createPublicKey({ key: input.device.publicKeyJwk, format: "jwk" });
+    if (key.asymmetricKeyDetails?.modulusLength !== 3072) throw new Error("Invalid modulus");
+  } catch {
+    throw new ApiError(400, "A valid 3072-bit RSA device public key is required.");
+  }
   if (serverPublicKeyFingerprint(input.device.publicKeyJwk) !== input.device.publicKeyFingerprint) throw new ApiError(400, "Device public-key fingerprint mismatch.");
   return prisma.$transaction(async (tx) => {
     if (await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { schoolId: true } })) throw new ApiError(409, "The school vault is already initialized.");
@@ -76,6 +82,7 @@ export async function requireAuthorizedVaultDevice(actor: AuditActor, deviceId: 
   if (!deviceId) throw new ApiError(401, "An authorized vault device is required.");
   const device = await prisma.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
   if (!device) throw new ApiError(403, "This device is not authorized for the school vault.");
-  await prisma.vaultDevice.update({ where: { id: device.id }, data: { lastActiveAt: new Date() } });
+  const active = await prisma.vaultDevice.updateMany({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, data: { lastActiveAt: new Date() } });
+  if (active.count !== 1) throw new ApiError(403, "This device is no longer authorized.");
   return device;
 }
