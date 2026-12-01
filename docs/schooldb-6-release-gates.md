@@ -25,3 +25,13 @@ Do not merge until CI and staging acceptance pass. No new database migration in 
 ## Release acceptance
 
 Record the exact commit, CI run, staging evidence, restore drill and responsible approver. This document is a checklist, not evidence that the checks have passed.
+
+## RC2 additions and remaining constraints
+
+- Device revocation is scoped to the Principal's school and serialized; it refuses to remove the last usable Principal device. This does not erase previously obtained keys or plaintext. Additional device enrollment and key rotation remain required.
+- Recovery code re-entry is a client-side ceremony. The reusable server verifier does not independently prove possession of each recovery code. Do not claim otherwise.
+- The database integration script checks tenant foreign keys and record uniqueness with rolled-back synthetic fixtures in local CI only. It is not an authenticated API penetration test.
+- CI restores a disposable migrated PostgreSQL database, not a live Neon backup. A production-equivalent isolated restore with encrypted sample records is still required.
+- All seven older open feature branches diverge from main. Reconcile their unique changes individually, preserving newer authentication and privacy code.
+- Android vault interoperability and measured performance improvements remain unimplemented.
+
