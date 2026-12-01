@@ -340,6 +340,8 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/bulk-admin",
   "/api/v1/analytics-settings",
   "/api/v1/onboarding",
+  "/api/v1/parent-registration",
+  "/api/v1/privacy-policy",
   "/api/v1/schools",
   "/api/v1/settings/managed-profile-image",
   "/api/v1/settings/profile-image-requests",
@@ -350,6 +352,7 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/support/staff",
   "/api/v1/support/students",
   "/api/v1/system",
+  "/api/v1/vault",
 ] as const;
 
 export function classifyApiRequestPath(pathname: string): ApiAccessClassification {

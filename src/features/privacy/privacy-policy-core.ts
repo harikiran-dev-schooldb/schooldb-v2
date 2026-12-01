@@ -35,6 +35,10 @@ export function canManageSchoolPrivacy(actor: { role: string; designation?: stri
   return actor.role === "SUPER_ADMIN" || (actor.role === "SCHOOL_ADMIN" && isPrincipalDesignation(actor.designation));
 }
 
+export function canOwnSchoolVault(actor: { role: string; designation?: string | null }) {
+  return actor.role === "SCHOOL_ADMIN" && isPrincipalDesignation(actor.designation);
+}
+
 export function platformMobileOtpEnabled() {
   return process.env.PLATFORM_MOBILE_OTP_ENABLED !== "false";
 }

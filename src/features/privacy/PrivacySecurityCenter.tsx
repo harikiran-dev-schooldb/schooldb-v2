@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, LockKeyhole, ShieldCheck, Smartphone, Users } from "lucide-react";
+import { LockKeyhole, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
+import { VaultActivationPanel } from "./VaultActivationPanel";
 
 type Policy = PrivacyPolicyRecord & {
   googleSignInAvailable: boolean;
@@ -37,15 +38,25 @@ function Setting({ label, description, checked, disabled, onChange }: {
   </div>;
 }
 
-export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit }: {
+export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault }: {
   schoolSlug: string;
   initialPolicy: Policy;
   readiness: Readiness;
   recentlyAuthenticated: boolean;
   audit: Array<{ id: string; actorName: string; summary: string; createdAt: string }>;
+  initialVault: {
+    vault: null | { status: string; algorithm: string; activeKeyVersion: number; recoveryVerifiedAt: Date | null };
+    devices: Array<{ id: string; name: string; status: string; publicKeyFingerprint: string }>;
+    recovery: Array<{ id: string; label: string; verifiedAt: Date | null }>;
+    currentUserDeviceIds: string[];
+  };
 }) {
   const [policy, setPolicy] = useState(initialPolicy);
   const [saving, setSaving] = useState(false);
+  const encryptedModeReady = initialVault.vault?.status === "ACTIVE"
+    && initialVault.recovery.filter((item) => item.verifiedAt).length >= 2
+    && initialVault.devices.some((device) => device.status === "APPROVED")
+    && policy.contactMigrationStatus === "VERIFIED";
   const dirty = ["googleSignInEnabled", "emailOtpEnabled", "mobileOtpEnabled", "parentSelfRegistrationEnabled", "mode"]
     .some((key) => policy[key as keyof Policy] !== initialPolicy[key as keyof Policy]);
   const set = (key: keyof Policy, value: boolean) => setPolicy((current) => ({ ...current, [key]: value }));
@@ -90,7 +101,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><LockKeyhole className="size-5"/>Data privacy mode</CardTitle><CardDescription>Existing schools remain in Standard mode until they explicitly complete migration prerequisites.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <label className="block rounded-2xl border p-4"><input type="radio" checked={policy.mode==="STANDARD"} onChange={()=>setPolicy(current=>({...current,mode:"STANDARD"}))}/> <span className="ml-2 font-semibold">Standard</span><p className="ml-6 mt-1 text-sm text-muted-foreground">Access controls plus optional mobile OTP and WhatsApp.</p></label>
-          <label className="block rounded-2xl border p-4 opacity-60"><input type="radio" disabled/> <span className="ml-2 font-semibold">School-encrypted</span><p className="ml-6 mt-1 text-sm text-muted-foreground">Locked until Stage B recovery, device authorization, and verified migration are complete.</p></label>
+          <label className={`block rounded-2xl border p-4 ${encryptedModeReady ? "" : "opacity-60"}`}><input type="radio" disabled={!encryptedModeReady} checked={policy.mode==="SCHOOL_ENCRYPTED"} onChange={()=>setPolicy(current=>({...current,mode:"SCHOOL_ENCRYPTED",mobileOtpEnabled:false}))}/> <span className="ml-2 font-semibold">School-encrypted</span><p className="ml-6 mt-1 text-sm text-muted-foreground">{encryptedModeReady ? "Contact Vault prerequisites are complete. Mobile OTP will be disabled." : "Locked until vault recovery, device authorization, and verified contact migration are complete."}</p></label>
           <label className="block rounded-2xl border p-4 opacity-60"><input type="radio" disabled/> <span className="ml-2 font-semibold">No collection</span><p className="ml-6 mt-1 text-sm text-muted-foreground">Locked until protected contact writes and dependent communications can be safely rejected.</p></label>
         </CardContent>
       </Card>
@@ -98,7 +109,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.activeAccountCount}</p><p className="text-sm text-muted-foreground">Active accounts</p></div><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.mobileOnlyAccountCount}</p><p className="text-sm text-muted-foreground">Need email migration</p></div></div>
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")}</li>)}</ul>}
       </CardContent></Card>
-      <Card><CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="size-5"/>Private Data Vault</CardTitle><CardDescription>Contact Vault implementation begins in Stage B.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm"><p className="rounded-2xl border p-4"><strong>Status:</strong> Locked pending recovery and device prerequisites</p><p className="rounded-2xl border p-4"><strong>Planned encryption:</strong> AES-256-GCM with school-controlled keys</p><p className="flex items-center gap-2 text-muted-foreground"><Smartphone className="size-4"/>No device is authorized by this Stage A policy.</p></CardContent></Card>
+      <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
     </div>
     <Card className="mt-5"><CardHeader><CardTitle>Privacy audit</CardTitle><CardDescription>Policy events never contain raw keys or protected values.</CardDescription></CardHeader><CardContent className="space-y-2">{audit.length===0?<p className="text-sm text-muted-foreground">No privacy policy changes recorded yet.</p>:audit.map(event=><div key={event.id} className="rounded-xl border p-3 text-sm"><p className="font-semibold">{event.summary}</p><p className="text-muted-foreground">{event.actorName} · {new Date(event.createdAt).toLocaleString("en-IN")}</p></div>)}</CardContent></Card>
     <div className="sticky bottom-4 mt-5 flex justify-end"><Button disabled={!dirty||saving||!recentlyAuthenticated} onClick={()=>void save()}>{saving?"Saving…":"Save privacy settings"}</Button></div>

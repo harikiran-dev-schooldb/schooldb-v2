@@ -165,6 +165,12 @@ model School {
   authenticationEvents          AuthenticationEvent[]
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
+  vault                         SchoolVault?
+  vaultKeyVersions              VaultKeyVersion[]
+  vaultDevices                  VaultDevice[]
+  vaultDeviceKeyEnvelopes       VaultDeviceKeyEnvelope[]
+  vaultRecoveryEnvelopes        VaultRecoveryEnvelope[]
+  encryptedStudentData          EncryptedStudentData[]
 }
 
 model SchoolAnalyticsSetting {
@@ -258,6 +264,8 @@ model User {
   createdParentInvitations    ParentRegistrationInvitation[] @relation("ParentInvitationCreator")
   parentRegistrationRequests  ParentRegistrationRequest[]    @relation("ParentRegistrationRequester")
   reviewedParentRequests      ParentRegistrationRequest[]    @relation("ParentRegistrationReviewer")
+  vaultDevices                VaultDevice[]                  @relation("VaultDeviceOwner")
+  approvedVaultDevices        VaultDevice[]                  @relation("VaultDeviceApprover")
 
   @@index([phone])
 }
@@ -565,6 +573,7 @@ model Student {
   pickupAuthorizations          PickupAuthorization[]
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
+  encryptedData                 EncryptedStudentData[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
@@ -588,6 +597,118 @@ model SchoolPrivacyPolicy {
   createdAt                     DateTime               @default(now())
   updatedAt                     DateTime               @updatedAt
   school                        School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model SchoolVault {
+  schoolId           String      @id
+  status             VaultStatus @default(PENDING_RECOVERY)
+  algorithm          String      @default("AES-256-GCM") @db.VarChar(40)
+  formatVersion      Int         @default(1)
+  activeKeyVersion   Int         @default(1)
+  keyVerifier        String      @db.VarChar(128)
+  activatedAt        DateTime?
+  recoveryVerifiedAt DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  school             School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model VaultKeyVersion {
+  id                String                   @id @default(cuid())
+  schoolId          String
+  category          VaultCategory
+  version           Int
+  status            VaultKeyStatus           @default(PENDING)
+  createdAt         DateTime                 @default(now())
+  activatedAt       DateTime?
+  retiredAt         DateTime?
+  school            School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  deviceEnvelopes   VaultDeviceKeyEnvelope[]
+  recoveryEnvelopes VaultRecoveryEnvelope[]
+
+  @@unique([schoolId, category, version])
+  @@unique([schoolId, id])
+  @@index([schoolId, status])
+}
+
+model VaultDevice {
+  id                   String                   @id @default(cuid())
+  schoolId             String
+  userId               String
+  name                 String                   @db.VarChar(120)
+  platform             String                   @db.VarChar(40)
+  publicKeyJwk         Json
+  publicKeyFingerprint String                   @db.VarChar(64)
+  status               VaultDeviceStatus        @default(PENDING)
+  approvedByUserId     String?
+  approvedAt           DateTime?
+  revokedAt            DateTime?
+  lastActiveAt         DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  school               School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                 User                     @relation("VaultDeviceOwner", fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy           User?                    @relation("VaultDeviceApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  keyEnvelopes         VaultDeviceKeyEnvelope[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, publicKeyFingerprint])
+  @@index([schoolId, userId, status])
+}
+
+model VaultDeviceKeyEnvelope {
+  id                String          @id @default(cuid())
+  schoolId          String
+  deviceId          String
+  keyVersionId      String
+  wrappedKey        String          @db.Text
+  wrappingAlgorithm String          @default("RSA-OAEP-256") @db.VarChar(40)
+  createdAt         DateTime        @default(now())
+  school            School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  device            VaultDevice     @relation(fields: [schoolId, deviceId], references: [schoolId, id], onDelete: Cascade)
+  keyVersion        VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, deviceId, keyVersionId])
+  @@index([schoolId, keyVersionId])
+}
+
+model VaultRecoveryEnvelope {
+  id           String          @id @default(cuid())
+  schoolId     String
+  keyVersionId String
+  label        String          @db.VarChar(120)
+  ciphertext   String          @db.Text
+  nonce        String          @db.VarChar(32)
+  salt         String          @db.VarChar(64)
+  kdf          String          @default("PBKDF2-SHA-256") @db.VarChar(40)
+  iterations   Int             @default(310000)
+  createdAt    DateTime        @default(now())
+  verifiedAt   DateTime?
+  school       School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  keyVersion   VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, label, keyVersionId])
+  @@index([schoolId, verifiedAt])
+}
+
+model EncryptedStudentData {
+  id            String        @id
+  schoolId      String
+  studentId     String
+  category      VaultCategory
+  ciphertext    String        @db.Text
+  nonce         String        @db.VarChar(32)
+  algorithm     String        @default("AES-256-GCM") @db.VarChar(40)
+  formatVersion Int           @default(1)
+  keyVersion    Int
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  school        School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student       Student       @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, studentId, category])
+  @@unique([schoolId, id])
+  @@index([schoolId, category, keyVersion])
 }
 
 model AuthenticationEvent {
@@ -2957,6 +3078,33 @@ enum ParentRegistrationStatus {
   APPROVED
   REJECTED
   CANCELLED
+}
+
+enum VaultStatus {
+  PENDING_RECOVERY
+  ACTIVE
+  LOCKED
+}
+
+enum VaultCategory {
+  CONTACT
+  IDENTITY
+  MEDICAL
+  FAMILY
+  DOCUMENT
+}
+
+enum VaultKeyStatus {
+  PENDING
+  ACTIVE
+  RETIRED
+  COMPROMISED
+}
+
+enum VaultDeviceStatus {
+  PENDING
+  APPROVED
+  REVOKED
 }
 
 model AdmissionEnquiry {

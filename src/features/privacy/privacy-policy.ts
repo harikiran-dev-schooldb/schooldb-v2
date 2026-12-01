@@ -8,7 +8,8 @@ import {
   canManageSchoolPrivacy,
   effectivePrivacyPolicy,
   isAuthenticationMethodAvailable,
-  type PrivacyPolicyRecord,
+  platformGoogleSignInEnabled,
+  platformMobileOtpEnabled,
 } from "./privacy-policy-core";
 
 export * from "./privacy-policy-core";
@@ -112,17 +113,31 @@ export async function updateSchoolPrivacyPolicy(
   const current = await getSchoolPrivacyPolicy(actor.schoolId);
   const readiness = await accountMigrationReadiness(actor.schoolId);
 
-  if (!input.googleSignInEnabled && !input.emailOtpEnabled && !input.mobileOtpEnabled) {
+  const usableGoogle = input.googleSignInEnabled && platformGoogleSignInEnabled();
+  const usableMobile = input.mobileOtpEnabled && input.mode === "STANDARD" && platformMobileOtpEnabled();
+  if (!usableGoogle && !input.emailOtpEnabled && !usableMobile) {
     throw new ApiError(400, "At least one authentication method must remain enabled.");
   }
   if (!input.mobileOtpEnabled && current.mobileOtpEnabled && !readiness.readyToDisableMobileOtp) {
     throw new ApiError(409, `${readiness.mobileOnlyAccountCount} active account(s) need a registered email before mobile OTP can be disabled.`);
   }
-  if (input.mode !== "STANDARD") {
+  if (input.mode === "NO_COLLECTION") {
     throw new ApiError(
       409,
-      "This stricter privacy mode remains locked until vault recovery, authorized devices, and contact migration verification are complete.",
+      "No-collection mode remains locked until all protected contact collection paths are removed.",
     );
+  }
+  if (input.mode === "SCHOOL_ENCRYPTED") {
+    if (input.mobileOtpEnabled) throw new ApiError(400, "Mobile OTP must be disabled in school-encrypted mode.");
+    const [vault, verifiedRecoveryCount, authorizedDeviceCount, storedPolicy] = await Promise.all([
+      prisma.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } }),
+      prisma.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, verifiedAt: { not: null } } }),
+      prisma.vaultDevice.count({ where: { schoolId: actor.schoolId, status: "APPROVED", revokedAt: null } }),
+      prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId: actor.schoolId }, select: { contactMigrationStatus: true } }),
+    ]);
+    if (vault?.status !== "ACTIVE" || verifiedRecoveryCount < 2 || authorizedDeviceCount < 1 || storedPolicy?.contactMigrationStatus !== "VERIFIED") {
+      throw new ApiError(409, "Activate the vault, verify two recovery arrangements, authorize a device, and complete contact migration first.");
+    }
   }
 
   return prisma.$transaction(async (tx) => {

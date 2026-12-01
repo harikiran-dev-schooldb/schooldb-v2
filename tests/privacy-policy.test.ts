@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   canManageSchoolPrivacy,
+  canOwnSchoolVault,
   effectivePrivacyPolicy,
   isPrincipalDesignation,
   normalizeDesignation,
@@ -19,6 +20,12 @@ test("limits school privacy management to Super Admin and designated Principal",
   assert.equal(canManageSchoolPrivacy({ role: "SCHOOL_ADMIN", designation: "Principal" }), true);
   assert.equal(canManageSchoolPrivacy({ role: "SCHOOL_ADMIN", designation: "School Administrator" }), false);
   assert.equal(canManageSchoolPrivacy({ role: "TEACHER", designation: "Principal" }), false);
+});
+
+test("keeps school vault key ownership with the designated Principal", () => {
+  assert.equal(canOwnSchoolVault({ role: "SCHOOL_ADMIN", designation: "Principal" }), true);
+  assert.equal(canOwnSchoolVault({ role: "SUPER_ADMIN" }), false);
+  assert.equal(canOwnSchoolVault({ role: "SCHOOL_ADMIN", designation: "Vice Principal" }), false);
 });
 
 test("preserves mobile OTP for existing schools and disables it outside Standard mode", () => {

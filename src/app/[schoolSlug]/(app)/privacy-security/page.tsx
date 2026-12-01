@@ -7,6 +7,7 @@ import {
 import { requireMembership } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { vaultSnapshot } from "@/features/privacy/vault.service";
 
 export default async function PrivacySecurityPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
@@ -14,7 +15,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
   if (!canManageSchoolPrivacy(actor)) {
     throw new ApiError(403, "Only the Principal can manage school privacy settings.");
   }
-  const [policy, readiness, recentAuthentication, audit] = await Promise.all([
+  const [policy, readiness, recentAuthentication, audit, vault] = await Promise.all([
     getSchoolPrivacyPolicy(actor.schoolId),
     accountMigrationReadiness(actor.schoolId),
     prisma.authenticationEvent.findFirst({
@@ -27,6 +28,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
       take: 50,
       select: { id: true, actorName: true, summary: true, createdAt: true },
     }),
+    vaultSnapshot(actor.schoolId, actor.userId),
   ]);
   return <PrivacySecurityCenter
     schoolSlug={schoolSlug}
@@ -34,5 +36,6 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     readiness={readiness}
     recentlyAuthenticated={Boolean(recentAuthentication)}
     audit={audit.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() }))}
+    initialVault={vault}
   />;
 }

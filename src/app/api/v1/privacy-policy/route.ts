@@ -9,6 +9,7 @@ import {
   getSchoolPrivacyPolicy,
   updateSchoolPrivacyPolicy,
 } from "@/features/privacy/privacy-policy";
+import { vaultSnapshot } from "@/features/privacy/vault.service";
 
 export async function GET() {
   return apiHandler(async () => {
@@ -16,7 +17,7 @@ export async function GET() {
     if (!canManageSchoolPrivacy(actor)) {
       throw new ApiError(403, "Only the Principal can view school privacy administration.");
     }
-    const [policy, readiness, recentAuthentication, audit] = await Promise.all([
+    const [policy, readiness, recentAuthentication, audit, vault] = await Promise.all([
       getSchoolPrivacyPolicy(actor.schoolId),
       accountMigrationReadiness(actor.schoolId),
       prisma.authenticationEvent.findFirst({
@@ -30,13 +31,14 @@ export async function GET() {
         take: 50,
         select: { id: true, actorName: true, actorRole: true, action: true, summary: true, metadata: true, createdAt: true },
       }),
+      vaultSnapshot(actor.schoolId, actor.userId),
     ]);
     return ApiResponse.success({
       policy,
       readiness,
       recentAuthentication,
       audit,
-      vault: { status: "LOCKED_PENDING_STAGE_B", algorithm: "AES-256-GCM", keyVersion: null, authorizedDevices: 0, recoveryReady: false },
+      vault,
     });
   });
 }
