@@ -7,7 +7,7 @@ import { apiHandler } from "@/lib/api";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 import { writeAuditLog } from "@/lib/audit";
-import { hasPrismaErrorCode } from "@/lib/database-error";
+import { safeDatabaseError } from "@/lib/database-error";
 import { nextVaultRevision } from "@/features/privacy/vault-revision";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
