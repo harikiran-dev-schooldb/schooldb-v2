@@ -12,9 +12,14 @@ import { decryptContactPayload, encryptContactPayload, unwrapVaultKeyForDevice }
 import { loadDeviceKeyPair } from "./vault-device-store";
 import type { ContactVaultPayload } from "./vault-contract";
 
-const fields: Array<[keyof ContactVaultPayload, string]> = [["phone","Student phone"],["fatherPhone","Father's phone"],["motherPhone","Mother's phone"],["guardianPhone","Guardian phone"],["email","Student email"],["address","Residential address"],["doctorPhone","Doctor phone"]];
+const fields: Array<[keyof ContactVaultPayload, string]> = [["phone","Student phone"],["fatherPhone","Father's phone"],["motherPhone","Mother's phone"],["guardianPhone","Guardian phone"],["email","Student email"],["alternatePhone","Alternate phone"],["fatherEmail","Father email"],["motherEmail","Mother email"],["address","Residential address"],["city","City"],["district","District"],["state","State"],["pincode","Postal code"],["country","Country"],["doctorPhone","Doctor phone"]];
 
 export function StudentContactVaultCard({ studentId }: { studentId: string }) {
+  const { school } = useSchool();
+  return <ScopedContactVault key={`${school.id}:${studentId}`} studentId={studentId} />;
+}
+
+function ScopedContactVault({ studentId }: { studentId: string }) {
   const { school } = useSchool();
   const [key, setKey] = useState<CryptoKey | null>(null);
   const [record, setRecord] = useState<{ id: string; keyVersion: number; updatedAt: string | null } | null>(null);
