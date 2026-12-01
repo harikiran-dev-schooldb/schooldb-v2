@@ -17,7 +17,7 @@ const fields: Array<[keyof ContactVaultPayload, string]> = [["phone","Student ph
 export function StudentContactVaultCard({ studentId }: { studentId: string }) {
   const { school } = useSchool();
   const [key, setKey] = useState<CryptoKey | null>(null);
-  const [record, setRecord] = useState<{ id: string; keyVersion: number } | null>(null);
+  const [record, setRecord] = useState<{ id: string; keyVersion: number; updatedAt: string | null } | null>(null);
   const [payload, setPayload] = useState<ContactVaultPayload>({});
   const [busy, setBusy] = useState(false);
   const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,7 +40,7 @@ export function StudentContactVaultCard({ studentId }: { studentId: string }) {
       if (!contactResponse.ok) throw new Error(contactResult.message || "Encrypted contact record is unavailable.");
       const encrypted = contactResult.data;
       setPayload(encrypted.ciphertext ? await decryptContactPayload({ key: vaultKey, schoolId: unlockResult.data.schoolId, recordId: encrypted.id, keyVersion: encrypted.keyVersion, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce }) : {});
-      setRecord({ id: encrypted.id, keyVersion: encrypted.keyVersion });
+      setRecord({ id: encrypted.id, keyVersion: encrypted.keyVersion, updatedAt: encrypted.updatedAt });
       setKey(vaultKey);
       lockTimer.current = setTimeout(lock, 5 * 60 * 1000);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Vault unlock failed."); }
@@ -53,9 +53,10 @@ export function StudentContactVaultCard({ studentId }: { studentId: string }) {
       const deviceId = localStorage.getItem(`schooldb-vault-device:${school.slug}`);
       if (!deviceId) throw new Error("Vault device session expired.");
       const encrypted = await encryptContactPayload({ key, schoolId: school.id, recordId: record.id, keyVersion: record.keyVersion, payload });
-      const response = await fetch(`/api/v1/vault/students/${studentId}/contact`, { method: "PUT", headers: { "Content-Type": "application/json", "x-school-slug": school.slug, "x-vault-device-id": deviceId }, body: JSON.stringify(encrypted) });
+      const response = await fetch(`/api/v1/vault/students/${studentId}/contact`, { method: "PUT", headers: { "Content-Type": "application/json", "x-school-slug": school.slug, "x-vault-device-id": deviceId }, body: JSON.stringify({ ...encrypted, expectedUpdatedAt: record.updatedAt }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Could not save encrypted contact information.");
+      setRecord(current => current?.id === record.id ? { ...current, updatedAt: result.data.updatedAt } : current);
       toast.success("Encrypted contact information saved.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save encrypted contact information."); }
     finally { setBusy(false); }
