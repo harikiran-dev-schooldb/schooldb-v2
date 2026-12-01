@@ -25,7 +25,7 @@ try {
   }
   await client.query('INSERT INTO "User" (id,"clerkUserId",email,"updatedAt") VALUES ($1,$1,$2,now())', [user, user + "@example.invalid"]);
   await client.query('INSERT INTO "Student" (id,"schoolId","admissionNo",gender,dob,"updatedAt") VALUES ($1,$2,$1,\'MALE\',now(),now())', [student,a]);
-  await client.query('INSERT INTO "VaultDevice" (id,"schoolId","userId",name,platform,"publicKeyJwk","publicKeyFingerprint","updatedAt") VALUES ($1,$2,$3,\'CI fixture\',\'WEB\',\'{}\'::jsonb,$1,now())', [device,a,user]);
+  await client.query('INSERT INTO "VaultDevice" (id,"schoolId","userId",name,platform,"publicKeyJwk","publicKeyFingerprint","updatedAt") VALUES ($1,$2,$3,\'CI fixture\',\'WEB\',\'{}\'::jsonb,$4,now())', [device,a,user,device]);
   await client.query('INSERT INTO "VaultKeyVersion" (id,"schoolId",category,version) VALUES ($1,$2,\'CONTACT\',1)', [key,b]);
   const recordSql = 'INSERT INTO "EncryptedStudentData" (id,"schoolId","studentId",category,ciphertext,nonce,"keyVersion","updatedAt") VALUES ($1,$2,$3,\'CONTACT\',\'fixture\',\'fixture\',1,now())';
   await rejected(recordSql,[randomUUID(),b,student],"23503");
