@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -98,6 +99,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.composables.icons.lucide.CalendarCheck
@@ -313,6 +315,8 @@ fun FamilyDashboardScreen(
                     onOpenFees = { tab = FamilyTab.MORE; moreScreen = "FEES" },
                     onOpenTimetable = { tab = FamilyTab.MORE; moreScreen = "TIMETABLE" },
                     onOpenNotifications = { tab = FamilyTab.MORE; moreScreen = "NOTIFICATIONS" },
+                    onOpenTransport = { tab = FamilyTab.MORE; moreScreen = "TRANSPORT" },
+                    onOpenCalendar = { tab = FamilyTab.MORE; moreScreen = "CALENDAR" },
                     modifier = Modifier.padding(padding),
                 )
                 FamilyTab.ATTENDANCE -> AttendanceTab(
@@ -479,6 +483,8 @@ private fun FamilyHome(
     onOpenFees: () -> Unit,
     onOpenTimetable: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenTransport: () -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier,
 ) {
     StudentHome(
@@ -493,6 +499,8 @@ private fun FamilyHome(
         onOpenFees,
         onOpenTimetable,
         onOpenNotifications,
+        onOpenTransport,
+        onOpenCalendar,
         modifier,
     )
 }
@@ -510,6 +518,8 @@ private fun StudentHome(
     onOpenFees: () -> Unit,
     onOpenTimetable: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenTransport: () -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier,
 ) {
     val today = LocalDate.now()
@@ -553,7 +563,20 @@ private fun StudentHome(
             }
         }
         item { StudentHero(student) }
-        item { FamilyTodayPanel(student, state, today, isParent, onOpenAttendance, onOpenHomework, onOpenTimetable, onOpenFees, onRefresh) }
+        item {
+            FamilyTodayPanel(student, state, today, isParent, onOpen = { destination ->
+                when (destination) {
+                    FamilyTimelineDestination.TIMETABLE -> onOpenTimetable()
+                    FamilyTimelineDestination.ATTENDANCE -> onOpenAttendance()
+                    FamilyTimelineDestination.HOMEWORK -> onOpenHomework()
+                    FamilyTimelineDestination.NOTICES -> onOpenNotifications()
+                    FamilyTimelineDestination.FEES -> onOpenFees()
+                    FamilyTimelineDestination.RESULTS -> onOpenResults()
+                    FamilyTimelineDestination.TRANSPORT -> onOpenTransport()
+                    FamilyTimelineDestination.CALENDAR -> onOpenCalendar()
+                }
+            }, onRefresh = onRefresh)
+        }
         state.notifications.firstOrNull { !it.read }?.let { notice ->
             item {
                 Card(
@@ -2620,6 +2643,17 @@ private fun InstallmentCard(
     selected: Boolean = false,
     onSelectionChange: ((Boolean) -> Unit)? = null,
 ) {
+    val dueDay = runCatching { LocalDate.parse(item.dueDate.take(10)) }.getOrNull()
+    val daysUntilDue = dueDay?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }
+    val reminder = when {
+        item.outstanding <= 0 -> "Paid"
+        daysUntilDue == null -> "Upcoming"
+        daysUntilDue < 0 -> "Overdue by ${-daysUntilDue} day${if (daysUntilDue == -1L) "" else "s"}"
+        daysUntilDue == 0L -> "Due today"
+        daysUntilDue <= 7 -> "Due in $daysUntilDue day${if (daysUntilDue == 1L) "" else "s"}"
+        else -> "Upcoming"
+    }
+    val progress = if (item.payableAmount > 0) (item.paidAmount / item.payableAmount).toFloat().coerceIn(0f, 1f) else 0f
     ColumnCard {
         Row(Modifier.fillMaxWidth()) {
             if (onSelectionChange != null) {
@@ -2635,7 +2669,11 @@ private fun InstallmentCard(
             }
             Text(currency(item.outstanding), color = if (item.outstanding > 0) FamilyRed else FamilyGreen, fontWeight = FontWeight.Bold)
         }
-        Text("Due ${date(item.dueDate)} · Paid ${currency(item.paidAmount)} of ${currency(item.payableAmount)}", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(CircleShape))
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Due ${date(item.dueDate)} · Paid ${currency(item.paidAmount)} of ${currency(item.payableAmount)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(reminder, color = if ((daysUntilDue ?: 1) <= 0 && item.outstanding > 0) FamilyRed else FamilyAmber, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+        }
     }
 }
 
@@ -2664,9 +2702,14 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
         }
             Column(horizontalAlignment = Alignment.End) {
                 Text(currency(item.amount), color = FamilyGreen, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { saveReceipt.launch(filename) }) {
-                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Text("Receipt", Modifier.padding(start = 4.dp), fontSize = 11.sp)
+                Row {
+                    TextButton(onClick = { saveReceipt.launch(filename) }) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text("Save", Modifier.padding(start = 4.dp), fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { shareReceipt(context, schoolName, studentName, item) }) {
+                        Text("Share", fontSize = 11.sp)
+                    }
                 }
             }
         }
@@ -2718,6 +2761,23 @@ private fun writeReceiptPdf(
         ?: error("Unable to open receipt destination")
     document.close()
 }.isSuccess
+
+private fun shareReceipt(context: Context, schoolName: String, studentName: String, payment: FamilyFeePayment) {
+    runCatching {
+        val directory = File(context.cacheDir, "receipt-shares").apply { mkdirs() }
+        val file = File(directory, "${payment.receiptNo ?: payment.id}.pdf")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        check(writeReceiptPdf(context, uri, schoolName, studentName, payment))
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "SchoolDB fee receipt ${payment.receiptNo ?: payment.id}")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }, "Share receipt"))
+    }.onFailure {
+        Toast.makeText(context, "Could not share receipt", Toast.LENGTH_SHORT).show()
+    }
+}
 
 @Composable
 private fun ResultCard(item: FamilyResult, studentName: String? = null) {
