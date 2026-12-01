@@ -49,6 +49,17 @@ jobs:
       - run: npm test
       - run: npm run validate
       - run: npm run db:migrate:deploy
+      - name: Verify disposable database backup and restore
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          RESTORE_VERIFY_DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb_restore_verify
+        run: |
+          set -euo pipefail
+          docker exec "$POSTGRES_CONTAINER" createdb -U schooldb schooldb_restore_verify
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U schooldb -Fc schooldb > "$RUNNER_TEMP/schooldb-restore.dump"
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U schooldb --exit-on-error -d schooldb_restore_verify < "$RUNNER_TEMP/schooldb-restore.dump"
+          npm run db:restore:verify
+          rm -f "$RUNNER_TEMP/schooldb-restore.dump"
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
 
