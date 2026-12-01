@@ -67,3 +67,11 @@ test("school-controlled recovery code unwraps the same key and rejects a wrong c
   assert.equal(await vaultKeyVerifier(recovered), await vaultKeyVerifier(key));
   await assert.rejects(() => recoverVaultKey("wrong-recovery-code", recovery.envelope));
 });
+
+test("encrypted contact data cannot be transplanted to another record or key version", async () => {
+  const key = await generateContactVaultKey();
+  const encrypted = await encryptContactPayload({ key, schoolId: "school-a", recordId: "record-a", keyVersion: 1, payload: { email: "example@example.com" } });
+  const original = { key, schoolId: "school-a", recordId: encrypted.id, keyVersion: 1, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce };
+  await assert.rejects(() => decryptContactPayload({ ...original, recordId: "record-b" }));
+  await assert.rejects(() => decryptContactPayload({ ...original, keyVersion: 2 }));
+});
