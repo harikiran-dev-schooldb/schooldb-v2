@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
 import { normalizeStaffPermissions } from "@/lib/staff-permissions";
+import { isPrincipalDesignation } from "@/features/privacy/privacy-policy";
 
 const presetSchema = z.enum([
   "SCHOOL_ADMIN",
@@ -102,6 +103,15 @@ export async function createStaffAccount(
   const input = createStaffAccountSchema.parse(value);
   if (input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actorRole)) throw new ApiError(403,"Administrator required to register login email.");
   const access = presetAccess[input.preset];
+  if (isPrincipalDesignation(access.designation)) {
+    const administrators = await prisma.membership.findMany({
+      where: { schoolId, isActive: true, role: "SCHOOL_ADMIN" },
+      select: { designation: true },
+    });
+    if (administrators.some((membership) => isPrincipalDesignation(membership.designation))) {
+      throw new ApiError(409, "This school already has a Principal. Transfer Principal ownership instead of creating another.");
+    }
+  }
   if(input.preset==="ADMISSIONS_OFFICER"){
     const school=await prisma.school.findUnique({where:{id:schoolId},select:{routeAccessRestricted:true,allowedRoutes:true}});
     if(!school||!isAdmissionsSupportWorkspace(school))throw new ApiError(400,"Admissions Officer preset requires the Admissions or Admissions + Support package.");
@@ -147,6 +157,9 @@ export async function updateStaffAccount(
   }
 
   const input = updateStaffAccountSchema.parse(value);
+  if (isPrincipalDesignation(input.designation) && input.role !== "SCHOOL_ADMIN") {
+    throw new ApiError(400, "The Principal designation requires the School Administrator role.");
+  }
   const account = await prisma.membership.findFirst({
     where: {
       id: membershipId,
@@ -166,6 +179,15 @@ export async function updateStaffAccount(
   });
 
   if (!account) throw new ApiError(404, "Staff account not found.");
+  if (isPrincipalDesignation(input.designation)) {
+    const administrators = await prisma.membership.findMany({
+      where: { schoolId, id: { not: membershipId }, isActive: true, role: "SCHOOL_ADMIN" },
+      select: { designation: true },
+    });
+    if (administrators.some((membership) => isPrincipalDesignation(membership.designation))) {
+      throw new ApiError(409, "Transfer or remove the current Principal designation before assigning a new Principal.");
+    }
+  }
   if (account.userId === actorUserId) {
     throw new ApiError(400, "You cannot edit your own account here.");
   }

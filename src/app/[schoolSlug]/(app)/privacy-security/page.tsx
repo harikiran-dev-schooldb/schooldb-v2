@@ -1,0 +1,38 @@
+import { PrivacySecurityCenter } from "@/features/privacy/PrivacySecurityCenter";
+import {
+  accountMigrationReadiness,
+  canManageSchoolPrivacy,
+  getSchoolPrivacyPolicy,
+} from "@/features/privacy/privacy-policy";
+import { requireMembership } from "@/lib/auth";
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+
+export default async function PrivacySecurityPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
+  const { schoolSlug } = await params;
+  const actor = await requireMembership(schoolSlug);
+  if (!canManageSchoolPrivacy(actor)) {
+    throw new ApiError(403, "Only the Principal can manage school privacy settings.");
+  }
+  const [policy, readiness, recentAuthentication, audit] = await Promise.all([
+    getSchoolPrivacyPolicy(actor.schoolId),
+    accountMigrationReadiness(actor.schoolId),
+    prisma.authenticationEvent.findFirst({
+      where: { schoolId: actor.schoolId, userId: actor.userId, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    }),
+    prisma.auditLog.findMany({
+      where: { schoolId: actor.schoolId, entityType: "SCHOOL_PRIVACY_POLICY" },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, actorName: true, summary: true, createdAt: true },
+    }),
+  ]);
+  return <PrivacySecurityCenter
+    schoolSlug={schoolSlug}
+    initialPolicy={policy}
+    readiness={readiness}
+    recentlyAuthenticated={Boolean(recentAuthentication)}
+    audit={audit.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() }))}
+  />;
+}

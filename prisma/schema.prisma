@@ -61,106 +61,110 @@ model AcademicPeriod {
 }
 
 model School {
-  accountProvisionJobs AccountProvisionJob[]
-  administrationProfile       SchoolAdministrationProfile?
-  id                          String                       @id @default(cuid())
-  name                        String
-  slug                        String                       @unique
-  createdAt                   DateTime                     @default(now())
-  updatedAt                   DateTime                     @updatedAt
-  logo                        String?
-  directUpiEnabled            Boolean                      @default(false)
-  directUpiId                 String?                      @db.VarChar(120)
-  directUpiPayeeName          String?                      @db.VarChar(160)
-  moduleAccessRestricted      Boolean                      @default(false)
-  defaultLandingRoute         String?
-  routeAccessRestricted       Boolean                      @default(false)
-  allowedRoutes               String[]                     @default([])
-  academicPeriods             AcademicPeriod[]
-  academicYears               AcademicYear[]
-  academicBranches            AcademicBranch[]
-  admissionApplications       AdmissionApplication[]
-  admissionEnquiries          AdmissionEnquiry[]
-  admissionContactTasks       AdmissionContactTask[]
-  admissionDocuments          AdmissionDocument[]
-  announcements               Announcement[]
-  attendance                  Attendance[]
-  attendanceSessions          AttendanceSession[]
-  auditLogs                   AuditLog[]
-  cashfreePaymentOrders       CashfreePaymentOrder[]
-  cashfreeRefunds             CashfreeRefund[]
-  directUpiPaymentSubmissions DirectUpiPaymentSubmission[]
-  certificateIssues           CertificateIssue[]
-  classes                     Class[]
-  classSubjects               ClassSubject[]
-  exams                       Exam[]
-  examSchedules               ExamSchedule[]
-  expenses                    Expense[]
-  feeCategories               FeeCategory[]
-  feePayments                 FeePayment[]
-  feePlans                    FeePlan[]
-  homeworks                   Homework[]
-  leaveRequests               LeaveRequest[]
-  libraryBooks                LibraryBook[]
-  libraryCopies               LibraryBookCopy[]
-  libraryCategories           LibraryCategory[]
-  libraryLoans                LibraryLoan[]
-  memberships                 Membership[]
-  otpChallenges               OtpChallenge[]
-  parentStudentLinks          ParentStudentLink[]
-  periods                     Period[]
-  pushDevices                 PushDevice[]
-  pushDeliveryReports         PushDeliveryReport[]
-  pushDeliveryJobs            PushDeliveryJob[]
-  notificationPreferences     NotificationPreference[]
-  admissionSetting            SchoolAdmissionSetting?
-  analyticsSetting            SchoolAnalyticsSetting?
-  calendarEvents              SchoolCalendarEvent[]
-  certificateSetting          SchoolCertificateSetting?
-  idCardSetting               SchoolIdCardSetting?
-  students                    Student[]
-  activities                  StudentActivity[]
-  studentDocuments            StudentDocument[]
-  studentEnrollments          StudentEnrollment[]
-  studentFollowUps            StudentFollowUp[]
-  studentExamMarks            StudentExamMark[]
-  studentFees                 StudentFee[]
-  transportAssignments        StudentTransportAssignment[]
-  subjects                    Subject[]
-  syllabi                     Syllabus[]
-  teachers                    Teacher[]
-  teacherAllocations          TeacherAllocation[]
-  classTeacherAssignments     ClassTeacherAssignment[]
-  timetables                  Timetable[]
-  transportRoutes             TransportRoute[]
-  transportStops              TransportStop[]
-  transportVehicles           TransportVehicle[]
-  whatsappCampaigns           WhatsappCampaign[]
-  whatsappRecipients          WhatsappRecipient[]
-  houses                      House[]
-  studentHouses               StudentHouse[]
-  supportReplyTemplate       SupportReplyTemplate?
-  supportTickets              SupportTicket[]
-  supportTicketMessages       SupportTicketMessage[]
-  supportTicketActivities     SupportTicketActivity[]
-  supportTicketReads          SupportTicketRead[]
-  supportTicketAttachments    SupportTicketAttachment[]
-  studentProfileImageRequests StudentProfileImageRequest[]
-  reportExportJobs            ReportExportJob[]
-  staffAttendances            StaffAttendance[]
-  staffLeaveRequests          StaffLeaveRequest[]
-  salaryStructures            SalaryStructure[]
-  payrollRuns                 PayrollRun[]
-  payrollEntries              PayrollEntry[]
-  visitors                    VisitorLog[]
-  studentHealthRecords        StudentHealthRecord[]
-  studentHealthVisits         StudentHealthVisit[]
-  inventoryItems              InventoryItem[]
-  inventoryMovements          InventoryMovement[]
-  pickupAuthorizations        PickupAuthorization[]
-  maintenanceTickets          MaintenanceTicket[]
-  strategicWorkflows          StrategicWorkflow[]
-  strategicWorkflowEvents     StrategicWorkflowEvent[]
+  accountProvisionJobs          AccountProvisionJob[]
+  administrationProfile         SchoolAdministrationProfile?
+  id                            String                         @id @default(cuid())
+  name                          String
+  slug                          String                         @unique
+  createdAt                     DateTime                       @default(now())
+  updatedAt                     DateTime                       @updatedAt
+  logo                          String?
+  directUpiEnabled              Boolean                        @default(false)
+  directUpiId                   String?                        @db.VarChar(120)
+  directUpiPayeeName            String?                        @db.VarChar(160)
+  moduleAccessRestricted        Boolean                        @default(false)
+  defaultLandingRoute           String?
+  routeAccessRestricted         Boolean                        @default(false)
+  allowedRoutes                 String[]                       @default([])
+  academicPeriods               AcademicPeriod[]
+  academicYears                 AcademicYear[]
+  academicBranches              AcademicBranch[]
+  admissionApplications         AdmissionApplication[]
+  admissionEnquiries            AdmissionEnquiry[]
+  admissionContactTasks         AdmissionContactTask[]
+  admissionDocuments            AdmissionDocument[]
+  announcements                 Announcement[]
+  attendance                    Attendance[]
+  attendanceSessions            AttendanceSession[]
+  auditLogs                     AuditLog[]
+  cashfreePaymentOrders         CashfreePaymentOrder[]
+  cashfreeRefunds               CashfreeRefund[]
+  directUpiPaymentSubmissions   DirectUpiPaymentSubmission[]
+  certificateIssues             CertificateIssue[]
+  classes                       Class[]
+  classSubjects                 ClassSubject[]
+  exams                         Exam[]
+  examSchedules                 ExamSchedule[]
+  expenses                      Expense[]
+  feeCategories                 FeeCategory[]
+  feePayments                   FeePayment[]
+  feePlans                      FeePlan[]
+  homeworks                     Homework[]
+  leaveRequests                 LeaveRequest[]
+  libraryBooks                  LibraryBook[]
+  libraryCopies                 LibraryBookCopy[]
+  libraryCategories             LibraryCategory[]
+  libraryLoans                  LibraryLoan[]
+  memberships                   Membership[]
+  otpChallenges                 OtpChallenge[]
+  parentStudentLinks            ParentStudentLink[]
+  periods                       Period[]
+  pushDevices                   PushDevice[]
+  pushDeliveryReports           PushDeliveryReport[]
+  pushDeliveryJobs              PushDeliveryJob[]
+  notificationPreferences       NotificationPreference[]
+  admissionSetting              SchoolAdmissionSetting?
+  analyticsSetting              SchoolAnalyticsSetting?
+  calendarEvents                SchoolCalendarEvent[]
+  certificateSetting            SchoolCertificateSetting?
+  idCardSetting                 SchoolIdCardSetting?
+  students                      Student[]
+  activities                    StudentActivity[]
+  studentDocuments              StudentDocument[]
+  studentEnrollments            StudentEnrollment[]
+  studentFollowUps              StudentFollowUp[]
+  studentExamMarks              StudentExamMark[]
+  studentFees                   StudentFee[]
+  transportAssignments          StudentTransportAssignment[]
+  subjects                      Subject[]
+  syllabi                       Syllabus[]
+  teachers                      Teacher[]
+  teacherAllocations            TeacherAllocation[]
+  classTeacherAssignments       ClassTeacherAssignment[]
+  timetables                    Timetable[]
+  transportRoutes               TransportRoute[]
+  transportStops                TransportStop[]
+  transportVehicles             TransportVehicle[]
+  whatsappCampaigns             WhatsappCampaign[]
+  whatsappRecipients            WhatsappRecipient[]
+  houses                        House[]
+  studentHouses                 StudentHouse[]
+  supportReplyTemplate          SupportReplyTemplate?
+  supportTickets                SupportTicket[]
+  supportTicketMessages         SupportTicketMessage[]
+  supportTicketActivities       SupportTicketActivity[]
+  supportTicketReads            SupportTicketRead[]
+  supportTicketAttachments      SupportTicketAttachment[]
+  studentProfileImageRequests   StudentProfileImageRequest[]
+  reportExportJobs              ReportExportJob[]
+  staffAttendances              StaffAttendance[]
+  staffLeaveRequests            StaffLeaveRequest[]
+  salaryStructures              SalaryStructure[]
+  payrollRuns                   PayrollRun[]
+  payrollEntries                PayrollEntry[]
+  visitors                      VisitorLog[]
+  studentHealthRecords          StudentHealthRecord[]
+  studentHealthVisits           StudentHealthVisit[]
+  inventoryItems                InventoryItem[]
+  inventoryMovements            InventoryMovement[]
+  pickupAuthorizations          PickupAuthorization[]
+  maintenanceTickets            MaintenanceTicket[]
+  strategicWorkflows            StrategicWorkflow[]
+  strategicWorkflowEvents       StrategicWorkflowEvent[]
+  privacyPolicy                 SchoolPrivacyPolicy?
+  authenticationEvents          AuthenticationEvent[]
+  parentRegistrationInvitations ParentRegistrationInvitation[]
+  parentRegistrationRequests    ParentRegistrationRequest[]
 }
 
 model SchoolAnalyticsSetting {
@@ -219,13 +223,13 @@ model SchoolCertificateSetting {
 }
 
 model User {
-  id                          String                       @id @default(cuid())
-  clerkUserId                 String                       @unique
-  email                       String                       @unique
+  id                          String                         @id @default(cuid())
+  clerkUserId                 String                         @unique
+  email                       String                         @unique
   firstName                   String?
   lastName                    String?
-  createdAt                   DateTime                     @default(now())
-  updatedAt                   DateTime                     @updatedAt
+  createdAt                   DateTime                       @default(now())
+  updatedAt                   DateTime                       @updatedAt
   imageUrl                    String?
   phone                       String?
   announcementReads           AnnouncementRead[]
@@ -234,42 +238,47 @@ model User {
   otpChallenges               OtpChallenge[]
   parentStudentLinks          ParentStudentLink[]
   pushDevices                 PushDevice[]
-  initiatedPushReports        PushDeliveryReport[]         @relation("PushDeliveryReportInitiator")
+  initiatedPushReports        PushDeliveryReport[]           @relation("PushDeliveryReportInitiator")
   notificationPreferences     NotificationPreference[]
-  createdSupportTickets       SupportTicket[]              @relation("SupportTicketCreator")
-  assignedSupportTickets      SupportTicket[]              @relation("SupportTicketAssignee")
+  createdSupportTickets       SupportTicket[]                @relation("SupportTicketCreator")
+  assignedSupportTickets      SupportTicket[]                @relation("SupportTicketAssignee")
   supportTicketMessages       SupportTicketMessage[]
   supportTicketActivities     SupportTicketActivity[]
   supportTicketReads          SupportTicketRead[]
   supportTicketAttachments    SupportTicketAttachment[]
-  performedStudentActivities  StudentActivity[]            @relation("StudentActivityPerformer")
+  performedStudentActivities  StudentActivity[]              @relation("StudentActivityPerformer")
   studentProfileImageRequests StudentProfileImageRequest[]
   reportExportJobs            ReportExportJob[]
-  submittedDirectUpiPayments  DirectUpiPaymentSubmission[] @relation("DirectUpiSubmittedBy")
-  reviewedDirectUpiPayments   DirectUpiPaymentSubmission[] @relation("DirectUpiReviewedBy")
-  ownedStrategicWorkflows     StrategicWorkflow[]          @relation("StrategicWorkflowOwner")
-  createdStrategicWorkflows   StrategicWorkflow[]          @relation("StrategicWorkflowCreator")
-  strategicWorkflowEvents     StrategicWorkflowEvent[]     @relation("StrategicWorkflowEventActor")
+  submittedDirectUpiPayments  DirectUpiPaymentSubmission[]   @relation("DirectUpiSubmittedBy")
+  reviewedDirectUpiPayments   DirectUpiPaymentSubmission[]   @relation("DirectUpiReviewedBy")
+  ownedStrategicWorkflows     StrategicWorkflow[]            @relation("StrategicWorkflowOwner")
+  createdStrategicWorkflows   StrategicWorkflow[]            @relation("StrategicWorkflowCreator")
+  strategicWorkflowEvents     StrategicWorkflowEvent[]       @relation("StrategicWorkflowEventActor")
+  authenticationEvents        AuthenticationEvent[]
+  createdParentInvitations    ParentRegistrationInvitation[] @relation("ParentInvitationCreator")
+  parentRegistrationRequests  ParentRegistrationRequest[]    @relation("ParentRegistrationRequester")
+  reviewedParentRequests      ParentRegistrationRequest[]    @relation("ParentRegistrationReviewer")
 
   @@index([phone])
 }
 
 model OtpChallenge {
-  id               String    @id @default(cuid())
+  id               String               @id @default(cuid())
   schoolId         String
   userId           String
   phoneHash        String
   codeHash         String
   expiresAt        DateTime
-  attempts         Int       @default(0)
-  lastSentAt       DateTime  @default(now())
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-  candidateUserIds Json      @default("[]")
+  attempts         Int                  @default(0)
+  lastSentAt       DateTime             @default(now())
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  candidateUserIds Json                 @default("[]")
   verifiedAt       DateTime?
   consumedAt       DateTime?
-  school           School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method           AuthenticationMethod @default(MOBILE_OTP)
+  school           School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([schoolId, phoneHash])
   @@index([expiresAt])
@@ -433,20 +442,20 @@ model SchoolCalendarEvent {
 
 model Membership {
   loginEmail               String?
-  loginEmailManaged        Boolean @default(false)
+  loginEmailManaged        Boolean   @default(false)
   loginEmailVerifiedAt     DateTime?
-  id                       String   @id @default(cuid())
+  id                       String    @id @default(cuid())
   userId                   String
   schoolId                 String
   role                     Role
-  createdAt                DateTime @default(now())
-  isActive                 Boolean  @default(true)
-  updatedAt                DateTime @default(now()) @updatedAt
+  createdAt                DateTime  @default(now())
+  isActive                 Boolean   @default(true)
+  updatedAt                DateTime  @default(now()) @updatedAt
   designation              String?
-  customPermissionsEnabled Boolean  @default(false)
-  permissions              String[] @default([])
-  school                   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customPermissionsEnabled Boolean   @default(false)
+  permissions              String[]  @default([])
+  school                   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, schoolId])
   @@unique([schoolId, loginEmail])
@@ -476,92 +485,168 @@ model AuditLog {
 }
 
 model Student {
-  id                    String                      @id @default(cuid())
-  admissionNo           String
-  gender                Gender
-  dob                   DateTime
-  email                 String?
-  schoolId              String
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
-  address               String?
-  allergies             String?
-  alternatePhone        String?
-  apaarId               String?
-  bloodGroup            String?
-  caste                 String?
-  category              Category?
-  city                  String?
-  clerkId               String?
-  country               String?
-  district              String?
-  doctorName            String?
-  doctorPhone           String?
-  emisNo                String?
-  fatherAadhar          String?
-  fatherEmail           String?
-  fatherIncome          Decimal?
-  fatherName            String?
-  fatherOccupation      String?
-  fatherPhone           String?
-  fatherQualification   String?
-  fullName              String?
-  guardianName          String?
-  guardianPhone         String?
-  guardianRelation      String?
-  hostelRequired        Boolean                     @default(false)
-  isRte                 Boolean                     @default(false)
-  imageUrl              String?
-  joinedDate            DateTime?
-  medicalConditions     String?
-  motherAadhar          String?
-  motherEmail           String?
-  motherIncome          Decimal?
-  motherName            String?
-  motherOccupation      String?
-  motherPhone           String?
-  motherQualification   String?
-  motherTongue          String?
-  nationality           String?
-  penNo                 String?
-  phone                 String?
-  pincode               String?
-  religion              Religion?
-  remarks               String?
-  state                 String?
-  status                StudentStatus               @default(ACTIVE)
-  studentAadhar         String?
-  subCaste              String?
-  transportRequired     Boolean                     @default(false)
-  username              String?
-  statusChangedAt       DateTime?
-  statusRemarks         String?
-  whatsappOptIn         Boolean                     @default(false)
-  whatsappOptInAt       DateTime?
-  admissionApplications AdmissionApplication[]
-  attendance            Attendance[]
-  certificateIssues     CertificateIssue[]
-  leaveRequests         LeaveRequest[]
-  parentLinks           ParentStudentLink[]
-  school                School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  activities            StudentActivity[]
-  documents             StudentDocument[]
-  enrollments           StudentEnrollment[]
-  whatsappRecipients    WhatsappRecipient[]
-  houseAssignments      StudentHouse[]
-  supportTickets        SupportTicket[]
-  profileImageRequest   StudentProfileImageRequest?
-  healthRecord          StudentHealthRecord?
-  healthVisits          StudentHealthVisit[]
-  pickupAuthorizations  PickupAuthorization[]
+  id                            String                         @id @default(cuid())
+  admissionNo                   String
+  gender                        Gender
+  dob                           DateTime
+  email                         String?
+  schoolId                      String
+  createdAt                     DateTime                       @default(now())
+  updatedAt                     DateTime                       @updatedAt
+  address                       String?
+  allergies                     String?
+  alternatePhone                String?
+  apaarId                       String?
+  bloodGroup                    String?
+  caste                         String?
+  category                      Category?
+  city                          String?
+  clerkId                       String?
+  country                       String?
+  district                      String?
+  doctorName                    String?
+  doctorPhone                   String?
+  emisNo                        String?
+  fatherAadhar                  String?
+  fatherEmail                   String?
+  fatherIncome                  Decimal?
+  fatherName                    String?
+  fatherOccupation              String?
+  fatherPhone                   String?
+  fatherQualification           String?
+  fullName                      String?
+  guardianName                  String?
+  guardianPhone                 String?
+  guardianRelation              String?
+  hostelRequired                Boolean                        @default(false)
+  isRte                         Boolean                        @default(false)
+  imageUrl                      String?
+  joinedDate                    DateTime?
+  medicalConditions             String?
+  motherAadhar                  String?
+  motherEmail                   String?
+  motherIncome                  Decimal?
+  motherName                    String?
+  motherOccupation              String?
+  motherPhone                   String?
+  motherQualification           String?
+  motherTongue                  String?
+  nationality                   String?
+  penNo                         String?
+  phone                         String?
+  pincode                       String?
+  religion                      Religion?
+  remarks                       String?
+  state                         String?
+  status                        StudentStatus                  @default(ACTIVE)
+  studentAadhar                 String?
+  subCaste                      String?
+  transportRequired             Boolean                        @default(false)
+  username                      String?
+  statusChangedAt               DateTime?
+  statusRemarks                 String?
+  whatsappOptIn                 Boolean                        @default(false)
+  whatsappOptInAt               DateTime?
+  admissionApplications         AdmissionApplication[]
+  attendance                    Attendance[]
+  certificateIssues             CertificateIssue[]
+  leaveRequests                 LeaveRequest[]
+  parentLinks                   ParentStudentLink[]
+  school                        School                         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  activities                    StudentActivity[]
+  documents                     StudentDocument[]
+  enrollments                   StudentEnrollment[]
+  whatsappRecipients            WhatsappRecipient[]
+  houseAssignments              StudentHouse[]
+  supportTickets                SupportTicket[]
+  profileImageRequest           StudentProfileImageRequest?
+  healthRecord                  StudentHealthRecord?
+  healthVisits                  StudentHealthVisit[]
+  pickupAuthorizations          PickupAuthorization[]
+  parentRegistrationInvitations ParentRegistrationInvitation[]
+  parentRegistrationRequests    ParentRegistrationRequest[]
 
   @@unique([schoolId, admissionNo])
+  @@unique([schoolId, id])
   @@index([schoolId])
   @@index([status])
   @@index([schoolId, fullName])
   @@index([schoolId, phone])
   @@index([schoolId, status, createdAt])
   @@index([schoolId, isRte, status])
+}
+
+model SchoolPrivacyPolicy {
+  schoolId                      String                 @id
+  mode                          SchoolPrivacyMode      @default(STANDARD)
+  googleSignInEnabled           Boolean                @default(true)
+  emailOtpEnabled               Boolean                @default(true)
+  mobileOtpEnabled              Boolean                @default(true)
+  parentSelfRegistrationEnabled Boolean                @default(false)
+  accountMigrationStatus        PrivacyMigrationStatus @default(NOT_STARTED)
+  contactMigrationStatus        PrivacyMigrationStatus @default(NOT_STARTED)
+  createdAt                     DateTime               @default(now())
+  updatedAt                     DateTime               @updatedAt
+  school                        School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model AuthenticationEvent {
+  id              String               @id @default(cuid())
+  schoolId        String
+  userId          String
+  method          AuthenticationMethod
+  authenticatedAt DateTime             @default(now())
+  expiresAt       DateTime
+  createdAt       DateTime             @default(now())
+  school          School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, userId, expiresAt(sort: Desc)])
+  @@index([expiresAt])
+}
+
+model ParentRegistrationInvitation {
+  id              String                      @id @default(cuid())
+  schoolId        String
+  studentId       String
+  tokenHash       String                      @unique @db.VarChar(64)
+  expiresAt       DateTime
+  usedAt          DateTime?
+  revokedAt       DateTime?
+  createdByUserId String
+  createdAt       DateTime                    @default(now())
+  school          School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student         Student                     @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  createdBy       User                        @relation("ParentInvitationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  requests        ParentRegistrationRequest[]
+
+  @@unique([schoolId, id])
+  @@index([schoolId, studentId, expiresAt])
+  @@index([schoolId, revokedAt, usedAt, expiresAt])
+}
+
+model ParentRegistrationRequest {
+  id               String                       @id @default(cuid())
+  schoolId         String
+  invitationId     String
+  studentId        String
+  parentUserId     String
+  relationship     String?                      @db.VarChar(80)
+  status           ParentRegistrationStatus     @default(PENDING)
+  requestedAt      DateTime                     @default(now())
+  reviewedAt       DateTime?
+  reviewedByUserId String?
+  reviewNote       String?                      @db.VarChar(500)
+  school           School                       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  invitation       ParentRegistrationInvitation @relation(fields: [schoolId, invitationId], references: [schoolId, id], onDelete: Cascade)
+  student          Student                      @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  parentUser       User                         @relation("ParentRegistrationRequester", fields: [parentUserId], references: [id], onDelete: Cascade)
+  reviewedBy       User?                        @relation("ParentRegistrationReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([invitationId])
+  @@index([schoolId, status, requestedAt])
+  @@index([schoolId, parentUserId, status])
+  @@index([schoolId, studentId, status])
 }
 
 model VisitorLog {
@@ -1092,19 +1177,19 @@ model AdmissionDocument {
 }
 
 model SchoolAdmissionSetting {
-  id                        String   @id @default(cuid())
-  schoolId                  String   @unique
-  automaticNumbering        Boolean  @default(false)
-  adminFinalApproval        Boolean  @default(false)
-  reviewBeforeApproval      Boolean  @default(false)
-  admissionRemindersEnabled Boolean  @default(false)
-  admissionEventAlertsEnabled Boolean @default(false)
-  admissionPrefix           String   @default("")
-  nextNumber                Int      @default(1)
-  numberPadding             Int      @default(4)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
-  school                    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  id                          String   @id @default(cuid())
+  schoolId                    String   @unique
+  automaticNumbering          Boolean  @default(false)
+  adminFinalApproval          Boolean  @default(false)
+  reviewBeforeApproval        Boolean  @default(false)
+  admissionRemindersEnabled   Boolean  @default(false)
+  admissionEventAlertsEnabled Boolean  @default(false)
+  admissionPrefix             String   @default("")
+  nextNumber                  Int      @default(1)
+  numberPadding               Int      @default(4)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+  school                      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId])
 }
@@ -2678,42 +2763,42 @@ enum SupportTicketComplaintBy {
 }
 
 model SupportTicket {
-  id                 String                    @id @default(cuid())
-  schoolId           String
-  ticketNo           String
-  subject            String
-  description        String
-  type               SupportTicketType
-  priority           SupportTicketPriority     @default(NORMAL)
-  status             SupportTicketStatus       @default(OPEN)
-  studentId          String?
-  createdById        String?
-  source             String                    @default("STAFF")
-  parentName         String?
-  parentPhone        String?
-  complaintBy        SupportTicketComplaintBy?
-  diagnostics        Json?
-  labels             String[]                  @default([])
-  assignedToId       String?
-  duplicateOfId      String?
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
-  resolvedAt         DateTime?
-  parentConfirmedAt  DateTime?
-  followUpAt         DateTime?
-  followUpNotifiedAt DateTime?
-  responseEscalatedAt DateTime?
+  id                    String                    @id @default(cuid())
+  schoolId              String
+  ticketNo              String
+  subject               String
+  description           String
+  type                  SupportTicketType
+  priority              SupportTicketPriority     @default(NORMAL)
+  status                SupportTicketStatus       @default(OPEN)
+  studentId             String?
+  createdById           String?
+  source                String                    @default("STAFF")
+  parentName            String?
+  parentPhone           String?
+  complaintBy           SupportTicketComplaintBy?
+  diagnostics           Json?
+  labels                String[]                  @default([])
+  assignedToId          String?
+  duplicateOfId         String?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  resolvedAt            DateTime?
+  parentConfirmedAt     DateTime?
+  followUpAt            DateTime?
+  followUpNotifiedAt    DateTime?
+  responseEscalatedAt   DateTime?
   resolutionEscalatedAt DateTime?
-  school             School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  student            Student?                  @relation(fields: [studentId], references: [id], onDelete: SetNull)
-  createdBy          User?                     @relation("SupportTicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  assignedTo         User?                     @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  duplicateOf        SupportTicket?            @relation("SupportTicketDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
-  duplicates         SupportTicket[]           @relation("SupportTicketDuplicates")
-  messages           SupportTicketMessage[]
-  activities         SupportTicketActivity[]
-  reads              SupportTicketRead[]
-  attachments        SupportTicketAttachment[]
+  school                School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student               Student?                  @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  createdBy             User?                     @relation("SupportTicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedTo            User?                     @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  duplicateOf           SupportTicket?            @relation("SupportTicketDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates            SupportTicket[]           @relation("SupportTicketDuplicates")
+  messages              SupportTicketMessage[]
+  activities            SupportTicketActivity[]
+  reads                 SupportTicketRead[]
+  attachments           SupportTicketAttachment[]
 
   @@unique([schoolId, ticketNo])
   @@index([schoolId, status, createdAt(sort: Desc)])
@@ -2787,8 +2872,8 @@ model SupportTicketMessage {
   ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   author     User          @relation(fields: [authorId], references: [id])
 
-  replyTo    SupportTicketMessage? @relation("SupportMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies    SupportTicketMessage[] @relation("SupportMessageReplies")
+  replyTo SupportTicketMessage?  @relation("SupportMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies SupportTicketMessage[] @relation("SupportMessageReplies")
 
   @@index([replyToId])
   @@index([ticketId, createdAt])
@@ -2847,6 +2932,33 @@ enum AdmissionEnquiryState {
   CLOSED
 }
 
+enum SchoolPrivacyMode {
+  STANDARD
+  SCHOOL_ENCRYPTED
+  NO_COLLECTION
+}
+
+enum PrivacyMigrationStatus {
+  NOT_STARTED
+  READY
+  IN_PROGRESS
+  VERIFIED
+  BLOCKED
+}
+
+enum AuthenticationMethod {
+  MOBILE_OTP
+  EMAIL_OTP
+  GOOGLE
+}
+
+enum ParentRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 model AdmissionEnquiry {
   id             String                 @id @default(cuid())
   schoolId       String
@@ -2902,32 +3014,32 @@ model AdmissionContactTask {
 
 model SchoolAdministrationProfile {
   schoolId String @id
-  profile Json
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  profile  Json
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
 
 model SupportReplyTemplate {
-  schoolId String @id
-  body String @db.VarChar(2000)
+  schoolId  String   @id
+  body      String   @db.VarChar(2000)
   updatedAt DateTime @updatedAt
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
 
 // Durable, tenant-scoped Clerk provisioning outbox.
 model AccountProvisionJob {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   schoolId          String
   kind              String
   subjectId         String
   requestedByUserId String?
-  status            String   @default("PENDING")
-  attempts          Int      @default(0)
-  nextAttemptAt     DateTime @default(now())
+  status            String    @default("PENDING")
+  attempts          Int       @default(0)
+  nextAttemptAt     DateTime  @default(now())
   leaseUntil        DateTime?
   message           String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  school            School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@unique([schoolId, kind, subjectId])
   @@index([status, nextAttemptAt])

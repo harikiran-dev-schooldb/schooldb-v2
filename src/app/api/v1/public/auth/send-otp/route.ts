@@ -15,6 +15,7 @@ import {
 import { playReviewOtpFor } from "@/features/auth/play-review-login";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable } from "@/features/privacy/privacy-policy";
 
 export const runtime = "nodejs";
 
@@ -214,6 +215,7 @@ async function sendEmailOtp(input: {
       consumedAt: null,
       attempts: 0,
       lastSentAt: new Date(),
+      method: "EMAIL_OTP",
     },
     create: {
       schoolId: input.school.id,
@@ -222,6 +224,7 @@ async function sendEmailOtp(input: {
       phoneHash: hashedEmail,
       codeHash,
       expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
+      method: "EMAIL_OTP",
     },
   });
 
@@ -300,10 +303,19 @@ export async function POST(request: Request) {
 
     const school = await prisma.school.findUnique({
       where: { slug: parsed.data.schoolSlug },
-      select: { id: true, name: true },
+      select: { id: true, name: true, privacyPolicy: true },
     });
     if (!school)
       return Response.json({ error: "School not found." }, { status: 404 });
+
+    const privacyPolicy = effectivePrivacyPolicy(school.privacyPolicy);
+    const method = "email" in parsed.data ? "EMAIL_OTP" : "MOBILE_OTP";
+    if (!isAuthenticationMethodAvailable(privacyPolicy, method)) {
+      return Response.json(
+        { error: method === "EMAIL_OTP" ? "Email OTP is disabled for this school." : "Mobile OTP is disabled for this school." },
+        { status: 403 },
+      );
+    }
 
     if ("email" in parsed.data) {
       return sendEmailOtp({
@@ -400,6 +412,7 @@ export async function POST(request: Request) {
         consumedAt: null,
         attempts: 0,
         lastSentAt: new Date(),
+        method: "MOBILE_OTP",
       },
       create: {
         schoolId: school.id,
@@ -408,6 +421,7 @@ export async function POST(request: Request) {
         phoneHash: hashedPhone,
         codeHash,
         expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
+        method: "MOBILE_OTP",
       },
     });
 

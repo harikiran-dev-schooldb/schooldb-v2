@@ -1,0 +1,150 @@
+import { z } from "zod";
+
+import type { AuthenticationMethod, Prisma } from "@/generated/prisma/client";
+import { writeAuditLog, type AuditActor } from "@/lib/audit";
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import {
+  canManageSchoolPrivacy,
+  effectivePrivacyPolicy,
+  isAuthenticationMethodAvailable,
+  type PrivacyPolicyRecord,
+} from "./privacy-policy-core";
+
+export * from "./privacy-policy-core";
+
+export const MANAGE_SCHOOL_PRIVACY = "MANAGE_SCHOOL_PRIVACY" as const;
+export const RECENT_AUTHENTICATION_MS = 15 * 60 * 1000;
+
+export const privacyPolicyUpdateSchema = z.object({
+  mode: z.enum(["STANDARD", "SCHOOL_ENCRYPTED", "NO_COLLECTION"]),
+  googleSignInEnabled: z.boolean(),
+  emailOtpEnabled: z.boolean(),
+  mobileOtpEnabled: z.boolean(),
+  parentSelfRegistrationEnabled: z.boolean(),
+});
+
+export function assertAuthenticationMethodAvailable(
+  policy: ReturnType<typeof effectivePrivacyPolicy>,
+  method: AuthenticationMethod,
+) {
+  if (!isAuthenticationMethodAvailable(policy, method)) {
+    const label = method === "MOBILE_OTP" ? "Mobile OTP" : method === "EMAIL_OTP" ? "Email OTP" : "Google sign-in";
+    throw new ApiError(403, `${label} is disabled for this school.`);
+  }
+}
+
+export async function getSchoolPrivacyPolicy(schoolId: string) {
+  const policy = await prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId } });
+  return effectivePrivacyPolicy(policy);
+}
+
+export async function recordAuthenticationEvent(input: {
+  schoolId: string;
+  userId: string;
+  method: AuthenticationMethod;
+}) {
+  const authenticatedAt = new Date();
+  return prisma.authenticationEvent.create({
+    data: {
+      ...input,
+      authenticatedAt,
+      expiresAt: new Date(authenticatedAt.getTime() + RECENT_AUTHENTICATION_MS),
+    },
+    select: { id: true },
+  });
+}
+
+export async function requireRecentAuthentication(actor: { schoolId: string; userId: string }) {
+  const event = await prisma.authenticationEvent.findFirst({
+    where: {
+      schoolId: actor.schoolId,
+      userId: actor.userId,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { authenticatedAt: "desc" },
+    select: { authenticatedAt: true, method: true, expiresAt: true },
+  });
+  if (!event) {
+    throw new ApiError(401, "Sign out and sign in again before changing privacy settings.");
+  }
+  return event;
+}
+
+function hasUsableEmail(value: string | null | undefined) {
+  return Boolean(value && !value.toLowerCase().endsWith("@schooldb.example.com"));
+}
+
+export async function accountMigrationReadiness(schoolId: string) {
+  const memberships = await prisma.membership.findMany({
+    where: { schoolId, isActive: true },
+    select: {
+      id: true,
+      role: true,
+      loginEmail: true,
+      user: { select: { email: true, firstName: true, lastName: true } },
+    },
+  });
+  const atRisk = memberships.filter(
+    (membership) => !hasUsableEmail(membership.loginEmail) && !hasUsableEmail(membership.user.email),
+  );
+  return {
+    activeAccountCount: memberships.length,
+    mobileOnlyAccountCount: atRisk.length,
+    readyToDisableMobileOtp: atRisk.length === 0,
+    affectedAccounts: atRisk.slice(0, 100).map((membership) => ({
+      membershipId: membership.id,
+      role: membership.role,
+      name: [membership.user.firstName, membership.user.lastName].filter(Boolean).join(" ") || "SchoolDB user",
+    })),
+  };
+}
+
+export async function updateSchoolPrivacyPolicy(
+  actor: AuditActor,
+  value: unknown,
+) {
+  if (!canManageSchoolPrivacy(actor)) {
+    throw new ApiError(403, "Only the Principal can manage school privacy settings.");
+  }
+  await requireRecentAuthentication(actor);
+  const input = privacyPolicyUpdateSchema.parse(value);
+  const current = await getSchoolPrivacyPolicy(actor.schoolId);
+  const readiness = await accountMigrationReadiness(actor.schoolId);
+
+  if (!input.googleSignInEnabled && !input.emailOtpEnabled && !input.mobileOtpEnabled) {
+    throw new ApiError(400, "At least one authentication method must remain enabled.");
+  }
+  if (!input.mobileOtpEnabled && current.mobileOtpEnabled && !readiness.readyToDisableMobileOtp) {
+    throw new ApiError(409, `${readiness.mobileOnlyAccountCount} active account(s) need a registered email before mobile OTP can be disabled.`);
+  }
+  if (input.mode !== "STANDARD") {
+    throw new ApiError(
+      409,
+      "This stricter privacy mode remains locked until vault recovery, authorized devices, and contact migration verification are complete.",
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const policy = await tx.schoolPrivacyPolicy.upsert({
+      where: { schoolId: actor.schoolId },
+      create: { schoolId: actor.schoolId, ...input },
+      update: input,
+    });
+    const changedFields = Object.keys(input).filter(
+      (key) => current[key as keyof typeof input] !== input[key as keyof typeof input],
+    );
+    if (changedFields.length) {
+      await writeAuditLog(tx as Pick<Prisma.TransactionClient, "auditLog">, {
+        actor,
+        module: "SYSTEM",
+        action: "UPDATE",
+        entityType: "SCHOOL_PRIVACY_POLICY",
+        entityId: actor.schoolId,
+        summary: "Updated school privacy and authentication policy.",
+        metadata: { changedFields },
+      });
+    }
+    return effectivePrivacyPolicy(policy);
+  });
+}

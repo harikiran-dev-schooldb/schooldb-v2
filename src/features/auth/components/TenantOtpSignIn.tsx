@@ -69,6 +69,8 @@ type Props = {
   schoolName: string;
   schoolLogo: string | null;
   googleEnabled?: boolean;
+  emailOtpEnabled?: boolean;
+  mobileOtpEnabled?: boolean;
 };
 type LoginMode = "OTP" | "EMAIL";
 type AccountChoice = { id: string; role: string; name: string };
@@ -93,7 +95,14 @@ function errorMessage(error: unknown) {
   return "Something went wrong. Please try again.";
 }
 
-export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnabled = false }: Props) {
+export function TenantOtpSignIn({
+  schoolSlug,
+  schoolName,
+  schoolLogo,
+  googleEnabled = false,
+  emailOtpEnabled = true,
+  mobileOtpEnabled = true,
+}: Props) {
   const { isLoaded: userLoaded, isSignedIn } = useUser();
   const { fetchStatus: signInStatus, signIn } = useSignIn();
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -105,7 +114,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
   const [resendTimer, setResendTimer] = useState(0);
   const [isSending, setIsSending] = useState(false);
   const [currentFeature, setCurrentFeature] = useState(0);
-  const [loginMode, setLoginMode] = useState<LoginMode>("OTP");
+  const [loginMode, setLoginMode] = useState<LoginMode>(mobileOtpEnabled ? "OTP" : "EMAIL");
   const [isArriving, setIsArriving] = useState(false);
   const [isEnteringWorkspace, setIsEnteringWorkspace] = useState(false);
   const [accountChoices, setAccountChoices] = useState<AccountChoice[]>([]);
@@ -526,7 +535,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
                     )}
                     {emailMode ? "Email OTP" : "WhatsApp OTP"}
                   </span>
-                  {emailMode && (
+                  {emailMode && mobileOtpEnabled && (
                     <button
                       type="button"
                       onClick={() => switchLoginMode("OTP")}
@@ -537,7 +546,11 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
                   )}
                 </div>
 
-                {emailMode ? (
+                {!emailOtpEnabled && !mobileOtpEnabled ? (
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
+                    Continue with Google using the registered email for this school.
+                  </div>
+                ) : emailMode ? (
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -737,14 +750,14 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
                       )}
                     </button>
 
-                    <div className="flex items-center gap-3 pt-1">
+                    {emailOtpEnabled && <div className="flex items-center gap-3 pt-1">
                       <div className="h-px flex-1 bg-slate-100" />
                       <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                         Alternative sign in
                       </span>
                       <div className="h-px flex-1 bg-slate-100" />
-                    </div>
-                    <button
+                    </div>}
+                    {emailOtpEnabled && <button
                       type="button"
                       onClick={() => switchLoginMode("EMAIL")}
                       className="group flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
@@ -752,7 +765,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo, googleEnab
                       <Mail className="size-4 text-indigo-600" />
                       Use email OTP instead
                       <ChevronRight className="size-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
-                    </button>
+                    </button>}
                   </form>
                 )}
 

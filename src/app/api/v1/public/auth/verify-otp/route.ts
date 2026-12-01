@@ -16,6 +16,7 @@ import { writeAuditLog } from "@/lib/audit";
 import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
 
 export const runtime = "nodejs";
 
@@ -88,7 +89,12 @@ async function activeAccounts(schoolId: string, userIds: string[]) {
 
 type ActiveAccount = Awaited<ReturnType<typeof activeAccounts>>[number];
 
-async function createSessionToken(account: ActiveAccount, schoolSlug: string) {
+async function createSessionToken(
+  account: ActiveAccount,
+  schoolSlug: string,
+  schoolId: string,
+  method: "MOBILE_OTP" | "EMAIL_OTP" | "GOOGLE",
+) {
   const membership = account.memberships[0];
   if (!membership) return null;
   const client = await clerkClient();
@@ -121,12 +127,14 @@ async function createSessionToken(account: ActiveAccount, schoolSlug: string) {
       role: membership.role,
     },
   });
-  return (
+  const token = (
     await client.signInTokens.createSignInToken({
       userId: account.clerkUserId,
       expiresInSeconds: 300,
     })
   ).token;
+  await recordAuthenticationEvent({ schoolId, userId: account.id, method });
+  return token;
 }
 
 async function consumeChallenge(
@@ -191,10 +199,11 @@ export async function POST(request: Request) {
 
     const school = await prisma.school.findUnique({
       where: { slug: parsed.data.schoolSlug },
-      select: { id: true },
+      select: { id: true, privacyPolicy: true },
     });
     if (!school)
       return Response.json({ error: "School not found." }, { status: 404 });
+    const privacyPolicy = effectivePrivacyPolicy(school.privacyPolicy);
 
     const ip = requestIp(request);
     if (ip) {
@@ -216,7 +225,7 @@ export async function POST(request: Request) {
           consumedAt: null,
           expiresAt: { gt: new Date() },
         },
-        select: { id: true, candidateUserIds: true, phoneHash:true },
+        select: { id: true, candidateUserIds: true, phoneHash:true, method: true },
       });
       const candidateIds = readCandidateIds(challenge?.candidateUserIds);
       if (!challenge || !candidateIds.includes(parsed.data.accountId)) {
@@ -224,6 +233,10 @@ export async function POST(request: Request) {
           { error: "Account selection expired. Request a new code." },
           { status: 401 },
         );
+      }
+      if (!isAuthenticationMethodAvailable(privacyPolicy, challenge.method)) {
+        await prisma.otpChallenge.deleteMany({ where: { id: challenge.id } });
+        return Response.json({ error: "This authentication method is disabled for this school." }, { status: 403 });
       }
       const account = (
         await activeAccounts(school.id, [parsed.data.accountId])
@@ -238,7 +251,7 @@ export async function POST(request: Request) {
       // Keep a verified multi-account challenge usable until its short expiry.
       // A Clerk ticket is single-use, so Android can request one fresh ticket if
       // redemption is interrupted instead of forcing the user through OTP again.
-      const token = await createSessionToken(account, parsed.data.schoolSlug);
+      const token = await createSessionToken(account, parsed.data.schoolSlug, school.id, challenge.method);
       return token
         ? Response.json({
             success: true,
@@ -267,6 +280,10 @@ export async function POST(request: Request) {
         { error: "Enter valid sign-in details." },
         { status: 400 },
       );
+    const requestedMethod = email ? "EMAIL_OTP" : "MOBILE_OTP";
+    if (!isAuthenticationMethodAvailable(privacyPolicy, requestedMethod)) {
+      return Response.json({ error: "This authentication method is disabled for this school." }, { status: 403 });
+    }
     const identifier = email ? `email:${email}` : phone!;
     const otp = parsed.data.otp;
     const identifierLimit = await consumeRateLimit(
@@ -299,6 +316,7 @@ export async function POST(request: Request) {
           consumedAt: true,
           attempts: true,
           candidateUserIds: true,
+          method: true,
         },
       });
       if (
@@ -415,7 +433,7 @@ export async function POST(request: Request) {
       const token = await consumeChallenge(
         challenge.id,
         school.id,
-        () => createSessionToken(accounts[0], parsed.data.schoolSlug),
+        () => createSessionToken(accounts[0], parsed.data.schoolSlug, school.id, challenge.method),
         true,
       );
       return token

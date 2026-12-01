@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, challengeFor, googleConfig, randomToken, seal, stateSchema } from "@/features/auth/google-login";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable } from "@/features/privacy/privacy-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,8 +14,11 @@ export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("schoolSlug") ?? "";
   const state = stateSchema.safeParse({ schoolSlug: slug, state: randomToken(), nonce: randomToken(), verifier: randomToken(), expires: Date.now() + 600000 });
   if (!state.success) return NextResponse.json({ error: "Invalid school." }, { status: 400 });
-  const school = await prisma.school.findUnique({ where: { slug }, select: { id: true } });
+  const school = await prisma.school.findUnique({ where: { slug }, select: { id: true, privacyPolicy: true } });
   if (!school) return NextResponse.json({ error: "Invalid school." }, { status: 404 });
+  if (!isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) {
+    return NextResponse.json({ error: "Google sign-in is disabled for this school." }, { status: 403 });
+  }
   if ((await auth()).userId) return NextResponse.redirect(GOOGLE_ORIGIN + "/" + slug);
   const ip = requestIp(request);
   if (ip && !(await consumeRateLimit("google-start:" + school.id, ip, 20, 600000)).allowed) return NextResponse.json({ error: "Try again later." }, { status: 429 });

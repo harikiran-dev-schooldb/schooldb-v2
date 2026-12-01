@@ -66,7 +66,13 @@ export async function POST(request: Request) {
     }
 
     const school = await prisma.school.create({
-      data: { name, slug },
+      data: {
+        name,
+        slug,
+        privacyPolicy: {
+          create: { googleSignInEnabled: true, emailOtpEnabled: true, mobileOtpEnabled: false },
+        },
+      },
     });
 
     try {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
 import { uniqueGoogleAccount } from "@/features/auth/google-login-policy";
 import { GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, exchangeGoogleCode, googleConfig, seal, stateSchema, unseal } from "@/features/auth/google-login";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,14 +31,16 @@ export async function GET(request: NextRequest) {
   try {
     const email = await exchangeGoogleCode(code, state, config);
     if (!email) return finish("denied");
-    const school = await prisma.school.findUnique({ where: { slug: state.schoolSlug }, select: { id: true } });
+    const school = await prisma.school.findUnique({ where: { slug: state.schoolSlug }, select: { id: true, privacyPolicy: true } });
     if (!school) return finish("denied");
+    if (!isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) return finish("denied");
     const accounts = await resolveEmailOtpAccounts(school.id, email);
     const selected = uniqueGoogleAccount(accounts);
     if (!selected) return finish(accounts.length > 1 ? "ambiguous" : "denied");
     // Use the existing identity only. No Clerk users or school memberships are created.
     const client = await clerkClient();
     const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
+    await recordAuthenticationEvent({ schoolId: school.id, userId: selected.id, method: "GOOGLE" });
     const response = finish("ready");
     response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: state.schoolSlug, ticket: ticket.token, role: selected.role, expires: Date.now() + 60000 }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
     await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Google identity verified; Clerk sign-in ticket issued." } }).catch(() => console.error("Google sign-in audit write failed"));
