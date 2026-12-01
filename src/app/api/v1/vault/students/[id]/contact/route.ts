@@ -73,7 +73,7 @@ export async function PUT(request: Request, { params }: Context) {
       });
       return noStore(ApiResponse.success(saved, "Encrypted contact information saved."));
     } catch (error) {
-      if (hasPrismaErrorCode(error, "P2002")) throw new ApiError(409, "Encrypted record changed. Lock and unlock to reload before editing again.");
+      if (safeDatabaseError(error)?.status === 409) throw new ApiError(409, "Encrypted record changed. Lock and unlock to reload before editing again.");
       throw error;
     }
   });
