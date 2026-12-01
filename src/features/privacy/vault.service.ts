@@ -50,7 +50,7 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
     await tx.schoolVault.create({ data: { schoolId: actor.schoolId, keyVerifier: input.keyVerifier } });
     await tx.vaultDeviceKeyEnvelope.create({ data: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: keyVersion.id, wrappedKey: input.device.wrappedKey } });
     const recovery = await Promise.all(input.recoveryEnvelopes.map((envelope) => tx.vaultRecoveryEnvelope.create({ data: { schoolId: actor.schoolId, keyVersionId: keyVersion.id, ...envelope }, select: { id: true, label: true } })));
-    const plaintextCount = await tx.student.count({ where: { schoolId: actor.schoolId, OR: [{ phone: { not: null } }, { alternatePhone: { not: null } }, { email: { not: null } }, { address: { not: null } }, { fatherPhone: { not: null } }, { fatherEmail: { not: null } }, { motherPhone: { not: null } }, { motherEmail: { not: null } }, { guardianPhone: { not: null } }, { doctorPhone: { not: null } }] } });
+    const plaintextCount = await tx.student.count({ where: { schoolId: actor.schoolId, OR: [{ phone: { not: null } }, { alternatePhone: { not: null } }, { email: { not: null } }, { address: { not: null } }, { city: { not: null } }, { district: { not: null } }, { state: { not: null } }, { pincode: { not: null } }, { country: { not: null } }, { fatherPhone: { not: null } }, { fatherEmail: { not: null } }, { motherPhone: { not: null } }, { motherEmail: { not: null } }, { guardianPhone: { not: null } }, { doctorPhone: { not: null } }] } });
     await tx.schoolPrivacyPolicy.upsert({ where: { schoolId: actor.schoolId }, create: { schoolId: actor.schoolId, contactMigrationStatus: plaintextCount === 0 ? "VERIFIED" : "BLOCKED" }, update: { contactMigrationStatus: plaintextCount === 0 ? "VERIFIED" : "BLOCKED" } });
     await writeAuditLog(tx, { actor, module: "SYSTEM", action: "CREATE", entityType: "SCHOOL_VAULT", entityId: actor.schoolId, summary: "Initialized the school Contact Vault on its first authorized device.", metadata: { algorithm: VAULT_ALGORITHM, formatVersion: VAULT_FORMAT_VERSION, recoveryEnvelopeCount: recovery.length, plaintextStudentCount: plaintextCount } });
     return { deviceId: device.id, keyVersionId: keyVersion.id, recovery, plaintextStudentCount: plaintextCount };
@@ -84,6 +84,7 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
 }
 
 export async function requireAuthorizedVaultDevice(actor: AuditActor, deviceId: string | null) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only a designated Principal can use the current Contact Vault.");
   if (!deviceId) throw new ApiError(401, "An authorized vault device is required.");
   const device = await prisma.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
   if (!device) throw new ApiError(403, "This device is not authorized for the school vault.");
