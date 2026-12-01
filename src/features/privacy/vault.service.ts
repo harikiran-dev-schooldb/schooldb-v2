@@ -4,6 +4,7 @@ import { z } from "zod";
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION, VAULT_RECOVERY_ITERATIONS } from "./vault-contract";
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
+import { safeDatabaseError } from "@/lib/database-error";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
@@ -65,17 +66,21 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
   return prisma.$transaction(async (tx) => {
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId } });
     if (!vault || vault.keyVerifier !== input.keyVerifier) throw new ApiError(400, "Recovery verification failed.");
-    const changed = await tx.vaultRecoveryEnvelope.updateMany({ where: { id: input.recoveryEnvelopeId, schoolId: actor.schoolId, verifiedAt: null }, data: { verifiedAt: new Date() } });
-    if (changed.count !== 1) throw new ApiError(404, "Unverified recovery envelope not found.");
-    const verified = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, verifiedAt: { not: null } } });
-    if (verified >= 2) {
+    if (vault.status === "LOCKED") throw new ApiError(409, "The vault is locked.");
+    const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true } });
+    if (!key) throw new ApiError(409, "The current vault key is unavailable.");
+    const where = { id: input.recoveryEnvelopeId, schoolId: actor.schoolId, keyVersionId: key.id };
+    if (!await tx.vaultRecoveryEnvelope.findFirst({ where, select: { id: true } })) throw new ApiError(404, "Recovery envelope not found.");
+    const changed = await tx.vaultRecoveryEnvelope.updateMany({ where: { ...where, verifiedAt: null }, data: { verifiedAt: new Date() } });
+    const verified = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersionId: key.id, verifiedAt: { not: null } } });
+    if (verified >= 2 && vault.status === "PENDING_RECOVERY") {
       const activatedAt = new Date();
       await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { status: "ACTIVE", activatedAt, recoveryVerifiedAt: activatedAt } });
       await tx.vaultKeyVersion.updateMany({ where: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion }, data: { status: "ACTIVE", activatedAt } });
     }
-    await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_RECOVERY", entityId: input.recoveryEnvelopeId, summary: "Verified a school-controlled vault recovery arrangement.", metadata: { verifiedRecoveryCount: verified } });
+    if (changed.count === 1) await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_RECOVERY", entityId: input.recoveryEnvelopeId, summary: "Verified a school-controlled vault recovery arrangement.", metadata: { verifiedRecoveryCount: verified } });
     return { verifiedRecoveryCount: verified, vaultActive: verified >= 2 };
-  });
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function requireAuthorizedVaultDevice(actor: AuditActor, deviceId: string | null) {
@@ -85,4 +90,37 @@ export async function requireAuthorizedVaultDevice(actor: AuditActor, deviceId: 
   const active = await prisma.vaultDevice.updateMany({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, data: { lastActiveAt: new Date() } });
   if (active.count !== 1) throw new ApiError(403, "This device is no longer authorized.");
   return device;
+}
+
+
+// Do not revoke the last approved device: recovery-driven enrollment is not yet available.
+export async function revokeVaultDevice(actor: AuditActor, deviceId: string) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can revoke a vault device.");
+  await requireRecentAuthentication(actor);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const device = await tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId }, select: { id: true, status: true, revokedAt: true } });
+      if (!device) throw new ApiError(404, "Vault device not found.");
+      if (device.status === "REVOKED") return { id: device.id, revoked: true };
+      if (device.status !== "APPROVED") throw new ApiError(409, "Only approved devices can be revoked.");
+      const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { activeKeyVersion: true } });
+      if (!vault) throw new ApiError(409, "Vault not initialized.");
+      const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true } });
+      if (!key) throw new ApiError(409, "The current vault key is unavailable.");
+      const otherDevices = await tx.vaultDevice.findMany({ where: { schoolId: actor.schoolId, id: { not: device.id }, status: "APPROVED", revokedAt: null }, select: { id: true, userId: true } });
+      const envelopes = await tx.vaultDeviceKeyEnvelope.findMany({ where: { schoolId: actor.schoolId, keyVersionId: key.id, deviceId: { in: otherDevices.map(d => d.id) } }, select: { deviceId: true } });
+      const owners = await tx.membership.findMany({ where: { schoolId: actor.schoolId, isActive: true, userId: { in: otherDevices.map(d => d.userId) } }, select: { userId: true, role: true, designation: true } });
+      if (!otherDevices.some(d => envelopes.some(e => e.deviceId === d.id) && owners.some(o => o.userId === d.userId && canOwnSchoolVault(o)))) {
+        throw new ApiError(409, "Cannot revoke the last usable Principal device until a replacement is authorized.");
+      }
+      const changed = await tx.vaultDevice.updateMany({ where: { id: device.id, schoolId: actor.schoolId, status: "APPROVED", revokedAt: null }, data: { status: "REVOKED", revokedAt: new Date() } });
+      if (changed.count !== 1) throw new ApiError(409, "Device changed. Refresh and retry.");
+      await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, deviceId: device.id } });
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "DISABLE", entityType: "VAULT_DEVICE", entityId: device.id, summary: "Revoked a school vault device." });
+      return { id: device.id, revoked: true };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (safeDatabaseError(error)?.status === 409) throw new ApiError(409, "Vault device state changed. Refresh and retry.");
+    throw error;
+  }
 }
