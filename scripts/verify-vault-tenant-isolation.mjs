@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+
+const url = new URL(process.env.DATABASE_URL ?? "");
+if (process.env.CI !== "true" || !["localhost", "127.0.0.1"].includes(url.hostname) || url.pathname !== "/schooldb") {
+  throw new Error("Vault isolation fixtures may run only against disposable local CI PostgreSQL.");
+}
+const client = new pg.Client({ connectionString: url.toString() });
+await client.connect();
+const a = randomUUID(), b = randomUUID(), student = randomUUID(), user = randomUUID(), device = randomUUID(), key = randomUUID();
+async function rejected(sql, args, code) {
+  await client.query("SAVEPOINT expected_failure");
+  try {
+    await assert.rejects(client.query(sql, args), error => error.code === code);
+  } finally {
+    await client.query("ROLLBACK TO SAVEPOINT expected_failure");
+    await client.query("RELEASE SAVEPOINT expected_failure");
+  }
+}
+try {
+  await client.query("BEGIN");
+  for (const school of [a,b]) {
+    await client.query('INSERT INTO "School" (id,name,slug,"updatedAt") VALUES ($1,$1,$1,now())', [school]);
+  }
+  await client.query('INSERT INTO "User" (id,"clerkUserId",email,"updatedAt") VALUES ($1,$1,$2,now())', [user, user + "@example.invalid"]);
+  await client.query('INSERT INTO "Student" (id,"schoolId","admissionNo",gender,dob,"updatedAt") VALUES ($1,$2,$1,\'MALE\',now(),now())', [student,a]);
+  await client.query('INSERT INTO "VaultDevice" (id,"schoolId","userId",name,platform,"publicKeyJwk","publicKeyFingerprint","updatedAt") VALUES ($1,$2,$3,\'CI fixture\',\'WEB\',\'{}\'::jsonb,$1,now())', [device,a,user]);
+  await client.query('INSERT INTO "VaultKeyVersion" (id,"schoolId",category,version) VALUES ($1,$2,\'CONTACT\',1)', [key,b]);
+  const recordSql = 'INSERT INTO "EncryptedStudentData" (id,"schoolId","studentId",category,ciphertext,nonce,"keyVersion","updatedAt") VALUES ($1,$2,$3,\'CONTACT\',\'fixture\',\'fixture\',1,now())';
+  await rejected(recordSql,[randomUUID(),b,student],"23503");
+  await client.query(recordSql,[randomUUID(),a,student]);
+  await rejected(recordSql,[randomUUID(),a,student],"23505");
+  await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),a,device,key],"23503");
+  await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),b,device,key],"23503");
+  console.log("Vault tenant foreign keys and record uniqueness verified.");
+} finally {
+  await client.query("ROLLBACK");
+  await client.end();
+}
