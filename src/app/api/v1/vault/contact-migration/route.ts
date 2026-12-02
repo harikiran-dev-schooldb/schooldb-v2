@@ -143,6 +143,12 @@ export async function POST(request: Request) {
           throw new ApiError(409, "Source or encrypted copy changed. Review again.");
         }
         if (input.outcome === "MATCH" && record.keyVersion !== key.version) throw new ApiError(409, "Only the active key version can be marked as a matching copy.");
+        const reviewData = { sourceUpdatedAt: student.updatedAt, recordUpdatedAt: record.updatedAt, keyVersion: record.keyVersion, outcome: input.outcome, reviewedAt: new Date() };
+        await tx.studentContactMigrationReview.upsert({
+          where: { schoolId_recordId: { schoolId: actor.schoolId, recordId: record.id } },
+          create: { schoolId: actor.schoolId, recordId: record.id, ...reviewData },
+          update: reviewData,
+        });
         return writeAuditLog(tx, { actor, module: "STUDENTS", action: "UPDATE", entityType: "CONTACT_MIGRATION_REVIEW", entityId: input.studentId, summary: "Recorded browser-reported contact copy review. Plaintext retained.", metadata: { outcome: input.outcome, sourceUpdatedAt: input.sourceUpdatedAt, recordId: record.id, recordUpdatedAt: input.recordUpdatedAt, keyVersion: record.keyVersion, deviceId: device.id } });
       }, { isolationLevel: "Serializable" });
       return ApiResponse.success({ receiptId: receipt.id });
