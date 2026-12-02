@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { createRecoveryEnvelope, generateContactVaultKey, generateDeviceKeyPair, publicKeyFingerprint, recoverVaultKey, vaultKeyVerifier, wrapVaultKeyForDevice } from "./vault-crypto";
+import { createRecoveryEnvelope, generateContactVaultKey, generateDeviceKeyPair, publicKeyFingerprint, recoverVaultKey, recoveryEnvelopeProof, vaultKeyVerifier, wrapVaultKeyForDevice } from "./vault-crypto";
 import { storeDeviceKeyPair } from "./vault-device-store";
 
 type VaultSnapshot = {
@@ -56,7 +56,7 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot }: { schoolSl
       for (const recovery of pendingRecovery) {
         const recoveredKey = await recoverVaultKey((recoveryInputs[recovery.id] ?? "").trim(), recovery.envelope);
         const verifier = await vaultKeyVerifier(recoveredKey);
-        const response = await fetch("/api/v1/vault/recovery/verify", { method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug }, body: JSON.stringify({ recoveryEnvelopeId: recovery.id, keyVerifier: verifier }) });
+        const response = await fetch("/api/v1/vault/recovery/verify", { method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug }, body: JSON.stringify({ recoveryEnvelopeId: recovery.id, keyVerifier: verifier, proof: await recoveryEnvelopeProof((recoveryInputs[recovery.id] ?? "").trim(), recovery.envelope) }) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || `Recovery test failed for ${recovery.label}.`);
       }
