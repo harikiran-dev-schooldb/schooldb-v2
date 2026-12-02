@@ -48,12 +48,14 @@ export const recoverVaultDeviceSchema = z.object({
   proof: base64url.length(43),
   device: requestVaultDeviceSchema.extend({ wrappedKey: base64url.length(512) }),
   replacementRecoveryEnvelopes: replacementRecoveryEnvelopesSchema,
+  replacementProofs: z.tuple([base64url.length(43), base64url.length(43)]),
 });
 
 export const rotateVaultRecoverySchema = z.object({
   keyVersion: z.number().int().positive(),
   keyVerifier: base64url.length(43),
   replacementRecoveryEnvelopes: replacementRecoveryEnvelopesSchema,
+  replacementProofs: z.tuple([base64url.length(43), base64url.length(43)]),
 });
 
 export function approvalMatchesPendingDevice(input: {
