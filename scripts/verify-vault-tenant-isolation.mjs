@@ -80,7 +80,20 @@ try {
   await client.query(moduleRotationSql,[stagedModule,a,rotationKey,moduleCopy,rotationKey]);
   await rejected(moduleRotationSql,[randomUUID(),a,rotationKey,moduleCopy,rotationKey],"23505");
   assert.equal((await client.query('SELECT "verifiedAt" FROM "ModuleContactRotation" WHERE id=$1',[stagedModule])).rows[0].verifiedAt,null);
-  console.log("Vault tenant isolation, module rotation constraints and restricted contact write guards verified.");
+  // Verify a newly covered source, including same-school exact-one-source rules.
+  const vehicle=randomUUID();
+  await client.query('INSERT INTO "TransportVehicle" (id,"schoolId","registrationNo",capacity,"driverName","driverPhone","updatedAt") VALUES ($1,$2,$1,10,\'Synthetic driver\',\'0000000000\',now())',[vehicle,b]);
+  const transportSql='INSERT INTO "EncryptedModuleContact" (id,"schoolId","keyVersionId","transportVehicleId",ciphertext,nonce,"sourceUpdatedAt","updatedAt") VALUES ($1,$2,$3,$4,\'fixture\',\'fixture\',now(),now())';
+  await rejected(transportSql,[randomUUID(),a,rotationKey,vehicle],"23503");
+  const vehicleCopy=randomUUID();
+  await client.query(transportSql,[vehicleCopy,b,key,vehicle]);
+  await rejected(transportSql,[randomUUID(),b,key,vehicle],"23505");
+  const sameSchoolTeacher=randomUUID();
+  await client.query('INSERT INTO "Teacher" (id,"schoolId","employeeId","fullName",gender,"updatedAt") VALUES ($1,$2,$1,\'Synthetic teacher\',\'MALE\',now())',[sameSchoolTeacher,b]);
+  await rejected('UPDATE "EncryptedModuleContact" SET "teacherId"=$1 WHERE id=$2',[sameSchoolTeacher,vehicleCopy],"23514");
+  const sourceFks=await client.query("SELECT count(*)::int AS count FROM pg_constraint WHERE conrelid='\\\"EncryptedModuleContact\\\"'::regclass AND contype='f'".replaceAll('\\\"','"'));
+  assert.equal(sourceFks.rows[0].count,11);
+  console.log("Vault tenant isolation, nine module source constraints, module rotation and restricted contact write guards verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();
