@@ -140,6 +140,30 @@ export async function approveVaultDevice(actor: AuditActor, approverDeviceId: st
   }
 }
 
+// Resume initial recovery only on the already approved Principal device.
+export async function pendingVaultRecoveryOptions(actor: AuditActor, deviceId: string | null) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can resume recovery setup.");
+  await requireRecentAuthentication(actor);
+  if (!deviceId) throw new ApiError(401, "Use the browser that initialized this vault.");
+  return prisma.$transaction(async tx => {
+    const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
+    if (!membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Principal authorization changed.");
+    const recent = await tx.authenticationEvent.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,expiresAt:{gt:new Date()}},select:{id:true}});
+    if (!recent) throw new ApiError(401, "Sign in again before resuming recovery.");
+    const vault = await tx.schoolVault.findUnique({where:{schoolId:actor.schoolId},select:{status:true,activeKeyVersion:true}});
+    if (!vault || vault.status !== "PENDING_RECOVERY") throw new ApiError(409, "No pending initial recovery setup.");
+    const key = await tx.vaultKeyVersion.findUnique({where:{schoolId_category_version:{schoolId:actor.schoolId,category:"CONTACT",version:vault.activeKeyVersion}},select:{id:true,status:true}});
+    if (!key || key.status !== "PENDING") throw new ApiError(409, "Initial key is unavailable.");
+    const device = await tx.vaultDevice.findFirst({where:{id:deviceId,schoolId:actor.schoolId,userId:actor.userId,status:"APPROVED",revokedAt:null},select:{id:true}});
+    if (!device) throw new ApiError(403, "Use the original authorized Principal browser.");
+    const envelope = await tx.vaultDeviceKeyEnvelope.findUnique({where:{schoolId_deviceId_keyVersionId:{schoolId:actor.schoolId,deviceId:device.id,keyVersionId:key.id}},select:{id:true}});
+    if (!envelope) throw new ApiError(403, "This browser has no initial key envelope.");
+    const recovery = await tx.vaultRecoveryEnvelope.findMany({where:{schoolId:actor.schoolId,keyVersionId:key.id},orderBy:{label:"asc"},select:{id:true,label:true,ciphertext:true,nonce:true,salt:true,iterations:true}});
+    if (recovery.length !== 2) throw new ApiError(409, "Both initial recovery arrangements are required.");
+    return {keyVersion:vault.activeKeyVersion,recovery};
+  },{isolationLevel:"Serializable"});
+}
+
 export async function vaultRecoveryOptions(actor: AuditActor) {
   if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can recover a vault device.");
   await requireRecentAuthentication(actor);
