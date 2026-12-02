@@ -63,13 +63,13 @@ function isConnectionTimeout(error: unknown) {
 }
 
 function transportErrorDetails(error: unknown) {
-  if (!(error instanceof Error)) return { error: String(error) };
+  if (!(error instanceof Error)) return { category: "unknown" };
   const cause = error.cause;
   const causeCode =
     cause && typeof cause === "object" && "code" in cause
       ? String(cause.code)
       : undefined;
-  return { name: error.name, message: error.message, causeCode };
+  return { timeout: isConnectionTimeout(error), causeCode: causeCode && ["UND_ERR_CONNECT_TIMEOUT", "ETIMEDOUT", "ECONNRESET", "ECONNREFUSED"].includes(causeCode) ? causeCode : undefined };
 }
 
 function providerErrorDetails(payload: string) {
@@ -87,7 +87,7 @@ function providerErrorDetails(payload: string) {
       code: data.error?.code,
       subcode: data.error?.error_subcode,
       type: data.error?.type,
-      message: data.error?.message,
+
       traceId: data.error?.fbtrace_id,
     };
   } catch {
@@ -259,7 +259,7 @@ async function sendEmailOtp(input: {
     });
     console.error("EMAIL OTP REQUEST FAILED", {
       requestId: input.request.headers.get("x-vercel-id"),
-      emailDomain: email.split("@")[1],
+
       ...transportErrorDetails(error),
     });
     return Response.json(
@@ -274,7 +274,7 @@ async function sendEmailOtp(input: {
     const payload = await response.text().catch(() => "");
     console.error("EMAIL OTP DELIVERY FAILED", {
       requestId: input.request.headers.get("x-vercel-id"),
-      emailDomain: email.split("@")[1],
+
       status: response.status,
       responseLength: payload.length,
     });
@@ -473,7 +473,7 @@ export async function POST(request: Request) {
       });
       console.error("WHATSAPP OTP REQUEST FAILED", {
         requestId: request.headers.get("x-vercel-id"),
-        phoneEnding: phone.slice(-4),
+
         ...transportErrorDetails(error),
       });
       if (isConnectionTimeout(error)) {
@@ -504,7 +504,7 @@ export async function POST(request: Request) {
       });
       console.error("WHATSAPP OTP RESPONSE READ FAILED", {
         requestId: request.headers.get("x-vercel-id"),
-        phoneEnding: phone.slice(-4),
+
         status: whatsappResponse.status,
         ...transportErrorDetails(error),
       });
@@ -518,7 +518,7 @@ export async function POST(request: Request) {
       console.error("WHATSAPP OTP DELIVERY FAILED", {
         requestId: request.headers.get("x-vercel-id"),
         status: whatsappResponse.status,
-        phoneEnding: phone.slice(-4),
+
         ...providerErrorDetails(whatsappPayload),
       });
       await discardOtpChallenge({
@@ -534,7 +534,7 @@ export async function POST(request: Request) {
 
     return Response.json(genericSuccess);
   } catch (error) {
-    console.error("SEND OTP ERROR", error);
+    console.error("SEND OTP ERROR", transportErrorDetails(error));
     return Response.json(
       { error: "Unable to send the code right now." },
       { status: 500 },

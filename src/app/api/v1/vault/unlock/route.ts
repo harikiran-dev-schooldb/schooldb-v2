@@ -15,6 +15,8 @@ export async function GET(request: Request) {
     if (!keyVersion || keyVersion.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault key is not active.");
     const envelope = await prisma.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: keyVersion.id } }, select: { wrappedKey: true, wrappingAlgorithm: true } });
     if (!envelope) throw new ApiError(403, "This device has no Contact Vault key envelope.");
-    return ApiResponse.success({ schoolId: actor.schoolId, deviceId: device.id, keyVersion: keyVersion.version, ...envelope });
+    const response = ApiResponse.success({ schoolId: actor.schoolId, deviceId: device.id, keyVersion: keyVersion.version, ...envelope });
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   });
 }

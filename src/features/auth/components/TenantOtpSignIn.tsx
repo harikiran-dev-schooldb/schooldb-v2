@@ -70,6 +70,7 @@ type Props = {
   schoolLogo: string | null;
   googleEnabled?: boolean;
   emailOtpEnabled?: boolean;
+  schooldbEmailOtp?: boolean;
   mobileOtpEnabled?: boolean;
 };
 type LoginMode = "OTP" | "EMAIL";
@@ -101,6 +102,7 @@ export function TenantOtpSignIn({
   schoolLogo,
   googleEnabled = false,
   emailOtpEnabled = true,
+  schooldbEmailOtp = false,
   mobileOtpEnabled = true,
 }: Props) {
   const { isLoaded: userLoaded, isSignedIn } = useUser();
@@ -246,10 +248,18 @@ export function TenantOtpSignIn({
     }
     setIsSending(true);
     try {
-      const result = await signIn.emailCode.sendCode({
-        emailAddress: emailAddress.trim(),
-      });
-      if (result.error) throw result.error;
+      if (schooldbEmailOtp) {
+        const response = await fetch("/api/v1/public/auth/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel: "EMAIL", email: emailAddress.trim(), schoolSlug }),
+        });
+        const data = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(data.error || "Unable to send email OTP.");
+      } else {
+        const result = await signIn.emailCode.sendCode({ emailAddress: emailAddress.trim() });
+        if (result.error) throw result.error;
+      }
       setEmailCode("");
       setEmailCodeSent(true);
       setResendTimer(30);
@@ -269,12 +279,31 @@ export function TenantOtpSignIn({
     }
     setIsSending(true);
     try {
-      const result = await signIn.emailCode.verifyCode({ code: emailCode });
-      if (result.error) throw result.error;
-      if (signIn.status !== "complete") {
-        throw new Error("Email verification could not be completed.");
+      if (schooldbEmailOtp) {
+        const response = await fetch("/api/v1/public/auth/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "VERIFY", channel: "EMAIL", email: emailAddress.trim(), otp: emailCode, schoolSlug }),
+        });
+        const data = await response.json() as {
+          error?: string; token?: string; role?: string;
+          requiresAccountSelection?: boolean; challengeId?: string; accounts?: AccountChoice[];
+        };
+        if (!response.ok) throw new Error(data.error || "Email OTP verification failed.");
+        if (data.requiresAccountSelection && data.challengeId && data.accounts?.length) {
+          setChallengeId(data.challengeId);
+          setAccountChoices(data.accounts);
+          toast.success("Email verified. Choose an account or role.");
+          return;
+        }
+        if (!data.token) throw new Error("Authentication could not be completed.");
+        await completeSignIn(data.token, data.role);
+      } else {
+        const result = await signIn.emailCode.verifyCode({ code: emailCode });
+        if (result.error) throw result.error;
+        if (signIn.status !== "complete") throw new Error("Email verification could not be completed.");
+        await finalizeSignIn();
       }
-      await finalizeSignIn();
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -550,7 +579,7 @@ export function TenantOtpSignIn({
                   <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
                     Continue with Google using the registered email for this school.
                   </div>
-                ) : emailMode ? (
+                ) : emailMode && accountChoices.length === 0 ? (
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -562,7 +591,7 @@ export function TenantOtpSignIn({
                   >
                     <label className="grid gap-2.5">
                       <span className="text-sm font-bold text-slate-700">
-                        School email ID
+                        {schooldbEmailOtp ? "Registered SchoolDB email ID" : "School email ID"}
                       </span>
                       <div className="group relative">
                         <Mail className="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-500" />
@@ -656,7 +685,7 @@ export function TenantOtpSignIn({
                       <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
                       <div>
                         <p className="text-sm font-bold text-emerald-950">
-                          Mobile number verified
+                          {emailMode ? "Email verified" : "Mobile number verified"}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-emerald-700">
                           Select the person and role you want to continue as.
@@ -695,10 +724,10 @@ export function TenantOtpSignIn({
 
                     <button
                       type="button"
-                      onClick={resetPhone}
+                      onClick={() => emailMode ? switchLoginMode("EMAIL") : resetPhone()}
                       className="text-xs font-bold text-slate-500 transition hover:text-indigo-600"
                     >
-                      Use a different mobile number
+                      {emailMode ? "Use a different email address" : "Use a different mobile number"}
                     </button>
                   </div>
                 ) : (
