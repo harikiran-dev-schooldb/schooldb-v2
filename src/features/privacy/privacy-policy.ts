@@ -127,6 +127,11 @@ export async function updateSchoolPrivacyPolicy(
       "No-collection mode remains locked until all protected contact collection paths are removed.",
     );
   }
+  // Until every plaintext write path and dependent login/communication flow is fenced,
+  // even a zero-count initialization or client review cannot authorize a new cutover.
+  if (input.mode === "SCHOOL_ENCRYPTED" && current.mode !== "SCHOOL_ENCRYPTED") {
+    throw new ApiError(409, "Encrypted privacy cutover is not available until migration and compatibility verification are complete.");
+  }
   if (input.mode === "SCHOOL_ENCRYPTED") {
     if (input.mobileOtpEnabled) throw new ApiError(400, "Mobile OTP must be disabled in school-encrypted mode.");
     const [vault, verifiedRecoveryCount, authorizedDeviceCount, storedPolicy] = await Promise.all([
