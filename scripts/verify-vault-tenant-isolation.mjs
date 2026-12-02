@@ -62,7 +62,18 @@ try {
   await client.query(insertStudent,[randomUUID(),b]);
   const guards = await client.query("SELECT count(*)::int AS count FROM pg_trigger WHERE tgname='schooldb_contact_write_guard' AND NOT tgisinternal");
   assert.equal(guards.rows[0].count,10);
-  console.log("Vault tenant foreign keys, rotation records and restricted contact write guards verified.");
+  const teacher = randomUUID();
+  await client.query('INSERT INTO "Teacher" (id,"schoolId","employeeId","fullName",gender,"updatedAt") VALUES ($1,$2,$1,\'Synthetic teacher\',\'MALE\',now())',[teacher,a]);
+  const moduleSql = 'INSERT INTO "EncryptedModuleContact" (id,"schoolId","keyVersionId","teacherId",ciphertext,nonce,"sourceUpdatedAt","updatedAt") VALUES ($1,$2,$3,$4,\'fixture\',\'fixture\',now(),now())';
+  await rejected(moduleSql,[randomUUID(),b,key,teacher],"23503");
+  await rejected(moduleSql,[randomUUID(),a,key,teacher],"23503");
+  await rejected(moduleSql,[randomUUID(),a,rotationKey,null],"23514");
+  const moduleCopy = randomUUID();
+  await client.query(moduleSql,[moduleCopy,a,rotationKey,teacher]);
+  await rejected(moduleSql,[randomUUID(),a,rotationKey,teacher],"23505");
+  const moduleRow = await client.query('SELECT "verifiedAt" FROM "EncryptedModuleContact" WHERE id=$1',[moduleCopy]);
+  assert.equal(moduleRow.rows[0].verifiedAt,null);
+  console.log("Vault tenant foreign keys, module copy constraints, rotation records and restricted contact write guards verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();
