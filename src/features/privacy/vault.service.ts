@@ -174,6 +174,7 @@ export async function recoverVaultDevice(actor: AuditActor, value: unknown) {
       if (!key || key.status !== "ACTIVE") throw new ApiError(409, "The active Contact Vault key is unavailable.");
       const pendingKeys = await tx.vaultKeyVersion.findMany({ where: { schoolId: actor.schoolId, category: "CONTACT", status: "PENDING", id: { not: key.id } }, select: { id: true } });
       const pendingIds = pendingKeys.map(item => item.id);
+      await tx.moduleContactRotation.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: { in: pendingIds } } });
       await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: { in: pendingIds } } });
       await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: { in: pendingIds } } });
       await tx.vaultRecoveryEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: { in: pendingIds } } });
