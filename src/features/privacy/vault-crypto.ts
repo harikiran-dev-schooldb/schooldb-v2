@@ -76,6 +76,20 @@ async function deriveRecoveryKey(code: string, salt: Uint8Array) {
   );
 }
 
+type RecoveryProofContext = { label: string; ciphertext: string; nonce: string; salt: string; iterations: number };
+
+// The recovery code has 256 bits of random entropy. Domain separation prevents
+// the one-time verification proof from serving as an encryption key.
+export async function recoveryEnvelopeProof(code: string, envelope: RecoveryProofContext) {
+  const material = await crypto.subtle.importKey("raw", base64UrlToBytes(code), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const message = encoder.encode(JSON.stringify(["schooldb:recovery-proof:v1", envelope.label, envelope.ciphertext, envelope.nonce, envelope.salt, envelope.iterations]));
+  return bytesToBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC", material, message)));
+}
+
+export async function recoveryProofCommitment(proof: string) {
+  return bytesToBase64Url(await sha256(encoder.encode(proof)));
+}
+
 export async function createRecoveryEnvelope(vaultKey: CryptoKey, label: string) {
   const codeBytes = crypto.getRandomValues(new Uint8Array(32));
   const code = bytesToBase64Url(codeBytes);
@@ -86,7 +100,9 @@ export async function createRecoveryEnvelope(vaultKey: CryptoKey, label: string)
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", vaultKey));
   try {
     const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: encoder.encode(`schooldb:recovery:v1:${label}`) }, recoveryKey, raw);
-    return { code, envelope: { label, ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)), nonce: bytesToBase64Url(nonce), salt: bytesToBase64Url(salt), iterations: VAULT_RECOVERY_ITERATIONS } };
+    const envelope = { label, ciphertext: bytesToBase64Url(new Uint8Array(ciphertext)), nonce: bytesToBase64Url(nonce), salt: bytesToBase64Url(salt), iterations: VAULT_RECOVERY_ITERATIONS };
+    const proofCommitment = await recoveryProofCommitment(await recoveryEnvelopeProof(code, envelope));
+    return { code, envelope: { ...envelope, proofCommitment } };
   } finally { raw.fill(0); }
 }
 
