@@ -72,19 +72,13 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
     setBusyAction("start");
     try {
       if (status.incompatibleRecords) throw new Error("Repair records that are not on the active key before rotation.");
-      const [newKey, first, second] = await Promise.all([
-        generateContactVaultKey(),
-        generateContactVaultKey().then((temporary) => createRecoveryEnvelope(temporary, "unused")),
-        generateContactVaultKey().then((temporary) => createRecoveryEnvelope(temporary, "unused")),
-      ]);
+      const newKey = await generateContactVaultKey();
       // Recovery copies must wrap the same newly generated vault key.
       const [principalCopy, schoolCopy, keyVerifier] = await Promise.all([
         createRecoveryEnvelope(newKey, "Principal offline copy"),
         createRecoveryEnvelope(newKey, "School safe copy"),
         vaultKeyVerifier(newKey),
       ]);
-      void first;
-      void second;
       const deviceEnvelopes = await Promise.all(status.devices.map(async (device) => {
         const publicKey = await crypto.subtle.importKey("jwk", device.publicKeyJwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
         if (await publicKeyFingerprint(device.publicKeyJwk) !== device.publicKeyFingerprint) throw new Error(`Device fingerprint changed for ${device.name}.`);
@@ -144,6 +138,7 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
         const batchPayload = await batchResponse.json();
         if (!batchResponse.ok) throw new Error(batchPayload.message || "Could not load a rotation batch.");
         const batch = batchPayload.data as { schoolId: string; activeKeyVersion: number; targetKeyVersion: number; pendingWrappedKey: string; records: Array<{ id: string; studentId: string; ciphertext: string; nonce: string; keyVersion: number; updatedAt: string }> };
+        if (batch.schoolId !== activePayload.data.schoolId || batch.activeKeyVersion !== activePayload.data.keyVersion || batch.targetKeyVersion !== status.pending.version) throw new Error("Rotation scope or key changed. Refresh before continuing.");
         if (!batch.records.length) break;
         const pendingKey = await unwrapVaultKeyForDevice(batch.pendingWrappedKey, deviceKeys.privateKey);
         const staged = await Promise.all(batch.records.map(async (record) => {
