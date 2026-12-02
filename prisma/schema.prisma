@@ -630,6 +630,7 @@ model VaultKeyVersion {
   recoveryEnvelopes VaultRecoveryEnvelope[]
   rotationRecords   VaultKeyRotationRecord[]
   moduleContacts EncryptedModuleContact[]
+  moduleRotations ModuleContactRotation[]
 
   @@unique([schoolId, category, version])
   @@unique([schoolId, id])
@@ -3255,8 +3256,30 @@ model EncryptedModuleContact {
   admissionApplication   AdmissionApplication? @relation(fields: [schoolId, admissionApplicationId], references: [schoolId, id], onDelete: Cascade)
   admissionEnquiry       AdmissionEnquiry? @relation(fields: [schoolId, admissionEnquiryId], references: [schoolId, id], onDelete: Cascade)
 
+  rotationCopies ModuleContactRotation[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, teacherId])
   @@unique([schoolId, admissionApplicationId])
   @@unique([schoolId, admissionEnquiryId])
+  @@index([schoolId, keyVersionId])
+}
+
+model ModuleContactRotation {
+  id String @id @default(cuid())
+  schoolId String
+  keyVersionId String
+  recordId String
+  sourceKeyVersionId String
+  sourceUpdatedAt DateTime
+  ciphertext String @db.Text
+  nonce String @db.VarChar(32)
+  verifiedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  keyVersion VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+  sourceRecord EncryptedModuleContact @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, keyVersionId, recordId])
   @@index([schoolId, keyVersionId])
 }
