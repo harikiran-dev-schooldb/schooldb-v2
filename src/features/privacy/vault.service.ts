@@ -1,4 +1,4 @@
-import { createHash, createPublicKey } from "node:crypto";
+import { createHash, createPublicKey, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION, VAULT_RECOVERY_ITERATIONS } from "./vault-contract";
@@ -10,11 +10,11 @@ import { prisma } from "@/lib/prisma";
 
 const base64url = z.string().regex(/^[A-Za-z0-9_-]+$/);
 const publicJwk = z.object({ kty: z.literal("RSA"), n: base64url.length(512), e: z.literal("AQAB"), alg: z.string().optional(), ext: z.boolean().optional(), key_ops: z.array(z.string()).optional() });
-const recoveryEnvelope = z.object({ label: z.string().trim().min(3).max(120), ciphertext: base64url.length(64), nonce: base64url.length(16), salt: base64url.length(22), iterations: z.literal(VAULT_RECOVERY_ITERATIONS) });
+const recoveryEnvelope = z.object({ label: z.string().trim().min(3).max(120), ciphertext: base64url.length(64), nonce: base64url.length(16), salt: base64url.length(22), iterations: z.literal(VAULT_RECOVERY_ITERATIONS), proofCommitment: base64url.length(43) });
 export const activateVaultSchema = z.object({
   keyVerifier: base64url.length(43),
   device: z.object({ name: z.string().trim().min(2).max(120), platform: z.string().trim().min(2).max(40), publicKeyJwk: publicJwk, publicKeyFingerprint: base64url.length(43), wrappedKey: base64url.length(512) }),
-  recoveryEnvelopes: z.array(recoveryEnvelope).length(2).refine((items) => new Set(items.map((item) => item.label.toLowerCase())).size === 2, "Recovery labels must be different."),
+  recoveryEnvelopes: z.array(recoveryEnvelope).length(2).refine((items) => new Set(items.map((item) => item.label.toLowerCase())).size === 2 && new Set(items.map(item => item.proofCommitment)).size === 2, "Recovery labels and proof commitments must be different."),
 });
 
 export function serverPublicKeyFingerprint(jwk: JsonWebKey) {
@@ -62,7 +62,7 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
     throw new ApiError(403, "Only the school's designated Principal can verify vault recovery.");
   }
   await requireRecentAuthentication(actor);
-  const input = z.object({ recoveryEnvelopeId: z.string().min(1), keyVerifier: base64url.length(43) }).parse(value);
+  const input = z.object({ recoveryEnvelopeId: z.string().min(1), keyVerifier: base64url.length(43), proof: base64url.length(43).optional() }).parse(value);
   return prisma.$transaction(async (tx) => {
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId } });
     if (!vault || vault.keyVerifier !== input.keyVerifier) throw new ApiError(400, "Recovery verification failed.");
@@ -70,7 +70,14 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
     const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true } });
     if (!key) throw new ApiError(409, "The current vault key is unavailable.");
     const where = { id: input.recoveryEnvelopeId, schoolId: actor.schoolId, keyVersionId: key.id };
-    if (!await tx.vaultRecoveryEnvelope.findFirst({ where, select: { id: true } })) throw new ApiError(404, "Recovery envelope not found.");
+    const envelope = await tx.vaultRecoveryEnvelope.findFirst({ where, select: { id: true, proofCommitment: true } });
+    if (!envelope) throw new ApiError(404, "Recovery envelope not found.");
+    if (envelope.proofCommitment) {
+      if (!input.proof) throw new ApiError(400, "The recovery copy proof is required.");
+      const expected = Buffer.from(envelope.proofCommitment, "utf8");
+      const actual = Buffer.from(createHash("sha256").update(input.proof).digest("base64url"), "utf8");
+      if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) throw new ApiError(400, "Recovery copy proof did not match.");
+    }
     const changed = await tx.vaultRecoveryEnvelope.updateMany({ where: { ...where, verifiedAt: null }, data: { verifiedAt: new Date() } });
     const verified = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersionId: key.id, verifiedAt: { not: null } } });
     if (verified >= 2 && vault.status === "PENDING_RECOVERY") {
