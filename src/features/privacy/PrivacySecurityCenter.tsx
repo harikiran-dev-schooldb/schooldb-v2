@@ -43,10 +43,11 @@ function Setting({ label, description, checked, disabled, onChange }: {
   </div>;
 }
 
-export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled, modulePreviewEnabled }: {
+export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled, modulePreviewEnabled, canRecordReview }: {
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
   modulePreviewEnabled: boolean;
+  canRecordReview: boolean;
   initialPolicy: Policy;
   readiness: Readiness;
   recentlyAuthenticated: boolean;
@@ -118,7 +119,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")} · {account.status.replaceAll("_"," ").toLowerCase()}</li>)}</ul>}
       </CardContent></Card>
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
-      <MigrationReadinessPanel key={schoolSlug} schoolSlug={schoolSlug}/>
+      <MigrationReadinessPanel key={schoolSlug} schoolSlug={schoolSlug} canRecordReview={canRecordReview && recentlyAuthenticated}/>
       {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
       <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
       {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
