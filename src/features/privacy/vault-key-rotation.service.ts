@@ -171,6 +171,8 @@ export async function stageVaultKeyRotation(actor: AuditActor, deviceId: string 
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
       if (!pending || pending.status !== "PENDING") throw new ApiError(409, "The target vault key is no longer pending.");
+      const currentDevice = await tx.vaultDevice.findFirst({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
+      if (!currentDevice) throw new ApiError(403, "Device authorization changed.");
       const deviceEnvelope = await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: pending.id } }, select: { id: true } });
       if (!deviceEnvelope) throw new ApiError(403, "This device has no pending vault-key envelope.");
       const persisted = [];
@@ -260,6 +262,7 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
           AND e."schoolId" = r."schoolId" AND e."id" = r."recordId"
           AND e."category" = 'CONTACT' AND e."keyVersion" = ${vault.activeKeyVersion}
           AND e."updatedAt" = r."sourceUpdatedAt" AND e."keyVersion" = r."sourceKeyVersion"
+          AND r."verifiedAt" IS NOT NULL
       `);
       if (changed !== counts.totalRecords) throw new ApiError(409, "Encrypted records changed during activation. Continue rotation and retry.");
       const activatedAt = new Date();
