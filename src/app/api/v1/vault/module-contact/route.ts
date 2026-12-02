@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { requireMembership } from "@/lib/auth";
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { ApiResponse } from "@/lib/response";
+import { writeAuditLog } from "@/lib/audit";
+import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
+import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
+import { moduleContactCopySchema, moduleContactReviewSchema, moduleContactScopeSchema, moduleContactFields, moduleContactFixtureAllowed, moduleContactPayload, moduleContactPreviewEnabled, MODULE_CONTACT_SOURCE_COLUMNS, type ModuleContactType } from "@/features/privacy/module-contact-core";
+
+async function handle(fn: () => Promise<Response>) {
+  let response: Response;
+  try { response = await fn(); }
+  catch (error) { response = error instanceof ApiError ? ApiResponse.error(error.message, error.status) : ApiResponse.error("Module contact preview could not be completed. Plaintext retained.", 500); }
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+async function authorize(request: Request) {
+  if (!moduleContactPreviewEnabled(process.env)) throw new ApiError(404, "Module contact preview unavailable.");
+  const actor = await requireMembership();
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Designated Principal required.");
+  await requireRecentAuthentication(actor);
+  const device = await requireAuthorizedVaultDevice(actor, request.headers.get("x-vault-device-id"));
+  return { actor, device };
+}
+
+async function activeKey(tx: Prisma.TransactionClient, schoolId: string, userId: string, deviceId: string) {
+  const [vault, device, membership, event] = await Promise.all([
+    tx.schoolVault.findUnique({ where: { schoolId }, select: { status: true, activeKeyVersion: true } }),
+    tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId, userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
+    tx.membership.findFirst({ where: { schoolId, userId, isActive: true }, select: { role: true, designation: true } }),
+    tx.authenticationEvent.findFirst({ where: { schoolId, userId, expiresAt: { gt: new Date() } }, select: { id: true } }),
+  ]);
+  if (!device || !membership || !canOwnSchoolVault(membership) || !event) throw new ApiError(403, "Recent Principal and device authorization required.");
+  if (vault?.status !== "ACTIVE") throw new ApiError(409, "Activate the Contact Vault first.");
+  const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, version: true, status: true } });
+  if (!key || key.status !== "ACTIVE") throw new ApiError(409, "Active key required.");
+  if (await tx.vaultKeyVersion.findFirst({ where: { schoolId, category: "CONTACT", status: "PENDING" }, select: { id: true } })) throw new ApiError(409, "Finish or cancel the pending key rotation first.");
+  const [envelope, recoveries] = await Promise.all([
+    tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId, deviceId, keyVersionId: key.id } }, select: { id: true } }),
+    tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersionId: key.id, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
+  ]);
+  if (!envelope || recoveries < 2) throw new ApiError(409, "Verified recovery arrangements and device envelope required.");
+  return key;
+}
+
+async function sourceRecord(tx: Prisma.TransactionClient, schoolId: string, type: ModuleContactType, sourceId: string) {
+  if (!moduleContactFixtureAllowed(process.env, type, sourceId)) throw new ApiError(404, "Synthetic fixture not available.");
+  const table = Prisma.raw('"' + type + '"');
+  const fields = Prisma.join(moduleContactFields(type).map(field => Prisma.raw('"' + field + '"')));
+  const [source] = await tx.$queryRaw<Array<Record<string, unknown> & { updatedAt: Date }>>(Prisma.sql`SELECT "updatedAt", ${fields} FROM ${table} WHERE "schoolId" = ${schoolId} AND id = ${sourceId}`);
+  if (!source) throw new ApiError(404, "Synthetic fixture not found in this school.");
+  return source;
+}
+
+export async function GET(request: Request) {
+  return handle(async () => {
+    const { actor, device } = await authorize(request);
+    const params = new URL(request.url).searchParams;
+    const parsed = moduleContactScopeSchema.safeParse({ type: params.get("type"), sourceId: params.get("sourceId") });
+    if (!parsed.success) throw new ApiError(400, "Invalid module fixture.");
+    const { type, sourceId } = parsed.data;
+    return ApiResponse.success(await prisma.$transaction(async tx => {
+      const key = await activeKey(tx, actor.schoolId, actor.userId, device.id);
+      const source = await sourceRecord(tx, actor.schoolId, type, sourceId);
+      const copy = await tx.encryptedModuleContact.findFirst({ where: { schoolId: actor.schoolId, [MODULE_CONTACT_SOURCE_COLUMNS[type]]: sourceId } });
+      if (copy && copy.keyVersionId !== key.id) throw new ApiError(409, "Copy is on a different key version.");
+      return { schoolId: actor.schoolId, type, sourceId, recordId: copy?.id ?? randomUUID(), sourceUpdatedAt: source.updatedAt.toISOString(), keyVersion: key.version, payload: moduleContactPayload(type, source), copy };
+    }, { isolationLevel: "Serializable" }));
+  });
+}
+
+export async function POST(request: Request) {
+  return handle(async () => {
+    const { actor, device } = await authorize(request);
+    const value: unknown = await request.json();
+    const review = moduleContactReviewSchema.safeParse(value);
+    if (review.success) {
+      const input = review.data;
+      return ApiResponse.success(await prisma.$transaction(async tx => {
+        const key = await activeKey(tx, actor.schoolId, actor.userId, device.id);
+        const source = await sourceRecord(tx, actor.schoolId, input.type, input.sourceId);
+        const copy = await tx.encryptedModuleContact.findFirst({ where: { id: input.id, schoolId: actor.schoolId, [MODULE_CONTACT_SOURCE_COLUMNS[input.type]]: input.sourceId, keyVersionId: key.id, updatedAt: new Date(input.recordUpdatedAt), sourceUpdatedAt: source.updatedAt, ciphertext: input.ciphertext, nonce: input.nonce } });
+        if (!copy || key.version !== input.keyVersion || source.updatedAt.toISOString() !== input.sourceUpdatedAt) throw new ApiError(409, "Source or stored copy changed. Review again.");
+        await tx.encryptedModuleContact.update({ where: { id: copy.id }, data: { verifiedAt: new Date() } });
+        await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "MODULE_CONTACT_REVIEW", entityId: copy.id, summary: "Recorded browser-reported module contact readback. Plaintext retained.", metadata: { type: input.type, sourceUpdatedAt: input.sourceUpdatedAt, keyVersion: key.version } });
+        return { verified: true };
+      }, { isolationLevel: "Serializable" }));
+    }
+    const parsed = moduleContactCopySchema.safeParse(value);
+    if (!parsed.success) throw new ApiError(400, "Invalid encrypted module contact.");
+    const input = parsed.data;
+    return ApiResponse.success(await prisma.$transaction(async tx => {
+      const key = await activeKey(tx, actor.schoolId, actor.userId, device.id);
+      const source = await sourceRecord(tx, actor.schoolId, input.type, input.sourceId);
+      if (key.version !== input.keyVersion || source.updatedAt.toISOString() !== input.sourceUpdatedAt) throw new ApiError(409, "Source or key changed.");
+      const existing = await tx.encryptedModuleContact.findFirst({ where: { schoolId: actor.schoolId, [MODULE_CONTACT_SOURCE_COLUMNS[input.type]]: input.sourceId } });
+      if (existing) throw new ApiError(409, "Copy already exists; review it separately.");
+      const copy = await tx.encryptedModuleContact.create({ data: { id: input.id, schoolId: actor.schoolId, keyVersionId: key.id, teacherId: input.type === "Teacher" ? input.sourceId : null, admissionApplicationId: input.type === "AdmissionApplication" ? input.sourceId : null, admissionEnquiryId: input.type === "AdmissionEnquiry" ? input.sourceId : null, ciphertext: input.ciphertext, nonce: input.nonce, formatVersion: input.formatVersion, sourceUpdatedAt: source.updatedAt } });
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "IMPORT", entityType: "MODULE_CONTACT_COPY", entityId: copy.id, summary: "Stored synthetic encrypted module contact copy; plaintext retained.", metadata: { type: input.type, keyVersion: key.version } });
+      return copy;
+    }, { isolationLevel: "Serializable" }));
+  });
+}
