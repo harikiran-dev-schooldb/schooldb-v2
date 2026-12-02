@@ -25,7 +25,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
       select: { id: true },
     }),
     prisma.auditLog.findMany({
-      where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY"] } },
+      where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY", "CONTACT_MIGRATION_REVIEW"] } },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, actorName: true, summary: true, createdAt: true },
