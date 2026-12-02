@@ -47,3 +47,7 @@ Record the exact commit, CI run, staging evidence, restore drill and responsible
 ### Existing-copy review
 
 The fixture-only preview now pages through existing encrypted copies, decrypts under the active browser key, and records MATCH, MISMATCH or UNREADABLE as a browser assertion. Audit receipts are bound to both source and ciphertext revisions and device ID; stale assertions are rejected in a serializable transaction. Receipts are not independent cryptographic attestations and never authorize deletion. New transitions to SCHOOL_ENCRYPTED remain explicitly blocked server-side and in the UI until actual cutover protections exist. Existing encrypted policies are not rewritten.
+
+### Recovery proof hardening
+
+New vault initialization creates two distinct envelope-bound HMAC proofs derived from random recovery codes, stores only their SHA-256 commitments and requires the matching proof plus the shared key verifier. This prevents one recovery proof from satisfying both new envelopes. The browser still checks decryption; the server cannot independently establish that an adversarial client generated or stored recovery material correctly. Legacy envelopes retain their existing behavior, but cannot satisfy the copy-preview's new proof requirement. The additive Prisma migration has not been applied to any hosted database; test on a disposable database and then the isolated staging branch before deploying this candidate. Replacement-device recovery and key rotation are still required before removing plaintext.
