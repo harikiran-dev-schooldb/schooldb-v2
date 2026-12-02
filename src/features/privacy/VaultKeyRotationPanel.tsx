@@ -145,12 +145,12 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
           const response = await fetch("/api/v1/vault/key-rotation/module-batch", { headers: headers(), cache: "no-store" });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.message || "Could not load module rotation batch.");
-          const next = payload.data as {schoolId:string;activeKeyVersion:number;targetKeyVersion:number;pendingWrappedKey:string;records:Array<{id:string;teacherId:string|null;admissionApplicationId:string|null;admissionEnquiryId:string|null;ciphertext:string;nonce:string;updatedAt:string}>};
+          const next = payload.data as {schoolId:string;activeKeyVersion:number;targetKeyVersion:number;pendingWrappedKey:string;records:Array<{id:string;teacherId:string|null;admissionApplicationId:string|null;admissionEnquiryId:string|null;transportVehicleId:string|null;studentHealthRecordId:string|null;pickupAuthorizationId:string|null;visitorLogId:string|null;supportTicketId:string|null;whatsappRecipientId:string|null;ciphertext:string;nonce:string;updatedAt:string}>};
           if (next.schoolId !== batch.schoolId || next.activeKeyVersion !== batch.activeKeyVersion || next.targetKeyVersion !== batch.targetKeyVersion) throw new Error("Module rotation scope changed.");
           if (!next.records.length) break;
           const newKey = await unwrapVaultKeyForDevice(next.pendingWrappedKey, deviceKeys.privateKey);
           const prepared = await Promise.all(next.records.map(async record=>{
-            const sources = ([["Teacher",record.teacherId],["AdmissionApplication",record.admissionApplicationId],["AdmissionEnquiry",record.admissionEnquiryId]] as const).filter(item=>item[1]!==null);
+            const sources = ([["Teacher",record.teacherId],["AdmissionApplication",record.admissionApplicationId],["AdmissionEnquiry",record.admissionEnquiryId],["TransportVehicle",record.transportVehicleId],["StudentHealthRecord",record.studentHealthRecordId],["PickupAuthorization",record.pickupAuthorizationId],["VisitorLog",record.visitorLogId],["SupportTicket",record.supportTicketId],["WhatsappRecipient",record.whatsappRecipientId]] as const).filter(item=>item[1]!==null);
             if(sources.length!==1 || !sources[0][1]) throw new Error("Invalid module source.");
             const scope = {schoolId:next.schoolId,type:sources[0][0] as ModuleContactType,sourceId:sources[0][1],recordId:record.id,keyVersion:next.activeKeyVersion};
             const original = await decryptModuleContact(activeKey,scope,record);
