@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { moduleContactCopySchema, moduleContactFixtureAllowed, moduleContactMatches, moduleContactPayload } from "../src/features/privacy/module-contact-core.ts";
+import { readFileSync } from "node:fs";
+import { MODULE_CONTACT_TYPES, MODULE_CONTACT_SOURCE_COLUMNS, moduleContactFields, moduleContactCopySchema, moduleContactFixtureAllowed, moduleContactMatches, moduleContactPayload } from "../src/features/privacy/module-contact-core.ts";
 import { encryptModuleContact, decryptModuleContact } from "../src/features/privacy/module-contact-crypto.ts";
 import { generateContactVaultKey } from "../src/features/privacy/vault-crypto.ts";
 
@@ -48,4 +49,30 @@ test("module key rotation preserves exact contact payload across versions", asyn
   assert.ok(moduleContactMatches(original,await decryptModuleContact(newKey,target,next)));
   await assert.rejects(decryptModuleContact(oldKey,target,next));
   await assert.rejects(decryptModuleContact(newKey,source,next));
+});
+
+test("every school-scoped module except students uses tenant-bound encrypted storage", () => {
+  assert.equal(MODULE_CONTACT_TYPES.length,9);
+  const schema=readFileSync(new URL("../prisma/schema.prisma",import.meta.url),"utf8");
+  const migrations=["20261202150000_module_contact_storage","20261202170000_remaining_module_contacts"].map(name=>readFileSync(new URL("../prisma/migrations/"+name+"/migration.sql",import.meta.url),"utf8")).join("\n");
+  for(const type of MODULE_CONTACT_TYPES){
+    const column=MODULE_CONTACT_SOURCE_COLUMNS[type];
+    assert.ok(moduleContactFields(type).length>0);
+    assert.ok(schema.includes("@@unique([schoolId, "+column+"])"));
+    assert.ok(migrations.includes('REFERENCES "'+type+'"("schoolId",'));
+    assert.ok(migrations.includes('"'+column+'"'));
+  }
+});
+
+test("remaining contact modules preserve exact values and reject cross-module ciphertext", async()=>{
+  const key=await generateContactVaultKey();
+  for(const type of MODULE_CONTACT_TYPES){
+    const source=Object.fromEntries(moduleContactFields(type).map((field,index)=>[field,index===0?"  synthetic  ":null]));
+    const payload=moduleContactPayload(type,source);
+    const scope={schoolId:"synthetic-school",type,sourceId:"fixture",recordId:"encrypted-fixture",keyVersion:1};
+    const encrypted=await encryptModuleContact(key,scope,payload);
+    assert.ok(moduleContactMatches(payload,await decryptModuleContact(key,scope,encrypted)));
+    const other=MODULE_CONTACT_TYPES.find(value=>value!==type)!;
+    await assert.rejects(decryptModuleContact(key,{...scope,type:other},encrypted));
+  }
 });
