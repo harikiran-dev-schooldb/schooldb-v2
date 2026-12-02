@@ -48,9 +48,10 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
   audit: Array<{ id: string; actorName: string; summary: string; createdAt: string }>;
   initialVault: {
     vault: null | { status: string; algorithm: string; activeKeyVersion: number; recoveryVerifiedAt: Date | null };
-    devices: Array<{ id: string; name: string; status: string; publicKeyFingerprint: string }>;
+    devices: Array<{ id: string; name: string; platform: string; status: string; publicKeyJwk: JsonWebKey | null; publicKeyFingerprint: string }>;
     recovery: Array<{ id: string; label: string; verifiedAt: Date | null }>;
     currentUserDeviceIds: string[];
+    currentUserPendingDeviceIds: string[];
   };
 }) {
   const [policy, setPolicy] = useState(initialPolicy);

@@ -16,6 +16,7 @@ import {
   recoverVaultKey,
   recoveryEnvelopeProof,
   recoveryProofCommitment,
+  rewrapVaultKeyForDevice,
   unwrapVaultKeyForDevice,
   vaultKeyVerifier,
   wrapVaultKeyForDevice,
@@ -44,6 +45,27 @@ test("web and device key wrapping preserves a Contact Vault key", async () => {
     }),
     { phone: "9876543210" },
   );
+});
+
+test("an authorized device can hand the vault key to a second device without making the AES key exportable", async () => {
+  const [firstDevice, secondDevice, key] = await Promise.all([generateDeviceKeyPair(), generateDeviceKeyPair(), generateContactVaultKey()]);
+  const firstEnvelope = await wrapVaultKeyForDevice(key, firstDevice.publicKey);
+  const secondEnvelope = await rewrapVaultKeyForDevice(firstEnvelope, firstDevice.privateKey, secondDevice.publicKey);
+  const secondKey = await unwrapVaultKeyForDevice(secondEnvelope, secondDevice.privateKey);
+  assert.equal(secondKey.extractable, false);
+  const encrypted = await encryptContactPayload({ key: secondKey, schoolId: "school-a", recordId: "handoff-record", keyVersion: 1, payload: { phone: "9876543210" } });
+  assert.deepEqual(await decryptContactPayload({ key, schoolId: "school-a", recordId: encrypted.id, keyVersion: 1, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce }), { phone: "9876543210" });
+  await assert.rejects(() => unwrapVaultKeyForDevice(secondEnvelope, firstDevice.privateKey));
+});
+
+test("an authorized device can explicitly unlock an exportable key only for recovery-copy rotation", async () => {
+  const [device, key] = await Promise.all([generateDeviceKeyPair(), generateContactVaultKey()]);
+  const wrapped = await wrapVaultKeyForDevice(key, device.publicKey);
+  const ordinaryUnlock = await unwrapVaultKeyForDevice(wrapped, device.privateKey);
+  const recoveryUnlock = await unwrapVaultKeyForDevice(wrapped, device.privateKey, true);
+  assert.equal(ordinaryUnlock.extractable, false);
+  assert.equal(recoveryUnlock.extractable, true);
+  assert.equal(await vaultKeyVerifier(recoveryUnlock), await vaultKeyVerifier(key));
 });
 
 test("AES-256-GCM rejects tampering and incorrect school context", async () => {

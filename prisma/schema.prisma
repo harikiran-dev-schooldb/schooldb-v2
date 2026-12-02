@@ -170,6 +170,7 @@ model School {
   vaultDevices                  VaultDevice[]
   vaultDeviceKeyEnvelopes       VaultDeviceKeyEnvelope[]
   vaultRecoveryEnvelopes        VaultRecoveryEnvelope[]
+  vaultRotationRecords          VaultKeyRotationRecord[]
   encryptedStudentData          EncryptedStudentData[]
 }
 
@@ -619,12 +620,14 @@ model VaultKeyVersion {
   category          VaultCategory
   version           Int
   status            VaultKeyStatus           @default(PENDING)
+  keyVerifier       String?                  @db.VarChar(128)
   createdAt         DateTime                 @default(now())
   activatedAt       DateTime?
   retiredAt         DateTime?
   school            School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   deviceEnvelopes   VaultDeviceKeyEnvelope[]
   recoveryEnvelopes VaultRecoveryEnvelope[]
+  rotationRecords   VaultKeyRotationRecord[]
 
   @@unique([schoolId, category, version])
   @@unique([schoolId, id])
@@ -673,43 +676,69 @@ model VaultDeviceKeyEnvelope {
 }
 
 model VaultRecoveryEnvelope {
-  id           String          @id @default(cuid())
-  schoolId     String
-  keyVersionId String
-  label        String          @db.VarChar(120)
-  ciphertext   String          @db.Text
-  nonce        String          @db.VarChar(32)
-  salt         String          @db.VarChar(64)
-  kdf          String          @default("PBKDF2-SHA-256") @db.VarChar(40)
-  iterations   Int             @default(310000)
-  createdAt    DateTime        @default(now())
-  verifiedAt   DateTime?
-  proofCommitment String?       @db.VarChar(43)
-  school       School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  keyVersion   VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+  id              String          @id @default(cuid())
+  schoolId        String
+  keyVersionId    String
+  label           String          @db.VarChar(120)
+  ciphertext      String          @db.Text
+  nonce           String          @db.VarChar(32)
+  salt            String          @db.VarChar(64)
+  kdf             String          @default("PBKDF2-SHA-256") @db.VarChar(40)
+  iterations      Int             @default(310000)
+  createdAt       DateTime        @default(now())
+  verifiedAt      DateTime?
+  proofCommitment String?         @db.VarChar(43)
+  school          School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  keyVersion      VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
 
   @@unique([schoolId, label, keyVersionId])
   @@index([schoolId, verifiedAt])
 }
 
 model EncryptedStudentData {
-  id            String        @id
-  schoolId      String
-  studentId     String
-  category      VaultCategory
-  ciphertext    String        @db.Text
-  nonce         String        @db.VarChar(32)
-  algorithm     String        @default("AES-256-GCM") @db.VarChar(40)
-  formatVersion Int           @default(1)
-  keyVersion    Int
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  school        School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  student       Student       @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  id              String                   @id
+  schoolId        String
+  studentId       String
+  category        VaultCategory
+  ciphertext      String                   @db.Text
+  nonce           String                   @db.VarChar(32)
+  algorithm       String                   @default("AES-256-GCM") @db.VarChar(40)
+  formatVersion   Int                      @default(1)
+  keyVersion      Int
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  school          School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student         Student                  @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  rotationRecords VaultKeyRotationRecord[]
 
   @@unique([schoolId, studentId, category])
   @@unique([schoolId, id])
   @@index([schoolId, category, keyVersion])
+}
+
+model VaultKeyRotationRecord {
+  id               String               @id @default(cuid())
+  schoolId         String
+  keyVersionId     String
+  recordId         String
+  studentId        String
+  category         VaultCategory
+  ciphertext       String               @db.Text
+  nonce            String               @db.VarChar(32)
+  algorithm        String               @default("AES-256-GCM") @db.VarChar(40)
+  formatVersion    Int                  @default(1)
+  sourceKeyVersion Int
+  sourceUpdatedAt  DateTime
+  verifiedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  school           School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  keyVersion       VaultKeyVersion      @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+  sourceRecord     EncryptedStudentData @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, keyVersionId, recordId])
+  @@index([schoolId, category, keyVersionId])
+  @@index([schoolId, sourceKeyVersion])
 }
 
 model AuthenticationEvent {
