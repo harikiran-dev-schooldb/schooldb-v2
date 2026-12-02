@@ -58,6 +58,16 @@ test("an authorized device can hand the vault key to a second device without mak
   await assert.rejects(() => unwrapVaultKeyForDevice(secondEnvelope, firstDevice.privateKey));
 });
 
+test("an authorized device can explicitly unlock an exportable key only for recovery-copy rotation", async () => {
+  const [device, key] = await Promise.all([generateDeviceKeyPair(), generateContactVaultKey()]);
+  const wrapped = await wrapVaultKeyForDevice(key, device.publicKey);
+  const ordinaryUnlock = await unwrapVaultKeyForDevice(wrapped, device.privateKey);
+  const recoveryUnlock = await unwrapVaultKeyForDevice(wrapped, device.privateKey, true);
+  assert.equal(ordinaryUnlock.extractable, false);
+  assert.equal(recoveryUnlock.extractable, true);
+  assert.equal(await vaultKeyVerifier(recoveryUnlock), await vaultKeyVerifier(key));
+});
+
 test("AES-256-GCM rejects tampering and incorrect school context", async () => {
   const key = await generateContactVaultKey();
   const encrypted = await encryptContactPayload({ key, schoolId: "school-a", recordId: "record-1", keyVersion: 1, payload: { fatherPhone: "9876543210" } });

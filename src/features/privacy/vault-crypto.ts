@@ -54,9 +54,9 @@ export async function wrapVaultKeyForDevice(vaultKey: CryptoKey, publicKey: Cryp
   } finally { raw.fill(0); }
 }
 
-export async function unwrapVaultKeyForDevice(wrappedKey: string, privateKey: CryptoKey) {
+export async function unwrapVaultKeyForDevice(wrappedKey: string, privateKey: CryptoKey, extractable = false) {
   const raw = new Uint8Array(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, privateKey, base64UrlToBytes(wrappedKey)));
-  try { return await crypto.subtle.importKey("raw", raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+  try { return await crypto.subtle.importKey("raw", raw, { name: "AES-GCM", length: 256 }, extractable, ["encrypt", "decrypt"]); }
   finally { raw.fill(0); }
 }
 

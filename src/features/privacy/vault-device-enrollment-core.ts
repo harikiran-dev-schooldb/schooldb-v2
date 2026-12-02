@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { VAULT_RECOVERY_ITERATIONS } from "./vault-contract.ts";
+
 const base64url = z.string().regex(/^[A-Za-z0-9_-]+$/);
 
 export const vaultDevicePublicJwkSchema = z.object({
@@ -22,6 +24,36 @@ export const approveVaultDeviceSchema = z.object({
   wrappedKey: base64url.length(512),
   publicKeyFingerprint: base64url.length(43),
   keyVersion: z.number().int().positive(),
+});
+
+export const vaultRecoveryEnvelopeSchema = z.object({
+  label: z.string().trim().min(3).max(120),
+  ciphertext: base64url.length(64),
+  nonce: base64url.length(16),
+  salt: base64url.length(22),
+  iterations: z.literal(VAULT_RECOVERY_ITERATIONS),
+  proofCommitment: base64url.length(43),
+});
+
+const replacementRecoveryEnvelopesSchema = z.array(vaultRecoveryEnvelopeSchema).length(2).refine(
+  (items) => new Set(items.map((item) => item.label.toLowerCase())).size === 2
+    && new Set(items.map((item) => item.proofCommitment)).size === 2,
+  "Recovery labels and proof commitments must be different.",
+);
+
+export const recoverVaultDeviceSchema = z.object({
+  recoveryEnvelopeId: z.string().min(1),
+  keyVersion: z.number().int().positive(),
+  keyVerifier: base64url.length(43),
+  proof: base64url.length(43),
+  device: requestVaultDeviceSchema.extend({ wrappedKey: base64url.length(512) }),
+  replacementRecoveryEnvelopes: replacementRecoveryEnvelopesSchema,
+});
+
+export const rotateVaultRecoverySchema = z.object({
+  keyVersion: z.number().int().positive(),
+  keyVerifier: base64url.length(43),
+  replacementRecoveryEnvelopes: replacementRecoveryEnvelopesSchema,
 });
 
 export function approvalMatchesPendingDevice(input: {
