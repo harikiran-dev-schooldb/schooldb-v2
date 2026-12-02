@@ -172,6 +172,7 @@ model School {
   vaultRecoveryEnvelopes        VaultRecoveryEnvelope[]
   vaultRotationRecords          VaultKeyRotationRecord[]
   encryptedStudentData          EncryptedStudentData[]
+  encryptedModuleContacts EncryptedModuleContact[]
 }
 
 model SchoolAnalyticsSetting {
@@ -628,6 +629,7 @@ model VaultKeyVersion {
   deviceEnvelopes   VaultDeviceKeyEnvelope[]
   recoveryEnvelopes VaultRecoveryEnvelope[]
   rotationRecords   VaultKeyRotationRecord[]
+  moduleContacts EncryptedModuleContact[]
 
   @@unique([schoolId, category, version])
   @@unique([schoolId, id])
@@ -1298,6 +1300,9 @@ model AdmissionApplication {
   documents              AdmissionDocument[]
   history                AdmissionStatusHistory[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, applicationNo])
   @@index([schoolId, status, submittedAt(sort: Desc)])
   @@index([schoolId, fatherPhone])
@@ -1678,6 +1683,9 @@ model Teacher {
   studentFollowUps        StudentFollowUp[]
   strategicWorkflows      StrategicWorkflow[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, employeeId])
   @@index([schoolId])
   @@index([schoolId, active, fullName])
@@ -3164,6 +3172,9 @@ model AdmissionEnquiry {
   application    AdmissionApplication?  @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   contactTasks   AdmissionContactTask[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@index([schoolId, state, createdAt])
   @@index([schoolId, academicYearId, mobile])
 }
@@ -3222,4 +3233,30 @@ model AccountProvisionJob {
   @@unique([schoolId, kind, subjectId])
   @@index([status, nextAttemptAt])
   @@index([schoolId, status, updatedAt])
+}
+
+model EncryptedModuleContact {
+  id                     String @id
+  schoolId               String
+  keyVersionId           String
+  teacherId              String?
+  admissionApplicationId String?
+  admissionEnquiryId     String?
+  ciphertext             String @db.Text
+  nonce                  String @db.VarChar(32)
+  formatVersion          Int @default(1)
+  sourceUpdatedAt        DateTime
+  verifiedAt             DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  school                 School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  keyVersion             VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Restrict)
+  teacher                Teacher? @relation(fields: [schoolId, teacherId], references: [schoolId, id], onDelete: Cascade)
+  admissionApplication   AdmissionApplication? @relation(fields: [schoolId, admissionApplicationId], references: [schoolId, id], onDelete: Cascade)
+  admissionEnquiry       AdmissionEnquiry? @relation(fields: [schoolId, admissionEnquiryId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, teacherId])
+  @@unique([schoolId, admissionApplicationId])
+  @@unique([schoolId, admissionEnquiryId])
+  @@index([schoolId, keyVersionId])
 }
