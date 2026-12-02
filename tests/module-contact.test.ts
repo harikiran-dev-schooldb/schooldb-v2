@@ -35,3 +35,17 @@ test("module ciphertext cannot move between schools, modules, source IDs or key 
   await assert.rejects(decryptModuleContact(key,{...scope,recordId:"other"},encrypted));
   await assert.rejects(decryptModuleContact(key,{...scope,keyVersion:2},encrypted));
 });
+
+test("module key rotation preserves exact contact payload across versions", async () => {
+  const oldKey = await generateContactVaultKey();
+  const newKey = await generateContactVaultKey();
+  const source = {schoolId:"school-a",type:"AdmissionApplication" as const,sourceId:"test-app",recordId:"test-copy",keyVersion:1};
+  const original = {email:"synthetic@example.invalid",address:"  ",fatherPhone:"0000000000"};
+  const prior = await encryptModuleContact(oldKey,source,original);
+  const decoded = await decryptModuleContact(oldKey,source,prior) as Record<string,string>;
+  const target = {...source,keyVersion:2};
+  const next = await encryptModuleContact(newKey,target,decoded);
+  assert.ok(moduleContactMatches(original,await decryptModuleContact(newKey,target,next)));
+  await assert.rejects(decryptModuleContact(oldKey,target,next));
+  await assert.rejects(decryptModuleContact(newKey,source,next));
+});
