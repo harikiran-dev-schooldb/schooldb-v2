@@ -73,7 +73,14 @@ try {
   await rejected(moduleSql,[randomUUID(),a,rotationKey,teacher],"23505");
   const moduleRow = await client.query('SELECT "verifiedAt" FROM "EncryptedModuleContact" WHERE id=$1',[moduleCopy]);
   assert.equal(moduleRow.rows[0].verifiedAt,null);
-  console.log("Vault tenant foreign keys, module copy constraints, rotation records and restricted contact write guards verified.");
+  const moduleRotationSql = 'INSERT INTO "ModuleContactRotation" (id,"schoolId","keyVersionId","recordId","sourceKeyVersionId","sourceUpdatedAt",ciphertext,nonce,"updatedAt") VALUES ($1,$2,$3,$4,$5,now(),\'fixture\',\'fixture\',now())';
+  await rejected(moduleRotationSql,[randomUUID(),b,key,moduleCopy,rotationKey],"23503");
+  await rejected(moduleRotationSql,[randomUUID(),a,key,moduleCopy,rotationKey],"23503");
+  const stagedModule = randomUUID();
+  await client.query(moduleRotationSql,[stagedModule,a,rotationKey,moduleCopy,rotationKey]);
+  await rejected(moduleRotationSql,[randomUUID(),a,rotationKey,moduleCopy,rotationKey],"23505");
+  assert.equal((await client.query('SELECT "verifiedAt" FROM "ModuleContactRotation" WHERE id=$1',[stagedModule])).rows[0].verifiedAt,null);
+  console.log("Vault tenant isolation, module rotation constraints and restricted contact write guards verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();
