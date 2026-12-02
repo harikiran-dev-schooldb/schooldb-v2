@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SCHOOL_CONTACT_INVENTORY } from "./contact-inventory-core.ts";
 
-export const MODULE_CONTACT_TYPES = ["Teacher", "AdmissionApplication", "AdmissionEnquiry"] as const;
+export const MODULE_CONTACT_TYPES = ["Teacher", "AdmissionApplication", "AdmissionEnquiry", "TransportVehicle", "StudentHealthRecord", "PickupAuthorization", "VisitorLog", "SupportTicket", "WhatsappRecipient"] as const;
 export const moduleContactType = z.enum(MODULE_CONTACT_TYPES);
 export type ModuleContactType = z.infer<typeof moduleContactType>;
 
@@ -9,6 +9,12 @@ export const MODULE_CONTACT_SOURCE_COLUMNS = {
   Teacher: "teacherId",
   AdmissionApplication: "admissionApplicationId",
   AdmissionEnquiry: "admissionEnquiryId",
+  TransportVehicle: "transportVehicleId",
+  StudentHealthRecord: "studentHealthRecordId",
+  PickupAuthorization: "pickupAuthorizationId",
+  VisitorLog: "visitorLogId",
+  SupportTicket: "supportTicketId",
+  WhatsappRecipient: "whatsappRecipientId",
 } as const;
 
 export function moduleContactFields(type: ModuleContactType): readonly string[] {
