@@ -1,8 +1,9 @@
 import { createHash, createPublicKey, timingSafeEqual, type JsonWebKey as NodeJsonWebKey } from "node:crypto";
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "./vault-contract";
-import { approvalMatchesPendingDevice, approveVaultDeviceSchema, recoverVaultDeviceSchema, requestVaultDeviceSchema, rotateVaultRecoverySchema, vaultDevicePublicJwkSchema, vaultRecoveryEnvelopeSchema } from "./vault-device-enrollment-core";
+import { approvalMatchesPendingDevice, approveVaultDeviceSchema, pendingRecoveryIdsMatch, regeneratePendingRecoverySchema, recoverVaultDeviceSchema, requestVaultDeviceSchema, rotateVaultRecoverySchema, vaultDevicePublicJwkSchema, vaultRecoveryEnvelopeSchema } from "./vault-device-enrollment-core";
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { safeDatabaseError } from "@/lib/database-error";
@@ -140,28 +141,65 @@ export async function approveVaultDevice(actor: AuditActor, approverDeviceId: st
   }
 }
 
-// Resume initial recovery only on the already approved Principal device.
+// Both readback and replacement use the same school-, principal-, device- and
+// key-scoped transaction. Only the original pending key is accessible here.
+async function pendingRecoveryContext(tx: Prisma.TransactionClient, actor: AuditActor, deviceId: string) {
+  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
+  if (!membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Principal authorization changed.");
+  const recent = await tx.authenticationEvent.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,expiresAt:{gt:new Date()}},select:{id:true}});
+  if (!recent) throw new ApiError(401, "Sign in again before resuming recovery.");
+  const vault = await tx.schoolVault.findUnique({where:{schoolId:actor.schoolId},select:{status:true,activeKeyVersion:true,keyVerifier:true}});
+  if (!vault || vault.status !== "PENDING_RECOVERY") throw new ApiError(409, "No pending initial recovery setup.");
+  const key = await tx.vaultKeyVersion.findUnique({where:{schoolId_category_version:{schoolId:actor.schoolId,category:"CONTACT",version:vault.activeKeyVersion}},select:{id:true,status:true,keyVerifier:true}});
+  if (!key || key.status !== "PENDING" || !key.keyVerifier || !constantTimeTextEqual(key.keyVerifier,vault.keyVerifier)) throw new ApiError(409, "Initial key is unavailable.");
+  const device = await tx.vaultDevice.findFirst({where:{id:deviceId,schoolId:actor.schoolId,userId:actor.userId,status:"APPROVED",revokedAt:null},select:{id:true}});
+  if (!device) throw new ApiError(403, "Use the original authorized Principal browser.");
+  const envelope = await tx.vaultDeviceKeyEnvelope.findUnique({where:{schoolId_deviceId_keyVersionId:{schoolId:actor.schoolId,deviceId:device.id,keyVersionId:key.id}},select:{wrappedKey:true}});
+  if (!envelope) throw new ApiError(403, "This browser has no initial key envelope.");
+  const recovery = await tx.vaultRecoveryEnvelope.findMany({where:{schoolId:actor.schoolId,keyVersionId:key.id},orderBy:{label:"asc"},select:{id:true,label:true,ciphertext:true,nonce:true,salt:true,iterations:true}});
+  if (recovery.length !== 2) throw new ApiError(409, "Both initial recovery arrangements are required.");
+  return {vault,key,device,envelope,recovery};
+}
+
 export async function pendingVaultRecoveryOptions(actor: AuditActor, deviceId: string | null) {
   if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can resume recovery setup.");
   await requireRecentAuthentication(actor);
   if (!deviceId) throw new ApiError(401, "Use the browser that initialized this vault.");
   return prisma.$transaction(async tx => {
-    const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
-    if (!membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Principal authorization changed.");
-    const recent = await tx.authenticationEvent.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,expiresAt:{gt:new Date()}},select:{id:true}});
-    if (!recent) throw new ApiError(401, "Sign in again before resuming recovery.");
-    const vault = await tx.schoolVault.findUnique({where:{schoolId:actor.schoolId},select:{status:true,activeKeyVersion:true}});
-    if (!vault || vault.status !== "PENDING_RECOVERY") throw new ApiError(409, "No pending initial recovery setup.");
-    const key = await tx.vaultKeyVersion.findUnique({where:{schoolId_category_version:{schoolId:actor.schoolId,category:"CONTACT",version:vault.activeKeyVersion}},select:{id:true,status:true}});
-    if (!key || key.status !== "PENDING") throw new ApiError(409, "Initial key is unavailable.");
-    const device = await tx.vaultDevice.findFirst({where:{id:deviceId,schoolId:actor.schoolId,userId:actor.userId,status:"APPROVED",revokedAt:null},select:{id:true}});
-    if (!device) throw new ApiError(403, "Use the original authorized Principal browser.");
-    const envelope = await tx.vaultDeviceKeyEnvelope.findUnique({where:{schoolId_deviceId_keyVersionId:{schoolId:actor.schoolId,deviceId:device.id,keyVersionId:key.id}},select:{id:true}});
-    if (!envelope) throw new ApiError(403, "This browser has no initial key envelope.");
-    const recovery = await tx.vaultRecoveryEnvelope.findMany({where:{schoolId:actor.schoolId,keyVersionId:key.id},orderBy:{label:"asc"},select:{id:true,label:true,ciphertext:true,nonce:true,salt:true,iterations:true}});
-    if (recovery.length !== 2) throw new ApiError(409, "Both initial recovery arrangements are required.");
-    return {keyVersion:vault.activeKeyVersion,recovery};
+    const {vault,envelope,recovery}=await pendingRecoveryContext(tx,actor,deviceId);
+    return {keyVersion:vault.activeKeyVersion,recovery,wrappedKey:envelope.wrappedKey};
   },{isolationLevel:"Serializable"});
+}
+
+export async function regeneratePendingVaultRecovery(actor: AuditActor, deviceId: string | null, value: unknown) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can regenerate pending recovery codes.");
+  await requireRecentAuthentication(actor);
+  if (!deviceId) throw new ApiError(401, "Use the browser that initialized this vault.");
+  const parsed=regeneratePendingRecoverySchema.safeParse(value);
+  if (!parsed.success) throw new ApiError(400,"Two verified replacement copies and the current recovery IDs are required.");
+  const input=parsed.data;
+  const limit=await consumeRateLimit("vault-pending-recovery",`${actor.schoolId}:${actor.userId}`,5,15*60*1000);
+  if (!limit.allowed) throw new ApiError(429,"Too many recovery attempts. Wait before trying again.");
+  if (!input.replacementRecoveryEnvelopes.every((item,index)=>recoveryProofMatches(item.proofCommitment,input.replacementProofs[index]))) throw new ApiError(400,"Both new recovery copies must be verified.");
+  try {
+    return await prisma.$transaction(async tx=>{
+      const {vault,key,device,recovery}=await pendingRecoveryContext(tx,actor,deviceId);
+      if (vault.activeKeyVersion!==input.keyVersion || !constantTimeTextEqual(vault.keyVerifier,input.keyVerifier)) throw new ApiError(409,"The initial vault key did not match. Restart regeneration.");
+      if (!pendingRecoveryIdsMatch(input.expectedRecoveryIds,recovery.map(item=>item.id))) throw new ApiError(409,"Recovery copies changed. Restart regeneration.");
+      const removed=await tx.vaultRecoveryEnvelope.deleteMany({where:{schoolId:actor.schoolId,keyVersionId:key.id,id:{in:input.expectedRecoveryIds}}});
+      if (removed.count!==2) throw new ApiError(409,"Recovery copies changed. Restart regeneration.");
+      const verifiedAt=new Date();
+      const replacements=await Promise.all(input.replacementRecoveryEnvelopes.map(item=>tx.vaultRecoveryEnvelope.create({data:{schoolId:actor.schoolId,keyVersionId:key.id,...item,verifiedAt},select:{id:true,label:true}})));
+      await tx.vaultKeyVersion.update({where:{id:key.id},data:{status:"ACTIVE",activatedAt:verifiedAt}});
+      await tx.schoolVault.update({where:{schoolId:actor.schoolId},data:{status:"ACTIVE",activatedAt:verifiedAt,recoveryVerifiedAt:verifiedAt}});
+      await writeAuditLog(tx,{actor,module:"SYSTEM",action:"UPDATE",entityType:"VAULT_RECOVERY",entityId:actor.schoolId,summary:"Replaced pending recovery copies and activated the existing Contact Vault after both new copies were verified.",metadata:{deviceId:device.id,keyVersion:input.keyVersion,replacedRecoveryCount:removed.count}});
+      return {recovery:replacements,vaultActive:true};
+    },{isolationLevel:"Serializable"});
+  } catch(error) {
+    const safe=safeDatabaseError(error);
+    if(safe) throw new ApiError(safe.status,safe.message);
+    throw error;
+  }
 }
 
 export async function vaultRecoveryOptions(actor: AuditActor) {
