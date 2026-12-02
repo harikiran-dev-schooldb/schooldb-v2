@@ -7,6 +7,8 @@ import {
   recoverVaultDeviceSchema,
   requestVaultDeviceSchema,
   rotateVaultRecoverySchema,
+  regeneratePendingRecoverySchema,
+  pendingRecoveryIdsMatch,
 } from "../src/features/privacy/vault-device-enrollment-core.ts";
 
 const publicKeyJwk = { kty: "RSA" as const, n: "n".repeat(512), e: "AQAB" as const };
@@ -55,4 +57,15 @@ test("lost-device recovery requires a proof and two distinct replacement recover
   assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, replacementRecoveryEnvelopes: [recoveryEnvelope("First copy", "a".repeat(43)), recoveryEnvelope("Second copy", "a".repeat(43))] }));
   assert.equal(rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementProofs: input.replacementProofs, replacementRecoveryEnvelopes: input.replacementRecoveryEnvelopes }).keyVersion, 1);
   assert.throws(() => rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementProofs: input.replacementProofs, replacementRecoveryEnvelopes: [input.replacementRecoveryEnvelopes[0]] }));
+});
+
+test("pending recovery regeneration requires both verified copies and exact distinct current IDs",()=>{
+  const envelope=(label:string,proofCommitment:string)=>({label,ciphertext:"c".repeat(64),nonce:"n".repeat(16),salt:"s".repeat(22),iterations:310_000,proofCommitment});
+  const input={keyVersion:1,keyVerifier:"v".repeat(43),expectedRecoveryIds:["old-1","old-2"],replacementRecoveryEnvelopes:[envelope("Principal offline copy","a".repeat(43)),envelope("School safe copy","b".repeat(43))],replacementProofs:["p".repeat(43),"q".repeat(43)]};
+  assert.equal(regeneratePendingRecoverySchema.safeParse(input).success,true);
+  for(const value of [{...input,expectedRecoveryIds:["old-1","old-1"]},{...input,expectedRecoveryIds:["old-1"]},{...input,replacementProofs:["p".repeat(43)]},{...input,keyVersion:0},{...input,rawKey:"not allowed"}]) assert.equal(regeneratePendingRecoverySchema.safeParse(value).success,false);
+  assert.equal(pendingRecoveryIdsMatch(["old-1","old-2"],["old-2","old-1"]),true);
+  assert.equal(pendingRecoveryIdsMatch(["old-1","old-2"],["old-1","new-2"]),false);
+  assert.equal(pendingRecoveryIdsMatch(["old-1","old-1"],["old-1","old-1"]),false);
+  assert.equal(pendingRecoveryIdsMatch(["old-1","old-2"],["old-1","old-2","new-3"]),false);
 });
