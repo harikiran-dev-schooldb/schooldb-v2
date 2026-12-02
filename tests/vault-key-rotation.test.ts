@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rotationHasExactDeviceCoverage, rotationReady, stageVaultKeyRotationSchema } from "../src/features/privacy/vault-key-rotation-core.ts";
+import { confirmVaultRotationBatchSchema, rotationHasExactDeviceCoverage, rotationReady, stageVaultKeyRotationSchema } from "../src/features/privacy/vault-key-rotation-core.ts";
 import { decryptContactPayload, encryptContactPayload, generateContactVaultKey } from "../src/features/privacy/vault-crypto.ts";
 
 test("rotation requires every record and two verified recovery copies", () => {
@@ -22,6 +22,8 @@ test("rotation envelope coverage rejects omitted, substituted and duplicate devi
 test("rotation batch rejects duplicate records and oversized batches", () => {
   const record = {id:"123e4567-e89b-42d3-a456-426614174000",studentId:"student",ciphertext:"a".repeat(32),nonce:"a".repeat(16),algorithm:"AES-256-GCM",formatVersion:1,sourceKeyVersion:1,sourceUpdatedAt:"2026-12-02T00:00:00.000Z"};
   assert.equal(stageVaultKeyRotationSchema.safeParse({targetKeyVersion:2,records:[record]}).success,true);
+  assert.equal(confirmVaultRotationBatchSchema.safeParse({action:"confirm",targetKeyVersion:2,records:[record]}).success,false);
+  assert.equal(confirmVaultRotationBatchSchema.safeParse({action:"confirm",targetKeyVersion:2,records:[{...record,stagedUpdatedAt:record.sourceUpdatedAt}]}).success,true);
   assert.equal(stageVaultKeyRotationSchema.safeParse({targetKeyVersion:2,records:[record,record]}).success,false);
   assert.equal(stageVaultKeyRotationSchema.safeParse({targetKeyVersion:2,records:Array(26).fill(record)}).success,false);
 });
