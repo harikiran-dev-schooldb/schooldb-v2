@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
 import { VaultActivationPanel } from "./VaultActivationPanel";
+import { VaultKeyRotationPanel } from "./VaultKeyRotationPanel";
 import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
 import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
@@ -121,7 +122,9 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
       <MigrationReadinessPanel key={schoolSlug} schoolSlug={schoolSlug} canRecordReview={canRecordReview && recentlyAuthenticated}/>
       {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
-      <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
+      {canRecordReview && <VaultActivationPanel key={schoolSlug} schoolSlug={schoolSlug} initialSnapshot={initialVault}/>}
+      {canRecordReview && initialVault.vault?.status === "ACTIVE" && <VaultKeyRotationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
+      {!canRecordReview && <Card><CardHeader><CardTitle>Private Data Vault</CardTitle><CardDescription>Only the designated Principal can manage vault devices, recovery and key rotation.</CardDescription></CardHeader><CardContent><p className="text-sm">Status: {initialVault.vault?.status ?? "Not initialized"}</p></CardContent></Card>}
       {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
     </div>
     <Card className="mt-5"><CardHeader><CardTitle>Privacy audit</CardTitle><CardDescription>Policy events never contain raw keys or protected values.</CardDescription></CardHeader><CardContent className="space-y-2">{audit.length===0?<p className="text-sm text-muted-foreground">No privacy policy changes recorded yet.</p>:audit.map(event=><div key={event.id} className="rounded-xl border p-3 text-sm"><p className="font-semibold">{event.summary}</p><p className="text-muted-foreground">{event.actorName} · {new Date(event.createdAt).toLocaleString("en-IN")}</p></div>)}</CardContent></Card>
