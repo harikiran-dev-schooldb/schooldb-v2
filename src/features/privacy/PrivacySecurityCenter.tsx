@@ -25,7 +25,8 @@ type Readiness = {
   activeAccountCount: number;
   mobileOnlyAccountCount: number;
   readyToDisableMobileOtp: boolean;
-  affectedAccounts: Array<{ membershipId: string; role: string; name: string }>;
+  emailOtpConfigured: boolean;
+  affectedAccounts: Array<{ membershipId: string; role: string; name: string; status: string }>;
 };
 
 function Setting({ label, description, checked, disabled, onChange }: {
@@ -99,8 +100,8 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5"/>Authentication settings</CardTitle><CardDescription>Methods are enforced by the server, not only hidden from login screens.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <Setting label="Google Sign-In" description="Available when the platform Google provider is configured." checked={policy.googleSignInEnabled} onChange={(value)=>set("googleSignInEnabled",value)}/>
-          <Setting label="Email OTP" description="Recommended default sign-in method for staff and families." checked={policy.emailOtpEnabled} onChange={(value)=>set("emailOtpEnabled",value)}/>
-          <Setting label="Mobile OTP" description={readiness.readyToDisableMobileOtp ? "All active accounts have an email path." : `${readiness.mobileOnlyAccountCount} active account(s) still depend on mobile OTP.`} checked={policy.mobileOtpEnabled} onChange={(value)=>set("mobileOtpEnabled",value)}/>
+          <Setting label="Email OTP" description={readiness.emailOtpConfigured ? "Email provider configured. Users verify ownership through login OTP." : "Email delivery is not configured; keep an existing sign-in method available."} checked={policy.emailOtpEnabled} onChange={(value)=>set("emailOtpEnabled",value)}/>
+          <Setting label="Mobile OTP" description={readiness.readyToDisableMobileOtp ? "All active accounts have a verified staff email path." : `${readiness.mobileOnlyAccountCount} active account(s) lack a proven compatible email fallback.`} checked={policy.mobileOtpEnabled} onChange={(value)=>set("mobileOtpEnabled",value)}/>
           <Setting label="Parent self-registration" description="Parents must use a single-use school invitation and receive staff approval." checked={policy.parentSelfRegistrationEnabled} onChange={(value)=>set("parentSelfRegistrationEnabled",value)}/>
         </CardContent>
       </Card>
@@ -112,8 +113,8 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         </CardContent>
       </Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Users className="size-5"/>Account migration readiness</CardTitle></CardHeader><CardContent>
-        <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.activeAccountCount}</p><p className="text-sm text-muted-foreground">Active accounts</p></div><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.mobileOnlyAccountCount}</p><p className="text-sm text-muted-foreground">Need email migration</p></div></div>
-        {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")}</li>)}</ul>}
+        <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.activeAccountCount}</p><p className="text-sm text-muted-foreground">Active accounts</p></div><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.mobileOnlyAccountCount}</p><p className="text-sm text-muted-foreground">Email fallback unproven</p></div></div>
+        {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")} · {account.status.replaceAll("_"," ").toLowerCase()}</li>)}</ul>}
       </CardContent></Card>
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
       {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
