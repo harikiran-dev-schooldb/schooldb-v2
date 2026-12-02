@@ -684,6 +684,7 @@ model VaultRecoveryEnvelope {
   iterations   Int             @default(310000)
   createdAt    DateTime        @default(now())
   verifiedAt   DateTime?
+  proofCommitment String?       @db.VarChar(43)
   school       School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   keyVersion   VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
 
