@@ -46,6 +46,12 @@ export const stageVaultKeyRotationSchema = z.object({
   ),
 });
 
+export const confirmVaultRotationBatchSchema = z.object({
+  action: z.literal("confirm"),
+  targetKeyVersion: z.number().int().positive(),
+  records: z.array(stagedRotationRecordSchema.extend({ stagedUpdatedAt: z.string().datetime() })).min(1).max(25).refine(items => new Set(items.map(item => item.id)).size === items.length, "Duplicate verification record."),
+});
+
 export const finishVaultKeyRotationSchema = z.object({
   targetKeyVersion: z.number().int().positive(),
 });
