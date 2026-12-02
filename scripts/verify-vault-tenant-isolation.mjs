@@ -98,7 +98,29 @@ try {
   await rejected(reviewSql,[randomUUID(),a,record,"INVALID"],"23514");
   await client.query(reviewSql,[randomUUID(),a,record,"MATCH"]);
   await rejected(reviewSql,[randomUUID(),a,record,"MATCH"],"23505");
-  console.log("Vault tenant isolation, module constraints, migration receipts and contact write guards verified.");
+  const prior=(await client.query('SELECT "updatedAt" FROM "Student" WHERE id=$1',[student])).rows[0].updatedAt;
+  await client.query('UPDATE "Student" SET phone=NULL WHERE id=$1',[student]);
+  // Clearing a different contact field in restricted mode is allowed and
+  // direct SQL with unchanged timestamps must still invalidate receipts.
+  await client.query('UPDATE "TransportVehicle" SET "driverPhone"=$1 WHERE id=$2',["0000000001",vehicle]);
+  const oldVehicle=(await client.query('SELECT "updatedAt" FROM "TransportVehicle" WHERE id=$1',[vehicle])).rows[0].updatedAt;
+  await client.query('UPDATE "TransportVehicle" SET "driverPhone"=$1 WHERE id=$2',["0000000002",vehicle]);
+  const newVehicle=(await client.query('SELECT "updatedAt" FROM "TransportVehicle" WHERE id=$1',[vehicle])).rows[0].updatedAt;
+  assert.ok(newVehicle.getTime()>oldVehicle.getTime());
+  await client.query('UPDATE "Student" SET "updatedAt"=$1 WHERE id=$2',[new Date(0),student]);
+  assert.ok((await client.query('SELECT "updatedAt" FROM "Student" WHERE id=$1',[student])).rows[0].updatedAt.getTime()>=prior.getTime());
+  for(const [table,id] of [["EncryptedModuleContact",moduleCopy],["ModuleContactRotation",stagedModule],["VaultKeyRotationRecord",stageId]]){
+    await client.query('UPDATE "'+table+'" SET "verifiedAt"=now() WHERE id=$1',[id]);
+    const revision=(await client.query('SELECT "updatedAt" FROM "'+table+'" WHERE id=$1',[id])).rows[0].updatedAt;
+    await client.query('UPDATE "'+table+'" SET ciphertext=$1 WHERE id=$2',["changed-fixture",id]);
+    const next=(await client.query('SELECT "verifiedAt","updatedAt" FROM "'+table+'" WHERE id=$1',[id])).rows[0];
+    assert.equal(next.verifiedAt,null);
+    assert.ok(next.updatedAt.getTime()>revision.getTime());
+  }
+  const oldCipher=(await client.query('SELECT "updatedAt" FROM "EncryptedStudentData" WHERE id=$1',[record])).rows[0].updatedAt;
+  await client.query('UPDATE "EncryptedStudentData" SET ciphertext=$1 WHERE id=$2',["changed-fixture",record]);
+  assert.ok((await client.query('SELECT "updatedAt" FROM "EncryptedStudentData" WHERE id=$1',[record])).rows[0].updatedAt.getTime()>oldCipher.getTime());
+  console.log("Vault tenant isolation, migration receipts, contact write guards and monotonic revision fences verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();
