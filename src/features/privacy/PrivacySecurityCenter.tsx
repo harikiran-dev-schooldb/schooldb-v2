@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
 import { VaultActivationPanel } from "./VaultActivationPanel";
 import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
+import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 
@@ -117,6 +118,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")} · {account.status.replaceAll("_"," ").toLowerCase()}</li>)}</ul>}
       </CardContent></Card>
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
+      <MigrationReadinessPanel key={schoolSlug} schoolSlug={schoolSlug}/>
       {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
       <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
       {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
