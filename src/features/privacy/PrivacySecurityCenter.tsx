@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
-import { VaultActivationPanel } from "./VaultActivationPanel";
+import { VaultActivationPanel, type VaultSnapshot } from "./VaultActivationPanel";
 import { VaultKeyRotationPanel } from "./VaultKeyRotationPanel";
 import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
 import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
@@ -62,7 +62,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
   };
 }) {
   const [policy, setPolicy] = useState(initialPolicy);
-  const [vaultSnapshot, setVaultSnapshot] = useState(initialVault);
+  const [vaultSnapshot, setVaultSnapshot] = useState<VaultSnapshot>(initialVault);
   const [saving, setSaving] = useState(false);
   const encryptedModeReady = initialPolicy.mode === "SCHOOL_ENCRYPTED" && initialVault.vault?.status === "ACTIVE"
     && initialVault.recovery.filter((item) => item.verifiedAt).length >= 2

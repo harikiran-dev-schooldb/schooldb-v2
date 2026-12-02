@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createRecoveryEnvelope, generateContactVaultKey, generateDeviceKeyPair, publicKeyFingerprint, recoverVaultKey, recoveryEnvelopeProof, rewrapVaultKeyForDevice, unwrapVaultKeyForDevice, vaultKeyVerifier, wrapVaultKeyForDevice } from "./vault-crypto";
 import { loadDeviceKeyPair, storeDeviceKeyPair } from "./vault-device-store";
 
-type VaultSnapshot = {
+export type VaultSnapshot = {
   vault: null | { status: string; algorithm: string; activeKeyVersion: number; recoveryVerifiedAt: string | Date | null };
   devices: Array<{ id: string; name: string; platform: string; status: string; publicKeyJwk: JsonWebKey | null; publicKeyFingerprint: string }>;
   recovery: Array<{ id: string; label: string; verifiedAt: string | Date | null }>;
