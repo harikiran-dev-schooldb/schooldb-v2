@@ -73,6 +73,7 @@ export function ContactMigrationPanel({ schoolSlug }: { schoolSlug: string }) {
         if (saved.id !== source.recordId || saved.keyVersion !== batch.keyVersion) throw new Error("Stored copy identity mismatch.");
         const restored = await decryptContactPayload({ ...scope, ciphertext: saved.ciphertext, nonce: saved.nonce });
         if (!contactMigrationMatches(source.payload, restored)) throw new Error("Stored copy verification failed. Plaintext was retained.");
+        await call(path, { action: "review", studentId: source.studentId, sourceUpdatedAt: source.sourceUpdatedAt, recordId: saved.id, recordUpdatedAt: saved.updatedAt, keyVersion: saved.keyVersion, outcome: "MATCH" });
         setVerified(count => count + 1);
       }
       summary(await call(path));
