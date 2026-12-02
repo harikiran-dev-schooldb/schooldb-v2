@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
 import { VaultActivationPanel } from "./VaultActivationPanel";
+import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 
 type Policy = PrivacyPolicyRecord & {
@@ -112,6 +113,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.activeAccountCount}</p><p className="text-sm text-muted-foreground">Active accounts</p></div><div className="rounded-2xl bg-muted p-4"><p className="text-2xl font-bold">{readiness.mobileOnlyAccountCount}</p><p className="text-sm text-muted-foreground">Need email migration</p></div></div>
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")}</li>)}</ul>}
       </CardContent></Card>
+      <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
       <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
       {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
     </div>
