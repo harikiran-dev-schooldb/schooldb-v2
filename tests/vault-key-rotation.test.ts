@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { confirmVaultRotationBatchSchema, rotationHasExactDeviceCoverage, rotationReady, stageVaultKeyRotationSchema } from "../src/features/privacy/vault-key-rotation-core.ts";
 import { decryptContactPayload, encryptContactPayload, generateContactVaultKey } from "../src/features/privacy/vault-crypto.ts";
 
@@ -39,4 +40,15 @@ test("new ciphertext remains bound to new version, record, school and key", asyn
   await assert.rejects(decryptContactPayload({...scope,key:oldKey,...rotated}));
   await assert.rejects(decryptContactPayload({...scope,key:newKey,...rotated,keyVersion:1}));
   await assert.rejects(decryptContactPayload({...scope,key:newKey,...rotated,recordId:"another"}));
+});
+
+test("activation clears both school-scoped staging tables only after live record count validation", () => {
+  const source = readFileSync(new URL("../src/features/privacy/vault-key-rotation.service.ts", import.meta.url), "utf8");
+  const activation = source.slice(source.indexOf("export async function activateVaultKeyRotation"));
+  const validated = activation.indexOf("if (changedTotal !== counts.totalRecords)");
+  const moduleCleanup = activation.indexOf("await tx.moduleContactRotation.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });");
+  const studentCleanup = activation.indexOf("await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });");
+  const keySwitch = activation.indexOf("await tx.schoolVault.update");
+  assert.ok(validated >= 0 && moduleCleanup > validated && studentCleanup > validated && keySwitch > moduleCleanup && keySwitch > studentCleanup);
+  assert.ok(activation.includes('isolationLevel: "Serializable"'));
 });
