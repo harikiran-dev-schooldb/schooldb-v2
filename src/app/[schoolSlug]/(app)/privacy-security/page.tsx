@@ -26,7 +26,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
       select: { id: true },
     }),
     prisma.auditLog.findMany({
-      where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY", "CONTACT_MIGRATION_REVIEW", "MODULE_CONTACT_COPY", "MODULE_CONTACT_REVIEW"] } },
+      where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY", "CONTACT_MIGRATION_REVIEW", "MODULE_CONTACT_COPY", "MODULE_CONTACT_REVIEW", "CONTACT_MIGRATION_PREFLIGHT"] } },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, actorName: true, summary: true, createdAt: true },
@@ -40,6 +40,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     recentlyAuthenticated={Boolean(recentAuthentication)}
     audit={audit.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() }))}
     initialVault={vault}
+    canRecordReview={canOwnSchoolVault(actor)}
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}
   />;
