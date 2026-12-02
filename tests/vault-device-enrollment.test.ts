@@ -43,12 +43,16 @@ test("lost-device recovery requires a proof and two distinct replacement recover
     keyVerifier: "v".repeat(43),
     proof: "p".repeat(43),
     device: { name: "Recovered browser", platform: "WEB", publicKeyJwk, publicKeyFingerprint: fingerprint, wrappedKey: "w".repeat(512) },
+    replacementProofs: ["a".repeat(43), "b".repeat(43)],
     replacementRecoveryEnvelopes: [recoveryEnvelope("Principal offline copy", "a".repeat(43)), recoveryEnvelope("School safe copy", "b".repeat(43))],
   };
   assert.equal(recoverVaultDeviceSchema.parse(input).replacementRecoveryEnvelopes.length, 2);
   assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, proof: "short" }));
+  assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, replacementProofs: undefined }));
+  assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, replacementProofs: ["a".repeat(43)] }));
+  assert.throws(() => rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementRecoveryEnvelopes: input.replacementRecoveryEnvelopes }));
   assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, replacementRecoveryEnvelopes: [recoveryEnvelope("Same copy", "a".repeat(43)), recoveryEnvelope("same copy", "b".repeat(43))] }));
   assert.throws(() => recoverVaultDeviceSchema.parse({ ...input, replacementRecoveryEnvelopes: [recoveryEnvelope("First copy", "a".repeat(43)), recoveryEnvelope("Second copy", "a".repeat(43))] }));
-  assert.equal(rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementRecoveryEnvelopes: input.replacementRecoveryEnvelopes }).keyVersion, 1);
-  assert.throws(() => rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementRecoveryEnvelopes: [input.replacementRecoveryEnvelopes[0]] }));
+  assert.equal(rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementProofs: input.replacementProofs, replacementRecoveryEnvelopes: input.replacementRecoveryEnvelopes }).keyVersion, 1);
+  assert.throws(() => rotateVaultRecoverySchema.parse({ keyVersion: 1, keyVerifier: input.keyVerifier, replacementProofs: input.replacementProofs, replacementRecoveryEnvelopes: [input.replacementRecoveryEnvelopes[0]] }));
 });
