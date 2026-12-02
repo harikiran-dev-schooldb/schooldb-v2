@@ -1,0 +1,124 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import { CONTACT_MIGRATION_FIELDS, contactMigrationPayload, contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
+import { VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "@/features/privacy/vault-contract";
+import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
+import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
+import { PERMISSIONS } from "@/lib/access-control";
+import { requirePermission } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/audit";
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { ApiResponse } from "@/lib/response";
+
+const contactSelect = {
+  id: true, updatedAt: true,
+  phone: true, alternatePhone: true, email: true, address: true,
+  city: true, district: true, state: true, pincode: true, country: true,
+  fatherPhone: true, fatherEmail: true, motherPhone: true, motherEmail: true,
+  guardianPhone: true, doctorPhone: true,
+} as const satisfies Prisma.StudentSelect;
+const inputSchema = z.object({
+  studentId: z.string().min(1).max(100),
+  sourceUpdatedAt: z.string().datetime(),
+  id: z.string().uuid(),
+  ciphertext: z.string().regex(/^[A-Za-z0-9_-]+$/).min(24).max(20000),
+  nonce: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+  algorithm: z.literal(VAULT_ALGORITHM),
+  formatVersion: z.literal(VAULT_FORMAT_VERSION),
+  keyVersion: z.number().int().positive(),
+}).strict();
+
+function noStore(response: Response) {
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+// Do not log exceptions from this endpoint: database errors can include
+// plaintext select results or request data. No raw values go into audit metadata.
+async function handle(callback: () => Promise<Response>) {
+  try { return noStore(await callback()); }
+  catch (error) {
+    return noStore(error instanceof ApiError
+      ? ApiResponse.error(error.message, error.status)
+      : ApiResponse.error("Contact migration could not be completed. No plaintext was removed.", 500));
+  }
+}
+
+async function authorize(request: Request) {
+  if (!contactMigrationPreviewEnabled(process.env)) throw new ApiError(404, "Contact migration preview is unavailable.");
+  const actor = await requirePermission(PERMISSIONS.STUDENT_PRIVATE_READ);
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can copy contacts.");
+  await requireRecentAuthentication(actor);
+  const device = await requireAuthorizedVaultDevice(actor, request.headers.get("x-vault-device-id"));
+  return { actor, device };
+}
+
+async function activeKey(tx: Prisma.TransactionClient, schoolId: string, deviceId: string, userId: string) {
+  const [vault, device, membership, event] = await Promise.all([
+    tx.schoolVault.findUnique({ where: { schoolId }, select: { status: true, activeKeyVersion: true } }),
+    tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId, userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
+    tx.membership.findFirst({ where: { schoolId, userId, isActive: true }, select: { role: true, designation: true } }),
+    tx.authenticationEvent.findFirst({ where: { schoolId, userId, expiresAt: { gt: new Date() } }, select: { id: true } }),
+  ]);
+  if (!device || !membership || !canOwnSchoolVault(membership) || !event) throw new ApiError(403, "Recent Principal and device authorization required.");
+  if (vault?.status !== "ACTIVE") throw new ApiError(409, "Activate the Contact Vault first.");
+  const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, version: true, status: true } });
+  if (!key || key.status !== "ACTIVE") throw new ApiError(409, "Active Contact Vault key required.");
+  const [envelope, recoveryCount] = await Promise.all([
+    tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId, deviceId, keyVersionId: key.id } }, select: { id: true } }),
+    tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersionId: key.id, verifiedAt: { not: null } } }),
+  ]);
+  if (!envelope || recoveryCount < 2) throw new ApiError(409, "An authorized device and two recorded recovery checks are required.");
+  return key;
+}
+
+function scope(schoolId: string): Prisma.StudentWhereInput {
+  return { schoolId, OR: CONTACT_MIGRATION_FIELDS.map(field => ({ [field]: { not: null } })) };
+}
+
+export async function GET(request: Request) {
+  return handle(async () => {
+    const { actor, device } = await authorize(request);
+    const batch = new URL(request.url).searchParams.get("batch") === "1";
+    const data = await prisma.$transaction(async tx => {
+      const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
+      const source = scope(actor.schoolId);
+      const missing: Prisma.StudentWhereInput = { ...source, encryptedData: { none: { category: "CONTACT" } } };
+      const [plaintextRecords, withoutEncryptedCopy, records] = await Promise.all([
+        tx.student.count({ where: source }),
+        tx.student.count({ where: missing }),
+        batch ? tx.student.findMany({ where: missing, select: contactSelect, orderBy: { id: "asc" }, take: 10 }) : Promise.resolve([]),
+      ]);
+      return {
+        schoolId: actor.schoolId, keyVersion: key.version, plaintextRecords, withoutEncryptedCopy,
+        existingCopyNeedsReview: plaintextRecords - withoutEncryptedCopy,
+        records: records.map(record => ({ studentId: record.id, recordId: randomUUID(), sourceUpdatedAt: record.updatedAt.toISOString(), payload: contactMigrationPayload(record) })),
+      };
+    }, { isolationLevel: "Serializable" });
+    return ApiResponse.success(data);
+  });
+}
+
+export async function POST(request: Request) {
+  return handle(async () => {
+    const { actor, device } = await authorize(request);
+    const parsed = inputSchema.safeParse(await request.json());
+    if (!parsed.success) throw new ApiError(400, "Invalid encrypted migration record.");
+    const { studentId, sourceUpdatedAt, ...encrypted } = parsed.data;
+    const result = await prisma.$transaction(async tx => {
+      const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
+      if (encrypted.keyVersion !== key.version) throw new ApiError(409, "Vault key changed. Reload before copying.");
+      const student = await tx.student.findFirst({ where: { ...scope(actor.schoolId), id: studentId }, select: { updatedAt: true } });
+      if (!student || student.updatedAt.toISOString() !== sourceUpdatedAt) throw new ApiError(409, "Source record changed. Reload before copying.");
+      const where = { schoolId: actor.schoolId, studentId, category: "CONTACT" as const };
+      if (await tx.encryptedStudentData.findUnique({ where: { schoolId_studentId_category: where }, select: { id: true } })) throw new ApiError(409, "Encrypted copy already exists. Review it separately; it was not overwritten.");
+      await tx.encryptedStudentData.create({ data: { ...where, ...encrypted } });
+      const saved = await tx.encryptedStudentData.findUniqueOrThrow({ where: { schoolId_studentId_category: where }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true } });
+      await writeAuditLog(tx, { actor, module: "STUDENTS", action: "IMPORT", entityType: "CONTACT_MIGRATION_COPY", entityId: studentId, summary: "Created encrypted migration copy; plaintext retained.", metadata: { keyVersion: key.version } });
+      return saved;
+    }, { isolationLevel: "Serializable" });
+    return ApiResponse.success(result);
+  });
+}
