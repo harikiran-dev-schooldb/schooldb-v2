@@ -77,9 +77,9 @@ async function activeKey(tx: Prisma.TransactionClient, schoolId: string, deviceI
   if (!key || key.status !== "ACTIVE") throw new ApiError(409, "Active Contact Vault key required.");
   const [envelope, recoveryCount] = await Promise.all([
     tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId, deviceId, keyVersionId: key.id } }, select: { id: true } }),
-    tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersionId: key.id, verifiedAt: { not: null } } }),
+    tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersionId: key.id, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
   ]);
-  if (!envelope || recoveryCount < 2) throw new ApiError(409, "An authorized device and two recorded recovery checks are required.");
+  if (!envelope || recoveryCount < 2) throw new ApiError(409, "An authorized device and two independently committed recovery checks are required.");
   return key;
 }
 
