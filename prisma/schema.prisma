@@ -714,6 +714,8 @@ model EncryptedStudentData {
   student         Student                  @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
   rotationRecords VaultKeyRotationRecord[]
 
+  migrationReview StudentContactMigrationReview?
+
   @@unique([schoolId, studentId, category])
   @@unique([schoolId, id])
   @@index([schoolId, category, keyVersion])
@@ -3319,4 +3321,18 @@ model ModuleContactRotation {
 
   @@unique([schoolId, keyVersionId, recordId])
   @@index([schoolId, keyVersionId])
+}
+
+model StudentContactMigrationReview {
+  id String @id @default(cuid())
+  schoolId String
+  recordId String
+  sourceUpdatedAt DateTime
+  recordUpdatedAt DateTime
+  keyVersion Int
+  outcome String @db.VarChar(12)
+  reviewedAt DateTime @default(now())
+  record EncryptedStudentData @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, recordId])
 }
