@@ -29,7 +29,17 @@ try {
   await client.query('INSERT INTO "VaultKeyVersion" (id,"schoolId",category,version) VALUES ($1,$2,\'CONTACT\',1)', [key,b]);
   const recordSql = 'INSERT INTO "EncryptedStudentData" (id,"schoolId","studentId",category,ciphertext,nonce,"keyVersion","updatedAt") VALUES ($1,$2,$3,\'CONTACT\',\'fixture\',\'fixture\',1,now())';
   await rejected(recordSql,[randomUUID(),b,student],"23503");
-  await client.query(recordSql,[randomUUID(),a,student]);
+  const record = randomUUID(), rotationKey = randomUUID();
+  await client.query(recordSql,[record,a,student]);
+  await client.query('INSERT INTO "VaultKeyVersion" (id,"schoolId",category,version) VALUES ($1,$2,\'CONTACT\',2)',[rotationKey,a]);
+  const rotationSql = 'INSERT INTO "VaultKeyRotationRecord" (id,"schoolId","keyVersionId","recordId","studentId",category,ciphertext,nonce,"sourceKeyVersion","sourceUpdatedAt","updatedAt") VALUES ($1,$2,$3,$4,$5,\'CONTACT\',\'fixture\',\'fixture\',1,now(),now())';
+  await rejected(rotationSql,[randomUUID(),b,key,record,student],"23503");
+  await rejected(rotationSql,[randomUUID(),a,key,record,student],"23503");
+  const stageId = randomUUID();
+  await client.query(rotationSql,[stageId,a,rotationKey,record,student]);
+  await rejected(rotationSql,[randomUUID(),a,rotationKey,record,student],"23505");
+  const staged = await client.query('SELECT "verifiedAt" FROM "VaultKeyRotationRecord" WHERE id=$1',[stageId]);
+  assert.equal(staged.rows[0].verifiedAt,null);
   await rejected(recordSql,[randomUUID(),a,student],"23505");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),a,device,key],"23503");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),b,device,key],"23503");
