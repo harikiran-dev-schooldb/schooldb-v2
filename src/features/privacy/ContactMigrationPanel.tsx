@@ -59,8 +59,8 @@ export function ContactMigrationPanel({ schoolSlug }: { schoolSlug: string }) {
   }
   return <Card><CardHeader><CardTitle>Contact migration preview</CardTitle><CardDescription>Staging only · copy and verify, never remove originals.</CardDescription></CardHeader><CardContent className="space-y-3">
     <p className="text-sm text-muted-foreground">Principal, recent sign-in and authorized browser required. Existing encrypted copies are never overwritten. This preview does not enable encrypted privacy mode.</p>
-    {readiness && <div className="grid gap-2 text-sm"><p>Records still containing plaintext: <strong>{readiness.plaintextRecords}</strong></p><p>Without an encrypted copy: <strong>{readiness.withoutEncryptedCopy}</strong></p><p>Existing copies needing separate review: <strong>{readiness.existingCopyNeedsReview}</strong></p><p>Copies checked in this session: <strong>{verified}</strong></p></div>}
+    {readiness && <div className="grid gap-2 text-sm"><p>Fixture records still containing plaintext: <strong>{readiness.plaintextRecords}</strong></p><p>Without an encrypted copy: <strong>{readiness.withoutEncryptedCopy}</strong></p><p>Existing copies needing separate review: <strong>{readiness.existingCopyNeedsReview}</strong></p><p>Copies checked in this session: <strong>{verified}</strong></p></div>}
     <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>void run(false)}>Check readiness</Button><Button disabled={busy || !readiness || readiness.withoutEncryptedCopy===0} onClick={()=>void run(true)}>{busy?"Working…":"Copy and verify up to 10 records"}</Button></div>
-    <p className="text-xs text-muted-foreground">Keep recovery materials offline. Do not copy real contacts during staging tests; use synthetic records.</p>
+    <p className="text-xs text-muted-foreground">Keep recovery materials offline. Only explicitly allowlisted synthetic student fixtures are eligible for this preview.</p>
   </CardContent></Card>;
 }
