@@ -55,7 +55,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
 }) {
   const [policy, setPolicy] = useState(initialPolicy);
   const [saving, setSaving] = useState(false);
-  const encryptedModeReady = initialVault.vault?.status === "ACTIVE"
+  const encryptedModeReady = initialPolicy.mode === "SCHOOL_ENCRYPTED" && initialVault.vault?.status === "ACTIVE"
     && initialVault.recovery.filter((item) => item.verifiedAt).length >= 2
     && initialVault.devices.some((device) => device.status === "APPROVED")
     && policy.contactMigrationStatus === "VERIFIED";
@@ -103,7 +103,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><LockKeyhole className="size-5"/>Data privacy mode</CardTitle><CardDescription>Existing schools remain in Standard mode until they explicitly complete migration prerequisites.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <label className="block rounded-2xl border p-4"><input type="radio" checked={policy.mode==="STANDARD"} onChange={()=>setPolicy(current=>({...current,mode:"STANDARD"}))}/> <span className="ml-2 font-semibold">Standard</span><p className="ml-6 mt-1 text-sm text-muted-foreground">Access controls plus optional mobile OTP and WhatsApp.</p></label>
-          <label className={`block rounded-2xl border p-4 ${encryptedModeReady ? "" : "opacity-60"}`}><input type="radio" disabled={!encryptedModeReady} checked={policy.mode==="SCHOOL_ENCRYPTED"} onChange={()=>setPolicy(current=>({...current,mode:"SCHOOL_ENCRYPTED",mobileOtpEnabled:false}))}/> <span className="ml-2 font-semibold">School-encrypted</span><p className="ml-6 mt-1 text-sm text-muted-foreground">{encryptedModeReady ? "Contact Vault prerequisites are complete. Mobile OTP will be disabled." : "Locked until vault recovery, device authorization, and verified contact migration are complete."}</p></label>
+          <label className={`block rounded-2xl border p-4 ${encryptedModeReady ? "" : "opacity-60"}`}><input type="radio" disabled={!encryptedModeReady} checked={policy.mode==="SCHOOL_ENCRYPTED"} onChange={()=>setPolicy(current=>({...current,mode:"SCHOOL_ENCRYPTED",mobileOtpEnabled:false}))}/> <span className="ml-2 font-semibold">School-encrypted</span><p className="ml-6 mt-1 text-sm text-muted-foreground">{encryptedModeReady ? "Contact Vault prerequisites are complete. Mobile OTP will be disabled." : "Locked until vault recovery, verified contact migration, and compatible login and communication flows are complete."}</p></label>
           <label className="block rounded-2xl border p-4 opacity-60"><input type="radio" disabled/> <span className="ml-2 font-semibold">No collection</span><p className="ml-6 mt-1 text-sm text-muted-foreground">Locked until protected contact writes and dependent communications can be safely rejected.</p></label>
         </CardContent>
       </Card>
