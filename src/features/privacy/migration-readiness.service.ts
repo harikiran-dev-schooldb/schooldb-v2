@@ -6,7 +6,10 @@ import { migrationCoverage, migrationGate, type MigrationModule, type MigrationC
 import { accountMigrationReadiness } from "./privacy-policy";
 
 export async function schoolMigrationReadiness(schoolId:string) {
-  return prisma.$transaction(async tx=>{
+  return prisma.$transaction(tx=>readMigrationReadiness(tx,schoolId),{isolationLevel:"RepeatableRead"});
+}
+
+export async function readMigrationReadiness(tx:Prisma.TransactionClient,schoolId:string) {
     const vault=await tx.schoolVault.findUnique({where:{schoolId}});
     const active=vault?.status==="ACTIVE"?await tx.vaultKeyVersion.findUnique({where:{schoolId_category_version:{schoolId,category:"CONTACT",version:vault.activeKeyVersion}}}):null;
     const activeId=active?.status==="ACTIVE"?active.id:null;
@@ -47,5 +50,4 @@ export async function schoolMigrationReadiness(schoolId:string) {
     const coverage=migrationCoverage(rows);
     const gates={vaultActive:!!activeId,verifiedRecoveries,approvedDevices:approvedDevices[0]?.count??0,rotationPending:rotationPending>0,emailFallbackReady:account.readyToDisableMobileOtp};
     return {rows,coverage,gates,...migrationGate({coverage,...gates})};
-  },{isolationLevel:"RepeatableRead"});
 }
