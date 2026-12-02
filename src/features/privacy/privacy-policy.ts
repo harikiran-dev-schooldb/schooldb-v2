@@ -106,10 +106,13 @@ export async function updateSchoolPrivacyPolicy(
   return prisma.$transaction(async (tx) => {
   const current = effectivePrivacyPolicy(await tx.schoolPrivacyPolicy.findUnique({where:{schoolId:actor.schoolId}}));
   const readiness = await accountMigrationReadiness(actor.schoolId, tx);
+  const membership = await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true},select:{role:true,designation:true}});
+  if (!membership || !canManageSchoolPrivacy(membership)) throw new ApiError(403, "Privacy permission changed.");
 
   const usableGoogle = input.googleSignInEnabled && platformGoogleSignInEnabled();
   const usableMobile = input.mobileOtpEnabled && input.mode === "STANDARD" && platformMobileOtpEnabled();
-  if (!usableGoogle && !input.emailOtpEnabled && !usableMobile) {
+  const usableEmail = input.emailOtpEnabled && readiness.emailOtpConfigured;
+  if (!usableGoogle && !usableEmail && !usableMobile) {
     throw new ApiError(400, "At least one authentication method must remain enabled.");
   }
   const reducingAccess = (current.mobileOtpEnabled && !input.mobileOtpEnabled) || (current.emailOtpEnabled && !input.emailOtpEnabled) || (current.googleSignInEnabled && !input.googleSignInEnabled);
@@ -160,5 +163,5 @@ export async function updateSchoolPrivacyPolicy(
       });
     }
     return effectivePrivacyPolicy(policy);
-  });
+  }, { isolationLevel: "Serializable" });
 }
