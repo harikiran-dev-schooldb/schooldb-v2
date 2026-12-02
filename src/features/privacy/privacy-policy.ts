@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailFallbackStatus, emailOtpConfigured } from "./auth-privacy-core";
 
 import type { AuthenticationMethod, Prisma } from "@/generated/prisma/client";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
@@ -72,31 +73,23 @@ export async function requireRecentAuthentication(actor: { schoolId: string; use
   return event;
 }
 
-function hasUsableEmail(value: string | null | undefined) {
-  return Boolean(value && !value.toLowerCase().endsWith("@schooldb.example.com"));
-}
-
-export async function accountMigrationReadiness(schoolId: string) {
-  const memberships = await prisma.membership.findMany({
+export async function accountMigrationReadiness(schoolId: string, db: Pick<Prisma.TransactionClient, "membership"> = prisma) {
+  const memberships = await db.membership.findMany({
     where: { schoolId, isActive: true },
-    select: {
-      id: true,
-      role: true,
-      loginEmail: true,
-      user: { select: { email: true, firstName: true, lastName: true } },
-    },
+    select: { id: true, role: true, loginEmail: true, loginEmailManaged: true, loginEmailVerifiedAt: true,
+      user: { select: { firstName: true, lastName: true } } },
   });
-  const atRisk = memberships.filter(
-    (membership) => !hasUsableEmail(membership.loginEmail) && !hasUsableEmail(membership.user.email),
-  );
+  const assessed = memberships.map(member=>({member,status:emailFallbackStatus(member)}));
+  const atRisk = assessed.filter(item=>item.status!=="VERIFIED_STAFF_EMAIL");
+  const configured = emailOtpConfigured(process.env);
   return {
     activeAccountCount: memberships.length,
     mobileOnlyAccountCount: atRisk.length,
-    readyToDisableMobileOtp: atRisk.length === 0,
-    affectedAccounts: atRisk.slice(0, 100).map((membership) => ({
-      membershipId: membership.id,
-      role: membership.role,
-      name: [membership.user.firstName, membership.user.lastName].filter(Boolean).join(" ") || "SchoolDB user",
+    readyToDisableMobileOtp: configured && atRisk.length === 0,
+    emailOtpConfigured: configured,
+    affectedAccounts: atRisk.slice(0,100).map(({member,status})=>({
+      membershipId:member.id,role:member.role,status,
+      name:[member.user.firstName,member.user.lastName].filter(Boolean).join(" ")||"SchoolDB user",
     })),
   };
 }
@@ -110,16 +103,18 @@ export async function updateSchoolPrivacyPolicy(
   }
   await requireRecentAuthentication(actor);
   const input = privacyPolicyUpdateSchema.parse(value);
-  const current = await getSchoolPrivacyPolicy(actor.schoolId);
-  const readiness = await accountMigrationReadiness(actor.schoolId);
+  return prisma.$transaction(async (tx) => {
+  const current = effectivePrivacyPolicy(await tx.schoolPrivacyPolicy.findUnique({where:{schoolId:actor.schoolId}}));
+  const readiness = await accountMigrationReadiness(actor.schoolId, tx);
 
   const usableGoogle = input.googleSignInEnabled && platformGoogleSignInEnabled();
   const usableMobile = input.mobileOtpEnabled && input.mode === "STANDARD" && platformMobileOtpEnabled();
   if (!usableGoogle && !input.emailOtpEnabled && !usableMobile) {
     throw new ApiError(400, "At least one authentication method must remain enabled.");
   }
-  if (!input.mobileOtpEnabled && current.mobileOtpEnabled && !readiness.readyToDisableMobileOtp) {
-    throw new ApiError(409, `${readiness.mobileOnlyAccountCount} active account(s) need a registered email before mobile OTP can be disabled.`);
+  const reducingAccess = (current.mobileOtpEnabled && !input.mobileOtpEnabled) || (current.emailOtpEnabled && !input.emailOtpEnabled) || (current.googleSignInEnabled && !input.googleSignInEnabled);
+  if (reducingAccess && !usableMobile && (!input.emailOtpEnabled || !readiness.readyToDisableMobileOtp)) {
+    throw new ApiError(409, "Keep mobile login available until email OTP is configured and every active account has a verified compatible email path.");
   }
   if (input.mode === "NO_COLLECTION") {
     throw new ApiError(
@@ -135,17 +130,16 @@ export async function updateSchoolPrivacyPolicy(
   if (input.mode === "SCHOOL_ENCRYPTED") {
     if (input.mobileOtpEnabled) throw new ApiError(400, "Mobile OTP must be disabled in school-encrypted mode.");
     const [vault, verifiedRecoveryCount, authorizedDeviceCount, storedPolicy] = await Promise.all([
-      prisma.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } }),
-      prisma.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersion: { status: "ACTIVE" }, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
-      prisma.vaultDevice.count({ where: { schoolId: actor.schoolId, status: "APPROVED", revokedAt: null } }),
-      prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId: actor.schoolId }, select: { contactMigrationStatus: true } }),
+      tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } }),
+      tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersion: { status: "ACTIVE" }, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
+      tx.vaultDevice.count({ where: { schoolId: actor.schoolId, status: "APPROVED", revokedAt: null } }),
+      tx.schoolPrivacyPolicy.findUnique({ where: { schoolId: actor.schoolId }, select: { contactMigrationStatus: true } }),
     ]);
     if (vault?.status !== "ACTIVE" || verifiedRecoveryCount < 2 || authorizedDeviceCount < 1 || storedPolicy?.contactMigrationStatus !== "VERIFIED") {
       throw new ApiError(409, "Activate the vault, verify two recovery arrangements, authorize a device, and complete contact migration first.");
     }
   }
 
-  return prisma.$transaction(async (tx) => {
     const policy = await tx.schoolPrivacyPolicy.upsert({
       where: { schoolId: actor.schoolId },
       create: { schoolId: actor.schoolId, ...input },
