@@ -51,7 +51,7 @@ export function ModuleContactPreviewPanel({ schoolSlug }: { schoolSlug: string }
     finally { setBusy(false); }
   }
 
-  return <Card className="xl:col-span-2"><CardHeader><CardTitle>Module contact vault — synthetic preview</CardTitle><CardDescription>Copy and review explicitly allowed test records in this browser. No live module reads, edits or plaintext removal. Student-only key rotation is blocked while module copies exist.</CardDescription></CardHeader><CardContent className="space-y-3">
+  return <Card className="xl:col-span-2"><CardHeader><CardTitle>Module contact vault — synthetic preview</CardTitle><CardDescription>Copy and review explicitly allowed test records in this browser. No live module reads, edits or plaintext removal. Module copying is paused during pending key rotation.</CardDescription></CardHeader><CardContent className="space-y-3">
     <label className="block text-sm font-medium">Test module<select className="mt-1 block w-full rounded-lg border bg-background p-2" value={type} disabled={busy} onChange={event=>setType(moduleContactType.parse(event.target.value))}>{MODULE_CONTACT_TYPES.map(value=><option key={value}>{value}</option>)}</select></label>
     <label className="block text-sm font-medium">Allowlisted synthetic record ID<Input className="mt-1" value={sourceId} disabled={busy} onChange={event=>setSourceId(event.target.value)}/></label>
     <Button disabled={busy || !sourceId.trim()} onClick={()=>void copyAndReview()}>{busy?"Verifying…":"Create or review encrypted copy"}</Button>
