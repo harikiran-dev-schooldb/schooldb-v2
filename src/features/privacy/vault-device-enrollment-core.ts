@@ -66,3 +66,14 @@ export function approvalMatchesPendingDevice(input: {
   return input.storedFingerprint === input.calculatedFingerprint
     && input.storedFingerprint === input.submittedFingerprint;
 }
+
+export const regeneratePendingRecoverySchema = rotateVaultRecoverySchema.extend({
+  expectedRecoveryIds: z.tuple([z.string().min(1).max(128), z.string().min(1).max(128)])
+    .refine(ids => ids[0] !== ids[1], "Two distinct current recovery IDs are required."),
+}).strict();
+
+export function pendingRecoveryIdsMatch(expected: readonly string[], actual: readonly string[]) {
+  return expected.length === 2 && actual.length === 2
+    && new Set(expected).size === 2 && new Set(actual).size === 2
+    && expected.every(id => actual.includes(id));
+}
