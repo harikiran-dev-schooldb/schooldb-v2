@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
-import { CONTACT_MIGRATION_FIELDS, contactMigrationPayload, contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
+import { CONTACT_MIGRATION_FIELDS, contactMigrationPayload, contactMigrationPreviewEnabled, studentRefreshReviewMatches } from "@/features/privacy/contact-migration-core";
 import { VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "@/features/privacy/vault-contract";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
 import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
@@ -29,6 +29,7 @@ const copySchema = z.object({
   formatVersion: z.literal(VAULT_FORMAT_VERSION),
   keyVersion: z.number().int().positive(),
 }).strict();
+const refreshSchema = copySchema.extend({ action: z.literal("refresh"), recordUpdatedAt: z.string().datetime() }).strict();
 const reviewSchema = z.object({
   action: z.literal("review"),
   studentId: z.string().min(1).max(100),
@@ -75,6 +76,7 @@ async function activeKey(tx: Prisma.TransactionClient, schoolId: string, deviceI
   if (vault?.status !== "ACTIVE") throw new ApiError(409, "Activate the Contact Vault first.");
   const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, version: true, status: true } });
   if (!key || key.status !== "ACTIVE") throw new ApiError(409, "Active Contact Vault key required.");
+  if (await tx.vaultKeyVersion.findFirst({where:{schoolId,category:"CONTACT",status:"PENDING"},select:{id:true}})) throw new ApiError(409, "Finish or cancel pending key rotation before migration.");
   const [envelope, recoveryCount] = await Promise.all([
     tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId, deviceId, keyVersionId: key.id } }, select: { id: true } }),
     tx.vaultRecoveryEnvelope.count({ where: { schoolId, keyVersionId: key.id, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
@@ -101,6 +103,14 @@ export async function GET(request: Request) {
     const data = await prisma.$transaction(async tx => {
       const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
       const source = scope(actor.schoolId);
+      const refreshId=params.get("refreshId");
+      if(refreshId){
+        if(refreshId.length>100)throw new ApiError(400,"Invalid fixture ID.");
+        const student=await tx.student.findFirst({where:{AND:[source,{id:refreshId}]},select:{...contactSelect,encryptedData:{where:{category:"CONTACT"},select:{id:true,keyVersion:true,updatedAt:true,migrationReview:true}}}});
+        const record=student?.encryptedData[0];
+        if(!student||!record||record.keyVersion!==key.version||!studentRefreshReviewMatches({sourceUpdatedAt:student.updatedAt,recordUpdatedAt:record.updatedAt,keyVersion:record.keyVersion,review:record.migrationReview}))throw new ApiError(409,"Review this synthetic fixture first; only a current failed review can authorize refresh.");
+        return {schoolId:actor.schoolId,keyVersion:key.version,studentId:student.id,recordId:record.id,sourceUpdatedAt:student.updatedAt.toISOString(),recordUpdatedAt:record.updatedAt.toISOString(),payload:contactMigrationPayload(student)};
+      }
       const missing: Prisma.StudentWhereInput = { ...source, encryptedData: { none: { category: "CONTACT" } } };
       const [plaintextRecords, withoutEncryptedCopy, records] = await Promise.all([
         tx.student.count({ where: source }),
@@ -152,6 +162,23 @@ export async function POST(request: Request) {
         return writeAuditLog(tx, { actor, module: "STUDENTS", action: "UPDATE", entityType: "CONTACT_MIGRATION_REVIEW", entityId: input.studentId, summary: "Recorded browser-reported contact copy review. Plaintext retained.", metadata: { outcome: input.outcome, sourceUpdatedAt: input.sourceUpdatedAt, recordId: record.id, recordUpdatedAt: input.recordUpdatedAt, keyVersion: record.keyVersion, deviceId: device.id } });
       }, { isolationLevel: "Serializable" });
       return ApiResponse.success({ receiptId: receipt.id });
+    }
+    const refresh=refreshSchema.safeParse(body);
+    if(refresh.success){
+      const {action,studentId,sourceUpdatedAt,recordUpdatedAt,...encrypted}=refresh.data;
+      const saved=await prisma.$transaction(async tx=>{
+        const key=await activeKey(tx,actor.schoolId,device.id,actor.userId);
+        const student=await tx.student.findFirst({where:{AND:[scope(actor.schoolId),{id:studentId}]},select:{updatedAt:true}});
+        const record=await tx.encryptedStudentData.findUnique({where:{schoolId_studentId_category:{schoolId:actor.schoolId,studentId,category:"CONTACT"}},select:{id:true,updatedAt:true,keyVersion:true,migrationReview:true}});
+        if(!student||!record||record.id!==encrypted.id||student.updatedAt.toISOString()!==sourceUpdatedAt||record.updatedAt.toISOString()!==recordUpdatedAt||record.keyVersion!==key.version||encrypted.keyVersion!==key.version||!studentRefreshReviewMatches({sourceUpdatedAt:student.updatedAt,recordUpdatedAt:record.updatedAt,keyVersion:record.keyVersion,review:record.migrationReview}))throw new ApiError(409,"Current failed review and matching source/copy revisions required.");
+        const result=await tx.encryptedStudentData.updateMany({where:{id:record.id,schoolId:actor.schoolId,studentId,category:"CONTACT",updatedAt:record.updatedAt,keyVersion:key.version},data:{ciphertext:encrypted.ciphertext,nonce:encrypted.nonce,algorithm:encrypted.algorithm,formatVersion:encrypted.formatVersion}});
+        if(result.count!==1)throw new ApiError(409,"Encrypted copy changed. Review again.");
+        await tx.studentContactMigrationReview.deleteMany({where:{schoolId:actor.schoolId,recordId:record.id}});
+        const stored=await tx.encryptedStudentData.findUniqueOrThrow({where:{schoolId_studentId_category:{schoolId:actor.schoolId,studentId,category:"CONTACT"}},select:{id:true,ciphertext:true,nonce:true,keyVersion:true,updatedAt:true}});
+        await writeAuditLog(tx,{actor,module:"STUDENTS",action:"UPDATE",entityType:"CONTACT_MIGRATION_COPY",entityId:studentId,summary:"Refreshed explicitly reviewed synthetic student copy; original contacts retained.",metadata:{action,keyVersion:key.version,previousRecordUpdatedAt:recordUpdatedAt}});
+        return stored;
+      },{isolationLevel:"Serializable"});
+      return ApiResponse.success(saved);
     }
     const parsed = copySchema.safeParse(body);
     if (!parsed.success) throw new ApiError(400, "Invalid encrypted migration record.");
