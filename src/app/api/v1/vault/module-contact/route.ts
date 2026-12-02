@@ -7,7 +7,7 @@ import { ApiResponse } from "@/lib/response";
 import { writeAuditLog } from "@/lib/audit";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
 import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
-import { moduleContactCopySchema, moduleContactReviewSchema, moduleContactScopeSchema, moduleContactFields, moduleContactFixtureAllowed, moduleContactPayload, moduleContactPreviewEnabled, MODULE_CONTACT_SOURCE_COLUMNS, type ModuleContactType } from "@/features/privacy/module-contact-core";
+import { moduleContactCopySchema, moduleContactRefreshSchema, moduleContactReviewSchema, moduleContactScopeSchema, moduleContactFields, moduleContactFixtureAllowed, moduleContactPayload, moduleContactPreviewEnabled, MODULE_CONTACT_SOURCE_COLUMNS, type ModuleContactType } from "@/features/privacy/module-contact-core";
 
 async function handle(fn: () => Promise<Response>) {
   let response: Response;
@@ -109,6 +109,25 @@ export async function POST(request: Request) {
         await tx.encryptedModuleContact.update({ where: { id: copy.id }, data: { verifiedAt: new Date() } });
         await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "MODULE_CONTACT_REVIEW", entityId: copy.id, summary: "Recorded browser-reported module contact readback. Plaintext retained.", metadata: { type: input.type, sourceUpdatedAt: input.sourceUpdatedAt, keyVersion: key.version } });
         return { verified: true };
+      }, { isolationLevel: "Serializable" }));
+    }
+    const refresh = moduleContactRefreshSchema.safeParse(value);
+    if (refresh.success) {
+      const input = refresh.data;
+      return ApiResponse.success(await prisma.$transaction(async tx => {
+        const key = await activeKey(tx, actor.schoolId, actor.userId, device.id);
+        const source = await sourceRecord(tx, actor.schoolId, input.type, input.sourceId);
+        if (key.version !== input.keyVersion || source.updatedAt.toISOString() !== input.sourceUpdatedAt) throw new ApiError(409, "Source or key changed.");
+        const existing = await tx.encryptedModuleContact.findFirst({ where: { id: input.id, schoolId: actor.schoolId, [MODULE_CONTACT_SOURCE_COLUMNS[input.type]]: input.sourceId, keyVersionId: key.id, formatVersion: 1, updatedAt: new Date(input.expectedRecordUpdatedAt) } });
+        if (!existing || existing.sourceUpdatedAt.getTime() === source.updatedAt.getTime()) throw new ApiError(409, "Refresh requires a stale copy on the active key. Reload and review.");
+        const changed = await tx.encryptedModuleContact.updateMany({
+          where: { id: existing.id, schoolId: actor.schoolId, keyVersionId: key.id, updatedAt: existing.updatedAt, sourceUpdatedAt: existing.sourceUpdatedAt },
+          data: { ciphertext: input.ciphertext, nonce: input.nonce, sourceUpdatedAt: source.updatedAt, verifiedAt: null },
+        });
+        if (changed.count !== 1) throw new ApiError(409, "Encrypted copy changed. Reload.");
+        const saved = await tx.encryptedModuleContact.findUniqueOrThrow({ where: { id: existing.id } });
+        await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "MODULE_CONTACT_COPY", entityId: existing.id, summary: "Refreshed a stale synthetic module copy; plaintext retained and review required.", metadata: { type: input.type, keyVersion: key.version } });
+        return saved;
       }, { isolationLevel: "Serializable" }));
     }
     const parsed = moduleContactCopySchema.safeParse(value);
