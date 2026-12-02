@@ -93,7 +93,11 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not start key rotation.");
-      setPendingRecovery(payload.data.recovery.map((item: { id: string; label: string }, index: number) => ({ ...item, code: index === 0 ? principalCopy.code : schoolCopy.code, envelope: index === 0 ? principalCopy.envelope : schoolCopy.envelope })));
+      setPendingRecovery(payload.data.recovery.map((item: { id: string; label: string }) => {
+        const match = [principalCopy, schoolCopy].find(copy => copy.envelope.label === item.label);
+        if (!match) throw new Error("Recovery copy label did not match. Cancel and restart rotation.");
+        return { ...item, code: match.code, envelope: match.envelope };
+      }));
       setShowCodes(true);
       setRecoveryInputs({});
       await loadStatus();
@@ -107,7 +111,10 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
     try {
       for (const recovery of pendingRecovery) {
         const code = (recoveryInputs[recovery.id] ?? "").trim();
-        const recoveredKey = await recoverVaultKey(code, recovery.envelope);
+        if (!/^[A-Za-z0-9_-]{43}$/.test(code)) throw new Error(`${recovery.label}: enter the complete 43-character recovery code.`);
+        let recoveredKey: CryptoKey;
+        try { recoveredKey = await recoverVaultKey(code, recovery.envelope); }
+        catch { throw new Error(`${recovery.label}: recovery code did not match. Check the saved code.`); }
         const response = await fetch("/api/v1/vault/recovery/verify", {
           method: "POST",
           headers: headers(true),
