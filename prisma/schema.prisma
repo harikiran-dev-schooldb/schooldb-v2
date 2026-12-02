@@ -823,6 +823,9 @@ model VisitorLog {
   updatedAt       DateTime  @updatedAt
   school          School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, gatePassCode])
   @@index([schoolId, status, checkInAt(sort: Desc)])
   @@index([schoolId, phone])
@@ -849,6 +852,9 @@ model StudentHealthRecord {
   school             School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@index([schoolId, updatedAt(sort: Desc)])
 }
 
@@ -936,6 +942,9 @@ model PickupAuthorization {
   school         School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, pickupCode])
   @@index([schoolId, status, validFrom])
   @@index([studentId, status])
@@ -1107,6 +1116,9 @@ model WhatsappRecipient {
   school            School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student           Student?                @relation(fields: [studentId], references: [id])
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([campaignId, phone])
   @@index([schoolId, status, createdAt])
   @@index([campaignId, status])
@@ -1427,6 +1439,9 @@ model TransportVehicle {
   routes         TransportRoute[]
   school         School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, registrationNo])
   @@index([schoolId, active])
 }
@@ -2960,6 +2975,9 @@ model SupportTicket {
   reads                 SupportTicketRead[]
   attachments           SupportTicketAttachment[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, ticketNo])
   @@index([schoolId, status, createdAt(sort: Desc)])
   @@index([schoolId, createdById])
@@ -3243,6 +3261,12 @@ model EncryptedModuleContact {
   teacherId              String?
   admissionApplicationId String?
   admissionEnquiryId     String?
+  transportVehicleId String?
+  studentHealthRecordId String?
+  pickupAuthorizationId String?
+  visitorLogId String?
+  supportTicketId String?
+  whatsappRecipientId String?
   ciphertext             String @db.Text
   nonce                  String @db.VarChar(32)
   formatVersion          Int @default(1)
@@ -3256,12 +3280,25 @@ model EncryptedModuleContact {
   admissionApplication   AdmissionApplication? @relation(fields: [schoolId, admissionApplicationId], references: [schoolId, id], onDelete: Cascade)
   admissionEnquiry       AdmissionEnquiry? @relation(fields: [schoolId, admissionEnquiryId], references: [schoolId, id], onDelete: Cascade)
 
+  transportVehicle TransportVehicle? @relation(fields: [schoolId, transportVehicleId], references: [schoolId, id], onDelete: Cascade)
+  studentHealthRecord StudentHealthRecord? @relation(fields: [schoolId, studentHealthRecordId], references: [schoolId, id], onDelete: Cascade)
+  pickupAuthorization PickupAuthorization? @relation(fields: [schoolId, pickupAuthorizationId], references: [schoolId, id], onDelete: Cascade)
+  visitorLog VisitorLog? @relation(fields: [schoolId, visitorLogId], references: [schoolId, id], onDelete: Cascade)
+  supportTicket SupportTicket? @relation(fields: [schoolId, supportTicketId], references: [schoolId, id], onDelete: Cascade)
+  whatsappRecipient WhatsappRecipient? @relation(fields: [schoolId, whatsappRecipientId], references: [schoolId, id], onDelete: Cascade)
+
   rotationCopies ModuleContactRotation[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, teacherId])
   @@unique([schoolId, admissionApplicationId])
   @@unique([schoolId, admissionEnquiryId])
+  @@unique([schoolId, transportVehicleId])
+  @@unique([schoolId, studentHealthRecordId])
+  @@unique([schoolId, pickupAuthorizationId])
+  @@unique([schoolId, visitorLogId])
+  @@unique([schoolId, supportTicketId])
+  @@unique([schoolId, whatsappRecipientId])
   @@index([schoolId, keyVersionId])
 }
 
