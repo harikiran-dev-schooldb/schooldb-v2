@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
 import { VaultActivationPanel } from "./VaultActivationPanel";
+import { ContactMigrationPanel } from "./ContactMigrationPanel";
 
 type Policy = PrivacyPolicyRecord & {
   googleSignInAvailable: boolean;
@@ -38,8 +39,9 @@ function Setting({ label, description, checked, disabled, onChange }: {
   </div>;
 }
 
-export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault }: {
+export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled }: {
   schoolSlug: string;
+  migrationPreviewEnabled: boolean;
   initialPolicy: Policy;
   readiness: Readiness;
   recentlyAuthenticated: boolean;
@@ -110,6 +112,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")}</li>)}</ul>}
       </CardContent></Card>
       <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
+      {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
     </div>
     <Card className="mt-5"><CardHeader><CardTitle>Privacy audit</CardTitle><CardDescription>Policy events never contain raw keys or protected values.</CardDescription></CardHeader><CardContent className="space-y-2">{audit.length===0?<p className="text-sm text-muted-foreground">No privacy policy changes recorded yet.</p>:audit.map(event=><div key={event.id} className="rounded-xl border p-3 text-sm"><p className="font-semibold">{event.summary}</p><p className="text-muted-foreground">{event.actorName} · {new Date(event.createdAt).toLocaleString("en-IN")}</p></div>)}</CardContent></Card>
     <div className="sticky bottom-4 mt-5 flex justify-end"><Button disabled={!dirty||saving||!recentlyAuthenticated} onClick={()=>void save()}>{saving?"Saving…":"Save privacy settings"}</Button></div>
