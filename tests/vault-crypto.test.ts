@@ -14,6 +14,8 @@ import {
   generateDeviceKeyPair,
   publicKeyFingerprint,
   recoverVaultKey,
+  recoveryEnvelopeProof,
+  recoveryProofCommitment,
   unwrapVaultKeyForDevice,
   vaultKeyVerifier,
   wrapVaultKeyForDevice,
@@ -74,4 +76,18 @@ test("encrypted contact data cannot be transplanted to another record or key ver
   const original = { key, schoolId: "school-a", recordId: encrypted.id, keyVersion: 1, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce };
   await assert.rejects(() => decryptContactPayload({ ...original, recordId: "record-b" }));
   await assert.rejects(() => decryptContactPayload({ ...original, keyVersion: 2 }));
+});
+
+test("new recovery copies use distinct commitments and reject swapped or incorrect proofs", async () => {
+  const key = await generateContactVaultKey();
+  const first = await createRecoveryEnvelope(key, "Principal offline copy");
+  const second = await createRecoveryEnvelope(key, "School safe copy");
+  const firstProof = await recoveryEnvelopeProof(first.code, first.envelope);
+  const secondProof = await recoveryEnvelopeProof(second.code, second.envelope);
+  assert.equal(await recoveryProofCommitment(firstProof), first.envelope.proofCommitment);
+  assert.equal(await recoveryProofCommitment(secondProof), second.envelope.proofCommitment);
+  assert.notEqual(first.envelope.proofCommitment, second.envelope.proofCommitment);
+  assert.notEqual(await recoveryProofCommitment(firstProof), second.envelope.proofCommitment);
+  assert.notEqual(await recoveryProofCommitment(await recoveryEnvelopeProof(second.code, first.envelope)), first.envelope.proofCommitment);
+  assert.notEqual(await recoveryProofCommitment(await recoveryEnvelopeProof(first.code, {...first.envelope, label: "changed"})), first.envelope.proofCommitment);
 });
