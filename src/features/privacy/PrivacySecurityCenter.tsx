@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import type { PrivacyPolicyRecord } from "./privacy-policy";
 import { VaultActivationPanel } from "./VaultActivationPanel";
+import { ModuleContactPreviewPanel } from "./ModuleContactPreviewPanel";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 
@@ -40,9 +41,10 @@ function Setting({ label, description, checked, disabled, onChange }: {
   </div>;
 }
 
-export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled }: {
+export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled, modulePreviewEnabled }: {
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
+  modulePreviewEnabled: boolean;
   initialPolicy: Policy;
   readiness: Readiness;
   recentlyAuthenticated: boolean;
@@ -114,6 +116,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         {readiness.affectedAccounts.length>0&&<ul className="mt-4 max-h-48 space-y-2 overflow-auto text-sm">{readiness.affectedAccounts.map(account=><li key={account.membershipId} className="rounded-xl border p-3">{account.name} · {account.role.replaceAll("_"," ")}</li>)}</ul>}
       </CardContent></Card>
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
+      {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
       <VaultActivationPanel schoolSlug={schoolSlug} initialSnapshot={initialVault}/>
       {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
     </div>
