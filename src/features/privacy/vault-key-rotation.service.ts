@@ -274,6 +274,8 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
       const changedTotal = changed + moduleChanged;
       if (changedTotal !== counts.totalRecords) throw new ApiError(409, "Encrypted records changed during activation. Continue rotation and retry.");
       const activatedAt = new Date();
+      // Both staging tables are disposable only after all live writes succeeded.
+      await tx.moduleContactRotation.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
       await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
       await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: activeKey.id } });
       // Retired recovery envelopes are not eligible for normal recovery. Retain
