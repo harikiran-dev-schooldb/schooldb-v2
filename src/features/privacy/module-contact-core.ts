@@ -61,3 +61,10 @@ export const moduleContactReviewSchema = moduleContactScopeSchema.extend({
   recordUpdatedAt: z.string().datetime(), keyVersion: z.number().int().positive(),
   ciphertext: moduleContactCopySchema.shape.ciphertext, nonce: moduleContactCopySchema.shape.nonce,
 }).strict();
+
+// Re-copy only an explicitly selected synthetic fixture. Both revisions are
+// required; a fresh copy must be reviewed again before being counted.
+export const moduleContactRefreshSchema = moduleContactCopySchema.extend({
+  action: z.literal("refresh"),
+  expectedRecordUpdatedAt: z.string().datetime(),
+}).strict();
