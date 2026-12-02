@@ -67,8 +67,8 @@ export async function moduleRotationBatch(actor:AuditActor,deviceId:string|null)
   const device=await authorize(actor,deviceId);
   return prisma.$transaction(async tx=>{
     const c=await context(tx,actor,device.id);
-    const records=await tx.$queryRaw<Array<{id:string;teacherId:string|null;admissionApplicationId:string|null;admissionEnquiryId:string|null;ciphertext:string;nonce:string;updatedAt:Date}>>(Prisma.sql`
-      SELECT e.id,e."teacherId",e."admissionApplicationId",e."admissionEnquiryId",e.ciphertext,e.nonce,e."updatedAt"
+    const records=await tx.$queryRaw<Array<{id:string;teacherId:string|null;admissionApplicationId:string|null;admissionEnquiryId:string|null;transportVehicleId:string|null;studentHealthRecordId:string|null;pickupAuthorizationId:string|null;visitorLogId:string|null;supportTicketId:string|null;whatsappRecipientId:string|null;ciphertext:string;nonce:string;updatedAt:Date}>>(Prisma.sql`
+      SELECT e.id,e."teacherId",e."admissionApplicationId",e."admissionEnquiryId",e."transportVehicleId",e."studentHealthRecordId",e."pickupAuthorizationId",e."visitorLogId",e."supportTicketId",e."whatsappRecipientId",e.ciphertext,e.nonce,e."updatedAt"
       FROM "EncryptedModuleContact" e WHERE e."schoolId"=${c.schoolId} AND e."keyVersionId"=${c.active.id} AND e."formatVersion"=1
       AND NOT EXISTS (SELECT 1 FROM "ModuleContactRotation" r WHERE r."schoolId"=e."schoolId" AND r."recordId"=e.id AND r."keyVersionId"=${c.pending.id} AND r."sourceKeyVersionId"=e."keyVersionId" AND r."sourceUpdatedAt"=e."updatedAt" AND r."verifiedAt" IS NOT NULL)
       ORDER BY e.id LIMIT 25
