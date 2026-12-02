@@ -38,7 +38,7 @@ function Setting({ label, description, checked, disabled, onChange }: {
   disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
-  return <div className="flex items-start justify-between gap-5 rounded-2xl border p-4">
+  return <div className="flex items-start justify-between gap-3 rounded-xl border p-3">
     <div><p className="font-semibold">{label}</p><p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p></div>
     <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} aria-label={label}/>
   </div>;
@@ -62,6 +62,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
   };
 }) {
   const [policy, setPolicy] = useState(initialPolicy);
+  const [vaultSnapshot, setVaultSnapshot] = useState(initialVault);
   const [saving, setSaving] = useState(false);
   const encryptedModeReady = initialPolicy.mode === "SCHOOL_ENCRYPTED" && initialVault.vault?.status === "ACTIVE"
     && initialVault.recovery.filter((item) => item.verifiedAt).length >= 2
@@ -99,7 +100,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
     {!recentlyAuthenticated && <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
       Sign out and sign in again before saving sensitive policy changes. Recent authentication is valid for 15 minutes.
     </div>}
-    <div className="grid gap-5 xl:grid-cols-2">
+    <div className="grid items-start gap-4 xl:grid-cols-2">
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5"/>Authentication settings</CardTitle><CardDescription>Methods are enforced by the server, not only hidden from login screens.</CardDescription></CardHeader>
         <CardContent className="space-y-3">
           <Setting label="Google Sign-In" description="Available when the platform Google provider is configured." checked={policy.googleSignInEnabled} onChange={(value)=>set("googleSignInEnabled",value)}/>
@@ -122,10 +123,15 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug}/>
       <MigrationReadinessPanel key={schoolSlug} schoolSlug={schoolSlug} canRecordReview={canRecordReview && recentlyAuthenticated}/>
       {modulePreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ModuleContactPreviewPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
-      {canRecordReview && <VaultActivationPanel key={schoolSlug} schoolSlug={schoolSlug} initialSnapshot={initialVault}/>}
-      {canRecordReview && initialVault.vault?.status === "ACTIVE" && <VaultKeyRotationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
-      {!canRecordReview && <Card><CardHeader><CardTitle>Private Data Vault</CardTitle><CardDescription>Only the designated Principal can manage vault devices, recovery and key rotation.</CardDescription></CardHeader><CardContent><p className="text-sm">Status: {initialVault.vault?.status ?? "Not initialized"}</p></CardContent></Card>}
-      {migrationPreviewEnabled && initialVault.vault?.status === "ACTIVE" && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
+      <section aria-label="Vault management" className="grid min-w-0 items-start gap-4 xl:col-span-2 xl:grid-cols-2">
+        <div className="min-w-0">
+          {canRecordReview ? <VaultActivationPanel key={schoolSlug} schoolSlug={schoolSlug} initialSnapshot={initialVault} onSnapshotChange={setVaultSnapshot}/> : <Card><CardHeader><CardTitle>Private Data Vault</CardTitle><CardDescription>Only the designated Principal can manage vault devices, recovery and key rotation.</CardDescription></CardHeader><CardContent><p className="text-sm">Status: {initialVault.vault?.status ?? "Not initialized"}</p></CardContent></Card>}
+        </div>
+        {canRecordReview && vaultSnapshot.vault?.status === "ACTIVE" && <div className="grid min-w-0 content-start gap-4">
+          <VaultKeyRotationPanel key={schoolSlug} schoolSlug={schoolSlug} approvedDeviceIds={vaultSnapshot.currentUserDeviceIds}/>
+          {migrationPreviewEnabled && <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug}/>}
+        </div>}
+      </section>
     </div>
     <Card className="mt-5"><CardHeader><CardTitle>Privacy audit</CardTitle><CardDescription>Policy events never contain raw keys or protected values.</CardDescription></CardHeader><CardContent className="space-y-2">{audit.length===0?<p className="text-sm text-muted-foreground">No privacy policy changes recorded yet.</p>:audit.map(event=><div key={event.id} className="rounded-xl border p-3 text-sm"><p className="font-semibold">{event.summary}</p><p className="text-muted-foreground">{event.actorName} · {new Date(event.createdAt).toLocaleString("en-IN")}</p></div>)}</CardContent></Card>
     <div className="sticky bottom-4 mt-5 flex justify-end"><Button disabled={!dirty||saving||!recentlyAuthenticated} onClick={()=>void save()}>{saving?"Saving…":"Save privacy settings"}</Button></div>
