@@ -91,7 +91,7 @@ try {
   const sameSchoolTeacher=randomUUID();
   await client.query('INSERT INTO "Teacher" (id,"schoolId","employeeId","fullName",gender,"updatedAt") VALUES ($1,$2,$1,\'Synthetic teacher\',\'MALE\',now())',[sameSchoolTeacher,b]);
   await rejected('UPDATE "EncryptedModuleContact" SET "teacherId"=$1 WHERE id=$2',[sameSchoolTeacher,vehicleCopy],"23514");
-  const sourceFks=await client.query("SELECT count(*)::int AS count FROM pg_constraint WHERE conrelid='\\\"EncryptedModuleContact\\\"'::regclass AND contype='f'".replaceAll('\\\"','"'));
+  const sourceFks=await client.query("SELECT count(*)::int AS count FROM pg_constraint WHERE conrelid=to_regclass($1) AND contype='f'",['"EncryptedModuleContact"']);
   assert.equal(sourceFks.rows[0].count,11);
   console.log("Vault tenant isolation, nine module source constraints, module rotation and restricted contact write guards verified.");
 } finally {
