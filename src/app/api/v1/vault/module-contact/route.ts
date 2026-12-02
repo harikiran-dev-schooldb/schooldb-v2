@@ -59,6 +59,28 @@ export async function GET(request: Request) {
   return handle(async () => {
     const { actor, device } = await authorize(request);
     const params = new URL(request.url).searchParams;
+    if (params.get("batch") === "1") {
+      const requested = moduleContactScopeSchema.shape.type.safeParse(params.get("type"));
+      const after = params.get("after") ?? "";
+      if (!requested.success || after.length > 100) throw new ApiError(400, "Invalid module batch cursor.");
+      const type = requested.data;
+      return ApiResponse.success(await prisma.$transaction(async tx => {
+        const key = await activeKey(tx, actor.schoolId, actor.userId, device.id);
+        const allowed = [...new Set((process.env.SCHOOLDB_MODULE_CONTACT_FIXTURES ?? "").split(",").map(value => value.trim()).filter(value => value.startsWith(type + ":")).map(value => value.slice(type.length + 1)).filter(id => id.length > 0 && id.length <= 100 && moduleContactFixtureAllowed(process.env, type, id)))];
+        if (!allowed.length) return {schoolId:actor.schoolId,keyVersion:key.version,type,sourceIds:[],nextCursor:null};
+        const table = Prisma.raw('"' + type + '"');
+        const column = Prisma.raw('"' + MODULE_CONTACT_SOURCE_COLUMNS[type] + '"');
+        const rows = await tx.$queryRaw<Array<{id:string}>>(Prisma.sql`
+          SELECT s.id FROM ${table} s
+          LEFT JOIN "EncryptedModuleContact" e ON e."schoolId"=s."schoolId" AND e.${column}=s.id
+          WHERE s."schoolId"=${actor.schoolId} AND s.id IN (${Prisma.join(allowed)}) AND s.id > ${after}
+          AND (e.id IS NULL OR (e."keyVersionId"=${key.id} AND e."sourceUpdatedAt"=s."updatedAt" AND e."formatVersion"=1 AND e."verifiedAt" IS NULL))
+          ORDER BY s.id LIMIT 11
+        `);
+        const page = rows.slice(0,10);
+        return {schoolId:actor.schoolId,keyVersion:key.version,type,sourceIds:page.map(row=>row.id),nextCursor:rows.length>10?page[page.length-1].id:null};
+      },{isolationLevel:"Serializable"}));
+    }
     const parsed = moduleContactScopeSchema.safeParse({ type: params.get("type"), sourceId: params.get("sourceId") });
     if (!parsed.success) throw new ApiError(400, "Invalid module fixture.");
     const { type, sourceId } = parsed.data;
