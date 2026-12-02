@@ -341,9 +341,9 @@ export async function requireAuthorizedVaultDevice(actor: AuditActor, deviceId: 
   if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only a designated Principal can use the current Contact Vault.");
   if (!deviceId) throw new ApiError(401, "An authorized vault device is required.");
   const device = await prisma.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
-  if (!device) throw new ApiError(403, "This device is not authorized for the school vault.");
+  if (!device) throw new ApiError(403, "This browser is not authorized for the school vault. Use an approved Principal browser, or request this browser under Private Data Vault and approve it from an authorized browser. If all approved browsers are lost, use offline recovery. Do not clear browser data.");
   const active = await prisma.vaultDevice.updateMany({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, data: { lastActiveAt: new Date() } });
-  if (active.count !== 1) throw new ApiError(403, "This device is no longer authorized.");
+  if (active.count !== 1) throw new ApiError(403, "This browser is no longer authorized. Refresh Privacy & Security and use an approved Principal browser. Do not clear browser data.");
   return device;
 }
 
