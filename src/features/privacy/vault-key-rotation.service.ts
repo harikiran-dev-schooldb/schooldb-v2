@@ -103,6 +103,7 @@ export async function startVaultKeyRotation(actor: AuditActor, deviceId: string 
   const input = startVaultKeyRotationSchema.parse(value);
   try {
     return await prisma.$transaction(async (tx) => {
+      if (await tx.encryptedModuleContact.count({ where: { schoolId: actor.schoolId } })) throw new ApiError(409, "Key rotation is blocked while module preview copies exist. Multi-module rotation is not yet supported.");
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       if (input.currentKeyVersion !== vault.activeKeyVersion) throw new ApiError(409, "The active vault key changed. Reload and retry.");
@@ -239,6 +240,7 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
   const input = finishVaultKeyRotationSchema.parse(value);
   try {
     return await prisma.$transaction(async (tx) => {
+      if (await tx.encryptedModuleContact.count({ where: { schoolId: actor.schoolId } })) throw new ApiError(409, "Key rotation is blocked while module preview copies exist. Multi-module rotation is not yet supported.");
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       const [activeKey, pending] = await Promise.all([
