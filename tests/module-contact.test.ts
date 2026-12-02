@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { MODULE_CONTACT_TYPES, MODULE_CONTACT_SOURCE_COLUMNS, moduleContactFields, moduleContactCopySchema, moduleContactFixtureAllowed, moduleContactMatches, moduleContactPayload } from "../src/features/privacy/module-contact-core.ts";
+import { MODULE_CONTACT_TYPES, MODULE_CONTACT_SOURCE_COLUMNS, moduleContactFields, moduleContactCopySchema, moduleContactRefreshSchema, moduleContactFixtureAllowed, moduleContactMatches, moduleContactPayload } from "../src/features/privacy/module-contact-core.ts";
 import { encryptModuleContact, decryptModuleContact } from "../src/features/privacy/module-contact-crypto.ts";
 import { generateContactVaultKey } from "../src/features/privacy/vault-crypto.ts";
 
@@ -75,4 +75,13 @@ test("remaining contact modules preserve exact values and reject cross-module ci
     const other=MODULE_CONTACT_TYPES.find(value=>value!==type)!;
     await assert.rejects(decryptModuleContact(key,{...scope,type:other},encrypted));
   }
+});
+
+test("stale synthetic refresh requires both source and stored copy revisions",()=>{
+  const input={action:"refresh",type:"Teacher",sourceId:"fixture",id:"12b7fe0e-e091-4eb9-9be8-7a6a8cd2da35",sourceUpdatedAt:"2026-12-02T00:00:00.000Z",expectedRecordUpdatedAt:"2026-12-01T00:00:00.000Z",keyVersion:1,ciphertext:"A".repeat(32),nonce:"B".repeat(16),formatVersion:1};
+  assert.equal(moduleContactRefreshSchema.safeParse(input).success,true);
+  assert.equal(moduleContactRefreshSchema.safeParse({...input,expectedRecordUpdatedAt:undefined}).success,false);
+  assert.equal(moduleContactRefreshSchema.safeParse({...input,sourceUpdatedAt:undefined}).success,false);
+  assert.equal(moduleContactRefreshSchema.safeParse({...input,type:"User"}).success,false);
+  assert.equal(moduleContactRefreshSchema.safeParse({...input,deletePlaintext:true}).success,false);
 });
