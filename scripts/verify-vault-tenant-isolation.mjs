@@ -43,7 +43,26 @@ try {
   await rejected(recordSql,[randomUUID(),a,student],"23505");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),a,device,key],"23503");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),b,device,key],"23503");
-  console.log("Vault tenant foreign keys and record uniqueness verified.");
+  // Standard mode stays fully compatible. Restricted state is simulated only
+  // inside this rolled-back disposable database transaction.
+  await client.query('UPDATE "Student" SET phone=$1 WHERE id=$2', ["0000000000",student]);
+  await client.query('INSERT INTO "SchoolPrivacyPolicy" ("schoolId","updatedAt") VALUES ($1,now())',[a]);
+  await rejected('UPDATE "SchoolPrivacyPolicy" SET mode=\'SCHOOL_ENCRYPTED\' WHERE "schoolId"=$1',[a],"23514");
+  await rejected('INSERT INTO "SchoolPrivacyPolicy" ("schoolId",mode,"updatedAt") VALUES ($1,\'NO_COLLECTION\',now())',[b],"23514");
+  await client.query('ALTER TABLE "SchoolPrivacyPolicy" DISABLE TRIGGER schooldb_privacy_cutover_guard');
+  await client.query('UPDATE "SchoolPrivacyPolicy" SET mode=\'SCHOOL_ENCRYPTED\' WHERE "schoolId"=$1',[a]);
+  await client.query('ALTER TABLE "SchoolPrivacyPolicy" ENABLE TRIGGER schooldb_privacy_cutover_guard');
+  await rejected('UPDATE "Student" SET phone=$1 WHERE id=$2',["0000000001",student],"23514");
+  await client.query('UPDATE "Student" SET "updatedAt"=now() WHERE id=$1',[student]);
+  await client.query('UPDATE "Student" SET phone=NULL WHERE id=$1',[student]);
+  await rejected('UPDATE "Student" SET phone=$1 WHERE id=$2',["0000000000",student],"23514");
+  // Student fixture proves tenant separation without depending on visitor required fields.
+  const insertStudent = 'INSERT INTO "Student" (id,"schoolId","admissionNo",gender,dob,phone,"updatedAt") VALUES ($1,$2,$1,\'MALE\',now(),\'0000000000\',now())';
+  await rejected(insertStudent,[randomUUID(),a],"23514");
+  await client.query(insertStudent,[randomUUID(),b]);
+  const guards = await client.query("SELECT count(*)::int AS count FROM pg_trigger WHERE tgname='schooldb_contact_write_guard' AND NOT tgisinternal");
+  assert.equal(guards.rows[0].count,10);
+  console.log("Vault tenant foreign keys, rotation records and restricted contact write guards verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();
