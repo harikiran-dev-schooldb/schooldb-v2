@@ -18,7 +18,7 @@ export function ModuleContactPreviewPanel({ schoolSlug }: { schoolSlug: string }
   const [busy, setBusy] = useState(false);
   const [cursor,setCursor]=useState<string|null>(null);
   const [finished,setFinished]=useState(false);
-  async function copyAndReview(batchMode=false) {
+  async function copyAndReview(batchMode=false,refreshStale=false) {
     setBusy(true);
     try {
       const deviceId = localStorage.getItem("schooldb-vault-device:" + schoolSlug);
@@ -43,9 +43,14 @@ export function ModuleContactPreviewPanel({ schoolSlug }: { schoolSlug: string }
       if (unlock.schoolId !== data.schoolId || unlock.keyVersion !== data.keyVersion || data.sourceId !== selectedId || data.type !== type) throw new Error("Vault scope changed.");
       const scope = { schoolId: data.schoolId, type, sourceId: selectedId, recordId: data.recordId, keyVersion: data.keyVersion };
       let copy: Copy | null = data.copy;
-      if (!copy) {
+      if (!copy && !refreshStale) {
         const encrypted = await encryptModuleContact(key, scope, data.payload);
         copy = await read(endpoint, { type, sourceId: selectedId, id: scope.recordId, keyVersion: scope.keyVersion, sourceUpdatedAt: data.sourceUpdatedAt, ...encrypted });
+      }
+      if (refreshStale) {
+        if (!copy || copy.sourceUpdatedAt === data.sourceUpdatedAt) throw new Error("Select a stale synthetic copy to refresh.");
+        const encrypted = await encryptModuleContact(key, scope, data.payload);
+        copy = await read(endpoint, { action:"refresh",type,sourceId:selectedId,id:scope.recordId,keyVersion:scope.keyVersion,sourceUpdatedAt:data.sourceUpdatedAt,expectedRecordUpdatedAt:copy.updatedAt,...encrypted });
       }
       if (!copy || copy.id !== scope.recordId || copy.formatVersion !== 1 || copy.sourceUpdatedAt !== data.sourceUpdatedAt) throw new Error("Source or copy revision changed.");
       const restored = await decryptModuleContact(key, scope, copy);
@@ -61,7 +66,7 @@ export function ModuleContactPreviewPanel({ schoolSlug }: { schoolSlug: string }
   return <Card className="xl:col-span-2"><CardHeader><CardTitle>Module contact vault — synthetic preview</CardTitle><CardDescription>Copy and review explicitly allowed test records in this browser. No live module reads, edits or plaintext removal. Module copying is paused during pending key rotation.</CardDescription></CardHeader><CardContent className="space-y-3">
     <label className="block text-sm font-medium">Test module<select className="mt-1 block w-full rounded-lg border bg-background p-2" value={type} disabled={busy} onChange={event=>{setType(moduleContactType.parse(event.target.value));setCursor(null);setFinished(false);}}>{MODULE_CONTACT_TYPES.map(value=><option key={value}>{value}</option>)}</select></label>
     <label className="block text-sm font-medium">Allowlisted synthetic record ID<Input className="mt-1" value={sourceId} disabled={busy} onChange={event=>setSourceId(event.target.value)}/></label>
-    <div className="flex flex-wrap gap-2"><Button disabled={busy || !sourceId.trim()} onClick={()=>void copyAndReview()}>{busy?"Verifying…":"Create or review encrypted copy"}</Button><Button variant="outline" disabled={busy||finished} onClick={()=>void copyAndReview(true)}>Copy and review up to 10 fixtures</Button><Button variant="ghost" disabled={busy} onClick={()=>{setCursor(null);setFinished(false);}}>Restart batch scan</Button></div>
-    {finished&&<p className="text-sm text-muted-foreground">End of eligible fixtures. Stale copies require separate review and are never overwritten.</p>}
+    <div className="flex flex-wrap gap-2"><Button disabled={busy || !sourceId.trim()} onClick={()=>void copyAndReview()}>{busy?"Verifying…":"Create or review encrypted copy"}</Button><Button variant="outline" disabled={busy||!sourceId.trim()} onClick={()=>void copyAndReview(false,true)}>Refresh stale fixture and review</Button><Button variant="outline" disabled={busy||finished} onClick={()=>void copyAndReview(true)}>Copy and review up to 10 fixtures</Button><Button variant="ghost" disabled={busy} onClick={()=>{setCursor(null);setFinished(false);}}>Restart batch scan</Button></div>
+    {finished&&<p className="text-sm text-muted-foreground">End of eligible fixtures. Stale copies can only be refreshed explicitly with both current revisions.</p>}
   </CardContent></Card>;
 }
