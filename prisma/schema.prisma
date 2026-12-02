@@ -172,6 +172,7 @@ model School {
   vaultRecoveryEnvelopes        VaultRecoveryEnvelope[]
   vaultRotationRecords          VaultKeyRotationRecord[]
   encryptedStudentData          EncryptedStudentData[]
+  encryptedModuleContacts EncryptedModuleContact[]
 }
 
 model SchoolAnalyticsSetting {
@@ -628,6 +629,8 @@ model VaultKeyVersion {
   deviceEnvelopes   VaultDeviceKeyEnvelope[]
   recoveryEnvelopes VaultRecoveryEnvelope[]
   rotationRecords   VaultKeyRotationRecord[]
+  moduleContacts EncryptedModuleContact[]
+  moduleRotations ModuleContactRotation[]
 
   @@unique([schoolId, category, version])
   @@unique([schoolId, id])
@@ -710,6 +713,8 @@ model EncryptedStudentData {
   school          School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student         Student                  @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
   rotationRecords VaultKeyRotationRecord[]
+
+  migrationReview StudentContactMigrationReview?
 
   @@unique([schoolId, studentId, category])
   @@unique([schoolId, id])
@@ -820,6 +825,9 @@ model VisitorLog {
   updatedAt       DateTime  @updatedAt
   school          School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, gatePassCode])
   @@index([schoolId, status, checkInAt(sort: Desc)])
   @@index([schoolId, phone])
@@ -846,6 +854,9 @@ model StudentHealthRecord {
   school             School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@index([schoolId, updatedAt(sort: Desc)])
 }
 
@@ -933,6 +944,9 @@ model PickupAuthorization {
   school         School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, pickupCode])
   @@index([schoolId, status, validFrom])
   @@index([studentId, status])
@@ -1104,6 +1118,9 @@ model WhatsappRecipient {
   school            School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student           Student?                @relation(fields: [studentId], references: [id])
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([campaignId, phone])
   @@index([schoolId, status, createdAt])
   @@index([campaignId, status])
@@ -1298,6 +1315,9 @@ model AdmissionApplication {
   documents              AdmissionDocument[]
   history                AdmissionStatusHistory[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, applicationNo])
   @@index([schoolId, status, submittedAt(sort: Desc)])
   @@index([schoolId, fatherPhone])
@@ -1421,6 +1441,9 @@ model TransportVehicle {
   routes         TransportRoute[]
   school         School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, registrationNo])
   @@index([schoolId, active])
 }
@@ -1678,6 +1701,9 @@ model Teacher {
   studentFollowUps        StudentFollowUp[]
   strategicWorkflows      StrategicWorkflow[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, employeeId])
   @@index([schoolId])
   @@index([schoolId, active, fullName])
@@ -2951,6 +2977,9 @@ model SupportTicket {
   reads                 SupportTicketRead[]
   attachments           SupportTicketAttachment[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@unique([schoolId, ticketNo])
   @@index([schoolId, status, createdAt(sort: Desc)])
   @@index([schoolId, createdById])
@@ -3164,6 +3193,9 @@ model AdmissionEnquiry {
   application    AdmissionApplication?  @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   contactTasks   AdmissionContactTask[]
 
+  encryptedContactCopies EncryptedModuleContact[]
+
+  @@unique([schoolId, id])
   @@index([schoolId, state, createdAt])
   @@index([schoolId, academicYearId, mobile])
 }
@@ -3222,4 +3254,85 @@ model AccountProvisionJob {
   @@unique([schoolId, kind, subjectId])
   @@index([status, nextAttemptAt])
   @@index([schoolId, status, updatedAt])
+}
+
+model EncryptedModuleContact {
+  id                     String @id
+  schoolId               String
+  keyVersionId           String
+  teacherId              String?
+  admissionApplicationId String?
+  admissionEnquiryId     String?
+  transportVehicleId String?
+  studentHealthRecordId String?
+  pickupAuthorizationId String?
+  visitorLogId String?
+  supportTicketId String?
+  whatsappRecipientId String?
+  ciphertext             String @db.Text
+  nonce                  String @db.VarChar(32)
+  formatVersion          Int @default(1)
+  sourceUpdatedAt        DateTime
+  verifiedAt             DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  school                 School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  keyVersion             VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Restrict)
+  teacher                Teacher? @relation(fields: [schoolId, teacherId], references: [schoolId, id], onDelete: Cascade)
+  admissionApplication   AdmissionApplication? @relation(fields: [schoolId, admissionApplicationId], references: [schoolId, id], onDelete: Cascade)
+  admissionEnquiry       AdmissionEnquiry? @relation(fields: [schoolId, admissionEnquiryId], references: [schoolId, id], onDelete: Cascade)
+
+  transportVehicle TransportVehicle? @relation(fields: [schoolId, transportVehicleId], references: [schoolId, id], onDelete: Cascade)
+  studentHealthRecord StudentHealthRecord? @relation(fields: [schoolId, studentHealthRecordId], references: [schoolId, id], onDelete: Cascade)
+  pickupAuthorization PickupAuthorization? @relation(fields: [schoolId, pickupAuthorizationId], references: [schoolId, id], onDelete: Cascade)
+  visitorLog VisitorLog? @relation(fields: [schoolId, visitorLogId], references: [schoolId, id], onDelete: Cascade)
+  supportTicket SupportTicket? @relation(fields: [schoolId, supportTicketId], references: [schoolId, id], onDelete: Cascade)
+  whatsappRecipient WhatsappRecipient? @relation(fields: [schoolId, whatsappRecipientId], references: [schoolId, id], onDelete: Cascade)
+
+  rotationCopies ModuleContactRotation[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, teacherId])
+  @@unique([schoolId, admissionApplicationId])
+  @@unique([schoolId, admissionEnquiryId])
+  @@unique([schoolId, transportVehicleId])
+  @@unique([schoolId, studentHealthRecordId])
+  @@unique([schoolId, pickupAuthorizationId])
+  @@unique([schoolId, visitorLogId])
+  @@unique([schoolId, supportTicketId])
+  @@unique([schoolId, whatsappRecipientId])
+  @@index([schoolId, keyVersionId])
+}
+
+model ModuleContactRotation {
+  id String @id @default(cuid())
+  schoolId String
+  keyVersionId String
+  recordId String
+  sourceKeyVersionId String
+  sourceUpdatedAt DateTime
+  ciphertext String @db.Text
+  nonce String @db.VarChar(32)
+  verifiedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  keyVersion VaultKeyVersion @relation(fields: [schoolId, keyVersionId], references: [schoolId, id], onDelete: Cascade)
+  sourceRecord EncryptedModuleContact @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, keyVersionId, recordId])
+  @@index([schoolId, keyVersionId])
+}
+
+model StudentContactMigrationReview {
+  id String @id @default(cuid())
+  schoolId String
+  recordId String
+  sourceUpdatedAt DateTime
+  recordUpdatedAt DateTime
+  keyVersion Int
+  outcome String @db.VarChar(12)
+  reviewedAt DateTime @default(now())
+  record EncryptedStudentData @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, recordId])
 }

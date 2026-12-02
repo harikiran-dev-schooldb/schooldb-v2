@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { decryptModuleContact, encryptModuleContact } from "./module-contact-crypto";
+import { moduleContactMatches, moduleContactFields, type ModuleContactType } from "./module-contact-core";
 import { contactMigrationMatches } from "./contact-migration-core";
 import { createRecoveryEnvelope, decryptContactPayload, encryptContactPayload, generateContactVaultKey, publicKeyFingerprint, recoverVaultKey, recoveryEnvelopeProof, unwrapVaultKeyForDevice, vaultKeyVerifier, wrapVaultKeyForDevice } from "./vault-crypto";
 import { loadDeviceKeyPair } from "./vault-device-store";
@@ -139,7 +141,44 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
         if (!batchResponse.ok) throw new Error(batchPayload.message || "Could not load a rotation batch.");
         const batch = batchPayload.data as { schoolId: string; activeKeyVersion: number; targetKeyVersion: number; pendingWrappedKey: string; records: Array<{ id: string; studentId: string; ciphertext: string; nonce: string; keyVersion: number; updatedAt: string }> };
         if (batch.schoolId !== activePayload.data.schoolId || batch.activeKeyVersion !== activePayload.data.keyVersion || batch.targetKeyVersion !== status.pending.version) throw new Error("Rotation scope or key changed. Refresh before continuing.");
-        if (!batch.records.length) break;
+        if (!batch.records.length) {
+          const response = await fetch("/api/v1/vault/key-rotation/module-batch", { headers: headers(), cache: "no-store" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.message || "Could not load module rotation batch.");
+          const next = payload.data as {schoolId:string;activeKeyVersion:number;targetKeyVersion:number;pendingWrappedKey:string;records:Array<{id:string;teacherId:string|null;admissionApplicationId:string|null;admissionEnquiryId:string|null;transportVehicleId:string|null;studentHealthRecordId:string|null;pickupAuthorizationId:string|null;visitorLogId:string|null;supportTicketId:string|null;whatsappRecipientId:string|null;ciphertext:string;nonce:string;updatedAt:string}>};
+          if (next.schoolId !== batch.schoolId || next.activeKeyVersion !== batch.activeKeyVersion || next.targetKeyVersion !== batch.targetKeyVersion) throw new Error("Module rotation scope changed.");
+          if (!next.records.length) break;
+          const newKey = await unwrapVaultKeyForDevice(next.pendingWrappedKey, deviceKeys.privateKey);
+          const prepared = await Promise.all(next.records.map(async record=>{
+            const sources = ([["Teacher",record.teacherId],["AdmissionApplication",record.admissionApplicationId],["AdmissionEnquiry",record.admissionEnquiryId],["TransportVehicle",record.transportVehicleId],["StudentHealthRecord",record.studentHealthRecordId],["PickupAuthorization",record.pickupAuthorizationId],["VisitorLog",record.visitorLogId],["SupportTicket",record.supportTicketId],["WhatsappRecipient",record.whatsappRecipientId]] as const).filter(item=>item[1]!==null);
+            if(sources.length!==1 || !sources[0][1]) throw new Error("Invalid module source.");
+            const scope = {schoolId:next.schoolId,type:sources[0][0] as ModuleContactType,sourceId:sources[0][1],recordId:record.id,keyVersion:next.activeKeyVersion};
+            const original = await decryptModuleContact(activeKey,scope,record);
+            if(!original || typeof original!=="object" || Array.isArray(original)) throw new Error("Invalid module contact payload.");
+            const fields=original as Record<string,unknown>;
+            // Validate known field names without normalizing or filling omitted nulls.
+            const valid = Object.fromEntries(Object.entries(fields).filter(([field,value])=>moduleContactFields(scope.type).includes(field) && typeof value==="string")) as Record<string,string>;
+            if(!moduleContactMatches(valid,original))throw new Error("Invalid module contact values.");
+            const target={...scope,keyVersion:next.targetKeyVersion};
+            const encrypted=await encryptModuleContact(newKey,target,valid);
+            return {scope:target,original:valid,request:{id:record.id,sourceUpdatedAt:record.updatedAt,sourceKeyVersion:next.activeKeyVersion,ciphertext:encrypted.ciphertext,nonce:encrypted.nonce}};
+          }));
+          const stageResponse=await fetch("/api/v1/vault/key-rotation/module-batch",{method:"POST",headers:headers(true),body:JSON.stringify({targetKeyVersion:next.targetKeyVersion,records:prepared.map(item=>item.request)})});
+          const stagePayload=await stageResponse.json();
+          if(!stageResponse.ok)throw new Error(stagePayload.message||"Module staging failed.");
+          const persisted=stagePayload.data.records as Array<typeof prepared[number]["request"] & {stagedUpdatedAt:string}>;
+          if(persisted.length!==prepared.length || new Set(persisted.map(item=>item.id)).size!==prepared.length)throw new Error("Incomplete module batch.");
+          for(const row of persisted){
+            const item=prepared.find(item=>item.request.id===row.id);
+            if(!item||item.request.ciphertext!==row.ciphertext||item.request.nonce!==row.nonce||item.request.sourceUpdatedAt!==row.sourceUpdatedAt||item.request.sourceKeyVersion!==row.sourceKeyVersion)throw new Error("Stored module copy changed.");
+            if(!moduleContactMatches(item.original,await decryptModuleContact(newKey,item.scope,row)))throw new Error("Stored module copy did not decrypt correctly.");
+          }
+          const confirmation=await fetch("/api/v1/vault/key-rotation/module-batch",{method:"POST",headers:headers(true),body:JSON.stringify({action:"confirm",targetKeyVersion:next.targetKeyVersion,records:persisted})});
+          const receipt=await confirmation.json();
+          if(!confirmation.ok||receipt.data?.confirmed!==persisted.length)throw new Error(receipt.message||"Module confirmation failed.");
+          processed+=persisted.length;
+          continue;
+        }
         const pendingKey = await unwrapVaultKeyForDevice(batch.pendingWrappedKey, deviceKeys.privateKey);
         const staged = await Promise.all(batch.records.map(async (record) => {
           const plaintext = await decryptContactPayload({ key: activeKey, schoolId: batch.schoolId, recordId: record.id, keyVersion: record.keyVersion, ciphertext: record.ciphertext, nonce: record.nonce });

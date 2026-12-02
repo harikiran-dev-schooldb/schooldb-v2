@@ -1,4 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
+import { moduleRotationCounts, activateModuleRotation } from "./module-contact-rotation.service";
 
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
 import { requireAuthorizedVaultDevice } from "./vault.service";
@@ -37,7 +38,9 @@ async function rotationCounts(db: RotationDb, schoolId: string, activeVersion: n
         WHERE e."schoolId" = ${schoolId} AND e."category" = 'CONTACT'
           AND e."keyVersion" <> ${activeVersion}) AS "incompatibleRecords"
   `);
-  return rows[0] ?? { totalRecords: 0, readyRecords: 0, incompatibleRecords: 0 };
+  const student = rows[0] ?? { totalRecords: 0, readyRecords: 0, incompatibleRecords: 0 };
+  const other = await moduleRotationCounts(db, schoolId, activeVersion, pendingKeyVersionId);
+  return { totalRecords: student.totalRecords + other.totalRecords, readyRecords: student.readyRecords + other.readyRecords, incompatibleRecords: student.incompatibleRecords + other.incompatibleRecords };
 }
 
 async function approvedPrincipalDevices(db: Pick<Prisma.TransactionClient, "vaultDevice" | "membership">, schoolId: string) {
@@ -66,13 +69,14 @@ export async function vaultKeyRotationStatus(actor: AuditActor, deviceId: string
     approvedPrincipalDevices(prisma, actor.schoolId),
   ]);
   if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault must be active before rotating its key.");
+  const moduleCounts = await moduleRotationCounts(prisma, actor.schoolId, vault.activeKeyVersion, pending?.id ?? null);
   const totalRecords = await prisma.encryptedStudentData.count({ where: { schoolId: actor.schoolId, category: "CONTACT" } });
   const incompatibleRecords = await prisma.encryptedStudentData.count({ where: { schoolId: actor.schoolId, category: "CONTACT", keyVersion: { not: vault.activeKeyVersion } } });
   if (!pending) {
     return {
       activeKeyVersion: vault.activeKeyVersion,
-      totalRecords,
-      incompatibleRecords,
+      totalRecords: totalRecords + moduleCounts.totalRecords,
+      incompatibleRecords: incompatibleRecords + moduleCounts.incompatibleRecords,
       currentDeviceId: device.id,
       devices: devices.map((item) => ({ ...item, publicKeyJwk: vaultDevicePublicJwkSchema.parse(item.publicKeyJwk) })),
       pending: null,
@@ -116,7 +120,8 @@ export async function startVaultKeyRotation(actor: AuditActor, deviceId: string 
       const verifiedRecoveryCopies = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersionId: activeKey.id, verifiedAt: { not: null }, proofCommitment: { not: null } } });
       if (verifiedRecoveryCopies < 2) throw new ApiError(409, "Verify two active recovery copies before rotating the vault key.");
       const incompatibleRecords = await tx.encryptedStudentData.count({ where: { schoolId: actor.schoolId, category: "CONTACT", keyVersion: { not: vault.activeKeyVersion } } });
-      if (incompatibleRecords) throw new ApiError(409, "Some encrypted contacts are not on the active key version. Repair them before rotation.");
+      const moduleCounts = await moduleRotationCounts(tx, actor.schoolId, vault.activeKeyVersion, null);
+      if (incompatibleRecords || moduleCounts.incompatibleRecords) throw new ApiError(409, "Some encrypted contacts are not on the active key version. Repair them before rotation.");
       const devices = await approvedPrincipalDevices(tx, actor.schoolId);
       if (!rotationHasExactDeviceCoverage(devices, input.deviceEnvelopes)) throw new ApiError(409, "Every currently approved Principal device must receive the new key.");
       const highest = await tx.vaultKeyVersion.aggregate({ where: { schoolId: actor.schoolId, category: "CONTACT" }, _max: { version: true } });
@@ -223,6 +228,7 @@ export async function cancelVaultKeyRotation(actor: AuditActor, deviceId: string
   return prisma.$transaction(async (tx) => {
     const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
     if (!pending || pending.status !== "PENDING") throw new ApiError(409, "The target vault key is no longer pending.");
+    await tx.moduleContactRotation.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
     await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
     await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
     await tx.vaultRecoveryEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
@@ -264,7 +270,9 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
           AND e."updatedAt" = r."sourceUpdatedAt" AND e."keyVersion" = r."sourceKeyVersion"
           AND r."verifiedAt" IS NOT NULL
       `);
-      if (changed !== counts.totalRecords) throw new ApiError(409, "Encrypted records changed during activation. Continue rotation and retry.");
+      const moduleChanged = await activateModuleRotation(tx, actor.schoolId, activeKey.id, pending.id);
+      const changedTotal = changed + moduleChanged;
+      if (changedTotal !== counts.totalRecords) throw new ApiError(409, "Encrypted records changed during activation. Continue rotation and retry.");
       const activatedAt = new Date();
       await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
       await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: activeKey.id } });
@@ -274,8 +282,8 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
       await tx.vaultKeyVersion.update({ where: { id: activeKey.id }, data: { status: "RETIRED", retiredAt: activatedAt } });
       await tx.vaultKeyVersion.update({ where: { id: pending.id }, data: { status: "ACTIVE", activatedAt } });
       await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { activeKeyVersion: pending.version, keyVerifier: pending.keyVerifier, recoveryVerifiedAt: activatedAt } });
-      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_KEY_ROTATION", entityId: pending.id, summary: "Activated a new Contact Vault key and retired the previous version.", metadata: { fromVersion: vault.activeKeyVersion, toVersion: pending.version, rotatedRecordCount: changed, deviceCount: devices.length } });
-      return { activeKeyVersion: pending.version, rotatedRecordCount: changed };
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_KEY_ROTATION", entityId: pending.id, summary: "Activated a new Contact Vault key and retired the previous version.", metadata: { fromVersion: vault.activeKeyVersion, toVersion: pending.version, rotatedRecordCount: changedTotal, deviceCount: devices.length } });
+      return { activeKeyVersion: pending.version, rotatedRecordCount: changedTotal };
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     if (error instanceof ApiError) throw error;

@@ -145,7 +145,17 @@ export async function getWhatsappEligibleRecipientCount(
   };
 }
 
+async function plaintextWhatsappAllowed(schoolId: string) {
+  const policy = await prisma.schoolPrivacyPolicy.findUnique({where:{schoolId},select:{mode:true}});
+  return !policy || policy.mode === "STANDARD";
+}
+
+async function requirePlaintextWhatsapp(schoolId: string) {
+  if (!await plaintextWhatsappAllowed(schoolId)) throw new Error("WhatsApp delivery is unavailable in this school's contact privacy mode.");
+}
+
 export async function createWhatsappCampaign(input: CreateCampaignInput) {
+  await requirePlaintextWhatsapp(input.schoolId);
   if (input.automationKey) {
     const existing = await prisma.whatsappCampaign.findFirst({
       where: { schoolId: input.schoolId, automationKey: input.automationKey },
@@ -306,6 +316,7 @@ export async function queueStaffAttendanceWhatsappAlert(input: {
   phone: string | null;
   attendanceDate: Date;
 }) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (process.env.META_WA_AUTOMATION_ENABLED !== "true" || !input.phone) return null;
   const phone = normalizeIndianMobile(input.phone);
   const templateName = process.env.META_WA_STAFF_ATTENDANCE_TEMPLATE;
@@ -388,6 +399,7 @@ export async function queueStaffAttendanceCorrectionWhatsappAlert(input: {
   phone: string | null;
   attendanceDate: Date;
 }) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (process.env.META_WA_AUTOMATION_ENABLED !== "true" || !input.phone) return null;
   const phone = normalizeIndianMobile(input.phone);
   const templateName =
@@ -477,6 +489,7 @@ export async function queueSupportAssignmentWhatsappAlert(input: {
   phone: string | null;
   eventKey: string;
 }) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (process.env.META_WA_AUTOMATION_ENABLED !== "true" || !input.phone)
     return null;
 
@@ -554,6 +567,7 @@ export async function queueSupportAssignmentWhatsappAlert(input: {
 }
 
 export async function queueAutomatedWhatsappAlert(input: AutomatedAlertInput) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (!isAutomatedWhatsappSourceAllowed(input.sourceType)) {
     return null;
   }
@@ -608,6 +622,7 @@ export async function queueAdmissionWhatsappUpdate(input: {
   status: string;
   schoolName: string;
 }) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (process.env.META_WA_AUTOMATION_ENABLED !== "true" || !input.phone)
     return null;
 
@@ -690,6 +705,7 @@ export async function queueParentQueryWhatsappUpdate(input: {
   title?: string;
   message?: string;
 }) {
+  if (!await plaintextWhatsappAllowed(input.schoolId)) return null;
   if (process.env.META_WA_AUTOMATION_ENABLED !== "true" || !input.phone)
     return null;
 
@@ -851,13 +867,7 @@ async function sendTemplate(
       error?: { message?: string; error_data?: { details?: string } };
     };
     if (!response.ok) {
-      const providerError = [
-        data.error?.message,
-        data.error?.error_data?.details,
-      ]
-        .filter(Boolean)
-        .join(" — ");
-      throw new Error(providerError || "WhatsApp rejected the message.");
+      throw new Error("WhatsApp rejected the message.");
     }
     return data.messages?.[0]?.id || null;
   } finally {
@@ -870,6 +880,7 @@ export async function processWhatsappCampaignBatch(
   campaignId: string,
   batchSize = 20,
 ) {
+  await requirePlaintextWhatsapp(schoolId);
   const campaign = await prisma.whatsappCampaign.findFirst({
     where: {
       id: campaignId,
@@ -1018,6 +1029,7 @@ export async function processWhatsappCampaignBatch(
                   })
               : [campaign.title, campaign.message];
 
+          await requirePlaintextWhatsapp(schoolId);
           const providerMessageId = await sendTemplate(
             recipient.phone,
             campaign.templateName,
@@ -1036,16 +1048,13 @@ export async function processWhatsappCampaignBatch(
               errorMessage: null,
             },
           });
-        } catch (error) {
+        } catch {
           await prisma.whatsappRecipient.update({
             where: { id: recipient.id },
             data: {
               status: "FAILED",
               failedAt: new Date(),
-              errorMessage: (error instanceof Error
-                ? error.message
-                : "Delivery failed"
-              ).slice(0, 500),
+              errorMessage: "Delivery failed; check provider status and configuration.",
             },
           });
         }

@@ -43,7 +43,84 @@ try {
   await rejected(recordSql,[randomUUID(),a,student],"23505");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),a,device,key],"23503");
   await rejected('INSERT INTO "VaultDeviceKeyEnvelope" (id,"schoolId","deviceId","keyVersionId","wrappedKey") VALUES ($1,$2,$3,$4,\'fixture\')',[randomUUID(),b,device,key],"23503");
-  console.log("Vault tenant foreign keys and record uniqueness verified.");
+  // Standard mode stays fully compatible. Restricted state is simulated only
+  // inside this rolled-back disposable database transaction.
+  await client.query('UPDATE "Student" SET phone=$1 WHERE id=$2', ["0000000000",student]);
+  await client.query('INSERT INTO "SchoolPrivacyPolicy" ("schoolId","updatedAt") VALUES ($1,now())',[a]);
+  await rejected('UPDATE "SchoolPrivacyPolicy" SET mode=\'SCHOOL_ENCRYPTED\' WHERE "schoolId"=$1',[a],"23514");
+  await rejected('INSERT INTO "SchoolPrivacyPolicy" ("schoolId",mode,"updatedAt") VALUES ($1,\'NO_COLLECTION\',now())',[b],"23514");
+  await client.query('ALTER TABLE "SchoolPrivacyPolicy" DISABLE TRIGGER schooldb_privacy_cutover_guard');
+  await client.query('UPDATE "SchoolPrivacyPolicy" SET mode=\'SCHOOL_ENCRYPTED\' WHERE "schoolId"=$1',[a]);
+  await client.query('ALTER TABLE "SchoolPrivacyPolicy" ENABLE TRIGGER schooldb_privacy_cutover_guard');
+  await rejected('UPDATE "Student" SET phone=$1 WHERE id=$2',["0000000001",student],"23514");
+  await client.query('UPDATE "Student" SET "updatedAt"=now() WHERE id=$1',[student]);
+  await client.query('UPDATE "Student" SET phone=NULL WHERE id=$1',[student]);
+  await rejected('UPDATE "Student" SET phone=$1 WHERE id=$2',["0000000000",student],"23514");
+  // Student fixture proves tenant separation without depending on visitor required fields.
+  const insertStudent = 'INSERT INTO "Student" (id,"schoolId","admissionNo",gender,dob,phone,"updatedAt") VALUES ($1,$2,$1,\'MALE\',now(),\'0000000000\',now())';
+  await rejected(insertStudent,[randomUUID(),a],"23514");
+  await client.query(insertStudent,[randomUUID(),b]);
+  const guards = await client.query("SELECT count(*)::int AS count FROM pg_trigger WHERE tgname='schooldb_contact_write_guard' AND NOT tgisinternal");
+  assert.equal(guards.rows[0].count,10);
+  const teacher = randomUUID();
+  await client.query('INSERT INTO "Teacher" (id,"schoolId","employeeId","fullName",gender,"updatedAt") VALUES ($1,$2,$1,\'Synthetic teacher\',\'MALE\',now())',[teacher,a]);
+  const moduleSql = 'INSERT INTO "EncryptedModuleContact" (id,"schoolId","keyVersionId","teacherId",ciphertext,nonce,"sourceUpdatedAt","updatedAt") VALUES ($1,$2,$3,$4,\'fixture\',\'fixture\',now(),now())';
+  await rejected(moduleSql,[randomUUID(),b,key,teacher],"23503");
+  await rejected(moduleSql,[randomUUID(),a,key,teacher],"23503");
+  await rejected(moduleSql,[randomUUID(),a,rotationKey,null],"23514");
+  const moduleCopy = randomUUID();
+  await client.query(moduleSql,[moduleCopy,a,rotationKey,teacher]);
+  await rejected(moduleSql,[randomUUID(),a,rotationKey,teacher],"23505");
+  const moduleRow = await client.query('SELECT "verifiedAt" FROM "EncryptedModuleContact" WHERE id=$1',[moduleCopy]);
+  assert.equal(moduleRow.rows[0].verifiedAt,null);
+  const moduleRotationSql = 'INSERT INTO "ModuleContactRotation" (id,"schoolId","keyVersionId","recordId","sourceKeyVersionId","sourceUpdatedAt",ciphertext,nonce,"updatedAt") VALUES ($1,$2,$3,$4,$5,now(),\'fixture\',\'fixture\',now())';
+  await rejected(moduleRotationSql,[randomUUID(),b,key,moduleCopy,rotationKey],"23503");
+  await rejected(moduleRotationSql,[randomUUID(),a,key,moduleCopy,rotationKey],"23503");
+  const stagedModule = randomUUID();
+  await client.query(moduleRotationSql,[stagedModule,a,rotationKey,moduleCopy,rotationKey]);
+  await rejected(moduleRotationSql,[randomUUID(),a,rotationKey,moduleCopy,rotationKey],"23505");
+  assert.equal((await client.query('SELECT "verifiedAt" FROM "ModuleContactRotation" WHERE id=$1',[stagedModule])).rows[0].verifiedAt,null);
+  // Verify a newly covered source, including same-school exact-one-source rules.
+  const vehicle=randomUUID();
+  await client.query('INSERT INTO "TransportVehicle" (id,"schoolId","registrationNo",capacity,"driverName","driverPhone","updatedAt") VALUES ($1,$2,$1,10,\'Synthetic driver\',\'0000000000\',now())',[vehicle,b]);
+  const transportSql='INSERT INTO "EncryptedModuleContact" (id,"schoolId","keyVersionId","transportVehicleId",ciphertext,nonce,"sourceUpdatedAt","updatedAt") VALUES ($1,$2,$3,$4,\'fixture\',\'fixture\',now(),now())';
+  await rejected(transportSql,[randomUUID(),a,rotationKey,vehicle],"23503");
+  const vehicleCopy=randomUUID();
+  await client.query(transportSql,[vehicleCopy,b,key,vehicle]);
+  await rejected(transportSql,[randomUUID(),b,key,vehicle],"23505");
+  const sameSchoolTeacher=randomUUID();
+  await client.query('INSERT INTO "Teacher" (id,"schoolId","employeeId","fullName",gender,"updatedAt") VALUES ($1,$2,$1,\'Synthetic teacher\',\'MALE\',now())',[sameSchoolTeacher,b]);
+  await rejected('UPDATE "EncryptedModuleContact" SET "teacherId"=$1 WHERE id=$2',[sameSchoolTeacher,vehicleCopy],"23514");
+  const sourceFks=await client.query("SELECT count(*)::int AS count FROM pg_constraint WHERE conrelid=to_regclass($1) AND contype='f'",['"EncryptedModuleContact"']);
+  assert.equal(sourceFks.rows[0].count,11);
+  const reviewSql='INSERT INTO "StudentContactMigrationReview" (id,"schoolId","recordId","sourceUpdatedAt","recordUpdatedAt","keyVersion",outcome) VALUES ($1,$2,$3,now(),now(),1,$4)';
+  await rejected(reviewSql,[randomUUID(),b,record,"MATCH"],"23503");
+  await rejected(reviewSql,[randomUUID(),a,record,"INVALID"],"23514");
+  await client.query(reviewSql,[randomUUID(),a,record,"MATCH"]);
+  await rejected(reviewSql,[randomUUID(),a,record,"MATCH"],"23505");
+  const prior=(await client.query('SELECT "updatedAt" FROM "Student" WHERE id=$1',[student])).rows[0].updatedAt;
+  await client.query('UPDATE "Student" SET phone=NULL WHERE id=$1',[student]);
+  // Clearing a different contact field in restricted mode is allowed and
+  // direct SQL with unchanged timestamps must still invalidate receipts.
+  await client.query('UPDATE "TransportVehicle" SET "driverPhone"=$1 WHERE id=$2',["0000000001",vehicle]);
+  const oldVehicle=(await client.query('SELECT "updatedAt" FROM "TransportVehicle" WHERE id=$1',[vehicle])).rows[0].updatedAt;
+  await client.query('UPDATE "TransportVehicle" SET "driverPhone"=$1 WHERE id=$2',["0000000002",vehicle]);
+  const newVehicle=(await client.query('SELECT "updatedAt" FROM "TransportVehicle" WHERE id=$1',[vehicle])).rows[0].updatedAt;
+  assert.ok(newVehicle.getTime()>oldVehicle.getTime());
+  await client.query('UPDATE "Student" SET "updatedAt"=$1 WHERE id=$2',[new Date(0),student]);
+  assert.ok((await client.query('SELECT "updatedAt" FROM "Student" WHERE id=$1',[student])).rows[0].updatedAt.getTime()>=prior.getTime());
+  for(const [table,id] of [["EncryptedModuleContact",moduleCopy],["ModuleContactRotation",stagedModule],["VaultKeyRotationRecord",stageId]]){
+    await client.query('UPDATE "'+table+'" SET "verifiedAt"=now() WHERE id=$1',[id]);
+    const revision=(await client.query('SELECT "updatedAt" FROM "'+table+'" WHERE id=$1',[id])).rows[0].updatedAt;
+    await client.query('UPDATE "'+table+'" SET ciphertext=$1 WHERE id=$2',["changed-fixture",id]);
+    const next=(await client.query('SELECT "verifiedAt","updatedAt" FROM "'+table+'" WHERE id=$1',[id])).rows[0];
+    assert.equal(next.verifiedAt,null);
+    assert.ok(next.updatedAt.getTime()>revision.getTime());
+  }
+  const oldCipher=(await client.query('SELECT "updatedAt" FROM "EncryptedStudentData" WHERE id=$1',[record])).rows[0].updatedAt;
+  await client.query('UPDATE "EncryptedStudentData" SET ciphertext=$1 WHERE id=$2',["changed-fixture",record]);
+  assert.ok((await client.query('SELECT "updatedAt" FROM "EncryptedStudentData" WHERE id=$1',[record])).rows[0].updatedAt.getTime()>oldCipher.getTime());
+  console.log("Vault tenant isolation, migration receipts, contact write guards and monotonic revision fences verified.");
 } finally {
   await client.query("ROLLBACK");
   await client.end();

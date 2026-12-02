@@ -45,6 +45,9 @@ const countSql = `
   UNION ALL SELECT 'VaultRecoveryEnvelope', COUNT(*)::bigint FROM "VaultRecoveryEnvelope"
   UNION ALL SELECT 'EncryptedStudentData', COUNT(*)::bigint FROM "EncryptedStudentData"
   UNION ALL SELECT 'VaultKeyRotationRecord', COUNT(*)::bigint FROM "VaultKeyRotationRecord"
+  UNION ALL SELECT 'EncryptedModuleContact', COUNT(*)::bigint FROM "EncryptedModuleContact"
+  UNION ALL SELECT 'ModuleContactRotation', COUNT(*)::bigint FROM "ModuleContactRotation"
+  UNION ALL SELECT 'StudentContactMigrationReview', COUNT(*)::bigint FROM "StudentContactMigrationReview"
   UNION ALL SELECT 'SchoolPrivacyPolicy', COUNT(*)::bigint FROM "SchoolPrivacyPolicy"
   ORDER BY table_name
 `;
