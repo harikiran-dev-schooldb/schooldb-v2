@@ -35,3 +35,11 @@ Record the exact commit, CI run, staging evidence, restore drill and responsible
 - All seven older open feature branches diverge from main. Reconcile their unique changes individually, preserving newer authentication and privacy code.
 - Android vault interoperability and measured performance improvements remain unimplemented.
 
+
+## 6.1 migration preview (copy-only, staging fixtures)
+
+- The preview is disabled by default. It requires both SCHOOLDB_STAGING_ENABLED=true and SCHOOLDB_CONTACT_MIGRATION_PREVIEW_ENABLED=true. SCHOOLDB_CONTACT_MIGRATION_FIXTURE_IDS must explicitly list synthetic student IDs; an empty list selects no records. Never enable this preview on live school data or allowlist production-cloned contacts.
+- Only the designated Principal with recent SchoolDB authentication, private-student permission, a current authorized device, active key and two recorded recovery checks may use the endpoint. The scope includes all statuses of allowlisted students.
+- The browser copies the 15 supported contact fields exactly, verifies the local encryption round trip and decrypts the persisted ciphertext returned from the server. Batches are limited to ten. The server checks the source revision, tenant, device and key and refuses to overwrite an existing encrypted record. The original plaintext is retained, including if verification fails. Counts of existing copies do not establish equivalence or recovery; session-local verification is not durable attestation.
+- No plaintext is deleted, no privacy policy is marked VERIFIED, and no new production mode is enabled by the preview. Audit entries contain only record identifiers and key version, not contact values. Migration responses are no-store.
+- Remaining blockers before any destructive migration: independently proven recovery and replacement device enrollment, durable per-record verification tied to source revisions and encrypted revisions, review of existing encrypted records, atomic cutover and write fences across every intake/import/update path, complete inventory of contact duplicates (including users, admission, support, health, payment and communication records), tested alternative login and notification flows, and retention/backup treatment. Validate staging fixtures and authenticated tenant-boundary tests before any deployment or merge.
