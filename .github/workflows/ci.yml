@@ -66,7 +66,7 @@ jobs:
       - run: npm run build
 
   public-e2e:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

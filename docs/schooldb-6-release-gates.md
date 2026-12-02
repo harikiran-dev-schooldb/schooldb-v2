@@ -20,7 +20,7 @@
 
 ## Deployment and rollback
 
-Do not merge until CI and staging acceptance pass. No new database migration in this candidate. Keep existing school policy settings unchanged. Deploy the vault client and API together because the save request now requires an expected revision. In a rollback, revert the candidate code as a unit; preserve encrypted data and audit history. Never restore over production as a routine test.
+Do not merge until CI and staging acceptance pass. Apply the additive `20261202050000_vault_recovery_proof` migration on an isolated staging database before deploying this candidate; production deployment must use a migration-capable direct database role. Keep existing school policy settings unchanged. Deploy the vault client and API together because the save request now requires an expected revision. In a rollback, revert the candidate code as a unit; preserve the additive column, encrypted data and audit history. Never restore over production as a routine test.
 
 ## Release acceptance
 
