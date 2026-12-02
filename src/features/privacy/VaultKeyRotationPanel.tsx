@@ -29,7 +29,7 @@ type PendingRecovery = {
   envelope: { label: string; ciphertext: string; nonce: string; salt: string; iterations: number };
 };
 
-export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
+export function VaultKeyRotationPanel({ schoolSlug, approvedDeviceIds }: { schoolSlug: string; approvedDeviceIds: string[] }) {
   const storageKey = `schooldb-vault-device:${schoolSlug}`;
   const subscribeToDevice = useCallback((onChange: () => void) => {
     window.addEventListener("storage", onChange);
@@ -41,6 +41,7 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
   }, []);
   const readDevice = useCallback(() => window.localStorage.getItem(storageKey), [storageKey]);
   const deviceId = useSyncExternalStore(subscribeToDevice, readDevice, () => null);
+  const browserApproved = Boolean(deviceId && approvedDeviceIds.includes(deviceId));
   const [status, setStatus] = useState<RotationStatus | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [pendingRecovery, setPendingRecovery] = useState<PendingRecovery[]>([]);
@@ -50,7 +51,7 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   function headers(contentType = false) {
-    if (!deviceId) throw new Error("Use an authorized Principal browser to manage key rotation.");
+    if (!deviceId || !browserApproved) throw new Error("Use an approved Principal browser to manage key rotation. If this browser was just approved, refresh Privacy & Security.");
     return { ...(contentType ? { "Content-Type": "application/json" } : {}), "x-school-slug": schoolSlug, "x-vault-device-id": deviceId };
   }
 
@@ -251,8 +252,8 @@ export function VaultKeyRotationPanel({ schoolSlug }: { schoolSlug: string }) {
   }
 
   const busy = busyAction !== null;
-  return <Card><CardHeader><CardTitle className="flex items-center gap-2"><RefreshCw className="size-5"/>Contact Vault key rotation</CardTitle><CardDescription>Re-encrypt contacts in this browser while the old key remains live, then switch versions atomically.</CardDescription></CardHeader><CardContent className="space-y-4">
-    {!status ? <Button variant="outline" disabled={busy || !deviceId} onClick={()=>void refreshStatus()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<KeyRound className="size-4"/>}Manage key rotation</Button> : <>
+  return <Card><CardHeader><CardTitle className="flex items-center gap-2"><RefreshCw className="size-5"/>Contact Vault key rotation</CardTitle><CardDescription>Re-encrypt contacts in this browser while the old key remains live, then switch versions atomically.</CardDescription></CardHeader><CardContent className="space-y-3">
+    {!browserApproved ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Browser approval required. Approve this browser from an authorized Principal device, then refresh this page. The existing vault key remains unchanged.</p> : !status ? <Button variant="outline" disabled={busy || !deviceId} onClick={()=>void refreshStatus()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<KeyRound className="size-4"/>}Manage key rotation</Button> : <>
       <div className="rounded-2xl border p-4 text-sm"><p><strong>Active key:</strong> version {status.activeKeyVersion}</p><p className="mt-1 text-muted-foreground">Encrypted contacts: {status.totalRecords} · Approved Principal devices: {status.devices.length}</p></div>
       {!status.pending ? <div className="space-y-2"><p className="text-sm text-muted-foreground">Starting creates a pending key for every approved device and two new offline recovery copies. Live records remain on version {status.activeKeyVersion} until activation.</p><Button disabled={busy || status.incompatibleRecords>0} onClick={()=>void startRotation()}>{busyAction==="start"?<LoaderCircle className="size-4 animate-spin"/>:<RefreshCw className="size-4"/>}Start key rotation</Button>{status.incompatibleRecords>0&&<p className="text-sm text-destructive">{status.incompatibleRecords} record(s) are not on the active key and must be repaired first.</p>}</div> : <div className="space-y-3 rounded-2xl border p-4 text-sm"><p className="font-semibold">Pending key version {status.pending.version}</p><p>Verified staged records: {status.pending.readyRecords}/{status.totalRecords} · Verified recovery copies: {status.pending.verifiedRecoveryCopies}/2</p><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || pendingRecovery.length>0} onClick={()=>void continueRotation()}>{busyAction==="stage"?<LoaderCircle className="size-4 animate-spin"/>:<RefreshCw className="size-4"/>}Continue re-encryption</Button><Button disabled={busy || !status.pending.readyToActivate} onClick={()=>void activateRotation()}>{busyAction==="activate"?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}{confirmActivate?"Confirm atomic activation":"Activate new key"}</Button><Button variant={confirmCancel?"destructive":"ghost"} disabled={busy} onClick={()=>void cancelRotation()}>{confirmCancel?"Confirm cancel":"Cancel rotation"}</Button></div>{pendingRecovery.length===0&&status.pending.verifiedRecoveryCopies<2&&<p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">The new recovery codes are not available in this browser session. If they were not saved, cancel and restart the rotation.</p>}</div>}
       {pendingRecovery.length>0&&<div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><p className="font-bold">Save the new key&apos;s recovery codes offline</p><p className="text-sm">The old key stays active until both new copies are re-entered, verified, and every record is staged.</p>{pendingRecovery.map((item)=><div key={item.id} className="rounded-xl bg-white p-3"><p className="text-xs font-semibold">{item.label}</p>{showCodes?<code className="mt-1 block break-all text-xs">{item.code}</code>:<Input type="password" autoComplete="off" aria-label={`Re-enter ${item.label}`} value={recoveryInputs[item.id]??""} onChange={(event)=>setRecoveryInputs((current)=>({...current,[item.id]:event.target.value}))}/>}</div>)}{showCodes?<Button disabled={busy} onClick={()=>setShowCodes(false)}>I saved both codes — hide and re-enter</Button>:<Button disabled={busy || pendingRecovery.some((item)=>!(recoveryInputs[item.id]??"").trim())} onClick={()=>void verifyPendingRecovery()}>{busyAction==="verify"?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Verify both new recovery copies</Button>}</div>}
