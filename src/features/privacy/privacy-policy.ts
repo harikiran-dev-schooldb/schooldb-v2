@@ -136,7 +136,7 @@ export async function updateSchoolPrivacyPolicy(
     if (input.mobileOtpEnabled) throw new ApiError(400, "Mobile OTP must be disabled in school-encrypted mode.");
     const [vault, verifiedRecoveryCount, authorizedDeviceCount, storedPolicy] = await Promise.all([
       prisma.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } }),
-      prisma.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, verifiedAt: { not: null } } }),
+      prisma.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersion: { status: "ACTIVE" }, verifiedAt: { not: null }, proofCommitment: { not: null } } }),
       prisma.vaultDevice.count({ where: { schoolId: actor.schoolId, status: "APPROVED", revokedAt: null } }),
       prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId: actor.schoolId }, select: { contactMigrationStatus: true } }),
     ]);
