@@ -65,7 +65,7 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
   validateDevicePublicKey(input.device.publicKeyJwk, input.device.publicKeyFingerprint);
   return prisma.$transaction(async (tx) => {
     if (await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { schoolId: true } })) throw new ApiError(409, "The school vault is already initialized.");
-    const keyVersion = await tx.vaultKeyVersion.create({ data: { schoolId: actor.schoolId, category: "CONTACT", version: 1, status: "PENDING" } });
+    const keyVersion = await tx.vaultKeyVersion.create({ data: { schoolId: actor.schoolId, category: "CONTACT", version: 1, status: "PENDING", keyVerifier: input.keyVerifier } });
     const device = await tx.vaultDevice.create({ data: { schoolId: actor.schoolId, userId: actor.userId, name: input.device.name, platform: input.device.platform, publicKeyJwk: input.device.publicKeyJwk, publicKeyFingerprint: input.device.publicKeyFingerprint, status: "APPROVED", approvedByUserId: actor.userId, approvedAt: new Date() } });
     await tx.schoolVault.create({ data: { schoolId: actor.schoolId, keyVerifier: input.keyVerifier } });
     await tx.vaultDeviceKeyEnvelope.create({ data: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: keyVersion.id, wrappedKey: input.device.wrappedKey } });
@@ -115,6 +115,7 @@ export async function approveVaultDevice(actor: AuditActor, approverDeviceId: st
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The school vault is not active.");
       if (vault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "The vault key changed. Unlock it again and retry.");
+      if (await tx.vaultKeyVersion.findFirst({ where: { schoolId: actor.schoolId, category: "CONTACT", status: "PENDING" }, select: { id: true } })) throw new ApiError(409, "Finish or cancel the pending key rotation before approving another device.");
       const keyVersion = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, status: true } });
       if (!keyVersion || keyVersion.status !== "ACTIVE") throw new ApiError(409, "The active Contact Vault key is unavailable.");
       const approverEnvelope = await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: approver.id, keyVersionId: keyVersion.id } }, select: { id: true } });
@@ -170,6 +171,7 @@ export async function recoverVaultDevice(actor: AuditActor, value: unknown) {
       if (!constantTimeTextEqual(vault.keyVerifier, input.keyVerifier)) throw new ApiError(400, "Recovery verification failed.");
       const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, status: true } });
       if (!key || key.status !== "ACTIVE") throw new ApiError(409, "The active Contact Vault key is unavailable.");
+      const cancelledRotations = await tx.vaultKeyVersion.deleteMany({ where: { schoolId: actor.schoolId, category: "CONTACT", status: "PENDING", id: { not: key.id } } });
       const recovery = await tx.vaultRecoveryEnvelope.findFirst({ where: { id: input.recoveryEnvelopeId, schoolId: actor.schoolId, keyVersionId: key.id, verifiedAt: { not: null } }, select: { id: true, proofCommitment: true } });
       if (!recovery || !recoveryProofMatches(recovery.proofCommitment, input.proof)) throw new ApiError(400, "Recovery code proof did not match.");
       const duplicate = await tx.vaultDevice.findUnique({ where: { schoolId_publicKeyFingerprint: { schoolId: actor.schoolId, publicKeyFingerprint: input.device.publicKeyFingerprint } }, select: { id: true } });
@@ -185,7 +187,7 @@ export async function recoverVaultDevice(actor: AuditActor, value: unknown) {
       await tx.vaultRecoveryEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: key.id } });
       const replacementRecovery = await Promise.all(input.replacementRecoveryEnvelopes.map((envelope) => tx.vaultRecoveryEnvelope.create({ data: { schoolId: actor.schoolId, keyVersionId: key.id, ...envelope }, select: { id: true, label: true } })));
       await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { recoveryVerifiedAt: null } });
-      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "ENABLE", entityType: "VAULT_DEVICE", entityId: device.id, summary: "Recovered Contact Vault access onto a replacement Principal device and revoked all previous devices.", metadata: { keyVersion: input.keyVersion, revokedApprovedDeviceCount: previousDevices.length, cancelledPendingDeviceCount: cancelled.count, rotatedRecoveryEnvelopeCount: replacementRecovery.length } });
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "ENABLE", entityType: "VAULT_DEVICE", entityId: device.id, summary: "Recovered Contact Vault access onto a replacement Principal device and revoked all previous devices.", metadata: { keyVersion: input.keyVersion, revokedApprovedDeviceCount: previousDevices.length, cancelledPendingDeviceCount: cancelled.count, cancelledKeyRotationCount: cancelledRotations.count, rotatedRecoveryEnvelopeCount: replacementRecovery.length } });
       await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_RECOVERY", entityId: actor.schoolId, summary: "Rotated recovery arrangements after device recovery; replacement copies require verification." });
       return { deviceId: device.id, recovery: replacementRecovery };
     }, { isolationLevel: "Serializable" });
@@ -205,6 +207,7 @@ export async function rotateVaultRecovery(actor: AuditActor, deviceId: string | 
     return await prisma.$transaction(async (tx) => {
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true, keyVerifier: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The school vault is not active.");
+      if (await tx.vaultKeyVersion.findFirst({ where: { schoolId: actor.schoolId, category: "CONTACT", status: "PENDING" }, select: { id: true } })) throw new ApiError(409, "Finish or cancel the pending key rotation before replacing active recovery copies.");
       if (vault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "The vault key changed. Unlock it again and retry.");
       if (!constantTimeTextEqual(vault.keyVerifier, input.keyVerifier)) throw new ApiError(400, "The authorized device did not unlock the active vault key.");
       const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, status: true } });
@@ -234,26 +237,33 @@ export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) 
   const input = z.object({ recoveryEnvelopeId: z.string().min(1), keyVerifier: base64url.length(43), proof: base64url.length(43).optional() }).parse(value);
   return prisma.$transaction(async (tx) => {
     const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId } });
-    if (!vault || !constantTimeTextEqual(vault.keyVerifier, input.keyVerifier)) throw new ApiError(400, "Recovery verification failed.");
+    if (!vault) throw new ApiError(400, "Recovery verification failed.");
     if (vault.status === "LOCKED") throw new ApiError(409, "The vault is locked.");
-    const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true } });
-    if (!key) throw new ApiError(409, "The current vault key is unavailable.");
-    const where = { id: input.recoveryEnvelopeId, schoolId: actor.schoolId, keyVersionId: key.id };
-    const envelope = await tx.vaultRecoveryEnvelope.findFirst({ where, select: { id: true, proofCommitment: true } });
+    const envelope = await tx.vaultRecoveryEnvelope.findFirst({
+      where: { id: input.recoveryEnvelopeId, schoolId: actor.schoolId },
+      select: { id: true, keyVersionId: true, proofCommitment: true, keyVersion: { select: { version: true, status: true, keyVerifier: true } } },
+    });
     if (!envelope) throw new ApiError(404, "Recovery envelope not found.");
+    if (envelope.keyVersion.status !== "PENDING" && envelope.keyVersion.status !== "ACTIVE") throw new ApiError(409, "This recovery copy belongs to an inactive key.");
+    if (envelope.keyVersion.status === "ACTIVE" && envelope.keyVersion.version !== vault.activeKeyVersion) throw new ApiError(409, "This recovery copy is not for the active vault key.");
+    const expectedVerifier = envelope.keyVersion.keyVerifier ?? (envelope.keyVersion.version === vault.activeKeyVersion ? vault.keyVerifier : null);
+    if (!expectedVerifier || !constantTimeTextEqual(expectedVerifier, input.keyVerifier)) throw new ApiError(400, "Recovery verification failed.");
     if (envelope.proofCommitment) {
       if (!input.proof) throw new ApiError(400, "The recovery copy proof is required.");
       if (!recoveryProofMatches(envelope.proofCommitment, input.proof)) throw new ApiError(400, "Recovery copy proof did not match.");
     }
+    const where = { id: envelope.id, schoolId: actor.schoolId, keyVersionId: envelope.keyVersionId };
     const changed = await tx.vaultRecoveryEnvelope.updateMany({ where: { ...where, verifiedAt: null }, data: { verifiedAt: new Date() } });
-    const verified = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersionId: key.id, verifiedAt: { not: null } } });
-    if (verified >= 2) {
+    const verified = await tx.vaultRecoveryEnvelope.count({ where: { schoolId: actor.schoolId, keyVersionId: envelope.keyVersionId, verifiedAt: { not: null } } });
+    const activatesInitialVault = verified >= 2 && vault.status === "PENDING_RECOVERY" && envelope.keyVersion.status === "PENDING" && envelope.keyVersion.version === vault.activeKeyVersion;
+    const refreshesActiveRecovery = verified >= 2 && envelope.keyVersion.status === "ACTIVE" && envelope.keyVersion.version === vault.activeKeyVersion;
+    if (activatesInitialVault || refreshesActiveRecovery) {
       const activatedAt = new Date();
-      await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { ...(vault.status === "PENDING_RECOVERY" ? { status: "ACTIVE" as const, activatedAt } : {}), recoveryVerifiedAt: activatedAt } });
-      if (vault.status === "PENDING_RECOVERY") await tx.vaultKeyVersion.updateMany({ where: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion }, data: { status: "ACTIVE", activatedAt } });
+      await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { ...(activatesInitialVault ? { status: "ACTIVE" as const, activatedAt } : {}), recoveryVerifiedAt: activatedAt } });
+      if (activatesInitialVault) await tx.vaultKeyVersion.update({ where: { id: envelope.keyVersionId }, data: { status: "ACTIVE", activatedAt } });
     }
-    if (changed.count === 1) await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_RECOVERY", entityId: input.recoveryEnvelopeId, summary: "Verified a school-controlled vault recovery arrangement.", metadata: { verifiedRecoveryCount: verified } });
-    return { verifiedRecoveryCount: verified, vaultActive: verified >= 2 };
+    if (changed.count === 1) await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_RECOVERY", entityId: input.recoveryEnvelopeId, summary: "Verified a school-controlled vault recovery arrangement.", metadata: { verifiedRecoveryCount: verified, keyVersion: envelope.keyVersion.version } });
+    return { verifiedRecoveryCount: verified, vaultActive: vault.status === "ACTIVE" || activatesInitialVault, keyVersion: envelope.keyVersion.version, keyReady: verified >= 2 };
   }, { isolationLevel: "Serializable" });
 }
 
