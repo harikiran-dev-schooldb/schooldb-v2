@@ -196,7 +196,11 @@ export async function cancelVaultKeyRotation(actor: AuditActor, deviceId: string
   return prisma.$transaction(async (tx) => {
     const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
     if (!pending || pending.status !== "PENDING") throw new ApiError(409, "The target vault key is no longer pending.");
-    await tx.vaultKeyVersion.delete({ where: { id: pending.id } });
+    await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
+    await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
+    await tx.vaultRecoveryEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
+    // Retain the version tombstone so delayed requests cannot target a reused number.
+    await tx.vaultKeyVersion.update({ where: { id: pending.id }, data: { status: "RETIRED", retiredAt: new Date(), keyVerifier: null } });
     await writeAuditLog(tx, { actor, module: "SYSTEM", action: "DELETE", entityType: "VAULT_KEY_ROTATION", entityId: pending.id, summary: "Cancelled a pending Contact Vault key rotation; live encrypted records were unchanged.", metadata: { targetKeyVersion: input.targetKeyVersion, deviceId: device.id } });
     return { cancelled: true };
   }, { isolationLevel: "Serializable" });
@@ -236,7 +240,9 @@ export async function activateVaultKeyRotation(actor: AuditActor, deviceId: stri
       const activatedAt = new Date();
       await tx.vaultKeyRotationRecord.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id } });
       await tx.vaultDeviceKeyEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: activeKey.id } });
-      await tx.vaultRecoveryEnvelope.deleteMany({ where: { schoolId: actor.schoolId, keyVersionId: activeKey.id } });
+      // Retired recovery envelopes are not eligible for normal recovery. Retain
+      // them for school-controlled backup recovery; do not expose retired keys.
+      // Live device envelopes for the retired key are still removed.
       await tx.vaultKeyVersion.update({ where: { id: activeKey.id }, data: { status: "RETIRED", retiredAt: activatedAt } });
       await tx.vaultKeyVersion.update({ where: { id: pending.id }, data: { status: "ACTIVE", activatedAt } });
       await tx.schoolVault.update({ where: { schoolId: actor.schoolId }, data: { activeKeyVersion: pending.version, keyVerifier: pending.keyVerifier, recoveryVerifiedAt: activatedAt } });
