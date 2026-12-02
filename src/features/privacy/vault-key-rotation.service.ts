@@ -4,6 +4,7 @@ import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy
 import { requireAuthorizedVaultDevice } from "./vault.service";
 import { vaultDevicePublicJwkSchema } from "./vault-device-enrollment-core";
 import {
+  confirmVaultRotationBatchSchema,
   finishVaultKeyRotationSchema,
   rotationHasExactDeviceCoverage,
   rotationReady,
@@ -29,6 +30,7 @@ async function rotationCounts(db: RotationDb, schoolId: string, activeVersion: n
          AND r."keyVersionId" = ${pendingKeyVersionId}
          AND r."sourceUpdatedAt" = e."updatedAt"
          AND r."sourceKeyVersion" = e."keyVersion"
+         AND r."verifiedAt" IS NOT NULL
         WHERE e."schoolId" = ${schoolId} AND e."category" = 'CONTACT'
           AND e."keyVersion" = ${activeVersion}) AS "readyRecords",
       (SELECT COUNT(*)::int FROM "EncryptedStudentData" e
@@ -151,6 +153,7 @@ export async function vaultKeyRotationBatch(actor: AuditActor, deviceId: string 
           AND r."keyVersionId" = ${pending.id}
           AND r."sourceUpdatedAt" = e."updatedAt"
           AND r."sourceKeyVersion" = e."keyVersion"
+         AND r."verifiedAt" IS NOT NULL
       )
     ORDER BY e."id" ASC
     LIMIT 25
@@ -163,30 +166,52 @@ export async function stageVaultKeyRotation(actor: AuditActor, deviceId: string 
   const device = await assertRotationActor(actor, deviceId);
   const input = stageVaultKeyRotationSchema.parse(value);
   try {
-    await prisma.$transaction(async (tx) => {
+    const staged = await prisma.$transaction(async (tx) => {
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
       if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The Contact Vault is not active.");
       const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
       if (!pending || pending.status !== "PENDING") throw new ApiError(409, "The target vault key is no longer pending.");
       const deviceEnvelope = await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: pending.id } }, select: { id: true } });
       if (!deviceEnvelope) throw new ApiError(403, "This device has no pending vault-key envelope.");
+      const persisted = [];
       for (const record of input.records) {
         const sourceUpdatedAt = new Date(record.sourceUpdatedAt);
         const source = await tx.encryptedStudentData.findFirst({ where: { id: record.id, schoolId: actor.schoolId, studentId: record.studentId, category: "CONTACT", keyVersion: vault.activeKeyVersion, updatedAt: sourceUpdatedAt }, select: { id: true } });
         if (!source || record.sourceKeyVersion !== vault.activeKeyVersion) throw new ApiError(409, "An encrypted source record changed. Reload the rotation batch.");
-        await tx.vaultKeyRotationRecord.upsert({
+        const saved = await tx.vaultKeyRotationRecord.upsert({
           where: { schoolId_keyVersionId_recordId: { schoolId: actor.schoolId, keyVersionId: pending.id, recordId: record.id } },
           create: { schoolId: actor.schoolId, keyVersionId: pending.id, recordId: record.id, studentId: record.studentId, category: "CONTACT", ciphertext: record.ciphertext, nonce: record.nonce, algorithm: record.algorithm, formatVersion: record.formatVersion, sourceKeyVersion: record.sourceKeyVersion, sourceUpdatedAt },
-          update: { studentId: record.studentId, ciphertext: record.ciphertext, nonce: record.nonce, algorithm: record.algorithm, formatVersion: record.formatVersion, sourceKeyVersion: record.sourceKeyVersion, sourceUpdatedAt },
+          update: { studentId: record.studentId, ciphertext: record.ciphertext, nonce: record.nonce, algorithm: record.algorithm, formatVersion: record.formatVersion, sourceKeyVersion: record.sourceKeyVersion, sourceUpdatedAt, verifiedAt: null },
         });
+        persisted.push({ id: saved.recordId, studentId: saved.studentId, ciphertext: saved.ciphertext, nonce: saved.nonce, algorithm: saved.algorithm, formatVersion: saved.formatVersion, sourceKeyVersion: saved.sourceKeyVersion, sourceUpdatedAt: saved.sourceUpdatedAt.toISOString(), stagedUpdatedAt: saved.updatedAt.toISOString() });
       }
       await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_KEY_ROTATION", entityId: pending.id, summary: "Staged a revision-checked Contact Vault key-rotation batch.", metadata: { targetKeyVersion: input.targetKeyVersion, recordCount: input.records.length, deviceId: device.id } });
+      return persisted;
     }, { isolationLevel: "Serializable" });
-    return vaultKeyRotationStatus(actor, device.id);
+    return { records: staged };
   } catch (error) {
     if (safeDatabaseError(error)?.status === 409) throw new ApiError(409, "Encrypted records changed during rotation. Reload and continue.");
     throw error;
   }
+}
+
+export async function confirmVaultRotationBatch(actor: AuditActor, deviceId: string | null, value: unknown) {
+  const device = await assertRotationActor(actor, deviceId);
+  const input = confirmVaultRotationBatchSchema.parse(value);
+  return prisma.$transaction(async tx => {
+    const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
+    const pending = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.targetKeyVersion } }, select: { id: true, status: true } });
+    const currentDevice = await tx.vaultDevice.findFirst({ where: { id: device.id, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
+    if (!vault || vault.status !== "ACTIVE" || !pending || pending.status !== "PENDING" || !currentDevice) throw new ApiError(409, "Rotation or device changed. Reload.");
+    if (!await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: pending.id } }, select: { id: true } })) throw new ApiError(403, "Pending key envelope required.");
+    for (const record of input.records) {
+      if (record.sourceKeyVersion !== vault.activeKeyVersion || !await tx.encryptedStudentData.findFirst({ where: { id: record.id, schoolId: actor.schoolId, studentId: record.studentId, category: "CONTACT", keyVersion: record.sourceKeyVersion, updatedAt: new Date(record.sourceUpdatedAt) }, select: { id: true } })) throw new ApiError(409, "Source changed during verification.");
+      const changed = await tx.vaultKeyRotationRecord.updateMany({ where: { schoolId: actor.schoolId, keyVersionId: pending.id, recordId: record.id, studentId: record.studentId, sourceUpdatedAt: new Date(record.sourceUpdatedAt), sourceKeyVersion: record.sourceKeyVersion, updatedAt: new Date(record.stagedUpdatedAt), ciphertext: record.ciphertext, nonce: record.nonce, algorithm: record.algorithm, formatVersion: record.formatVersion }, data: { verifiedAt: new Date() } });
+      if (changed.count !== 1) throw new ApiError(409, "Staged ciphertext changed. Review the batch again.");
+    }
+    await writeAuditLog(tx, { actor, module: "SYSTEM", action: "UPDATE", entityType: "VAULT_KEY_ROTATION", entityId: pending.id, summary: "Recorded browser readback verification of staged encrypted contacts.", metadata: { recordCount: input.records.length, deviceId: device.id, targetKeyVersion: input.targetKeyVersion } });
+    return { confirmed: input.records.length };
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function cancelVaultKeyRotation(actor: AuditActor, deviceId: string | null, value: unknown) {
