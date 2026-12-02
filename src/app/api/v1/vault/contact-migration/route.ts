@@ -19,7 +19,7 @@ const contactSelect = {
   fatherPhone: true, fatherEmail: true, motherPhone: true, motherEmail: true,
   guardianPhone: true, doctorPhone: true,
 } as const satisfies Prisma.StudentSelect;
-const inputSchema = z.object({
+const copySchema = z.object({
   studentId: z.string().min(1).max(100),
   sourceUpdatedAt: z.string().datetime(),
   id: z.string().uuid(),
@@ -28,6 +28,15 @@ const inputSchema = z.object({
   algorithm: z.literal(VAULT_ALGORITHM),
   formatVersion: z.literal(VAULT_FORMAT_VERSION),
   keyVersion: z.number().int().positive(),
+}).strict();
+const reviewSchema = z.object({
+  action: z.literal("review"),
+  studentId: z.string().min(1).max(100),
+  sourceUpdatedAt: z.string().datetime(),
+  recordId: z.string().uuid(),
+  recordUpdatedAt: z.string().datetime(),
+  keyVersion: z.number().int().positive(),
+  outcome: z.enum(["MATCH", "MISMATCH", "UNREADABLE"]),
 }).strict();
 
 function noStore(response: Response) {
@@ -84,7 +93,11 @@ function scope(schoolId: string): Prisma.StudentWhereInput {
 export async function GET(request: Request) {
   return handle(async () => {
     const { actor, device } = await authorize(request);
-    const batch = new URL(request.url).searchParams.get("batch") === "1";
+    const params = new URL(request.url).searchParams;
+    const batch = params.get("batch") === "1";
+    const review = params.get("batch") === "review";
+    const after = params.get("after");
+    if (after && after.length > 100) throw new ApiError(400, "Invalid review cursor.");
     const data = await prisma.$transaction(async tx => {
       const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
       const source = scope(actor.schoolId);
@@ -94,8 +107,19 @@ export async function GET(request: Request) {
         tx.student.count({ where: missing }),
         batch ? tx.student.findMany({ where: missing, select: contactSelect, orderBy: { id: "asc" }, take: 10 }) : Promise.resolve([]),
       ]);
+      const reviewRecords = review ? await tx.student.findMany({
+        where: { AND: [source, { encryptedData: { some: { category: "CONTACT" } } }, ...(after ? [{ id: { gt: after } }] : [])] },
+        select: { ...contactSelect, encryptedData: { where: { category: "CONTACT" }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true, updatedAt: true } } },
+        orderBy: { id: "asc" }, take: 11,
+      }) : [];
+      const reviewPage = reviewRecords.slice(0, 10);
       return {
         schoolId: actor.schoolId, keyVersion: key.version, plaintextRecords, withoutEncryptedCopy,
+        reviewRecords: reviewPage.map(record => ({
+          studentId: record.id, sourceUpdatedAt: record.updatedAt.toISOString(),
+          payload: contactMigrationPayload(record), encrypted: record.encryptedData[0],
+        })),
+        nextReviewCursor: reviewRecords.length > 10 ? reviewPage[reviewPage.length - 1].id : null,
         existingCopyNeedsReview: plaintextRecords - withoutEncryptedCopy,
         records: records.map(record => ({ studentId: record.id, recordId: randomUUID(), sourceUpdatedAt: record.updatedAt.toISOString(), payload: contactMigrationPayload(record) })),
       };
@@ -107,7 +131,23 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return handle(async () => {
     const { actor, device } = await authorize(request);
-    const parsed = inputSchema.safeParse(await request.json());
+    const body: unknown = await request.json();
+    const review = reviewSchema.safeParse(body);
+    if (review.success) {
+      const input = review.data;
+      const receipt = await prisma.$transaction(async tx => {
+        const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
+        const student = await tx.student.findFirst({ where: { AND: [scope(actor.schoolId), { id: input.studentId }] }, select: { updatedAt: true } });
+        const record = await tx.encryptedStudentData.findUnique({ where: { schoolId_studentId_category: { schoolId: actor.schoolId, studentId: input.studentId, category: "CONTACT" } }, select: { id: true, updatedAt: true, keyVersion: true } });
+        if (!student || student.updatedAt.toISOString() !== input.sourceUpdatedAt || !record || record.id !== input.recordId || record.updatedAt.toISOString() !== input.recordUpdatedAt || record.keyVersion !== input.keyVersion) {
+          throw new ApiError(409, "Source or encrypted copy changed. Review again.");
+        }
+        if (input.outcome === "MATCH" && record.keyVersion !== key.version) throw new ApiError(409, "Only the active key version can be marked as a matching copy.");
+        return writeAuditLog(tx, { actor, module: "STUDENTS", action: "UPDATE", entityType: "CONTACT_MIGRATION_REVIEW", entityId: input.studentId, summary: "Recorded browser-reported contact copy review. Plaintext retained.", metadata: { outcome: input.outcome, sourceUpdatedAt: input.sourceUpdatedAt, recordId: record.id, recordUpdatedAt: input.recordUpdatedAt, keyVersion: record.keyVersion, deviceId: device.id } });
+      }, { isolationLevel: "Serializable" });
+      return ApiResponse.success({ receiptId: receipt.id });
+    }
+    const parsed = copySchema.safeParse(body);
     if (!parsed.success) throw new ApiError(400, "Invalid encrypted migration record.");
     const { studentId, sourceUpdatedAt, ...encrypted } = parsed.data;
     const result = await prisma.$transaction(async tx => {
