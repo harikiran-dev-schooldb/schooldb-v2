@@ -75,7 +75,10 @@ async function activeKey(tx: Prisma.TransactionClient, schoolId: string, deviceI
 }
 
 function scope(schoolId: string): Prisma.StudentWhereInput {
-  return { schoolId, OR: CONTACT_MIGRATION_FIELDS.map(field => ({ [field]: { not: null } })) };
+  // The staging branch contains a production clone. Only explicitly created
+  // synthetic student fixtures may be selected for this preview.
+  const fixtureIds = (process.env.SCHOOLDB_CONTACT_MIGRATION_FIXTURE_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
+  return { schoolId, id: { in: fixtureIds }, OR: CONTACT_MIGRATION_FIELDS.map(field => ({ [field]: { not: null } })) };
 }
 
 export async function GET(request: Request) {
@@ -110,7 +113,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async tx => {
       const key = await activeKey(tx, actor.schoolId, device.id, actor.userId);
       if (encrypted.keyVersion !== key.version) throw new ApiError(409, "Vault key changed. Reload before copying.");
-      const student = await tx.student.findFirst({ where: { ...scope(actor.schoolId), id: studentId }, select: { updatedAt: true } });
+      const student = await tx.student.findFirst({ where: { AND: [scope(actor.schoolId), { id: studentId }] }, select: { updatedAt: true } });
       if (!student || student.updatedAt.toISOString() !== sourceUpdatedAt) throw new ApiError(409, "Source record changed. Reload before copying.");
       const where = { schoolId: actor.schoolId, studentId, category: "CONTACT" as const };
       if (await tx.encryptedStudentData.findUnique({ where: { schoolId_studentId_category: where }, select: { id: true } })) throw new ApiError(409, "Encrypted copy already exists. Review it separately; it was not overwritten.");
