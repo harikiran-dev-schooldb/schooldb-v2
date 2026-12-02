@@ -15,7 +15,7 @@ BEGIN
     END IF;
   END LOOP;
   IF changed THEN
-    NEW."updatedAt" := GREATEST(NEW."updatedAt", OLD."updatedAt" + INTERVAL '1 millisecond', clock_timestamp()::timestamp);
+    NEW."updatedAt" := GREATEST(NEW."updatedAt", OLD."updatedAt" + INTERVAL '1 millisecond', timezone('UTC', clock_timestamp()));
   ELSIF NEW."updatedAt" < OLD."updatedAt" THEN
     NEW."updatedAt" := OLD."updatedAt";
   END IF;
@@ -41,7 +41,7 @@ BEGIN
     END IF;
   END LOOP;
   IF changed THEN
-    NEW."updatedAt" := GREATEST(NEW."updatedAt", OLD."updatedAt" + INTERVAL '1 millisecond', clock_timestamp()::timestamp);
+    NEW."updatedAt" := GREATEST(NEW."updatedAt", OLD."updatedAt" + INTERVAL '1 millisecond', timezone('UTC', clock_timestamp()));
     IF TG_TABLE_NAME <> 'EncryptedStudentData' THEN
       NEW := jsonb_populate_record(NEW, '{"verifiedAt":null}'::jsonb);
     END IF;
