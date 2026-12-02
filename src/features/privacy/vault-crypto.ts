@@ -60,6 +60,13 @@ export async function unwrapVaultKeyForDevice(wrappedKey: string, privateKey: Cr
   finally { raw.fill(0); }
 }
 
+export async function rewrapVaultKeyForDevice(wrappedKey: string, privateKey: CryptoKey, targetPublicKey: CryptoKey) {
+  const raw = new Uint8Array(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, privateKey, base64UrlToBytes(wrappedKey)));
+  try {
+    return bytesToBase64Url(new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, targetPublicKey, raw)));
+  } finally { raw.fill(0); }
+}
+
 async function deriveRecoveryKey(code: string, salt: Uint8Array) {
   const material = await crypto.subtle.importKey("raw", encoder.encode(code), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(

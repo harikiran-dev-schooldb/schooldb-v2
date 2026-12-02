@@ -1,7 +1,8 @@
-import { createHash, createPublicKey, timingSafeEqual } from "node:crypto";
+import { createHash, createPublicKey, timingSafeEqual, type JsonWebKey as NodeJsonWebKey } from "node:crypto";
 import { z } from "zod";
 
 import { canonicalPublicKeyJwk, VAULT_ALGORITHM, VAULT_FORMAT_VERSION, VAULT_RECOVERY_ITERATIONS } from "./vault-contract";
+import { approvalMatchesPendingDevice, approveVaultDeviceSchema, requestVaultDeviceSchema, vaultDevicePublicJwkSchema } from "./vault-device-enrollment-core";
 import { canOwnSchoolVault, requireRecentAuthentication } from "./privacy-policy";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { safeDatabaseError } from "@/lib/database-error";
@@ -9,11 +10,10 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 const base64url = z.string().regex(/^[A-Za-z0-9_-]+$/);
-const publicJwk = z.object({ kty: z.literal("RSA"), n: base64url.length(512), e: z.literal("AQAB"), alg: z.string().optional(), ext: z.boolean().optional(), key_ops: z.array(z.string()).optional() });
 const recoveryEnvelope = z.object({ label: z.string().trim().min(3).max(120), ciphertext: base64url.length(64), nonce: base64url.length(16), salt: base64url.length(22), iterations: z.literal(VAULT_RECOVERY_ITERATIONS), proofCommitment: base64url.length(43) });
 export const activateVaultSchema = z.object({
   keyVerifier: base64url.length(43),
-  device: z.object({ name: z.string().trim().min(2).max(120), platform: z.string().trim().min(2).max(40), publicKeyJwk: publicJwk, publicKeyFingerprint: base64url.length(43), wrappedKey: base64url.length(512) }),
+  device: requestVaultDeviceSchema.extend({ wrappedKey: base64url.length(512) }),
   recoveryEnvelopes: z.array(recoveryEnvelope).length(2).refine((items) => new Set(items.map((item) => item.label.toLowerCase())).size === 2 && new Set(items.map(item => item.proofCommitment)).size === 2, "Recovery labels and proof commitments must be different."),
 });
 
@@ -24,10 +24,26 @@ export function serverPublicKeyFingerprint(jwk: JsonWebKey) {
 export async function vaultSnapshot(schoolId: string, userId: string) {
   const [vault, devices, recovery] = await Promise.all([
     prisma.schoolVault.findUnique({ where: { schoolId }, select: { status: true, algorithm: true, formatVersion: true, activeKeyVersion: true, activatedAt: true, recoveryVerifiedAt: true } }),
-    prisma.vaultDevice.findMany({ where: { schoolId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, platform: true, status: true, publicKeyFingerprint: true, approvedAt: true, revokedAt: true, lastActiveAt: true, userId: true } }),
+    prisma.vaultDevice.findMany({ where: { schoolId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, platform: true, status: true, publicKeyJwk: true, publicKeyFingerprint: true, approvedAt: true, revokedAt: true, lastActiveAt: true, userId: true } }),
     prisma.vaultRecoveryEnvelope.findMany({ where: { schoolId }, orderBy: { createdAt: "asc" }, select: { id: true, label: true, verifiedAt: true, createdAt: true } }),
   ]);
-  return { vault, devices, recovery, currentUserDeviceIds: devices.filter((device) => device.userId === userId && device.status === "APPROVED").map((device) => device.id) };
+  return {
+    vault,
+    devices: devices.map((device) => ({ ...device, publicKeyJwk: device.status === "PENDING" && device.userId === userId ? vaultDevicePublicJwkSchema.parse(device.publicKeyJwk) : null })),
+    recovery,
+    currentUserDeviceIds: devices.filter((device) => device.userId === userId && device.status === "APPROVED").map((device) => device.id),
+    currentUserPendingDeviceIds: devices.filter((device) => device.userId === userId && device.status === "PENDING").map((device) => device.id),
+  };
+}
+
+function validateDevicePublicKey(publicKeyJwk: JsonWebKey, fingerprint: string) {
+  try {
+    const key = createPublicKey({ key: publicKeyJwk as NodeJsonWebKey, format: "jwk" });
+    if (key.asymmetricKeyDetails?.modulusLength !== 3072) throw new Error("Invalid modulus");
+  } catch {
+    throw new ApiError(400, "A valid 3072-bit RSA device public key is required.");
+  }
+  if (serverPublicKeyFingerprint(publicKeyJwk) !== fingerprint) throw new ApiError(400, "Device public-key fingerprint mismatch.");
 }
 
 export async function activateContactVault(actor: AuditActor, value: unknown) {
@@ -36,13 +52,7 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
   }
   await requireRecentAuthentication(actor);
   const input = activateVaultSchema.parse(value);
-  try {
-    const key = createPublicKey({ key: input.device.publicKeyJwk, format: "jwk" });
-    if (key.asymmetricKeyDetails?.modulusLength !== 3072) throw new Error("Invalid modulus");
-  } catch {
-    throw new ApiError(400, "A valid 3072-bit RSA device public key is required.");
-  }
-  if (serverPublicKeyFingerprint(input.device.publicKeyJwk) !== input.device.publicKeyFingerprint) throw new ApiError(400, "Device public-key fingerprint mismatch.");
+  validateDevicePublicKey(input.device.publicKeyJwk, input.device.publicKeyFingerprint);
   return prisma.$transaction(async (tx) => {
     if (await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { schoolId: true } })) throw new ApiError(409, "The school vault is already initialized.");
     const keyVersion = await tx.vaultKeyVersion.create({ data: { schoolId: actor.schoolId, category: "CONTACT", version: 1, status: "PENDING" } });
@@ -55,6 +65,68 @@ export async function activateContactVault(actor: AuditActor, value: unknown) {
     await writeAuditLog(tx, { actor, module: "SYSTEM", action: "CREATE", entityType: "SCHOOL_VAULT", entityId: actor.schoolId, summary: "Initialized the school Contact Vault on its first authorized device.", metadata: { algorithm: VAULT_ALGORITHM, formatVersion: VAULT_FORMAT_VERSION, recoveryEnvelopeCount: recovery.length, plaintextStudentCount: plaintextCount } });
     return { deviceId: device.id, keyVersionId: keyVersion.id, recovery, plaintextStudentCount: plaintextCount };
   });
+}
+
+export async function requestVaultDevice(actor: AuditActor, value: unknown) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can request a vault device.");
+  await requireRecentAuthentication(actor);
+  const input = requestVaultDeviceSchema.parse(value);
+  validateDevicePublicKey(input.publicKeyJwk, input.publicKeyFingerprint);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true } });
+      if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "Activate the school vault before adding another device.");
+      const existing = await tx.vaultDevice.findUnique({ where: { schoolId_publicKeyFingerprint: { schoolId: actor.schoolId, publicKeyFingerprint: input.publicKeyFingerprint } }, select: { id: true, userId: true, status: true, revokedAt: true } });
+      if (existing) {
+        if (existing.userId === actor.userId && existing.status === "PENDING" && !existing.revokedAt) return { deviceId: existing.id, status: existing.status };
+        throw new ApiError(409, "This device key is already registered and cannot be requested again.");
+      }
+      const device = await tx.vaultDevice.create({ data: { schoolId: actor.schoolId, userId: actor.userId, name: input.name, platform: input.platform, publicKeyJwk: input.publicKeyJwk, publicKeyFingerprint: input.publicKeyFingerprint, status: "PENDING" }, select: { id: true, status: true } });
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "CREATE", entityType: "VAULT_DEVICE_REQUEST", entityId: device.id, summary: "Requested approval for an additional Principal vault device." });
+      return { deviceId: device.id, status: device.status };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    const safe = safeDatabaseError(error);
+    if (safe) throw new ApiError(safe.status, safe.message);
+    throw error;
+  }
+}
+
+export async function approveVaultDevice(actor: AuditActor, approverDeviceId: string | null, targetDeviceId: string, value: unknown) {
+  if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can approve a vault device.");
+  await requireRecentAuthentication(actor);
+  if (!approverDeviceId) throw new ApiError(401, "An authorized vault device is required for approval.");
+  const input = approveVaultDeviceSchema.parse(value);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const approver = await tx.vaultDevice.findFirst({ where: { id: approverDeviceId, schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } });
+      if (!approver) throw new ApiError(403, "This browser is not authorized to approve vault devices.");
+      if (approver.id === targetDeviceId) throw new ApiError(409, "A pending device cannot approve itself.");
+      const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } });
+      if (!vault || vault.status !== "ACTIVE") throw new ApiError(409, "The school vault is not active.");
+      if (vault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "The vault key changed. Unlock it again and retry.");
+      const keyVersion = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: vault.activeKeyVersion } }, select: { id: true, status: true } });
+      if (!keyVersion || keyVersion.status !== "ACTIVE") throw new ApiError(409, "The active Contact Vault key is unavailable.");
+      const approverEnvelope = await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: approver.id, keyVersionId: keyVersion.id } }, select: { id: true } });
+      if (!approverEnvelope) throw new ApiError(403, "This browser has no active vault-key envelope.");
+      const target = await tx.vaultDevice.findFirst({ where: { id: targetDeviceId, schoolId: actor.schoolId, userId: actor.userId }, select: { id: true, status: true, revokedAt: true, publicKeyJwk: true, publicKeyFingerprint: true } });
+      if (!target) throw new ApiError(404, "Pending vault device not found.");
+      if (target.status !== "PENDING" || target.revokedAt) throw new ApiError(409, "This device request is no longer pending.");
+      const parsedJwk = vaultDevicePublicJwkSchema.parse(target.publicKeyJwk);
+      if (!approvalMatchesPendingDevice({ storedFingerprint: target.publicKeyFingerprint, calculatedFingerprint: serverPublicKeyFingerprint(parsedJwk), submittedFingerprint: input.publicKeyFingerprint })) {
+        throw new ApiError(409, "Pending device identity changed. Do not approve it.");
+      }
+      await tx.vaultDeviceKeyEnvelope.create({ data: { schoolId: actor.schoolId, deviceId: target.id, keyVersionId: keyVersion.id, wrappedKey: input.wrappedKey } });
+      const changed = await tx.vaultDevice.updateMany({ where: { id: target.id, schoolId: actor.schoolId, userId: actor.userId, status: "PENDING", revokedAt: null }, data: { status: "APPROVED", approvedByUserId: actor.userId, approvedAt: new Date() } });
+      if (changed.count !== 1) throw new ApiError(409, "Device request changed. Refresh and retry.");
+      await writeAuditLog(tx, { actor, module: "SYSTEM", action: "ENABLE", entityType: "VAULT_DEVICE", entityId: target.id, summary: "Approved an additional Principal vault device.", metadata: { approvedFromDeviceId: approver.id, keyVersion: input.keyVersion } });
+      return { deviceId: target.id, status: "APPROVED" as const };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    const safe = safeDatabaseError(error);
+    if (safe) throw new ApiError(safe.status, safe.message);
+    throw error;
+  }
 }
 
 export async function verifyRecoveryEnvelope(actor: AuditActor, value: unknown) {
@@ -110,6 +182,12 @@ export async function revokeVaultDevice(actor: AuditActor, deviceId: string) {
       const device = await tx.vaultDevice.findFirst({ where: { id: deviceId, schoolId: actor.schoolId }, select: { id: true, status: true, revokedAt: true } });
       if (!device) throw new ApiError(404, "Vault device not found.");
       if (device.status === "REVOKED") return { id: device.id, revoked: true };
+      if (device.status === "PENDING") {
+        const changed = await tx.vaultDevice.updateMany({ where: { id: device.id, schoolId: actor.schoolId, status: "PENDING", revokedAt: null }, data: { status: "REVOKED", revokedAt: new Date() } });
+        if (changed.count !== 1) throw new ApiError(409, "Device request changed. Refresh and retry.");
+        await writeAuditLog(tx, { actor, module: "SYSTEM", action: "DISABLE", entityType: "VAULT_DEVICE_REQUEST", entityId: device.id, summary: "Cancelled a pending school vault device request." });
+        return { id: device.id, revoked: true };
+      }
       if (device.status !== "APPROVED") throw new ApiError(409, "Only approved devices can be revoked.");
       const vault = await tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { activeKeyVersion: true } });
       if (!vault) throw new ApiError(409, "Vault not initialized.");
