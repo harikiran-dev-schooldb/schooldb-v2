@@ -198,6 +198,38 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot }: { schoolSl
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not replace recovery copies."); }
     finally { setBusy(false); }
   }
+  async function regeneratePendingRecovery() {
+    setBusy(true);
+    setRecoveryError("");
+    try {
+      if (!localDeviceId || !snapshot.currentUserDeviceIds.includes(localDeviceId)) throw new Error("Use the original authorized Principal browser.");
+      const localKeys=await loadDeviceKeyPair(localDeviceId);
+      if (!localKeys) throw new Error("The original browser private key is missing. Do not clear browser data.");
+      const response=await fetch("/api/v1/vault/recovery/pending",{headers:{"x-school-slug":schoolSlug,"x-vault-device-id":localDeviceId},cache:"no-store"});
+      const payload=await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not load pending recovery.");
+      if (snapshot.vault?.status!=="PENDING_RECOVERY" || payload.data.keyVersion!==snapshot.vault.activeKeyVersion || payload.data.recovery.length!==2) throw new Error("Initial recovery setup changed. Refresh the page.");
+      const key=await unwrapVaultKeyForDevice(payload.data.wrappedKey,localKeys.privateKey,true);
+      const [first,second,verifier]=await Promise.all([
+        createRecoveryEnvelope(key,"Principal offline copy"),
+        createRecoveryEnvelope(key,"School safe copy"),
+        vaultKeyVerifier(key),
+      ]);
+      setReplacementDraft({endpoint:"/api/v1/vault/recovery/pending",deviceId:localDeviceId,verifier,body:{
+        keyVersion:payload.data.keyVersion,keyVerifier:verifier,
+        expectedRecoveryIds:payload.data.recovery.map((item:RecoveryOption)=>item.id),
+        replacementRecoveryEnvelopes:[first.envelope,second.envelope],
+      }});
+      setPendingRecovery([first,second].map((item,index)=>({id:String(index),label:item.envelope.label,code:item.code,envelope:item.envelope})));
+      setRecoveryInputs({});
+      setShowCodes(true);
+      toast.success("Save both new codes privately. Old recovery copies are unchanged until verification.");
+    } catch(error) {
+      const message=error instanceof Error && error.message.trim()?error.message:"Could not regenerate pending recovery codes.";
+      setRecoveryError(message);
+      toast.error(message);
+    } finally {setBusy(false);}
+  }
   async function resumePendingRecovery() {
     setBusy(true);
     setRecoveryError("");
@@ -244,11 +276,12 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot }: { schoolSl
           await storeDeviceKeyPair(payload.data.deviceId, replacementDraft.deviceKeys);
           storeLocalDevice(payload.data.deviceId);
         }
+        const initialRegeneration = replacementDraft.endpoint === "/api/v1/vault/recovery/pending";
         setReplacementDraft(null);
         setPendingRecovery([]);
         setRecoveryInputs({});
         await refresh();
-        toast.success("Both replacement codes verified; recovery arrangements switched.");
+        toast.success(initialRegeneration ? "Both new codes verified. Contact Vault activated." : "Both replacement codes verified; recovery arrangements switched.");
         return;
       }
       for (const recovery of tested) {
@@ -289,8 +322,9 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot }: { schoolSl
     {recoveryOptions.length>0 && <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><p className="font-bold">Recover vault access</p><p className="text-sm">Choose the offline copy you have. The recovery code is processed in this browser and is never sent to SchoolDB. Old devices are revoked only after both replacement codes are saved and verified.</p><div className="flex flex-wrap gap-2">{recoveryOptions.map((item)=><Button key={item.id} type="button" variant={selectedRecoveryId===item.id?"default":"outline"} disabled={busy} onClick={()=>setSelectedRecoveryId(item.id)}>{item.label}</Button>)}</div><Input type="password" autoComplete="off" aria-label="Offline recovery code" placeholder="Enter offline recovery code" value={lostDeviceRecoveryCode} onChange={(event)=>setLostDeviceRecoveryCode(event.target.value)}/><div className="flex flex-wrap gap-2"><Button variant="destructive" disabled={busy || !selectedRecoveryId || !lostDeviceRecoveryCode.trim()} onClick={()=>void recoverLostDevice()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Prepare replacement recovery codes</Button><Button variant="ghost" disabled={busy} onClick={()=>{setRecoveryOptions([]);setSelectedRecoveryId("");setRecoveryKeyVersion(null);setLostDeviceRecoveryCode("");}}>Cancel</Button></div></div>}
     {snapshot.vault?.status==="ACTIVE" && pendingRecovery.length===0 && snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <div className="space-y-2 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-950"><p className="font-bold">{verifiedRecoveryCount<2 ? "Recovery protection is incomplete" : "Replace recovery codes"}</p><p className="text-sm">Create and verify fresh offline recovery copies if the previous codes were exposed. Existing copies remain valid until both new codes are confirmed.</p><Button variant="destructive" disabled={busy} onClick={()=>void replaceRecoveryCopies()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Create replacement recovery copies</Button></div>}
     {snapshot.vault?.status==="PENDING_RECOVERY" && pendingRecovery.length===0 && <div className="space-y-2 rounded-2xl border p-4"><p className="text-sm font-semibold">Finish recovery setup</p><p className="text-sm text-muted-foreground">Use the original authorized browser and your two saved offline codes. Signing in again may be required.</p><Button disabled={busy} onClick={()=>void resumePendingRecovery()}>Resume recovery verification</Button></div>}
+    {snapshot.vault?.status==="PENDING_RECOVERY" && !replacementDraft && snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <div className="space-y-2 rounded-2xl border p-4"><p className="text-sm font-semibold">Lost or exposed recovery codes?</p><p className="text-sm text-muted-foreground">Generate two fresh codes on this authorized browser. The existing key and old recovery arrangements remain unchanged until you verify both new copies.</p><Button variant="outline" disabled={busy} onClick={()=>void regeneratePendingRecovery()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Regenerate pending recovery codes</Button></div>}
     {recoveryError && <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-950">{recoveryError}</p>}
-    {pendingRecovery.length>0&&<div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><p className="font-bold">Save both recovery codes offline now</p><p className="text-sm">Store both codes in separate school-controlled locations. Do not share screenshots or send them in messages.</p>{pendingRecovery.map(item=><div key={item.id} className="rounded-xl bg-white p-3"><p className="text-xs font-semibold">{item.label}</p>{showCodes ? <code className="mt-1 block break-all text-xs">{item.code}</code> : <Input type="password" autoComplete="off" aria-label={`Re-enter ${item.label}`} value={recoveryInputs[item.id] ?? ""} onChange={e=>setRecoveryInputs(current=>({...current,[item.id]:e.target.value}))}/>}</div>)}{showCodes ? <Button disabled={busy} onClick={()=>setShowCodes(false)}>I saved both codes — hide and re-enter</Button> : <Button disabled={busy || pendingRecovery.some(item=>!(recoveryInputs[item.id] ?? "").trim())} onClick={()=>void verifyRecovery()}>Test both recovery codes</Button>}{!showCodes && pendingRecovery.every(item=>item.code) && <Button variant="outline" disabled={busy} onClick={()=>{setRecoveryInputs({});setRecoveryError("");setShowCodes(true);}}>Review original codes privately</Button>}{replacementDraft && <Button variant="ghost" disabled={busy} onClick={()=>{setReplacementDraft(null);setPendingRecovery([]);setRecoveryInputs({});}}>Cancel replacement</Button>}</div>}
+    {pendingRecovery.length>0&&<div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><p className="font-bold">Save both recovery codes offline now</p><p className="text-sm">Store both codes in separate school-controlled locations. Do not share screenshots or send them in messages.</p>{pendingRecovery.map(item=><div key={item.id} className="rounded-xl bg-white p-3"><p className="text-xs font-semibold">{item.label}</p>{showCodes ? <code className="mt-1 block break-all text-xs">{item.code}</code> : <Input type="password" autoComplete="off" aria-label={`Re-enter ${item.label}`} value={recoveryInputs[item.id] ?? ""} onChange={e=>setRecoveryInputs(current=>({...current,[item.id]:e.target.value}))}/>}</div>)}{showCodes ? <Button disabled={busy} onClick={()=>setShowCodes(false)}>I saved both codes — hide and re-enter</Button> : <Button disabled={busy || pendingRecovery.some(item=>!(recoveryInputs[item.id] ?? "").trim())} onClick={()=>void verifyRecovery()}>Test both recovery codes</Button>}{!showCodes && pendingRecovery.every(item=>item.code) && <Button variant="outline" disabled={busy} onClick={()=>{setRecoveryInputs({});setRecoveryError("");setShowCodes(true);}}>Review original codes privately</Button>}{replacementDraft && <Button variant="ghost" disabled={busy} onClick={()=>{setReplacementDraft(null);setPendingRecovery([]);setRecoveryInputs({});setRecoveryError("");}}>Cancel replacement</Button>}</div>}
     {snapshot.devices.length>0 && <div className="space-y-2"><p className="font-semibold text-sm">Vault devices</p>{snapshot.devices.map(device=><div key={device.id} className="rounded-xl border p-3 text-sm"><p className="font-medium">{device.name} · {device.status}</p><p className="break-all text-xs text-muted-foreground">Fingerprint: {device.publicKeyFingerprint}</p>{device.status==="PENDING" && device.publicKeyJwk && <div className="mt-2 space-y-2"><p className="text-xs text-muted-foreground">Compare this fingerprint with the requesting browser before approval. Approval encrypts the active vault key to that browser.</p><div className="flex flex-wrap gap-2">{snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <Button variant="outline" disabled={busy} onClick={()=>void approveDevice(device)}>Approve device</Button>}<Button variant="ghost" disabled={busy} onClick={()=>void revokeDevice(device.id)}>Cancel request</Button></div></div>}{device.status==="APPROVED" && snapshot.devices.filter(d=>d.status==="APPROVED").length>1 && (revokeId===device.id ? <div className="mt-2 space-y-2"><p>Revocation blocks future access but cannot erase previously copied keys or data.</p><Button variant="destructive" disabled={busy} onClick={()=>void revokeDevice(device.id)}>Confirm revoke</Button><Button variant="ghost" onClick={()=>setRevokeId(null)}>Cancel</Button></div> : <Button className="mt-2" variant="outline" disabled={busy} onClick={()=>setRevokeId(device.id)}>Revoke device</Button>)}</div>)}</div>}
     {snapshot.vault?.status==="ACTIVE"&&verifiedRecoveryCount>=2&&<p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">Recovery arrangements have been recorded as verified. Only an authorized browser holding its private key can unlock encrypted contact records.</p>}
   </CardContent></Card>;
