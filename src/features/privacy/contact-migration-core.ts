@@ -30,3 +30,16 @@ export function contactMigrationMatches(expected: ContactVaultPayload, actual: u
 export function contactMigrationPreviewEnabled(env: Record<string, string | undefined>) {
   return env.SCHOOLDB_STAGING_ENABLED === "true" && env.SCHOOLDB_CONTACT_MIGRATION_PREVIEW_ENABLED === "true";
 }
+
+/** Refresh requires an explicit failed review of the exact current fixture and
+ * ciphertext revision. A stale or missing receipt never authorizes replacement. */
+export function studentRefreshReviewMatches(input:{
+  sourceUpdatedAt:Date;recordUpdatedAt:Date;keyVersion:number;
+  review:{sourceUpdatedAt:Date;recordUpdatedAt:Date;keyVersion:number;outcome:string}|null;
+}) {
+  const r=input.review;
+  return !!r && (r.outcome==="MISMATCH" || r.outcome==="UNREADABLE")
+    && r.sourceUpdatedAt.getTime()===input.sourceUpdatedAt.getTime()
+    && r.recordUpdatedAt.getTime()===input.recordUpdatedAt.getTime()
+    && r.keyVersion===input.keyVersion;
+}
