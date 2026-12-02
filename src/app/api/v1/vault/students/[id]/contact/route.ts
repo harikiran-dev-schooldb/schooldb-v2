@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { VAULT_ALGORITHM, VAULT_FORMAT_VERSION } from "@/features/privacy/vault-contract";
+import { canOwnSchoolVault } from "@/features/privacy/privacy-policy";
 import { requireAuthorizedVaultDevice } from "@/features/privacy/vault.service";
 import { apiHandler } from "@/lib/api";
 import { requirePermission } from "@/lib/auth";
@@ -52,6 +53,18 @@ export async function PUT(request: Request, { params }: Context) {
     const where = { schoolId: actor.schoolId, studentId, category: "CONTACT" as const };
     try {
       const saved = await prisma.$transaction(async (tx) => {
+        // Re-read the active key inside the serializable write transaction.
+        // A concurrent rotation reads the contact set and updates SchoolVault;
+        // PostgreSQL rejects conflicting serializations rather than allowing an old-key insert.
+        const [currentVault, device, membership] = await Promise.all([
+          tx.schoolVault.findUnique({ where: { schoolId: actor.schoolId }, select: { status: true, activeKeyVersion: true } }),
+          tx.vaultDevice.findFirst({ where: { id: request.headers.get("x-vault-device-id") ?? "", schoolId: actor.schoolId, userId: actor.userId, status: "APPROVED", revokedAt: null }, select: { id: true } }),
+          tx.membership.findFirst({ where: { schoolId: actor.schoolId, userId: actor.userId, isActive: true }, select: { role: true, designation: true } }),
+        ]);
+        if (!currentVault || currentVault.status !== "ACTIVE" || currentVault.activeKeyVersion !== input.keyVersion) throw new ApiError(409, "Vault key changed. Lock and unlock before saving.");
+        if (!device || !membership || !canOwnSchoolVault(membership)) throw new ApiError(403, "Vault authorization changed.");
+        const key = await tx.vaultKeyVersion.findUnique({ where: { schoolId_category_version: { schoolId: actor.schoolId, category: "CONTACT", version: input.keyVersion } }, select: { id: true, status: true } });
+        if (!key || key.status !== "ACTIVE" || !await tx.vaultDeviceKeyEnvelope.findUnique({ where: { schoolId_deviceId_keyVersionId: { schoolId: actor.schoolId, deviceId: device.id, keyVersionId: key.id } }, select: { id: true } })) throw new ApiError(403, "Active key authorization required.");
         const existing = await tx.encryptedStudentData.findUnique({ where: { schoolId_studentId_category: where }, select: { id: true, updatedAt: true } });
         if (existing) {
           if (existing.id !== input.id || existing.updatedAt.toISOString() !== expectedUpdatedAt) {
@@ -70,7 +83,7 @@ export async function PUT(request: Request, { params }: Context) {
         const saved = await tx.encryptedStudentData.findUniqueOrThrow({ where: { schoolId_studentId_category: where }, select: { id: true, updatedAt: true } });
         await writeAuditLog(tx, { actor, module: "STUDENTS", action: existing ? "UPDATE" : "CREATE", entityType: "ENCRYPTED_STUDENT_CONTACT", entityId: studentId, summary: "Saved encrypted student contact information.", metadata: { keyVersion: input.keyVersion } });
         return saved;
-      });
+      }, { isolationLevel: "Serializable" });
       return noStore(ApiResponse.success(saved, "Encrypted contact information saved."));
     } catch (error) {
       if (safeDatabaseError(error)?.status === 409) throw new ApiError(409, "Encrypted record changed. Lock and unlock to reload before editing again.");
