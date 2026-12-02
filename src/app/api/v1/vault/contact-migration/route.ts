@@ -164,7 +164,7 @@ export async function POST(request: Request) {
       const where = { schoolId: actor.schoolId, studentId, category: "CONTACT" as const };
       if (await tx.encryptedStudentData.findUnique({ where: { schoolId_studentId_category: where }, select: { id: true } })) throw new ApiError(409, "Encrypted copy already exists. Review it separately; it was not overwritten.");
       await tx.encryptedStudentData.create({ data: { ...where, ...encrypted } });
-      const saved = await tx.encryptedStudentData.findUniqueOrThrow({ where: { schoolId_studentId_category: where }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true } });
+      const saved = await tx.encryptedStudentData.findUniqueOrThrow({ where: { schoolId_studentId_category: where }, select: { id: true, ciphertext: true, nonce: true, keyVersion: true, updatedAt: true } });
       await writeAuditLog(tx, { actor, module: "STUDENTS", action: "IMPORT", entityType: "CONTACT_MIGRATION_COPY", entityId: studentId, summary: "Created encrypted migration copy; plaintext retained.", metadata: { keyVersion: key.version } });
       return saved;
     }, { isolationLevel: "Serializable" });
