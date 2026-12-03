@@ -7,6 +7,11 @@ export function emailOtpConfigured(env:Record<string,string|undefined>) {
   return Boolean(env.RESEND_API_KEY?.trim() && env.AUTH_EMAIL_FROM?.trim() && env.CLERK_SECRET_KEY?.trim());
 }
 
+export function schoolDbEmailOtpEnabled(env:Record<string,string|undefined>) {
+  const explicitlyEnabled = env.SCHOOLDB_EMAIL_OTP_ENABLED === "true" || env.SCHOOLDB_STAGING_ENABLED === "true";
+  return explicitlyEnabled && emailOtpConfigured(env);
+}
+
 export function emailFallbackStatus(member:{role:string;loginEmailManaged:boolean;loginEmail:string|null;loginEmailVerifiedAt:Date|null}) {
   if(!STAFF_ROLES.has(member.role)) return "FAMILY_PATH_UNVERIFIED" as const;
   if(!member.loginEmailManaged) return "LEGACY_PATH_UNVERIFIED" as const;

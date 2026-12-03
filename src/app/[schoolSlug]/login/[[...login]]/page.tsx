@@ -4,7 +4,7 @@ import { TenantOtpSignIn } from "@/features/auth/components/TenantOtpSignIn";
 import { prisma } from "@/lib/prisma";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
 import { effectivePrivacyPolicy } from "@/features/privacy/privacy-policy";
-import { emailOtpConfigured } from "@/features/privacy/auth-privacy-core";
+import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
 
 type Props = {
   params: Promise<{
@@ -25,7 +25,7 @@ export default async function TenantLoginPage({ params }: Props) {
     <TenantOtpSignIn
       googleEnabled={policy.googleSignInAvailable}
       emailOtpEnabled={policy.emailOtpAvailable}
-      schooldbEmailOtp={process.env.SCHOOLDB_STAGING_ENABLED === "true" && emailOtpConfigured(process.env)}
+      schooldbEmailOtp={schoolDbEmailOtpEnabled(process.env)}
       mobileOtpEnabled={policy.mobileOtpAvailable}
       schoolSlug={schoolSlug}
       schoolName={school.name}

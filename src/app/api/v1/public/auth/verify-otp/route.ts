@@ -17,6 +17,7 @@ import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
 import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
+import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
 
 export const runtime = "nodejs";
 
@@ -283,6 +284,9 @@ export async function POST(request: Request) {
     const requestedMethod = email ? "EMAIL_OTP" : "MOBILE_OTP";
     if (!isAuthenticationMethodAvailable(privacyPolicy, requestedMethod)) {
       return Response.json({ error: "This authentication method is disabled for this school." }, { status: 403 });
+    }
+    if (email && !schoolDbEmailOtpEnabled(process.env)) {
+      return Response.json({ error: "SchoolDB email OTP is not enabled." }, { status: 503 });
     }
     const identifier = email ? `email:${email}` : phone!;
     const otp = parsed.data.otp;

@@ -16,6 +16,7 @@ import { playReviewOtpFor } from "@/features/auth/play-review-login";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
 import { effectivePrivacyPolicy, isAuthenticationMethodAvailable } from "@/features/privacy/privacy-policy";
+import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
 
 export const runtime = "nodejs";
 
@@ -318,6 +319,12 @@ export async function POST(request: Request) {
     }
 
     if ("email" in parsed.data) {
+      if (!schoolDbEmailOtpEnabled(process.env)) {
+        return Response.json(
+          { error: "SchoolDB email OTP is not enabled." },
+          { status: 503 },
+        );
+      }
       return sendEmailOtp({
         request,
         school,

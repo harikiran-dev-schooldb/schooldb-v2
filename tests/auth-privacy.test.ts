@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emailFallbackStatus, emailOtpConfigured, privateMobileLookupToken } from "../src/features/privacy/auth-privacy-core.ts";
+import { emailFallbackStatus, emailOtpConfigured, privateMobileLookupToken, schoolDbEmailOtpEnabled } from "../src/features/privacy/auth-privacy-core.ts";
 
 const staff={role:"TEACHER",loginEmailManaged:true,loginEmail:"teacher@example.invalid",loginEmailVerifiedAt:new Date()};
 test("only a current verified managed staff email qualifies as proven fallback",()=>{
@@ -16,6 +16,14 @@ test("email provider readiness requires all three configuration values",()=>{
   assert.equal(emailOtpConfigured({}),false);
   assert.equal(emailOtpConfigured({RESEND_API_KEY:"fixture",AUTH_EMAIL_FROM:"fixture",CLERK_SECRET_KEY:"fixture"}),true);
   assert.equal(emailOtpConfigured({RESEND_API_KEY:"fixture",AUTH_EMAIL_FROM:"fixture",CLERK_SECRET_KEY:" "}),false);
+});
+test("SchoolDB email OTP requires an explicit production or staging opt-in",()=>{
+  const configured={RESEND_API_KEY:"fixture",AUTH_EMAIL_FROM:"fixture",CLERK_SECRET_KEY:"fixture"};
+  assert.equal(schoolDbEmailOtpEnabled(configured),false);
+  assert.equal(schoolDbEmailOtpEnabled({...configured,SCHOOLDB_EMAIL_OTP_ENABLED:"true"}),true);
+  assert.equal(schoolDbEmailOtpEnabled({...configured,SCHOOLDB_STAGING_ENABLED:"true"}),true);
+  assert.equal(schoolDbEmailOtpEnabled({...configured,SCHOOLDB_EMAIL_OTP_ENABLED:"false"}),false);
+  assert.equal(schoolDbEmailOtpEnabled({SCHOOLDB_EMAIL_OTP_ENABLED:"true"}),false);
 });
 test("private mobile lookup tokens are normalized, school scoped and secret/version bound",()=>{
   const input={schoolId:"school-a",phone:"9000000000",secret:new Uint8Array(32).fill(1),keyVersion:1};
