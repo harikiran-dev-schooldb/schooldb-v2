@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 
 import { clerkErrorDetails, clerkErrorMessage } from "./clerk-error";
 import {
+  managedClerkPhoneIdentifier,
+  type ManagedPhoneIdentifierMode,
   managedClerkIdentifiers,
   normalizeIndianMobile,
   normalizeLoginEmail,
@@ -33,6 +35,7 @@ type ManagedAccountInput = {
    * guardian number that must remain usable only by SchoolDB account selection.
    */
   clerkPhone?: string | null;
+  phoneIdentifierMode?: ManagedPhoneIdentifierMode;
   existingClerkUserId?: string | null;
   designation?: string | null;
   allowRoleUpdate?: boolean;
@@ -58,8 +61,11 @@ function internalEmail(externalId: string) {
 async function ensureManagedAccount(input: ManagedAccountInput) {
   const client = await clerkClient();
   const name = splitName(input.displayName);
-  const clerkPhone =
-    input.clerkPhone === undefined ? input.phone : input.clerkPhone;
+  const phoneIdentifierMode = input.phoneIdentifierMode ?? "CLERK";
+  const clerkPhone = managedClerkPhoneIdentifier(
+    input.clerkPhone === undefined ? input.phone : input.clerkPhone,
+    phoneIdentifierMode,
+  );
   let clerkUser;
 
   if (input.existingClerkUserId) {
@@ -137,33 +143,34 @@ async function ensureManagedAccount(input: ManagedAccountInput) {
       );
     }
 
-    const desiredPhone = normalizeIndianMobile(clerkPhone ?? "");
-    const desiredPhoneE164 = desiredPhone ? `+91${desiredPhone}` : null;
-    let phoneIdentifier = desiredPhoneE164
-      ? clerkUser.phoneNumbers.find(
-          (item) => item.phoneNumber === desiredPhoneE164,
-        )
-      : undefined;
-    if (desiredPhoneE164 && !phoneIdentifier) {
-      phoneIdentifier = await client.phoneNumbers.createPhoneNumber({
-        userId: clerkUser.id,
-        phoneNumber: desiredPhoneE164,
-        verified: false,
-        primary: true,
-      });
-    } else if (
-      phoneIdentifier &&
-      clerkUser.primaryPhoneNumberId !== phoneIdentifier.id
-    ) {
-      await client.phoneNumbers.updatePhoneNumber(phoneIdentifier.id, {
-        primary: true,
-      });
+    if (phoneIdentifierMode === "CLERK") {
+      const desiredPhoneE164 = clerkPhone ? `+91${clerkPhone}` : null;
+      let phoneIdentifier = desiredPhoneE164
+        ? clerkUser.phoneNumbers.find(
+            (item) => item.phoneNumber === desiredPhoneE164,
+          )
+        : undefined;
+      if (desiredPhoneE164 && !phoneIdentifier) {
+        phoneIdentifier = await client.phoneNumbers.createPhoneNumber({
+          userId: clerkUser.id,
+          phoneNumber: desiredPhoneE164,
+          verified: false,
+          primary: true,
+        });
+      } else if (
+        phoneIdentifier &&
+        clerkUser.primaryPhoneNumberId !== phoneIdentifier.id
+      ) {
+        await client.phoneNumbers.updatePhoneNumber(phoneIdentifier.id, {
+          primary: true,
+        });
+      }
+      await Promise.all(
+        clerkUser.phoneNumbers
+          .filter((item) => item.phoneNumber !== desiredPhoneE164)
+          .map((item) => client.phoneNumbers.deletePhoneNumber(item.id)),
+      );
     }
-    await Promise.all(
-      clerkUser.phoneNumbers
-        .filter((item) => item.phoneNumber !== desiredPhoneE164)
-        .map((item) => client.phoneNumbers.deletePhoneNumber(item.id)),
-    );
 
     await client.users.updateUser(clerkUser.id, {
       firstName: name.firstName,
@@ -251,6 +258,10 @@ export async function provisionStaffLogin(input: {
     return await ensureManagedAccount({
       ...input,
       phone,
+      // Staff authenticate through SchoolDB's WhatsApp/email OTP flow. Clerk
+      // supplies the session ticket but does not need its phone feature.
+      clerkPhone: null,
+      phoneIdentifierMode: "SCHOOLDB_OTP",
       externalId: input.externalId ?? `schooldb:${input.schoolId}:staff:${phone}`,
       allowRoleUpdate: true,
     });

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   emailHash,
+  managedClerkPhoneIdentifier,
   managedClerkIdentifiers,
   normalizeLoginEmail,
   phoneHash,
@@ -52,5 +53,16 @@ test("shared or absent contacts retain the internal Clerk fallback", () => {
   assert.match(
     identifiers.emails[0],
     /^account_[a-f0-9]{20}@schooldb\.example\.com$/,
+  );
+});
+
+test("SchoolDB OTP staff phones do not require Clerk phone identifiers", () => {
+  assert.equal(
+    managedClerkPhoneIdentifier("98765 43210", "SCHOOLDB_OTP"),
+    null,
+  );
+  assert.equal(
+    managedClerkPhoneIdentifier("98765 43210", "CLERK"),
+    "9876543210",
   );
 });

@@ -12,6 +12,15 @@ export function normalizeLoginEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
+export type ManagedPhoneIdentifierMode = "CLERK" | "SCHOOLDB_OTP";
+
+export function managedClerkPhoneIdentifier(
+  phone: string | null | undefined,
+  mode: ManagedPhoneIdentifierMode,
+) {
+  return mode === "CLERK" ? normalizeIndianMobile(phone ?? "") : null;
+}
+
 export function managedClerkIdentifiers(input: {
   externalId: string;
   email?: string | null;
