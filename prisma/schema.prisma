@@ -112,6 +112,11 @@ model School {
   pushDevices                   PushDevice[]
   pushDeliveryReports           PushDeliveryReport[]
   pushDeliveryJobs              PushDeliveryJob[]
+  automationRules               AutomationRule[]
+  automationRuns                AutomationRun[]
+  automationActions             AutomationAction[]
+  parentTeacherThreads          ParentTeacherThread[]
+  parentTeacherMessages         ParentTeacherMessage[]
   notificationPreferences       NotificationPreference[]
   admissionSetting              SchoolAdmissionSetting?
   analyticsSetting              SchoolAnalyticsSetting?
@@ -247,6 +252,10 @@ model User {
   parentStudentLinks          ParentStudentLink[]
   pushDevices                 PushDevice[]
   initiatedPushReports        PushDeliveryReport[]           @relation("PushDeliveryReportInitiator")
+  automationRecipients        AutomationAction[]             @relation("AutomationRecipient")
+  parentThreads               ParentTeacherThread[]          @relation("ParentThreadOwner")
+  teacherThreads              ParentTeacherThread[]          @relation("TeacherThreadOwner")
+  parentTeacherMessages       ParentTeacherMessage[]
   notificationPreferences     NotificationPreference[]
   createdSupportTickets       SupportTicket[]                @relation("SupportTicketCreator")
   assignedSupportTickets      SupportTicket[]                @relation("SupportTicketAssignee")
@@ -430,6 +439,103 @@ model PushDeliveryReport {
   @@index([initiatedByUserId, createdAt])
 }
 
+enum AutomationTriggerType {
+  ATTENDANCE_ABSENT
+  FEE_OVERDUE
+  ADMISSION_INCOMPLETE
+  LEAVE_REQUEST_PENDING
+  EXAM_RESULTS_PUBLISHED
+}
+
+enum AutomationRunStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum AutomationActionStatus {
+  PENDING_APPROVAL
+  QUEUED
+  DELIVERED
+  SKIPPED
+  FAILED
+}
+
+model AutomationRule {
+  id               String                @id @default(cuid())
+  schoolId         String
+  name             String                @db.VarChar(160)
+  trigger          AutomationTriggerType
+  enabled          Boolean               @default(true)
+  requiresApproval Boolean               @default(false)
+  channels         String[]              @default(["IN_APP", "PUSH"])
+  scheduleHour     Int                   @default(8)
+  quietHoursStart  Int                   @default(20)
+  quietHoursEnd    Int                   @default(7)
+  maxRetries       Int                   @default(3)
+  templateTitle    String                @db.VarChar(180)
+  templateBody     String                @db.VarChar(2000)
+  lastEvaluatedAt  DateTime?
+  createdByUserId  String
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  school           School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  runs             AutomationRun[]
+  actions          AutomationAction[]
+
+  @@index([schoolId, enabled, trigger])
+  @@index([enabled, scheduleHour, lastEvaluatedAt])
+}
+
+model AutomationRun {
+  id             String              @id @default(cuid())
+  schoolId       String
+  ruleId         String
+  status         AutomationRunStatus @default(RUNNING)
+  candidateCount Int                 @default(0)
+  deliveredCount Int                 @default(0)
+  skippedCount   Int                 @default(0)
+  failedCount    Int                 @default(0)
+  error          String?             @db.VarChar(1000)
+  startedAt      DateTime            @default(now())
+  completedAt    DateTime?
+  school         School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  rule           AutomationRule      @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  actions        AutomationAction[]
+
+  @@index([schoolId, startedAt(sort: Desc)])
+  @@index([ruleId, startedAt(sort: Desc)])
+}
+
+model AutomationAction {
+  id              String                 @id @default(cuid())
+  schoolId        String
+  ruleId          String
+  runId           String
+  recipientUserId String?
+  studentId       String?
+  sourceEntityId  String                 @db.VarChar(120)
+  channel         String                 @db.VarChar(24)
+  status          AutomationActionStatus @default(QUEUED)
+  dedupeKey       String                 @unique @db.VarChar(240)
+  attempts        Int                    @default(0)
+  nextAttemptAt   DateTime               @default(now())
+  deliveredAt     DateTime?
+  error           String?                @db.VarChar(1000)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  school          School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  rule            AutomationRule         @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  run             AutomationRun          @relation(fields: [runId], references: [id], onDelete: Cascade)
+  recipient       User?                   @relation("AutomationRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
+  student         Student?                @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextAttemptAt])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([recipientUserId, createdAt(sort: Desc)])
+}
+
 model SchoolCalendarEvent {
   id          String   @id @default(cuid())
   schoolId    String
@@ -576,6 +682,8 @@ model Student {
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
   encryptedData                 EncryptedStudentData[]
+  automationActions             AutomationAction[]
+  parentTeacherThreads          ParentTeacherThread[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
@@ -1166,6 +1274,50 @@ model ParentStudentLink {
   @@unique([schoolId, parentUserId, studentId])
   @@index([schoolId, parentUserId, active])
   @@index([schoolId, studentId, active])
+}
+
+enum ParentTeacherThreadStatus {
+  OPEN
+  CLOSED
+}
+
+model ParentTeacherThread {
+  id                String                    @id @default(cuid())
+  schoolId          String
+  studentId         String
+  parentUserId      String
+  teacherUserId     String
+  subject           String                    @db.VarChar(180)
+  status            ParentTeacherThreadStatus @default(OPEN)
+  parentLastReadAt  DateTime?
+  teacherLastReadAt DateTime?
+  lastMessageAt     DateTime                  @default(now())
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  school            School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student           Student                   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent            User                      @relation("ParentThreadOwner", fields: [parentUserId], references: [id], onDelete: Cascade)
+  teacher           User                      @relation("TeacherThreadOwner", fields: [teacherUserId], references: [id], onDelete: Cascade)
+  messages          ParentTeacherMessage[]
+
+  @@index([schoolId, parentUserId, lastMessageAt(sort: Desc)])
+  @@index([schoolId, teacherUserId, lastMessageAt(sort: Desc)])
+  @@index([schoolId, studentId, status])
+}
+
+model ParentTeacherMessage {
+  id           String              @id @default(cuid())
+  schoolId     String
+  threadId     String
+  senderUserId String
+  body         String              @db.VarChar(4000)
+  createdAt    DateTime            @default(now())
+  school       School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  thread       ParentTeacherThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender       User                @relation(fields: [senderUserId], references: [id], onDelete: Restrict)
+
+  @@index([threadId, createdAt])
+  @@index([schoolId, senderUserId, createdAt(sort: Desc)])
 }
 
 model Class {

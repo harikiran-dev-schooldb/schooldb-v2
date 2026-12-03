@@ -301,6 +301,8 @@ export const navigation: NavigationItem[] = [
     children: [
       { title: "Create Announcements", href: "notifications", roles: TEACHING_ROLES },
       { title: "My Inbox", href: "notification-inbox", roles: STAFF_ROLES },
+      { title: "Parent–Teacher Inbox", href: "messages", roles: [...ADMIN_ROLES, "TEACHER"] },
+      { title: "Automation & Alerts", href: "automations", roles: ADMIN_ROLES },
       { title: "WhatsApp Messages", href: "whatsapp", roles: ADMIN_ROLES },
     ],
   },

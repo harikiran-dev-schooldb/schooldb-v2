@@ -134,7 +134,7 @@ help prospective schools understand the platform before onboarding.
 | **Attendance** | Daily and subject attendance, staff attendance, leave workflows, and operational reporting |
 | **Fees & finance** | Fee structures, invoices, discounts, collections, receipts, refunds, reminders, and reconciliation |
 | **People & access** | Staff directories, role-based membership, onboarding, invitations, and user lifecycle management |
-| **Communication** | Notices, push notifications, WhatsApp messaging, alerts, and delivery tracking |
+| **Communication** | Notices, parent–teacher inbox, rule-based automations, push notifications, Resend email, WhatsApp alerts, approvals, retries, and delivery tracking |
 | **Transport & operations** | Routes, stops, vehicles, drivers, assignments, and operational records |
 | **Support & service desk** | Staff tickets, parent queries, assignment, reply templates, escalation and activity history |
 | **Library & school operations** | Library loans, inventory, visitors, health, authorized pickup and maintenance workflows |

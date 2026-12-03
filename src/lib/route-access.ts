@@ -110,6 +110,8 @@ const navigationRoutes = [
   "calendar",
   "leave-requests",
   "notifications",
+  "messages",
+  "automations",
   "queries",
   "parent-queries",
   "whatsapp",

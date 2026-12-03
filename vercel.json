@@ -17,7 +17,7 @@
     },
     {
       "path": "/api/cron/push-delivery",
-      "schedule": "45 2 * * *"
+      "schedule": "45 * * * *"
     },
     {
       "path": "/api/cron/account-provisioning",

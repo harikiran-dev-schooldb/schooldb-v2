@@ -1,0 +1,89 @@
+"use client";
+
+import { Activity, BellRing, CheckCircle2, Clock3, Play, Plus, ShieldCheck, Trash2, Workflow } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { PageContainer, PageHeader } from "@/components/common/layout";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+
+type Rule = { id: string; name: string; trigger: string; enabled: boolean; requiresApproval: boolean; channels: string[]; scheduleHour: number; quietHoursStart: number; quietHoursEnd: number; maxRetries: number; templateTitle: string; templateBody: string; lastEvaluatedAt: string | null };
+type Run = { id: string; status: string; candidateCount: number; deliveredCount: number; skippedCount: number; failedCount: number; startedAt: string; rule: { name: string } };
+
+const triggerDefaults: Record<string, { name: string; title: string; body: string }> = {
+  ATTENDANCE_ABSENT: { name: "Daily absence alert", title: "Attendance update for {{student}}", body: "{{student}} was marked absent today. Contact the school if this needs correction." },
+  FEE_OVERDUE: { name: "Overdue fee reminder", title: "Fee reminder for {{student}}", body: "A fee installment for {{student}} is overdue. Please review the fee ledger for details." },
+  ADMISSION_INCOMPLETE: { name: "Admission follow-up", title: "Admission follow-up: {{student}}", body: "The admission record for {{student}} still needs attention." },
+  LEAVE_REQUEST_PENDING: { name: "Pending leave alert", title: "Leave request pending for {{student}}", body: "A leave request for {{student}} is waiting for review." },
+  EXAM_RESULTS_PUBLISHED: { name: "Published results alert", title: "Results published", body: "New exam results are available in SchoolDB." },
+};
+
+export function AutomationCenter({ initialRules, initialRuns, initialPendingApproval }: { initialRules: Rule[]; initialRuns: Run[]; initialPendingApproval: number }) {
+  const [rules, setRules] = useState(initialRules);
+  const [runs, setRuns] = useState(initialRuns);
+  const [pendingApproval, setPendingApproval] = useState(initialPendingApproval);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [trigger, setTrigger] = useState("ATTENDANCE_ABSENT");
+  const [channels, setChannels] = useState(["IN_APP", "PUSH"]);
+
+  async function refresh() {
+    const response = await fetch("/api/v1/automation-rules", { cache: "no-store" });
+    const payload = await response.json();
+    if (response.ok && payload.success) { setRules(payload.data.rules); setRuns(payload.data.runs); setPendingApproval(payload.data.pendingApproval); }
+  }
+
+  async function createRule(form: FormData) {
+    setBusy("create");
+    const defaults = triggerDefaults[trigger];
+    try {
+      const response = await fetch("/api/v1/automation-rules", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") || defaults.name), trigger, enabled: true, requiresApproval: form.get("requiresApproval") === "on", channels, scheduleHour: Number(form.get("scheduleHour")), quietHoursStart: Number(form.get("quietHoursStart")), quietHoursEnd: Number(form.get("quietHoursEnd")), maxRetries: Number(form.get("maxRetries")), templateTitle: String(form.get("templateTitle") || defaults.title), templateBody: String(form.get("templateBody") || defaults.body) }) });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Could not create rule.");
+      toast.success("Automation rule created.");
+      await refresh();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create rule."); }
+    finally { setBusy(null); }
+  }
+
+  async function patchRule(rule: Rule, change: Partial<Rule>) {
+    setBusy(rule.id);
+    try {
+      const response = await fetch(`/api/v1/automation-rules/${rule.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+      if (!response.ok) throw new Error("Could not update the rule.");
+      await refresh();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not update the rule."); }
+    finally { setBusy(null); }
+  }
+
+  async function runRule(id: string) {
+    setBusy(id);
+    try { const response = await fetch(`/api/v1/automation-rules/${id}/run`, { method: "POST" }); const payload = await response.json(); if (!response.ok) throw new Error(payload.message || "Run failed."); toast.success("Automation evaluated."); await refresh(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Run failed."); } finally { setBusy(null); }
+  }
+
+  async function deleteRule(id: string) {
+    if (!window.confirm("Delete this automation rule and its run history?")) return;
+    setBusy(id); try { const response = await fetch(`/api/v1/automation-rules/${id}`, { method: "DELETE" }); if (!response.ok) throw new Error("Could not delete rule."); await refresh(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete rule."); } finally { setBusy(null); }
+  }
+
+  async function approvePending() {
+    setBusy("approve"); try { const response = await fetch("/api/v1/automation-actions/approve", { method: "POST" }); if (!response.ok) throw new Error("Could not approve pending actions."); toast.success("Pending actions approved and queued."); await refresh(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not approve actions."); } finally { setBusy(null); }
+  }
+
+  const defaults = triggerDefaults[trigger];
+  return <PageContainer><PageHeader title="Automation & Alerts" description="Connect attendance, fees, admissions, leave and results to reliable, preference-aware communication." />
+    <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Workflow} label="Rules" value={String(rules.length)} detail={`${rules.filter((rule) => rule.enabled).length} enabled`} /><Metric icon={ShieldCheck} label="Awaiting approval" value={String(pendingApproval)} detail="Human-reviewed actions" warning={pendingApproval > 0} /><Metric icon={CheckCircle2} label="Delivered" value={String(runs.reduce((sum, run) => sum + run.deliveredCount, 0))} detail="Across recent runs" /><Metric icon={Activity} label="Failures" value={String(runs.reduce((sum, run) => sum + run.failedCount, 0))} detail="Retryable delivery errors" warning={runs.some((run) => run.failedCount > 0)} /></section>
+    {pendingApproval > 0 ? <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><div><p className="font-semibold">{pendingApproval} action(s) require approval</p><p className="text-sm">Review rule context below, then release the queued messages.</p></div><Button disabled={busy !== null} onClick={() => void approvePending()}><ShieldCheck className="size-4" /> Approve pending actions</Button></div> : null}
+    <div className="grid items-start gap-5 xl:grid-cols-[0.9fr_1.1fr]"><Card><CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-5 text-primary" /> New automation</CardTitle><CardDescription>Rules run once per day at the selected IST hour. Dedupe keys prevent repeat messages.</CardDescription></CardHeader><CardContent><form action={(form) => void createRule(form)} className="space-y-4"><label className="grid gap-1.5 text-sm font-medium">Trigger<select value={trigger} onChange={(event) => setTrigger(event.target.value)} className="h-11 rounded-xl border bg-background px-3">{Object.keys(triggerDefaults).map((value) => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium">Rule name<input name="name" defaultValue={defaults.name} key={`${trigger}:name`} className="h-11 rounded-xl border px-3" /></label><div className="grid grid-cols-2 gap-3"><NumberField name="scheduleHour" label="Run hour (IST)" value={8} min={0} max={23} /><NumberField name="maxRetries" label="Max retries" value={3} min={1} max={5} /><NumberField name="quietHoursStart" label="Quiet hours start" value={20} min={0} max={23} /><NumberField name="quietHoursEnd" label="Quiet hours end" value={7} min={0} max={23} /></div><fieldset><legend className="text-sm font-medium">Channels</legend><div className="mt-2 flex flex-wrap gap-2">{["IN_APP", "PUSH", "EMAIL", "WHATSAPP"].map((channel) => <button key={channel} type="button" onClick={() => setChannels((current) => current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel])} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${channels.includes(channel) ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}>{channel.replace("_", " ")}</button>)}</div></fieldset><label className="grid gap-1.5 text-sm font-medium">Title<input name="templateTitle" key={`${trigger}:title`} defaultValue={defaults.title} className="h-11 rounded-xl border px-3" /></label><label className="grid gap-1.5 text-sm font-medium">Message<textarea name="templateBody" key={`${trigger}:body`} defaultValue={defaults.body} rows={4} className="rounded-xl border p-3" /></label><label className="flex items-start gap-3 rounded-xl border p-3 text-sm"><input type="checkbox" name="requiresApproval" className="mt-1" /><span><strong>Require administrator approval</strong><span className="mt-0.5 block text-xs text-muted-foreground">Actions pause before delivery until released.</span></span></label><Button disabled={busy !== null || channels.length === 0}>{busy === "create" ? "Creating…" : "Create rule"}</Button></form></CardContent></Card>
+      <div className="space-y-4"><Card><CardHeader><CardTitle>Active rules</CardTitle><CardDescription>WhatsApp delivery requires the matching approved template and automation setting.</CardDescription></CardHeader><CardContent className="space-y-3">{rules.length === 0 ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No automation rules yet.</p> : rules.map((rule) => <div key={rule.id} className="rounded-2xl border p-4"><div className="flex items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{rule.name}</p><Badge variant={rule.requiresApproval ? "warning" : "secondary"}>{rule.requiresApproval ? "Approval" : "Automatic"}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{rule.trigger.replaceAll("_", " ")} · {rule.channels.join(" · ")} · {rule.scheduleHour}:00 IST</p></div><Switch checked={rule.enabled} disabled={busy !== null} onCheckedChange={(enabled) => void patchRule(rule, { enabled })} aria-label={`Enable ${rule.name}`} /></div><p className="mt-3 text-sm text-muted-foreground">{rule.templateBody}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy !== null || !rule.enabled} onClick={() => void runRule(rule.id)}><Play className="size-4" /> Run now</Button><Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void deleteRule(rule.id)}><Trash2 className="size-4 text-destructive" /> Delete</Button></div></div>)}</CardContent></Card>
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Clock3 className="size-5 text-primary" /> Recent runs</CardTitle></CardHeader><CardContent className="space-y-2">{runs.slice(0, 12).map((run) => <div key={run.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-semibold">{run.rule.name}</p><p className="mt-0.5 text-xs text-muted-foreground">{new Date(run.startedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · {run.candidateCount} candidate(s)</p></div><div className="text-right"><Badge variant={run.status === "COMPLETED" ? "success" : run.status === "PARTIAL" || run.status === "RUNNING" ? "warning" : "destructive"}>{run.status}</Badge><p className="mt-1 text-xs text-muted-foreground">{run.deliveredCount} sent · {run.failedCount} failed</p></div></div>)}</CardContent></Card></div></div>
+  </PageContainer>;
+}
+
+function Metric({ icon: Icon, label, value, detail, warning = false }: { icon: typeof BellRing; label: string; value: string; detail: string; warning?: boolean }) { return <Card className={warning ? "border-amber-300 bg-amber-50/50" : ""}><CardContent className="p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p><Icon className="size-4 text-primary" /></div><p className="mt-2 text-2xl font-bold">{value}</p><p className="text-xs text-muted-foreground">{detail}</p></CardContent></Card>; }
+function NumberField({ name, label, value, min, max }: { name: string; label: string; value: number; min: number; max: number }) { return <label className="grid gap-1.5 text-xs font-medium">{label}<input type="number" name={name} defaultValue={value} min={min} max={max} className="h-10 rounded-xl border px-3" /></label>; }
