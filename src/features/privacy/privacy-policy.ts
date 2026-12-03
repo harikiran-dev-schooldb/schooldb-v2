@@ -21,6 +21,7 @@ export const RECENT_AUTHENTICATION_MS = 15 * 60 * 1000;
 export const privacyPolicyUpdateSchema = z.object({
   mode: z.enum(["STANDARD", "SCHOOL_ENCRYPTED", "NO_COLLECTION"]),
   googleSignInEnabled: z.boolean(),
+  passkeyEnabled: z.boolean(),
   emailOtpEnabled: z.boolean(),
   mobileOtpEnabled: z.boolean(),
   parentSelfRegistrationEnabled: z.boolean(),

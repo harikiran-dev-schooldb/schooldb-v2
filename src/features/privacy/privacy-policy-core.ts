@@ -1,6 +1,7 @@
 export type PrivacyPolicyRecord = {
   mode: "STANDARD" | "SCHOOL_ENCRYPTED" | "NO_COLLECTION";
   googleSignInEnabled: boolean;
+  passkeyEnabled: boolean;
   emailOtpEnabled: boolean;
   mobileOtpEnabled: boolean;
   parentSelfRegistrationEnabled: boolean;
@@ -11,6 +12,7 @@ export type PrivacyPolicyRecord = {
 export const EXISTING_SCHOOL_PRIVACY_DEFAULTS: PrivacyPolicyRecord = {
   mode: "STANDARD",
   googleSignInEnabled: true,
+  passkeyEnabled: true,
   emailOtpEnabled: true,
   mobileOtpEnabled: true,
   parentSelfRegistrationEnabled: false,
@@ -52,6 +54,7 @@ export function effectivePrivacyPolicy(policy: Partial<PrivacyPolicyRecord> | nu
   return {
     ...merged,
     googleSignInAvailable: merged.googleSignInEnabled && platformGoogleSignInEnabled(),
+    passkeyAvailable: merged.passkeyEnabled,
     emailOtpAvailable: merged.emailOtpEnabled,
     mobileOtpAvailable: merged.mode === "STANDARD" && merged.mobileOtpEnabled && platformMobileOtpEnabled(),
     whatsappAvailable: merged.mode === "STANDARD",

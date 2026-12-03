@@ -282,6 +282,8 @@ Use `.env.example` as the source of truth. The main groups are:
 | Storage | `SCHOOLDB_PRIVATE_STORAGE_DIR`, `BLOB_READ_WRITE_TOKEN` |
 | End-to-end tests | `E2E_BASE_URL`, `E2E_SCHOOL_SLUG`, `E2E_AUTH_STATE` |
 
+Passkeys use the existing Clerk integration and do not require another environment variable. Enable Passkeys for the Clerk production instance before rollout; Resend email OTP remains the recovery sign-in path.
+
 > [!CAUTION]
 > Never commit `.env.local`, API tokens, service-account JSON, payment secrets,
 > or production database credentials.

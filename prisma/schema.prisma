@@ -591,6 +591,7 @@ model SchoolPrivacyPolicy {
   schoolId                      String                 @id
   mode                          SchoolPrivacyMode      @default(STANDARD)
   googleSignInEnabled           Boolean                @default(true)
+  passkeyEnabled                Boolean                @default(true)
   emailOtpEnabled               Boolean                @default(true)
   mobileOtpEnabled              Boolean                @default(true)
   parentSelfRegistrationEnabled Boolean                @default(false)
