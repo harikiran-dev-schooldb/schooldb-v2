@@ -338,6 +338,7 @@ export default function SchoolsPage() {
                       Open School <ArrowUpRight className="size-4" />
                     </Link>
                   </Button>
+                  <Button asChild variant="outline" className="w-full rounded-xl sm:col-span-2"><Link href={`/${item.slug}/bulk-operations/copy-school-setup`}>Copy academic setup into this school</Link></Button>
                 </div>
               </CardContent>
             </Card>

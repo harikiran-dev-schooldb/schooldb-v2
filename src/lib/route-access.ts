@@ -241,6 +241,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  const enabled=(...routes:string[])=>routes.some(r=>isRouteAllowed(config,r));
  const read=method==="GET"||method==="HEAD";
  if(role==="SUPER_ADMIN"&&matches("/api/v1/schools"))return true;
+ if(pathname==="/api/v1/system/copy-school-setup")return role==="SUPER_ADMIN"&&enabled("bulk-operations/copy-school-setup")&&(method==="GET"||method==="POST");
  // Privacy maintenance is separate from Student Records entitlement. The
  // exact migration preview endpoint additionally enforces staging flags,
  // synthetic fixture allowlists, designated Principal and device checks.

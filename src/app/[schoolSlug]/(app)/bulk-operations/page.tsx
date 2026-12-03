@@ -88,7 +88,7 @@ const operations: BulkOperation[] = [
   {
     title: "Copy School Setup",
     description:
-      "Copy syllabus, branches, classes and sections from demo, with optional subjects and class-subject mappings.",
+      "Preview and copy academic years, academic structure, optional subjects and periods from an authorized school.",
     href: "bulk-operations/copy-school-setup",
     icon: Copy,
     status: "Ready",
