@@ -1,6 +1,7 @@
 "use client";
 
-import { useSession, useUser } from "@clerk/nextjs";
+import { useReverification, useSession, useUser } from "@clerk/nextjs";
+import { isReverificationCancelledError } from "@clerk/nextjs/errors";
 import { Fingerprint, Laptop, MapPin, RefreshCw, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -30,6 +31,25 @@ export function AccountSecurityPanel() {
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  const createPasskeyWithReverification = useReverification(async () => {
+    if (!user) throw new Error("Your account is still loading.");
+    await user.createPasskey();
+    await user.reload();
+  });
+
+  const removePasskeyWithReverification = useReverification(
+    async (remove: () => Promise<unknown>) => {
+      await remove();
+      await user?.reload();
+    },
+  );
+
+  const revokeSessionWithReverification = useReverification(
+    async (deviceSession: DeviceSession) => {
+      await deviceSession.revoke();
+    },
+  );
+
   const loadSessions = useCallback(async () => {
     if (!user) return;
     setLoadingSessions(true);
@@ -53,10 +73,13 @@ export function AccountSecurityPanel() {
     if (!user) return;
     setBusyAction("add-passkey");
     try {
-      await user.createPasskey();
-      await user.reload();
+      await createPasskeyWithReverification();
       toast.success("Passkey added. Your device lock can now sign you in.");
     } catch (error) {
+      if (isReverificationCancelledError(error)) {
+        toast.info("Identity verification was cancelled. No passkey was added.");
+        return;
+      }
       toast.error(error instanceof Error ? error.message : "Could not add a passkey. Confirm passkeys are enabled in Clerk.");
     } finally {
       setBusyAction(null);
@@ -67,10 +90,13 @@ export function AccountSecurityPanel() {
     if (!user || !window.confirm("Remove this passkey? Resend email OTP will remain available for recovery.")) return;
     setBusyAction(`passkey:${passkeyId}`);
     try {
-      await remove();
-      await user.reload();
+      await removePasskeyWithReverification(remove);
       toast.success("Passkey removed.");
     } catch (error) {
+      if (isReverificationCancelledError(error)) {
+        toast.info("Identity verification was cancelled. The passkey was kept.");
+        return;
+      }
       toast.error(error instanceof Error ? error.message : "Could not remove the passkey.");
     } finally {
       setBusyAction(null);
@@ -81,10 +107,14 @@ export function AccountSecurityPanel() {
     if (!window.confirm("Sign this device out of SchoolDB?")) return;
     setBusyAction(`session:${deviceSession.id}`);
     try {
-      await deviceSession.revoke();
+      await revokeSessionWithReverification(deviceSession);
       setSessions((current) => current.filter((item) => item.id !== deviceSession.id));
       toast.success("Device session revoked.");
     } catch (error) {
+      if (isReverificationCancelledError(error)) {
+        toast.info("Identity verification was cancelled. The device remains signed in.");
+        return;
+      }
       toast.error(error instanceof Error ? error.message : "Could not revoke this device.");
     } finally {
       setBusyAction(null);
