@@ -179,9 +179,8 @@ export async function processAutomationActions(runId?: string, limit = 100) {
 }
 
 export async function evaluateDueAutomationRules() {
-  const hour = automationHour();
   const today = automationDayKey();
-  const rules = await prisma.automationRule.findMany({ where: { enabled: true, scheduleHour: hour }, take: 100 });
+  const rules = await prisma.automationRule.findMany({ where: { enabled: true }, take: 100 });
   let evaluated = 0;
   for (const rule of rules) {
     if (rule.lastEvaluatedAt && automationDayKey(rule.lastEvaluatedAt) === today) continue;
