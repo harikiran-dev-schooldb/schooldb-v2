@@ -21,7 +21,9 @@ export const RECENT_AUTHENTICATION_MS = 15 * 60 * 1000;
 export const privacyPolicyUpdateSchema = z.object({
   mode: z.enum(["STANDARD", "SCHOOL_ENCRYPTED", "NO_COLLECTION"]),
   googleSignInEnabled: z.boolean(),
-  passkeyEnabled: z.boolean(),
+  // Retain the stored field for database compatibility while passkeys are not
+  // offered on this Clerk instance. Older/newer clients may omit the field.
+  passkeyEnabled: z.boolean().optional().default(false),
   emailOtpEnabled: z.boolean(),
   mobileOtpEnabled: z.boolean(),
   parentSelfRegistrationEnabled: z.boolean(),

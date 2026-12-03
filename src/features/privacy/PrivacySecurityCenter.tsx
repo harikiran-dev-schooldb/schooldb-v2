@@ -68,7 +68,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
   async function save() {
     setSaving(true);
     try {
-      const response = await fetch("/api/v1/privacy-policy", { method: "PATCH", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug }, body: JSON.stringify({ mode: policy.mode, googleSignInEnabled: policy.googleSignInEnabled, emailOtpEnabled: policy.emailOtpEnabled, mobileOtpEnabled: policy.mobileOtpEnabled, parentSelfRegistrationEnabled: policy.parentSelfRegistrationEnabled }) });
+      const response = await fetch("/api/v1/privacy-policy", { method: "PATCH", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug }, body: JSON.stringify({ mode: policy.mode, googleSignInEnabled: policy.googleSignInEnabled, passkeyEnabled: false, emailOtpEnabled: policy.emailOtpEnabled, mobileOtpEnabled: policy.mobileOtpEnabled, parentSelfRegistrationEnabled: policy.parentSelfRegistrationEnabled }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not update privacy settings.");
       setPolicy(payload.data); toast.success("Privacy settings updated.");
