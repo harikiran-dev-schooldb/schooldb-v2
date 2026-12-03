@@ -34,7 +34,8 @@ test("preserves mobile OTP for existing schools and disables it outside Standard
   assert.equal(effectivePrivacyPolicy({ mode: "NO_COLLECTION" }).mobileOtpAvailable, false);
 });
 
-test("enables passkeys by default while respecting a school opt-out", () => {
-  assert.equal(effectivePrivacyPolicy(null).passkeyAvailable, true);
+test("keeps Clerk passkeys unavailable on this instance", () => {
+  assert.equal(effectivePrivacyPolicy(null).passkeyAvailable, false);
+  assert.equal(effectivePrivacyPolicy({ passkeyEnabled: true }).passkeyAvailable, false);
   assert.equal(effectivePrivacyPolicy({ passkeyEnabled: false }).passkeyAvailable, false);
 });

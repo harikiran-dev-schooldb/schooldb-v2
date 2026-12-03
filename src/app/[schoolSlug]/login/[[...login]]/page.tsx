@@ -24,7 +24,6 @@ export default async function TenantLoginPage({ params }: Props) {
   return (
     <TenantOtpSignIn
       googleEnabled={policy.googleSignInAvailable}
-      passkeyEnabled={policy.passkeyAvailable}
       emailOtpEnabled={policy.emailOtpAvailable}
       schooldbEmailOtp={schoolDbEmailOtpEnabled(process.env)}
       mobileOtpEnabled={policy.mobileOtpAvailable}

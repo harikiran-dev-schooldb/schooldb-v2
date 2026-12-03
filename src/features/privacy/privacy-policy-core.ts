@@ -12,7 +12,7 @@ export type PrivacyPolicyRecord = {
 export const EXISTING_SCHOOL_PRIVACY_DEFAULTS: PrivacyPolicyRecord = {
   mode: "STANDARD",
   googleSignInEnabled: true,
-  passkeyEnabled: true,
+  passkeyEnabled: false,
   emailOtpEnabled: true,
   mobileOtpEnabled: true,
   parentSelfRegistrationEnabled: false,
@@ -54,7 +54,9 @@ export function effectivePrivacyPolicy(policy: Partial<PrivacyPolicyRecord> | nu
   return {
     ...merged,
     googleSignInAvailable: merged.googleSignInEnabled && platformGoogleSignInEnabled(),
-    passkeyAvailable: merged.passkeyEnabled,
+    // Clerk passkeys require a paid production plan. This instance intentionally
+    // does not expose the feature, even if an older school policy stored `true`.
+    passkeyAvailable: false,
     emailOtpAvailable: merged.emailOtpEnabled,
     mobileOtpAvailable: merged.mode === "STANDARD" && merged.mobileOtpEnabled && platformMobileOtpEnabled(),
     whatsappAvailable: merged.mode === "STANDARD",

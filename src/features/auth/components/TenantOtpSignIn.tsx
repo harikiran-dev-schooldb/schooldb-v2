@@ -17,7 +17,6 @@ import {
   Mail,
   School,
   ShieldCheck,
-  Fingerprint,
   Sparkles,
   Users,
   UserRoundCog,
@@ -70,7 +69,6 @@ type Props = {
   schoolName: string;
   schoolLogo: string | null;
   googleEnabled?: boolean;
-  passkeyEnabled?: boolean;
   emailOtpEnabled?: boolean;
   schooldbEmailOtp?: boolean;
   mobileOtpEnabled?: boolean;
@@ -103,7 +101,6 @@ export function TenantOtpSignIn({
   schoolName,
   schoolLogo,
   googleEnabled = false,
-  passkeyEnabled = true,
   emailOtpEnabled = true,
   schooldbEmailOtp = false,
   mobileOtpEnabled = true,
@@ -218,21 +215,6 @@ export function TenantOtpSignIn({
       setOtpCode("");
       setResendTimer(30);
       toast.success("Verification code sent through WhatsApp.");
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const handlePasskeySignIn = async () => {
-    if (isSending || signInStatus === "fetching") return;
-    setIsSending(true);
-    try {
-      const result = await signIn.passkey({ flow: "discoverable" });
-      if (result.error) throw result.error;
-      if (signIn.status !== "complete") throw new Error("Passkey verification could not be completed.");
-      await finalizeSignIn();
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -814,15 +796,6 @@ export function TenantOtpSignIn({
                       <ChevronRight className="size-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
                     </button>}
                   </form>
-                )}
-
-                {passkeyEnabled && !accountChoices.length && !pendingVerification && !emailCodeSent && (
-                  <div className="mt-3">
-                    <button type="button" disabled={isSending || signInStatus === "fetching"} onClick={() => void handlePasskeySignIn()} className="group flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 text-sm font-bold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60">
-                      <Fingerprint className="size-4" /> Sign in with a passkey
-                    </button>
-                    <p className="mt-2 text-center text-[11px] text-slate-500">Use Face ID, fingerprint, or this device&apos;s screen lock.</p>
-                  </div>
                 )}
 
                 {googleEnabled && !accountChoices.length && !pendingVerification && !emailCodeSent && (

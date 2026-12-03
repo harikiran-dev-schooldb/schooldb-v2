@@ -10,9 +10,8 @@ const source = readFileSync(
   "utf8",
 );
 
-test("passkey and device security actions trigger Clerk reverification", () => {
-  assert.match(source, /createPasskeyWithReverification = useReverification/);
-  assert.match(source, /removePasskeyWithReverification = useReverification/);
+test("trusted device security actions trigger Clerk reverification without passkey controls", () => {
   assert.match(source, /revokeSessionWithReverification = useReverification/);
   assert.match(source, /isReverificationCancelledError/);
+  assert.doesNotMatch(source, /createPasskey|Add passkey|Your passkeys/);
 });
