@@ -3,6 +3,10 @@ import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { ComplianceAutomationPanel } from "@/features/compliance/ComplianceAutomationPanel";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { ComplianceHub } from "@/features/compliance/ComplianceHub";
 import { requireRole } from "@/lib/auth";
 
@@ -12,7 +16,8 @@ export default async function CompliancePage({
   params: Promise<{ schoolSlug: string }>;
 }) {
   const { schoolSlug } = await params;
-  await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  const canAutomate = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && hasModuleAccess(actor, "REPORTS", "MANAGE") && isRouteAllowed(actor.school, "compliance") && isMemberRouteAllowed(actor, "compliance") && isRouteAllowed(actor.school, "notification-inbox");
 
   return (
     <PageContainer>
@@ -28,6 +33,7 @@ export default async function CompliancePage({
           </Button>
         }
       />
+      {canAutomate && <ComplianceAutomationPanel schoolSlug={schoolSlug} />}
       <ComplianceHub schoolSlug={schoolSlug} />
     </PageContainer>
   );
