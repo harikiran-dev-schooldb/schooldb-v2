@@ -257,6 +257,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  // synthetic fixture allowlists, designated Principal and device checks.
  if(pathname==="/api/v1/vault/contact-migration")return role==="SCHOOL_ADMIN"&&enabled("settings")&&(method==="GET"||method==="POST");
 
+ if(pathname==="/api/v1/mobile/admin/command-centre")return read&&["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("strategic-workflows","leave-requests","admissions","automations","messages");
  if(matches("/api/v1/search"))return read&&enabled("admissions","students","teachers","fees/payments","queries");
  if(matches("/api/v1/admissions"))return enabled("admissions");
  if(matches("/api/v1/support/admin-accounts"))return role==="SUPER_ADMIN"&&enabled("users");
