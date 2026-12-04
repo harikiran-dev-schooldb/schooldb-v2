@@ -5,14 +5,18 @@ import Link from "next/link";
 import {
   AlertTriangle,
   BadgeCheck,
+  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Download,
   FileWarning,
   LoaderCircle,
+  Pencil,
   RefreshCw,
   Send,
+  Settings2,
   ShieldCheck,
+  Upload,
   UserRoundCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,12 +37,37 @@ import { Textarea } from "@/components/ui/textarea";
 
 type CaseStatus = "OPEN" | "NOTICE_SENT" | "ACKNOWLEDGED" | "RESOLVED";
 type NoticeChannel = "EMAIL" | "WHATSAPP" | "REGISTERED_POST" | "IN_PERSON" | "OTHER";
+type ConsentStatus = "PENDING" | "RECEIVED" | "DECLINED" | "NOT_REQUIRED";
+type DeadlineStatus = "UPCOMING" | "COMPLETED" | "CANCELLED";
+type DeadlineCategory = "UDISE" | "APAAR" | "ATTENDANCE" | "BOARD" | "OTHER";
+
+type StudentProfile = {
+  fullName: string | null;
+  fatherName: string | null;
+  motherName: string | null;
+  guardianName: string | null;
+  fatherPhone: string | null;
+  motherPhone: string | null;
+  guardianPhone: string | null;
+  fatherEmail: string | null;
+  motherEmail: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+  joinedDate: string | null;
+  nationality: string | null;
+  apaarId: string | null;
+  penNo: string | null;
+};
 
 type Overview = {
   scope: {
     academicYear: { id: string; name: string } | null;
     udiseCode: string;
     threshold: number;
+    today: string;
   };
   summary: {
     students: number;
@@ -62,6 +91,15 @@ type Overview = {
     apaarReady: boolean;
     penReady: boolean;
     parentContactAvailable: boolean;
+    profile: StudentProfile;
+    apaarConsent: null | {
+      id: string;
+      status: ConsentStatus;
+      evidenceReference: string | null;
+      notes: string | null;
+      receivedAt: string | null;
+      updatedAt: string;
+    };
     issues: Array<{ key: string; label: string }>;
   }>;
   attendanceRows: Array<{
@@ -86,12 +124,25 @@ type Overview = {
         evidenceReference: string | null;
         sentAt: string;
         acknowledgedAt: string | null;
+        deliveryStatus: "RECORDED" | "QUEUED" | "SENT" | "FAILED";
+        providerReference: string | null;
+        deliveryError: string | null;
       }>;
     };
+  }>;
+  deadlines: Array<{
+    id: string;
+    title: string;
+    category: DeadlineCategory;
+    dueDate: string;
+    status: DeadlineStatus;
+    notes: string | null;
+    completedAt: string | null;
   }>;
 };
 
 type NoticeTarget = Overview["attendanceRows"][number];
+type IdentityTarget = Overview["identityRows"][number];
 
 async function fetchOverview() {
   const response = await fetch("/api/v1/compliance", { cache: "no-store" });
@@ -109,6 +160,27 @@ const CHANNEL_LABELS: Record<NoticeChannel, string> = {
   IN_PERSON: "In-person meeting",
   OTHER: "Other evidence",
 };
+
+const PROFILE_FIELDS: Array<{ key: keyof StudentProfile; label: string; type?: "email" | "date" }> = [
+  { key: "fullName", label: "Full name" },
+  { key: "fatherName", label: "Father name" },
+  { key: "motherName", label: "Mother name" },
+  { key: "guardianName", label: "Guardian name" },
+  { key: "fatherPhone", label: "Father phone" },
+  { key: "motherPhone", label: "Mother phone" },
+  { key: "guardianPhone", label: "Guardian phone" },
+  { key: "fatherEmail", label: "Father email", type: "email" },
+  { key: "motherEmail", label: "Mother email", type: "email" },
+  { key: "email", label: "Student email", type: "email" },
+  { key: "address", label: "Address" },
+  { key: "city", label: "City" },
+  { key: "state", label: "State" },
+  { key: "pincode", label: "PIN code" },
+  { key: "joinedDate", label: "Joining date", type: "date" },
+  { key: "nationality", label: "Nationality" },
+  { key: "apaarId", label: "APAAR ID" },
+  { key: "penNo", label: "PEN number" },
+];
 
 function percentage(part: number, whole: number) {
   return whole ? Math.round((part / whole) * 100) : 0;
@@ -184,8 +256,22 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   const [refreshing, setRefreshing] = useState(false);
   const [target, setTarget] = useState<NoticeTarget | null>(null);
   const [channel, setChannel] = useState<NoticeChannel>("EMAIL");
+  const [deliver, setDeliver] = useState(false);
   const [evidenceReference, setEvidenceReference] = useState("");
   const [notes, setNotes] = useState("");
+  const [editingStudent, setEditingStudent] = useState<IdentityTarget | null>(null);
+  const [studentDraft, setStudentDraft] = useState<StudentProfile | null>(null);
+  const [consentTarget, setConsentTarget] = useState<IdentityTarget | null>(null);
+  const [consentStatus, setConsentStatus] = useState<ConsentStatus>("PENDING");
+  const [consentEvidence, setConsentEvidence] = useState("");
+  const [consentNotes, setConsentNotes] = useState("");
+  const [udiseOpen, setUdiseOpen] = useState(false);
+  const [udiseCode, setUdiseCode] = useState("");
+  const [deadlineOpen, setDeadlineOpen] = useState(false);
+  const [deadlineTitle, setDeadlineTitle] = useState("");
+  const [deadlineCategory, setDeadlineCategory] = useState<DeadlineCategory>("UDISE");
+  const [deadlineDate, setDeadlineDate] = useState("");
+  const [deadlineNotes, setDeadlineNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -219,7 +305,11 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   }, []);
 
   const priorityRows = useMemo(
-    () => overview?.identityRows.filter((row) => row.issues.length > 0).slice(0, 100) ?? [],
+    () => overview?.identityRows.slice(0, 100) ?? [],
+    [overview],
+  );
+  const needsReviewCount = useMemo(
+    () => overview?.identityRows.filter((row) => row.issues.length > 0).length ?? 0,
     [overview],
   );
 
@@ -233,14 +323,21 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
         body: JSON.stringify({
           enrollmentId: target.enrollmentId,
           channel,
+          deliver,
           evidenceReference: evidenceReference.trim() || undefined,
           notes: notes.trim() || undefined,
         }),
       });
       const payload = await response.json();
       if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to record notice evidence.");
-      toast.success("Attendance warning evidence recorded.");
+      const result = payload.data?.notice;
+      if (result?.deliveryStatus === "FAILED") {
+        toast.error(result.deliveryError || "Delivery failed; the attempt was recorded.");
+      } else {
+        toast.success(deliver ? "Attendance warning processed and recorded." : "Attendance warning evidence recorded.");
+      }
       setTarget(null);
+      setDeliver(false);
       setEvidenceReference("");
       setNotes("");
       await load();
@@ -248,6 +345,128 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
       toast.error(error instanceof Error ? error.message : "Unable to record notice evidence.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openStudentEditor(row: IdentityTarget) {
+    setEditingStudent(row);
+    setStudentDraft({
+      ...row.profile,
+      joinedDate: row.profile.joinedDate ? row.profile.joinedDate.slice(0, 10) : null,
+    });
+  }
+
+  async function saveStudent() {
+    if (!editingStudent || !studentDraft) return;
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/v1/compliance/students/${editingStudent.studentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(studentDraft),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to update the student record.");
+      toast.success("Student compliance record updated.");
+      setEditingStudent(null);
+      setStudentDraft(null);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update the student record.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openConsent(row: IdentityTarget) {
+    setConsentTarget(row);
+    setConsentStatus(row.apaarConsent?.status ?? "PENDING");
+    setConsentEvidence(row.apaarConsent?.evidenceReference ?? "");
+    setConsentNotes(row.apaarConsent?.notes ?? "");
+  }
+
+  async function saveConsent() {
+    if (!consentTarget) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/v1/compliance/consents", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: consentTarget.studentId,
+          status: consentStatus,
+          evidenceReference: consentEvidence.trim() || undefined,
+          notes: consentNotes.trim() || undefined,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to update APAAR consent.");
+      toast.success("APAAR consent updated.");
+      setConsentTarget(null);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update APAAR consent.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveUdise() {
+    setSaving(true);
+    try {
+      const response = await fetch("/api/v1/compliance/udise", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ udiseCode: udiseCode.trim() }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to save UDISE+ code.");
+      toast.success("UDISE+ code saved.");
+      setUdiseOpen(false);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save UDISE+ code.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createDeadline() {
+    setSaving(true);
+    try {
+      const response = await fetch("/api/v1/compliance/deadlines", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: deadlineTitle, category: deadlineCategory, dueDate: deadlineDate, notes: deadlineNotes.trim() || undefined }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to create the deadline.");
+      toast.success("Compliance deadline created.");
+      setDeadlineOpen(false);
+      setDeadlineTitle("");
+      setDeadlineDate("");
+      setDeadlineNotes("");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to create the deadline.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeDeadline(deadlineId: string, status: DeadlineStatus) {
+    try {
+      const response = await fetch(`/api/v1/compliance/deadlines/${deadlineId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to update the deadline.");
+      toast.success("Compliance deadline updated.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update the deadline.");
     }
   }
 
@@ -310,6 +529,14 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => { setUdiseCode(overview.scope.udiseCode); setUdiseOpen(true); }}>
+              <Settings2 className="size-4" /> Configure UDISE+
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/${schoolSlug}/bulk-operations/students`}>
+                <Upload className="size-4" /> Bulk student onboarding
+              </Link>
+            </Button>
             <Button variant="outline" onClick={() => void load()} disabled={refreshing}>
               <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
             </Button>
@@ -333,25 +560,57 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Compliance calendar</p>
+              <CardTitle className="mt-1">Statutory deadlines</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Track UDISE+, APAAR, attendance and board submission dates for this academic year.</p>
+            </div>
+            <Button onClick={() => setDeadlineOpen(true)}><CalendarDays className="size-4" /> Add deadline</Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {overview.deadlines.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center p-6 text-center">
+              <CalendarDays className="size-8 text-muted-foreground" />
+              <p className="mt-3 font-bold">No compliance deadlines added</p>
+              <p className="mt-1 text-sm text-muted-foreground">Add the next submission date so it stays visible to school administrators.</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border/60">
+              {overview.deadlines.map((deadline) => {
+                const overdue = deadline.status === "UPCOMING" && deadline.dueDate.slice(0, 10) < overview.scope.today;
+                return <div key={deadline.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div><div className="flex flex-wrap items-center gap-2"><p className="font-bold">{deadline.title}</p><Badge variant={deadline.status === "COMPLETED" ? "success" : overdue ? "warning" : "info"}>{deadline.status === "COMPLETED" ? "Completed" : overdue ? "Overdue" : deadline.category}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Due {new Date(deadline.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}{deadline.notes ? ` · ${deadline.notes}` : ""}</p></div>
+                  <div className="flex gap-2">{deadline.status !== "COMPLETED" ? <Button size="sm" variant="outline" onClick={() => void changeDeadline(deadline.id, "COMPLETED")}>Mark complete</Button> : <Button size="sm" variant="outline" onClick={() => void changeDeadline(deadline.id, "UPCOMING")}>Reopen</Button>}{deadline.status !== "CANCELLED" ? <Button size="sm" variant="ghost" onClick={() => void changeDeadline(deadline.id, "CANCELLED")}>Cancel</Button> : null}</div>
+                </div>;
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="border-b border-border/60">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Student identity</p>
               <CardTitle className="mt-1">Records needing attention</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">Prioritized by lowest readiness score. Sensitive identity values are never displayed here.</p>
             </div>
-            <Badge variant={priorityRows.length ? "warning" : "success"}>{priorityRows.length} need review</Badge>
+            <Badge variant={needsReviewCount ? "warning" : "success"}>{needsReviewCount} need review</Badge>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           {priorityRows.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center p-6 text-center">
               <UserRoundCheck className="size-9 text-emerald-600" />
-              <p className="mt-3 font-bold">All active student records are ready</p>
-              <p className="mt-1 text-sm text-muted-foreground">No identity or parent-contact gaps were detected.</p>
+              <p className="mt-3 font-bold">No active student records</p>
+              <p className="mt-1 text-sm text-muted-foreground">Use bulk student onboarding to add records to this academic year.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-sm">
                 <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th></tr>
+                  <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th><th className="px-5 py-3">APAAR consent</th><th className="px-5 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody>
                   {priorityRows.map((row) => (
@@ -359,7 +618,9 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
                       <td className="px-5 py-4"><p className="font-bold">{row.fullName}</p><p className="text-xs text-muted-foreground">Admission {row.admissionNo}</p></td>
                       <td className="px-5 py-4">{row.className} · {row.sectionName}{row.rollNo ? <p className="text-xs text-muted-foreground">Roll {row.rollNo}</p> : null}</td>
                       <td className="px-5 py-4"><ReadinessBar score={row.score} /></td>
-                      <td className="px-5 py-4"><div className="flex max-w-xl flex-wrap gap-1.5">{row.issues.map((issue) => <Badge key={issue.key} variant={issue.key === "APAAR_ID" || issue.key === "PEN_NO" ? "info" : "warning"}>{issue.label}</Badge>)}</div></td>
+                      <td className="px-5 py-4"><div className="flex max-w-xl flex-wrap gap-1.5">{row.issues.length ? row.issues.map((issue) => <Badge key={issue.key} variant={issue.key === "APAAR_ID" || issue.key === "PEN_NO" ? "info" : "warning"}>{issue.label}</Badge>) : <Badge variant="success">Complete</Badge>}</div></td>
+                      <td className="px-5 py-4"><Button size="sm" variant="outline" onClick={() => openConsent(row)}>{row.apaarConsent?.status ? row.apaarConsent.status.replaceAll("_", " ") : "Record status"}</Button></td>
+                      <td className="px-5 py-4 text-right"><Button size="sm" onClick={() => openStudentEditor(row)}><Pencil className="size-4" /> Fix record</Button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -398,7 +659,7 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
                       <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold">{row.fullName}</h3>{complianceCase ? statusBadge(complianceCase.status) : <Badge variant="warning">No notice recorded</Badge>}</div>
                       <p className="mt-1 text-sm text-muted-foreground">{row.className} · {row.sectionName} · Admission {row.admissionNo}</p>
                       <p className="mt-2 text-sm"><strong className="text-rose-600">{row.attendancePercentage}%</strong> across {row.markedSessions} marked session{row.markedSessions === 1 ? "" : "s"} · {row.absent} absent</p>
-                      {latestNotice ? <p className="mt-1 text-xs text-muted-foreground">Latest evidence: {CHANNEL_LABELS[latestNotice.channel]} · {latestNotice.recipientMasked} · {new Date(latestNotice.sentAt).toLocaleDateString("en-IN")}</p> : null}
+                      {latestNotice ? <p className="mt-1 text-xs text-muted-foreground">Latest evidence: {CHANNEL_LABELS[latestNotice.channel]} · {latestNotice.recipientMasked} · {latestNotice.deliveryStatus.toLowerCase()} · {new Date(latestNotice.sentAt).toLocaleDateString("en-IN")}</p> : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="outline" onClick={() => { setTarget(row); setChannel(row.parentContactAvailable ? "EMAIL" : "IN_PERSON"); }}><Send className="size-4" /> Record warning</Button>
@@ -419,7 +680,7 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
           <DialogHeader>
             <DialogTitle>Record attendance warning</DialogTitle>
             <DialogDescription>
-              Save evidence that the school contacted the family. This records the event; it does not automatically send a message.
+              Send an approved email or WhatsApp warning now, or record evidence of contact completed outside SchoolDB.
             </DialogDescription>
           </DialogHeader>
           {target ? <div className="rounded-xl border bg-muted/30 p-3 text-sm"><p className="font-bold">{target.fullName}</p><p className="text-muted-foreground">{target.attendancePercentage}% attendance · {target.className} {target.sectionName}</p></div> : null}
@@ -429,12 +690,53 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
               {Object.entries(CHANNEL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
+          {channel === "EMAIL" || channel === "WHATSAPP" ? <label className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3 text-sm"><input type="checkbox" checked={deliver} onChange={(event) => setDeliver(event.target.checked)} className="mt-0.5 size-4" /><span><strong>Send through SchoolDB now</strong><span className="mt-0.5 block text-xs leading-5 text-muted-foreground">Email uses Resend. WhatsApp requires family opt-in, automation enabled, and the approved attendance template.</span></span></label> : null}
           <div className="space-y-2"><label htmlFor="evidence-reference" className="text-sm font-semibold">Evidence reference</label><Input id="evidence-reference" value={evidenceReference} onChange={(event) => setEvidenceReference(event.target.value)} placeholder="Registered post receipt, email reference or meeting register" maxLength={500} /></div>
           <div className="space-y-2"><label htmlFor="notice-notes" className="text-sm font-semibold">Notes</label><Textarea id="notice-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="What was communicated and any response received" maxLength={1000} /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)} disabled={saving}>Cancel</Button>
-            <Button onClick={() => void recordNotice()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} Save evidence</Button>
+            <Button onClick={() => void recordNotice()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} {deliver ? "Send and record" : "Save evidence"}</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(editingStudent)} onOpenChange={(open) => { if (!open && !saving) { setEditingStudent(null); setStudentDraft(null); } }}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Fix student compliance record</DialogTitle><DialogDescription>Update only the fields used for UDISE+, APAAR, PEN and parent-contact readiness. All changes are tenant-scoped and audited.</DialogDescription></DialogHeader>
+          {editingStudent ? <div className="rounded-xl border bg-muted/30 p-3 text-sm"><p className="font-bold">{editingStudent.fullName}</p><p className="text-muted-foreground">Admission {editingStudent.admissionNo} · {editingStudent.className} {editingStudent.sectionName}</p></div> : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {studentDraft ? PROFILE_FIELDS.map((field) => <div key={field.key} className={field.key === "address" ? "space-y-2 sm:col-span-2" : "space-y-2"}><label htmlFor={`profile-${field.key}`} className="text-sm font-semibold">{field.label}</label><Input id={`profile-${field.key}`} type={field.type || "text"} value={studentDraft[field.key] ?? ""} onChange={(event) => setStudentDraft((current) => current ? { ...current, [field.key]: event.target.value || null } : current)} /></div>) : null}
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => { setEditingStudent(null); setStudentDraft(null); }} disabled={saving}>Cancel</Button><Button onClick={() => void saveStudent()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Pencil className="size-4" />} Save corrections</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(consentTarget)} onOpenChange={(open) => { if (!open && !saving) setConsentTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>APAAR consent register</DialogTitle><DialogDescription>Record the parent or guardian decision and the reference to the paper or digital evidence held by the school.</DialogDescription></DialogHeader>
+          {consentTarget ? <div className="rounded-xl border bg-muted/30 p-3 text-sm"><p className="font-bold">{consentTarget.fullName}</p><p className="text-muted-foreground">Admission {consentTarget.admissionNo}</p></div> : null}
+          <div className="space-y-2"><label htmlFor="consent-status" className="text-sm font-semibold">Consent status</label><select id="consent-status" value={consentStatus} onChange={(event) => setConsentStatus(event.target.value as ConsentStatus)} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"><option value="PENDING">Pending</option><option value="RECEIVED">Received</option><option value="DECLINED">Declined</option><option value="NOT_REQUIRED">Not required</option></select></div>
+          <div className="space-y-2"><label htmlFor="consent-evidence" className="text-sm font-semibold">Evidence reference</label><Input id="consent-evidence" value={consentEvidence} onChange={(event) => setConsentEvidence(event.target.value)} placeholder="Consent form number, file reference or register page" maxLength={500} /></div>
+          <div className="space-y-2"><label htmlFor="consent-notes" className="text-sm font-semibold">Notes</label><Textarea id="consent-notes" value={consentNotes} onChange={(event) => setConsentNotes(event.target.value)} maxLength={1000} /></div>
+          <DialogFooter><Button variant="outline" onClick={() => setConsentTarget(null)} disabled={saving}>Cancel</Button><Button onClick={() => void saveConsent()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />} Save consent</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={udiseOpen} onOpenChange={(open) => { if (!saving) setUdiseOpen(open); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Configure UDISE+</DialogTitle><DialogDescription>Enter the school&apos;s official 11-digit UDISE+ code. This is included in readiness exports and required for core readiness.</DialogDescription></DialogHeader>
+          <div className="space-y-2"><label htmlFor="udise-code" className="text-sm font-semibold">UDISE+ code</label><Input id="udise-code" inputMode="numeric" value={udiseCode} onChange={(event) => setUdiseCode(event.target.value.replace(/\D/g, "").slice(0, 11))} placeholder="11 digits" maxLength={11} /></div>
+          <DialogFooter><Button variant="outline" onClick={() => setUdiseOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void saveUdise()} disabled={saving || udiseCode.length !== 11}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Settings2 className="size-4" />} Save UDISE+</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deadlineOpen} onOpenChange={(open) => { if (!saving) setDeadlineOpen(open); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add compliance deadline</DialogTitle><DialogDescription>Create a visible school-level deadline for the active academic year.</DialogDescription></DialogHeader>
+          <div className="space-y-2"><label htmlFor="deadline-title" className="text-sm font-semibold">Title</label><Input id="deadline-title" value={deadlineTitle} onChange={(event) => setDeadlineTitle(event.target.value)} placeholder="Example: UDISE+ student data submission" maxLength={200} /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><label htmlFor="deadline-category" className="text-sm font-semibold">Category</label><select id="deadline-category" value={deadlineCategory} onChange={(event) => setDeadlineCategory(event.target.value as DeadlineCategory)} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"><option value="UDISE">UDISE+</option><option value="APAAR">APAAR</option><option value="ATTENDANCE">Attendance</option><option value="BOARD">Board</option><option value="OTHER">Other</option></select></div><div className="space-y-2"><label htmlFor="deadline-date" className="text-sm font-semibold">Due date</label><Input id="deadline-date" type="date" value={deadlineDate} onChange={(event) => setDeadlineDate(event.target.value)} /></div></div>
+          <div className="space-y-2"><label htmlFor="deadline-notes" className="text-sm font-semibold">Notes</label><Textarea id="deadline-notes" value={deadlineNotes} onChange={(event) => setDeadlineNotes(event.target.value)} maxLength={1000} /></div>
+          <DialogFooter><Button variant="outline" onClick={() => setDeadlineOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void createDeadline()} disabled={saving || deadlineTitle.trim().length < 3 || !deadlineDate}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <CalendarDays className="size-4" />} Add deadline</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <p className="text-xs text-muted-foreground">Workspace: /{schoolSlug}/compliance · Export contains readiness indicators, not Aadhaar values.</p>

@@ -6,6 +6,7 @@ import type {
 
 import { attendanceService } from "@/features/attendance/services/attendance.service";
 import { getAnalyticsSettings } from "@/features/reports/analytics-settings";
+import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -90,6 +91,54 @@ function contactForChannel(
   return channel === "IN_PERSON" ? "In-person meeting" : "Other evidence";
 }
 
+function rawContactForChannel(
+  channel: AttendanceNoticeChannel,
+  student: {
+    fatherEmail: string | null;
+    motherEmail: string | null;
+    email: string | null;
+    fatherPhone: string | null;
+    motherPhone: string | null;
+    guardianPhone: string | null;
+  },
+) {
+  if (channel === "EMAIL") {
+    return student.fatherEmail || student.motherEmail || student.email;
+  }
+  if (channel === "WHATSAPP") {
+    return student.fatherPhone || student.motherPhone || student.guardianPhone;
+  }
+  return null;
+}
+
+async function sendComplianceEmail(input: {
+  to: string;
+  studentName: string;
+  attendancePercentage: number;
+  threshold: number;
+  schoolName: string;
+}) {
+  if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM) {
+    throw new Error("Resend email delivery is not configured.");
+  }
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.AUTH_EMAIL_FROM,
+      to: [input.to],
+      subject: `Attendance warning for ${input.studentName}`,
+      text: `${input.schoolName} attendance notice\n\n${input.studentName}'s attendance is ${input.attendancePercentage}%, below the school threshold of ${input.threshold}%. Please contact the school office to review the attendance record and agree on the required follow-up.`,
+    }),
+  });
+  const payload = (await response.json().catch(() => ({}))) as { id?: string };
+  if (!response.ok) throw new Error(`Resend rejected the message (${response.status}).`);
+  return payload.id || null;
+}
+
 async function complianceScope(schoolId: string) {
   const [academicYear, administration, analyticsSettings] = await Promise.all([
     prisma.academicYear.findFirst({
@@ -99,13 +148,20 @@ async function complianceScope(schoolId: string) {
     }),
     prisma.schoolAdministrationProfile.findUnique({
       where: { schoolId },
-      select: { profile: true },
+      select: { profile: true, school: { select: { name: true } } },
     }),
     getAnalyticsSettings(schoolId),
   ]);
 
   return {
     academicYear,
+    today: new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()),
+    schoolName: administration?.school.name || "School",
     udiseCode: profileValue(administration?.profile, "udiseCode"),
     threshold: analyticsSettings.lowAttendanceThreshold,
   };
@@ -115,7 +171,7 @@ export async function getComplianceOverview(schoolId: string) {
   const scope = await complianceScope(schoolId);
   if (!scope.academicYear) {
     return {
-      scope: { academicYear: null, udiseCode: scope.udiseCode, threshold: scope.threshold },
+      scope: { academicYear: null, udiseCode: scope.udiseCode, threshold: scope.threshold, today: scope.today },
       summary: {
         students: 0,
         readinessScore: 0,
@@ -127,10 +183,11 @@ export async function getComplianceOverview(schoolId: string) {
       },
       identityRows: [],
       attendanceRows: [],
+      deadlines: [],
     };
   }
 
-  const [enrollments, attendanceReport, cases] = await Promise.all([
+  const [enrollments, attendanceReport, cases, consents, deadlines] = await Promise.all([
     prisma.studentEnrollment.findMany({
       where: {
         schoolId,
@@ -181,9 +238,38 @@ export async function getComplianceOverview(schoolId: string) {
             evidenceReference: true,
             sentAt: true,
             acknowledgedAt: true,
+            deliveryStatus: true,
+            providerReference: true,
+            deliveryError: true,
           },
         },
       },
+    }),
+    prisma.studentComplianceConsent.findMany({
+      where: { schoolId, academicYearId: scope.academicYear.id, kind: "APAAR" },
+      select: {
+        id: true,
+        studentId: true,
+        status: true,
+        evidenceReference: true,
+        notes: true,
+        receivedAt: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.complianceDeadline.findMany({
+      where: { schoolId, academicYearId: scope.academicYear.id },
+      orderBy: [{ status: "asc" }, { dueDate: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        dueDate: true,
+        status: true,
+        notes: true,
+        completedAt: true,
+      },
+      take: 100,
     }),
   ]);
 
@@ -191,6 +277,7 @@ export async function getComplianceOverview(schoolId: string) {
   const enrollmentByStudent = new Map(
     enrollments.map((item) => [item.studentId, item]),
   );
+  const consentByStudent = new Map(consents.map((item) => [item.studentId, item]));
   const identityRows = enrollments.map((enrollment) => {
     const readiness = studentReadiness(enrollment.student);
     return {
@@ -206,6 +293,8 @@ export async function getComplianceOverview(schoolId: string) {
       apaarReady: readiness.apaarReady,
       penReady: readiness.penReady,
       parentContactAvailable: readiness.parentContactAvailable,
+      profile: enrollment.student,
+      apaarConsent: consentByStudent.get(enrollment.studentId) ?? null,
       issues: readiness.issues.map((issue) => ({
         key: issue,
         label: READINESS_ISSUE_LABELS[issue],
@@ -243,6 +332,7 @@ export async function getComplianceOverview(schoolId: string) {
       academicYear: scope.academicYear,
       udiseCode: scope.udiseCode,
       threshold: scope.threshold,
+      today: scope.today,
     },
     summary: {
       students: identityRows.length,
@@ -257,6 +347,7 @@ export async function getComplianceOverview(schoolId: string) {
       .toSorted((left, right) => left.score - right.score || left.fullName.localeCompare(right.fullName))
       .slice(0, 250),
     attendanceRows,
+    deadlines,
   };
 }
 
@@ -264,6 +355,7 @@ export async function recordComplianceNotice(input: {
   actor: AuditActor;
   enrollmentId: string;
   channel: AttendanceNoticeChannel;
+  deliver?: boolean;
   evidenceReference?: string;
   notes?: string;
 }) {
@@ -301,6 +393,47 @@ export async function recordComplianceNotice(input: {
     throw new ApiError(409, "Add a compatible parent contact or postal address before recording this notice.");
   }
 
+  let deliveryStatus: "RECORDED" | "QUEUED" | "SENT" | "FAILED" = "RECORDED";
+  let providerReference: string | null = null;
+  let deliveryError: string | null = null;
+  if (input.deliver && (input.channel === "EMAIL" || input.channel === "WHATSAPP")) {
+    const rawContact = rawContactForChannel(input.channel, enrollment.student);
+    if (!rawContact) {
+      deliveryStatus = "FAILED";
+      deliveryError = `No ${input.channel === "EMAIL" ? "parent email" : "parent mobile number"} is recorded.`;
+    } else {
+      try {
+        if (input.channel === "EMAIL") {
+          providerReference = await sendComplianceEmail({
+            to: rawContact,
+            studentName: enrollment.student.fullName || "Student",
+            attendancePercentage: attendance.attendancePercentage,
+            threshold: scope.threshold,
+            schoolName: scope.schoolName,
+          });
+          deliveryStatus = "SENT";
+        } else {
+          const campaign = await queueAutomatedWhatsappAlert({
+            schoolId: input.actor.schoolId,
+            automationKey: `compliance-attendance:${scope.academicYear.id}:${enrollment.id}:${Date.now()}`,
+            sourceType: "ATTENDANCE",
+            sourceId: enrollment.id,
+            title: "Attendance compliance warning",
+            message: `${enrollment.student.fullName || "Student"}'s attendance is ${attendance.attendancePercentage}%, below the school threshold of ${scope.threshold}%. Please contact the school office.`,
+            studentIds: [enrollment.studentId],
+            targetLabel: enrollment.student.fullName || "Student",
+          });
+          if (!campaign) throw new Error("WhatsApp automation, consent, or the approved attendance template is unavailable.");
+          providerReference = campaign.id;
+          deliveryStatus = "QUEUED";
+        }
+      } catch (error) {
+        deliveryStatus = "FAILED";
+        deliveryError = error instanceof Error ? error.message.slice(0, 1000) : "Delivery failed.";
+      }
+    }
+  }
+
   return prisma.$transaction(async (tx) => {
     const complianceCase = await tx.attendanceComplianceCase.upsert({
       where: { enrollmentId: enrollment.id },
@@ -319,6 +452,9 @@ export async function recordComplianceNotice(input: {
             recipientMasked,
             evidenceReference: input.evidenceReference || null,
             notes: input.notes || null,
+            deliveryStatus,
+            providerReference,
+            deliveryError,
             createdByUserId: input.actor.userId,
           },
         },
@@ -336,6 +472,9 @@ export async function recordComplianceNotice(input: {
             recipientMasked,
             evidenceReference: input.evidenceReference || null,
             notes: input.notes || null,
+            deliveryStatus,
+            providerReference,
+            deliveryError,
             createdByUserId: input.actor.userId,
           },
         },
@@ -348,15 +487,22 @@ export async function recordComplianceNotice(input: {
       action: "SEND",
       entityType: "ATTENDANCE_COMPLIANCE_NOTICE",
       entityId: complianceCase.id,
-      summary: `Recorded a ${input.channel.toLowerCase().replaceAll("_", " ")} attendance warning.`,
+      summary: `${input.deliver ? "Processed" : "Recorded"} a ${input.channel.toLowerCase().replaceAll("_", " ")} attendance warning (${deliveryStatus.toLowerCase()}).`,
       metadata: {
         enrollmentId: enrollment.id,
         studentId: enrollment.studentId,
         threshold: scope.threshold,
         attendancePercentage: attendance.attendancePercentage,
+        deliveryStatus,
+        providerReference,
       },
     });
-    return complianceCase;
+    const notice = await tx.attendanceComplianceNotice.findFirstOrThrow({
+      where: { caseId: complianceCase.id },
+      orderBy: { sentAt: "desc" },
+      select: { id: true, deliveryStatus: true, providerReference: true, deliveryError: true },
+    });
+    return { ...complianceCase, notice };
   });
 }
 
@@ -402,6 +548,229 @@ export async function updateComplianceCase(input: {
       summary: `Changed attendance compliance case to ${input.status.toLowerCase()}.`,
     });
     return updated;
+  });
+}
+
+export type ComplianceStudentProfileInput = {
+  fullName?: string | null;
+  fatherName?: string | null;
+  motherName?: string | null;
+  guardianName?: string | null;
+  fatherPhone?: string | null;
+  motherPhone?: string | null;
+  guardianPhone?: string | null;
+  fatherEmail?: string | null;
+  motherEmail?: string | null;
+  email?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pincode?: string | null;
+  joinedDate?: string | null;
+  nationality?: string | null;
+  apaarId?: string | null;
+  penNo?: string | null;
+};
+
+export async function updateComplianceStudentProfile(input: {
+  actor: AuditActor;
+  studentId: string;
+  profile: ComplianceStudentProfileInput;
+}) {
+  const existing = await prisma.student.findFirst({
+    where: { id: input.studentId, schoolId: input.actor.schoolId, status: "ACTIVE" },
+    select: { id: true, admissionNo: true, fullName: true },
+  });
+  if (!existing) throw new ApiError(404, "Active student not found.");
+
+  const protectedFields = [
+    "fatherPhone", "motherPhone", "guardianPhone", "fatherEmail", "motherEmail",
+    "email", "address", "city", "state", "pincode",
+  ] as const;
+  if (protectedFields.some((field) => input.profile[field])) {
+    const policy = await prisma.schoolPrivacyPolicy.findUnique({
+      where: { schoolId: input.actor.schoolId },
+      select: { mode: true },
+    });
+    if (policy && policy.mode !== "STANDARD") {
+      throw new ApiError(400, policy.mode === "NO_COLLECTION"
+        ? "Protected contact collection is disabled for this school."
+        : "Encrypt protected contact information on an authorized vault device before submitting it.");
+    }
+  }
+
+  const data: Prisma.StudentUpdateInput = {
+    ...input.profile,
+    joinedDate: input.profile.joinedDate
+      ? new Date(`${input.profile.joinedDate}T00:00:00`)
+      : input.profile.joinedDate === null ? null : undefined,
+  };
+  const updated = await prisma.$transaction(async (tx) => {
+    const student = await tx.student.update({
+      where: { id: existing.id, schoolId: input.actor.schoolId },
+      data,
+      select: studentSelect,
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "STUDENT_RECORDS",
+      action: "UPDATE",
+      entityType: "STUDENT_COMPLIANCE_PROFILE",
+      entityId: existing.id,
+      summary: `Updated compliance fields for ${student.fullName || existing.admissionNo}.`,
+      metadata: { fields: Object.keys(input.profile) },
+    });
+    return student;
+  });
+  return { student: updated, readiness: studentReadiness(updated) };
+}
+
+export async function updateApaarConsent(input: {
+  actor: AuditActor;
+  studentId: string;
+  status: "PENDING" | "RECEIVED" | "DECLINED" | "NOT_REQUIRED";
+  evidenceReference?: string;
+  notes?: string;
+}) {
+  const scope = await complianceScope(input.actor.schoolId);
+  if (!scope.academicYear) throw new ApiError(409, "Activate an academic year first.");
+  const enrollment = await prisma.studentEnrollment.findFirst({
+    where: {
+      schoolId: input.actor.schoolId,
+      academicYearId: scope.academicYear.id,
+      studentId: input.studentId,
+      active: true,
+    },
+    select: { student: { select: { id: true, fullName: true, admissionNo: true } } },
+  });
+  if (!enrollment) throw new ApiError(404, "Active student enrollment not found.");
+
+  return prisma.$transaction(async (tx) => {
+    const consent = await tx.studentComplianceConsent.upsert({
+      where: {
+        academicYearId_studentId_kind: {
+          academicYearId: scope.academicYear!.id,
+          studentId: input.studentId,
+          kind: "APAAR",
+        },
+      },
+      create: {
+        schoolId: input.actor.schoolId,
+        academicYearId: scope.academicYear!.id,
+        studentId: input.studentId,
+        kind: "APAAR",
+        status: input.status,
+        evidenceReference: input.evidenceReference || null,
+        notes: input.notes || null,
+        receivedAt: input.status === "RECEIVED" ? new Date() : null,
+        updatedByUserId: input.actor.userId,
+      },
+      update: {
+        status: input.status,
+        evidenceReference: input.evidenceReference || null,
+        notes: input.notes || null,
+        receivedAt: input.status === "RECEIVED" ? new Date() : null,
+        updatedByUserId: input.actor.userId,
+      },
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "STUDENT_RECORDS",
+      action: "UPDATE",
+      entityType: "APAAR_CONSENT",
+      entityId: consent.id,
+      summary: `Set APAAR consent for ${enrollment.student.fullName || enrollment.student.admissionNo} to ${input.status.toLowerCase().replaceAll("_", " ")}.`,
+    });
+    return consent;
+  });
+}
+
+export async function saveUdiseCode(input: { actor: AuditActor; udiseCode: string }) {
+  const current = await prisma.schoolAdministrationProfile.findUnique({
+    where: { schoolId: input.actor.schoolId },
+    select: { profile: true },
+  });
+  const profile = current?.profile && typeof current.profile === "object" && !Array.isArray(current.profile)
+    ? { ...(current.profile as Record<string, Prisma.JsonValue>), udiseCode: input.udiseCode }
+    : { udiseCode: input.udiseCode };
+  return prisma.$transaction(async (tx) => {
+    await tx.schoolAdministrationProfile.upsert({
+      where: { schoolId: input.actor.schoolId },
+      create: { schoolId: input.actor.schoolId, profile },
+      update: { profile },
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "SYSTEM",
+      action: "UPDATE",
+      entityType: "UDISE_CONFIGURATION",
+      entityId: input.actor.schoolId,
+      summary: "Updated the school UDISE+ code from the compliance workspace.",
+    });
+    return { udiseCode: input.udiseCode };
+  });
+}
+
+export async function createComplianceDeadline(input: {
+  actor: AuditActor;
+  title: string;
+  category: "UDISE" | "APAAR" | "ATTENDANCE" | "BOARD" | "OTHER";
+  dueDate: string;
+  notes?: string;
+}) {
+  const scope = await complianceScope(input.actor.schoolId);
+  if (!scope.academicYear) throw new ApiError(409, "Activate an academic year first.");
+  return prisma.$transaction(async (tx) => {
+    const deadline = await tx.complianceDeadline.create({
+      data: {
+        schoolId: input.actor.schoolId,
+        academicYearId: scope.academicYear!.id,
+        title: input.title,
+        category: input.category,
+        dueDate: new Date(`${input.dueDate}T00:00:00`),
+        notes: input.notes || null,
+        createdByUserId: input.actor.userId,
+      },
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "SYSTEM",
+      action: "CREATE",
+      entityType: "COMPLIANCE_DEADLINE",
+      entityId: deadline.id,
+      summary: `Created compliance deadline: ${deadline.title}.`,
+    });
+    return deadline;
+  });
+}
+
+export async function updateComplianceDeadline(input: {
+  actor: AuditActor;
+  deadlineId: string;
+  status: "UPCOMING" | "COMPLETED" | "CANCELLED";
+}) {
+  const existing = await prisma.complianceDeadline.findFirst({
+    where: { id: input.deadlineId, schoolId: input.actor.schoolId },
+    select: { id: true, title: true },
+  });
+  if (!existing) throw new ApiError(404, "Compliance deadline not found.");
+  return prisma.$transaction(async (tx) => {
+    const deadline = await tx.complianceDeadline.update({
+      where: { id: existing.id },
+      data: {
+        status: input.status,
+        completedAt: input.status === "COMPLETED" ? new Date() : null,
+      },
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "SYSTEM",
+      action: "UPDATE",
+      entityType: "COMPLIANCE_DEADLINE",
+      entityId: existing.id,
+      summary: `Changed ${existing.title} to ${input.status.toLowerCase()}.`,
+    });
+    return deadline;
   });
 }
 

@@ -36,6 +36,8 @@ model AcademicYear {
   timetables                      Timetable[]
   studentHouses                   StudentHouse[]
   attendanceComplianceCases       AttendanceComplianceCase[]
+  studentComplianceConsents       StudentComplianceConsent[]
+  complianceDeadlines             ComplianceDeadline[]
 
   @@unique([schoolId, name])
 }
@@ -171,6 +173,8 @@ model School {
   authenticationEvents          AuthenticationEvent[]
   attendanceComplianceCases     AttendanceComplianceCase[]
   attendanceComplianceNotices   AttendanceComplianceNotice[]
+  studentComplianceConsents     StudentComplianceConsent[]
+  complianceDeadlines           ComplianceDeadline[]
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
   vault                         SchoolVault?
@@ -281,6 +285,8 @@ model User {
   vaultDevices                VaultDevice[]                  @relation("VaultDeviceOwner")
   approvedVaultDevices        VaultDevice[]                  @relation("VaultDeviceApprover")
   createdComplianceNotices    AttendanceComplianceNotice[]   @relation("ComplianceNoticeCreator")
+  updatedComplianceConsents   StudentComplianceConsent[]     @relation("ComplianceConsentUpdater")
+  createdComplianceDeadlines  ComplianceDeadline[]           @relation("ComplianceDeadlineCreator")
 
   @@index([phone])
 }
@@ -688,6 +694,7 @@ model Student {
   encryptedData                 EncryptedStudentData[]
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
+  complianceConsents            StudentComplianceConsent[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
@@ -1614,6 +1621,9 @@ model AttendanceComplianceNotice {
   notes             String?                  @db.VarChar(1000)
   sentAt            DateTime                 @default(now())
   acknowledgedAt    DateTime?
+  deliveryStatus    ComplianceDeliveryStatus @default(RECORDED)
+  providerReference String?                  @db.VarChar(500)
+  deliveryError     String?                  @db.VarChar(1000)
   createdByUserId   String?
   createdAt         DateTime                 @default(now())
   school            School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -1622,6 +1632,49 @@ model AttendanceComplianceNotice {
 
   @@index([schoolId, sentAt(sort: Desc)])
   @@index([caseId, sentAt(sort: Desc)])
+}
+
+model StudentComplianceConsent {
+  id                String               @id @default(cuid())
+  schoolId          String
+  academicYearId    String
+  studentId         String
+  kind              StudentConsentKind   @default(APAAR)
+  status            StudentConsentStatus @default(PENDING)
+  evidenceReference String?              @db.VarChar(500)
+  notes             String?              @db.VarChar(1000)
+  receivedAt        DateTime?
+  updatedByUserId   String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  school            School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear      AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  student           Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  updatedBy         User?                @relation("ComplianceConsentUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([academicYearId, studentId, kind])
+  @@index([schoolId, academicYearId, status])
+}
+
+model ComplianceDeadline {
+  id              String                     @id @default(cuid())
+  schoolId        String
+  academicYearId  String
+  title           String                     @db.VarChar(200)
+  category        ComplianceDeadlineCategory
+  dueDate         DateTime                   @db.Date
+  status          ComplianceDeadlineStatus   @default(UPCOMING)
+  notes           String?                    @db.VarChar(1000)
+  completedAt     DateTime?
+  createdByUserId String?
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  school          School                     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear    AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  createdBy       User?                      @relation("ComplianceDeadlineCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, academicYearId, dueDate])
+  @@index([schoolId, status, dueDate])
 }
 
 model TransportVehicle {
@@ -2971,6 +3024,38 @@ enum AttendanceNoticeChannel {
   REGISTERED_POST
   IN_PERSON
   OTHER
+}
+
+enum ComplianceDeliveryStatus {
+  RECORDED
+  QUEUED
+  SENT
+  FAILED
+}
+
+enum StudentConsentKind {
+  APAAR
+}
+
+enum StudentConsentStatus {
+  PENDING
+  RECEIVED
+  DECLINED
+  NOT_REQUIRED
+}
+
+enum ComplianceDeadlineCategory {
+  UDISE
+  APAAR
+  ATTENDANCE
+  BOARD
+  OTHER
+}
+
+enum ComplianceDeadlineStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
 }
 
 enum AttendanceMode {
