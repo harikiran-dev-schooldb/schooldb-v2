@@ -20,6 +20,9 @@ import { randomUUID } from "node:crypto";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { SchoolAssistantPanel } from "@/features/school-assistant/SchoolAssistantPanel";
+import type { Topic } from "@/features/school-assistant/core";
+import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
 import { AnalyticsSettingsPanel } from "@/features/reports/AnalyticsSettingsPanel";
 import { ReportsFilters } from "@/features/reports/ReportsFilters";
 import { ReportPageActions } from "@/features/reports/ReportPageActions";
@@ -63,6 +66,22 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
     schoolSlug,
   );
   const report = await getCachedSchoolReport(membership.schoolId, filters);
+  const assistantSources: [Topic, string, StaffPermissionModule][] = [
+    ["attendance", "attendance/reports/low", "ATTENDANCE"],
+    ["fees", "fees/outstanding", "FEES"],
+    ["academics", "exams", "LEARNING"],
+    ["admissions", "admissions/reviews", "ADMISSIONS"],
+    ["workflows", "strategic-workflows", "SUPPORT"],
+    ["students", "students", "STUDENTS"],
+  ];
+  const assistantTopics = assistantSources.filter(([, route, module]) =>
+    isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route) && hasModuleAccess(membership, module, "VIEW")
+  ).map(([topic]) => topic);
+  const canUseAssistant = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role) &&
+    hasModuleAccess(membership, "REPORTS", "VIEW") && isRouteAllowed(membership.school, "management-analytics") &&
+    isMemberRouteAllowed(membership, "management-analytics") && assistantTopics.length > 0;
+  const assistantAiAvailable = process.env.SCHOOL_ASSISTANT_AI_ENABLED === "true" &&
+    Boolean(process.env.OPENAI_API_KEY && process.env.SCHOOL_ASSISTANT_AI_MODEL);
   const reportId = randomUUID();
   const generatedBy = [membership.user.firstName, membership.user.lastName]
     .filter(Boolean)
@@ -177,6 +196,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
       />
 
       <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden"><div><h2 className="text-lg font-black">Management action centre</h2><p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Low attendance",value:report.attendance.lowCount,route:"attendance/reports/low"},{label:"Overdue fee installments",value:report.fees.overdueAlert.count,route:"fees/outstanding"},{label:"Admissions under review",value:report.admissions.underReview,route:"admissions/reviews"},{label:"Overdue library loans",value:report.operations.overdueLoans,route:"library"}].filter(item=>isRouteAllowed(membership.school,item.route)&&isMemberRouteAllowed(membership,item.route)).map(item=><Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50"><p className="text-2xl font-black tabular-nums">{item.value}</p><p className="text-sm font-semibold">{item.label}</p><p className="mt-2 text-xs text-primary">Open workspace</p></Link>)}</div></section>
+      {canUseAssistant && <SchoolAssistantPanel schoolSlug={schoolSlug} availableTopics={["overview", ...assistantTopics]} aiAvailable={assistantAiAvailable} />}
       <div className="mt-4">
         <AnalyticsSettingsPanel initial={report.settings} />
       </div>
