@@ -177,6 +177,23 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
       />
 
       <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden"><div><h2 className="text-lg font-black">Management action centre</h2><p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Low attendance",value:report.attendance.lowCount,route:"attendance/reports/low"},{label:"Overdue fee installments",value:report.fees.overdueAlert.count,route:"fees/outstanding"},{label:"Admissions under review",value:report.admissions.underReview,route:"admissions/reviews"},{label:"Overdue library loans",value:report.operations.overdueLoans,route:"library"}].filter(item=>isRouteAllowed(membership.school,item.route)&&isMemberRouteAllowed(membership,item.route)).map(item=><Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50"><p className="text-2xl font-black tabular-nums">{item.value}</p><p className="text-sm font-semibold">{item.label}</p><p className="mt-2 text-xs text-primary">Open workspace</p></Link>)}</div></section>
+      <section className="mt-4 rounded-2xl border bg-card p-5 print:hidden">
+        <h2 className="text-lg font-bold">Principal review workspace</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[
+            { route: "strategic-workflows", title: "Student support & interventions", detail: "Review observed exam and attendance signals and assign follow-ups." },
+            { route: "compliance", title: "Compliance & identity", detail: "Review identity readiness, consent, deadlines and attendance notices." },
+            { route: "timetable", title: "Timetable & staffing", detail: "Review class schedules and teacher allocation conflicts." },
+          ].filter(({ route }) => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route)).map(({ route, title, detail }) => (
+            <Link key={route} href={`/${schoolSlug}/${route}`} className="rounded-xl border p-4 transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+              <p className="mt-3 text-xs font-medium text-primary">Open workspace</p>
+            </Link>
+          ))}
+        </div>
+      </section>
       <div className="mt-4">
         <AnalyticsSettingsPanel initial={report.settings} />
       </div>
