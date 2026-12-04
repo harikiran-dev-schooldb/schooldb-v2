@@ -24,8 +24,8 @@ export function identifyTopic(question: string): Topic | null {
 }
 
 export function permittedTopics(topic: Topic, allowed: ReadonlySet<Topic>): Exclude<Topic, "overview">[] {
-  const requested = topic === "overview" ? TOPICS.filter(t => t !== "overview") : [topic];
-  return requested.filter((t): t is Exclude<Topic, "overview"> => t !== "overview" && allowed.has(t));
+  const requested: Exclude<Topic, "overview">[] = topic === "overview" ? TOPICS.filter(t => t !== "overview") : [topic];
+  return requested.filter(t => allowed.has(t));
 }
 
 // Provider input is constructed from an allowlisted topic, never from user text or school data.
