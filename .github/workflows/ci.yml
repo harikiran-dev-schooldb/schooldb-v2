@@ -126,14 +126,30 @@ jobs:
     name: android (android)
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
         working-directory: android
@@ -143,14 +159,30 @@ jobs:
     name: android (school-support-android)
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
         working-directory: school-support-android
@@ -160,58 +192,124 @@ jobs:
     name: android-instrumentation (android)
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Enable KVM acceleration
+        if: runner.os == 'Linux'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Verify macOS emulator prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          emulator -accel-check
+          if adb devices | awk 'NR > 1 && NF { found=1 } END { exit !found }'; then
+            echo "::error::Disconnect physical devices and close running emulators before CI instrumentation."
+            exit 1
+          fi
+          if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
+            echo "::error::Dedicated CI emulator ports are in use."
+            exit 1
+          fi
       - name: Run Android UI smoke test on an emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          arch: x86_64
+          arch: ${{ runner.os == 'macOS' && 'arm64-v8a' || 'x86_64' }}
+          target: ${{ runner.os == 'macOS' && 'google_apis' || 'default' }}
+          avd-name: schooldb-ci-api35
+          emulator-port: ${{ runner.os == 'macOS' && '5580' || '5554' }}
           profile: pixel_6
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon
 
   android-instrumentation-support:
     name: android-instrumentation (school-support-android)
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Enable KVM acceleration
+        if: runner.os == 'Linux'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Verify macOS emulator prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          emulator -accel-check
+          if adb devices | awk 'NR > 1 && NF { found=1 } END { exit !found }'; then
+            echo "::error::Disconnect physical devices and close running emulators before CI instrumentation."
+            exit 1
+          fi
+          if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
+            echo "::error::Dedicated CI emulator ports are in use."
+            exit 1
+          fi
       - name: Run Android UI smoke test on an emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          arch: x86_64
+          arch: ${{ runner.os == 'macOS' && 'arm64-v8a' || 'x86_64' }}
+          target: ${{ runner.os == 'macOS' && 'google_apis' || 'default' }}
+          avd-name: schooldb-ci-api35
+          emulator-port: ${{ runner.os == 'macOS' && '5580' || '5554' }}
           profile: pixel_6
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: cd school-support-android && ./gradlew connectedDebugAndroidTest --no-daemon
 
   authenticated-e2e:
