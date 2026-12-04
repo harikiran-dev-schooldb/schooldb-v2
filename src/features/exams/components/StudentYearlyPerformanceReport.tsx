@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AcademicIntelligencePanel } from "./AcademicIntelligencePanel";
 import { ArrowLeft, Award, CalendarDays, GraduationCap, ScrollText } from "lucide-react";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
@@ -13,6 +14,7 @@ type Props = {
   logoUrl: string | null;
   backHref: string;
   showYearPicker?: boolean;
+  showAcademicIntelligence?: boolean;
 };
 
 const statusVariant = {
@@ -36,6 +38,7 @@ export function StudentYearlyPerformanceReport({
   logoUrl,
   backHref,
   showYearPicker = true,
+  showAcademicIntelligence = false,
 }: Props) {
   const { student, enrollment, academicYears, exams, subjects, attendance, summary } = data;
 
@@ -144,6 +147,8 @@ export function StudentYearlyPerformanceReport({
               </table>
             </div>
           </section>
+
+          {showAcademicIntelligence && <AcademicIntelligencePanel subjects={subjects} exams={exams} />}
 
           <section className="mx-6 mb-8 border-l-4 border-amber-500 bg-amber-50 px-5 py-4 text-sm text-slate-700 print:border print:border-black print:bg-white sm:mx-10">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-amber-700 print:text-black">Academic observation</p>
