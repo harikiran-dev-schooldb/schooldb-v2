@@ -120,6 +120,7 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   "class-teachers": "ACADEMICS",
   reports: "REPORTS",
   "management-analytics": "REPORTS",
+  compliance: "REPORTS",
   "staff-operations": "STAFF",
   visitors: "FRONT_OFFICE",
   "student-health": "FRONT_OFFICE",
@@ -342,6 +343,7 @@ const SELF_SERVICE_API_PREFIXES = [
 const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/bulk-admin",
   "/api/v1/analytics-settings",
+  "/api/v1/compliance",
   "/api/v1/onboarding",
   "/api/v1/parent-registration",
   "/api/v1/privacy-policy",

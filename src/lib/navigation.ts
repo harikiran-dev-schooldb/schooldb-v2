@@ -77,6 +77,7 @@ export const navigation: NavigationItem[] = [
     children: [
       { title: "Report Exports", href: "reports" },
       { title: "School Analytics", href: "management-analytics" },
+      { title: "Compliance & Identity", href: "compliance" },
       { title: "Presentation Mode", href: "presentation", roles: ["SUPER_ADMIN"] },
     ],
   },

@@ -75,3 +75,23 @@ test("privacy and security hard refresh inherits the protected settings route", 
     false,
   );
 });
+
+test("compliance hub participates in restricted school route access", () => {
+  const enabledSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["compliance"],
+  };
+  const disabledSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["reports"],
+  };
+
+  assert.equal(
+    isMemberSchoolPathAllowed(enabledSchool, schoolAdmin, "/demo/compliance", "demo"),
+    true,
+  );
+  assert.equal(
+    isMemberSchoolPathAllowed(disabledSchool, schoolAdmin, "/demo/compliance", "demo"),
+    false,
+  );
+});
