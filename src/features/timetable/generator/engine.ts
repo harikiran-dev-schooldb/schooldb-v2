@@ -33,21 +33,33 @@ export function planTimetable(input: {
   if (new Set(input.targets.map(t => t.allocationId)).size !== input.targets.length) throw new Error("Duplicate allocation target.");
   const slots = DAYS.filter(d => input.days.includes(d)).flatMap(day => input.periodIds.map(periodId => ({ day, periodId })));
   if (slots.some(s => !periods.has(s.periodId)) || occupied.some(e => !periods.has(e.periodId))) throw new Error("Unknown school period.");
-  const sameClass = (e: Occupied, a: Allocation) => e.classId === a.classId && e.sectionId === a.sectionId;
+  const byTeacher = new Map<string, Occupied[]>();
+  const byClass = new Map<string, Occupied[]>();
+  const teacherKey = (day: Day, id: string) => JSON.stringify([day, id]);
+  const classKey = (day: Day, classId: string, sectionId: string) => JSON.stringify([day, classId, sectionId]);
+  const index = (e: Occupied) => {
+    const tk = teacherKey(e.day, e.teacherId), ck = classKey(e.day, e.classId, e.sectionId);
+    if (!byTeacher.has(tk)) byTeacher.set(tk, []);
+    if (!byClass.has(ck)) byClass.set(ck, []);
+    byTeacher.get(tk)!.push(e);
+    byClass.get(ck)!.push(e);
+  };
+  occupied.forEach(index);
   const overlaps = (left: string, right: string) => {
     const a = periods.get(left)!, b = periods.get(right)!;
     return a.start < b.end && b.start < a.end;
   };
   const available = (a: Allocation, slot: { day: Day; periodId: string }) => {
-    const day = occupied.filter(e => e.day === slot.day);
-    return day.filter(e => e.active && e.teacherId === a.teacherId).length < input.teacherDailyMax &&
-      !day.some(e => (e.teacherId === a.teacherId || sameClass(e, a)) && overlaps(e.periodId, slot.periodId));
+    const teacher = byTeacher.get(teacherKey(slot.day, a.teacherId)) ?? [];
+    const group = byClass.get(classKey(slot.day, a.classId, a.sectionId)) ?? [];
+    return teacher.filter(e => e.active).length < input.teacherDailyMax &&
+      !teacher.some(e => overlaps(e.periodId, slot.periodId)) &&
+      !group.some(e => overlaps(e.periodId, slot.periodId));
   };
   const rank = (a: Allocation, day: Day) => {
-    const rows = occupied.filter(e => e.day === day && e.active);
-    return [rows.filter(e => sameClass(e, a) && e.subjectId === a.subjectId).length,
-      rows.filter(e => e.teacherId === a.teacherId).length,
-      rows.filter(e => sameClass(e, a)).length];
+    const group = (byClass.get(classKey(day, a.classId, a.sectionId)) ?? []).filter(e => e.active);
+    const teacher = (byTeacher.get(teacherKey(day, a.teacherId)) ?? []).filter(e => e.active);
+    return [group.filter(e => e.subjectId === a.subjectId).length, teacher.length, group.length];
   };
   // Most constrained outstanding allocation first; deterministic tie breaking.
   while (true) {
@@ -68,7 +80,7 @@ export function planTimetable(input: {
     })[0];
     const entry = { ...slot, allocationId: a.id };
     entries.push(entry);
-    occupied.push({ ...entry, teacherId: a.teacherId, classId: a.classId, sectionId: a.sectionId, subjectId: a.subjectId, active: true });
+    index({ ...entry, teacherId: a.teacherId, classId: a.classId, sectionId: a.sectionId, subjectId: a.subjectId, active: true });
     next.d.remaining--;
   }
   return { entries, targets: demand.map(d => ({ allocationId: d.allocation.id, weekly: d.weekly, existing: d.existing, added: Math.max(0, d.weekly - d.existing) - d.remaining, remaining: d.remaining })) };
