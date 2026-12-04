@@ -152,6 +152,15 @@ const knownRoutes = [
 
 export function resolveConfiguredRoute(relativePath: string) {
   const normalizedPath = relativePath.replace(/^\/+|\/+$/g, "");
+  // Privacy & Security is a protected Settings sub-page. Keep it under the
+  // existing Settings entitlement so a direct load or hard refresh is handled
+  // exactly like the Settings page instead of falling through to the 404 guard.
+  if (
+    normalizedPath === "privacy-security" ||
+    normalizedPath.startsWith("privacy-security/")
+  ) {
+    return "settings";
+  }
   return knownRoutes.find(
     (candidate) =>
       normalizedPath === candidate ||
