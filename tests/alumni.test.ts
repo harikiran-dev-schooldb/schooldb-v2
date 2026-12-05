@@ -5,6 +5,7 @@ import {
   createAlumniSchema,
   engagementLabel,
   listAlumniSchema,
+  updateOwnAlumniSchema,
   updateAlumniSchema,
 } from "../src/features/alumni/alumni.ts";
 import { isAdmissionsPackageApiAllowed } from "../src/lib/route-access.ts";
@@ -12,6 +13,12 @@ import { isAdmissionsPackageApiAllowed } from "../src/lib/route-access.ts";
 test("alumni creation requires a valid graduation year", () => {
   assert.equal(createAlumniSchema.safeParse({ studentId: "student-1", graduationYear: 2026 }).success, true);
   assert.equal(createAlumniSchema.safeParse({ studentId: "student-1", graduationYear: 1900 }).success, false);
+});
+
+test("alumni self-service accepts public profile fields only", () => {
+  assert.equal(updateOwnAlumniSchema.safeParse({ currentCity: "Pune", contactConsent: true }).success, true);
+  assert.equal(updateOwnAlumniSchema.safeParse({ engagementStatus: "DONOR" }).success, false);
+  assert.equal(updateOwnAlumniSchema.safeParse({ notes: "Change internal notes" }).success, false);
 });
 
 test("alumni updates normalize empty optional fields", () => {

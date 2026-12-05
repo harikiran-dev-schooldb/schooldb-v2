@@ -330,6 +330,7 @@ export type ApiAccessClassification =
 
 const SELF_SERVICE_API_PREFIXES = [
   "/api/v1/account-switch",
+  "/api/v1/my",
   "/api/v1/mobile/context",
   "/api/v1/mobile/family",
   "/api/v1/mobile/push/devices",

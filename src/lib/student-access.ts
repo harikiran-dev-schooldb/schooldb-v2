@@ -11,6 +11,7 @@ function studentSelect(schoolId: string) {
   admissionNo: true,
   fullName: true,
   imageUrl: true,
+  status: true,
   enrollments: {
     where: { active: true, schoolId },
     orderBy: { updatedAt: "desc" as const },
@@ -48,7 +49,7 @@ export const listAccessibleStudents = cache(async (schoolSlug?: string) => {
       where: {
         schoolId: membership.schoolId,
         clerkId: membership.user.clerkUserId,
-        status: "ACTIVE",
+        status: { in: ["ACTIVE", "ALUMNI"] },
       },
       select: studentSelect(membership.schoolId),
     });
@@ -56,7 +57,7 @@ export const listAccessibleStudents = cache(async (schoolSlug?: string) => {
     if (students.length !== 1) {
       throw new ApiError(
         403,
-        "This login must be linked to exactly one active student",
+        "This login must be linked to exactly one active student or alumnus",
       );
     }
 

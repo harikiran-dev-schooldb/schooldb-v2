@@ -41,6 +41,16 @@ export const updateAlumniSchema = z.object({
   notes: optionalText(2000),
 }).refine((value) => Object.keys(value).length > 0, "Provide at least one update.");
 
+export const updateOwnAlumniSchema = z.object({
+  currentCity: optionalText(120),
+  higherEducation: optionalText(300),
+  occupation: optionalText(160),
+  organization: optionalText(160),
+  linkedinUrl: z.union([z.literal(""), z.string().trim().url().max(500)]).nullable()
+    .transform((value) => value || null).optional(),
+  contactConsent: z.boolean().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, "Provide at least one update.");
+
 export function engagementLabel(status: typeof ALUMNI_ENGAGEMENT_STATUSES[number]) {
   return status.split("_").map((part) => part.charAt(0) + part.slice(1).toLowerCase()).join(" ");
 }
