@@ -131,7 +131,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         env:
-          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_TERMINAL_PROMPT: "0"
         with:
@@ -182,7 +182,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         env:
-          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_TERMINAL_PROMPT: "0"
         with:
@@ -233,7 +233,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         env:
-          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_TERMINAL_PROMPT: "0"
         with:
@@ -282,8 +282,15 @@ jobs:
         run: |
           set -euo pipefail
           emulator -accel-check
-          if adb devices | awk 'NR > 1 && NF { found=1 } END { exit !found }'; then
-            echo "::error::Disconnect physical devices and close running emulators before CI instrumentation."
+          adb start-server
+          devices="$(adb devices)"
+          if ! printf '%s\n' "$devices" | grep -q '^List of devices attached'; then
+            echo "::error::Could not verify ADB device list."
+            exit 1
+          fi
+          count="$(printf '%s\n' "$devices" | awk '/^List of devices attached/ {seen=1; next} seen && NF {n++} END {print n+0}')"
+          if [ "$count" -ne 0 ]; then
+            echo "::error::$count Android device(s) or emulator(s) connected. Disconnect them before CI instrumentation."
             exit 1
           fi
           if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
@@ -313,7 +320,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         env:
-          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_TERMINAL_PROMPT: "0"
         with:
@@ -362,8 +369,15 @@ jobs:
         run: |
           set -euo pipefail
           emulator -accel-check
-          if adb devices | awk 'NR > 1 && NF { found=1 } END { exit !found }'; then
-            echo "::error::Disconnect physical devices and close running emulators before CI instrumentation."
+          adb start-server
+          devices="$(adb devices)"
+          if ! printf '%s\n' "$devices" | grep -q '^List of devices attached'; then
+            echo "::error::Could not verify ADB device list."
+            exit 1
+          fi
+          count="$(printf '%s\n' "$devices" | awk '/^List of devices attached/ {seen=1; next} seen && NF {n++} END {print n+0}')"
+          if [ "$count" -ne 0 ]; then
+            echo "::error::$count Android device(s) or emulator(s) connected. Disconnect them before CI instrumentation."
             exit 1
           fi
           if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
