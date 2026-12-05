@@ -87,6 +87,7 @@ export const navigation: NavigationItem[] = [
     roles: STUDENT_DIRECTORY_ROLES,
     children: [
       { title: "Students", href: "students", roles: STUDENT_DIRECTORY_ROLES },
+      { title: "Alumni", href: "alumni", roles: ADMIN_ROLES },
       {
         title: "Class-wise Report",
         href: "students/class-report",

@@ -87,6 +87,7 @@ model School {
   admissionContactTasks         AdmissionContactTask[]
   admissionDocuments            AdmissionDocument[]
   announcements                 Announcement[]
+  alumniProfiles                AlumniProfile[]
   attendance                    Attendance[]
   attendanceSessions            AttendanceSession[]
   auditLogs                     AuditLog[]
@@ -174,6 +175,7 @@ model School {
   attendanceComplianceCases     AttendanceComplianceCase[]
   attendanceComplianceNotices   AttendanceComplianceNotice[]
   studentComplianceConsents     StudentComplianceConsent[]
+  studentApaarWorkflows         StudentApaarWorkflow[]
   complianceDeadlines           ComplianceDeadline[]
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
@@ -286,6 +288,8 @@ model User {
   approvedVaultDevices        VaultDevice[]                  @relation("VaultDeviceApprover")
   createdComplianceNotices    AttendanceComplianceNotice[]   @relation("ComplianceNoticeCreator")
   updatedComplianceConsents   StudentComplianceConsent[]     @relation("ComplianceConsentUpdater")
+  updatedApaarWorkflows       StudentApaarWorkflow[]         @relation("ApaarWorkflowUpdater")
+  updatedAlumniProfiles       AlumniProfile[]                @relation("AlumniProfileUpdater")
   createdComplianceDeadlines  ComplianceDeadline[]           @relation("ComplianceDeadlineCreator")
 
   @@index([phone])
@@ -695,6 +699,8 @@ model Student {
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
   complianceConsents            StudentComplianceConsent[]
+  apaarWorkflow                 StudentApaarWorkflow?
+  alumniProfile                 AlumniProfile?
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
@@ -704,6 +710,34 @@ model Student {
   @@index([schoolId, phone])
   @@index([schoolId, status, createdAt])
   @@index([schoolId, isRte, status])
+}
+
+model AlumniProfile {
+  id               String                 @id @default(cuid())
+  schoolId         String
+  studentId        String                 @unique
+  graduationYear   Int
+  graduationClass  String?
+  currentCity      String?
+  higherEducation  String?
+  occupation       String?
+  organization     String?
+  linkedinUrl      String?
+  contactConsent   Boolean                @default(false)
+  engagementStatus AlumniEngagementStatus @default(UNCONTACTED)
+  lastContactedAt  DateTime?
+  notes            String?
+  updatedByUserId  String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  school           School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student          Student                @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  updatedBy        User?                  @relation("AlumniProfileUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, studentId])
+  @@index([schoolId, graduationYear])
+  @@index([schoolId, engagementStatus])
+  @@index([schoolId, contactConsent])
 }
 
 model SchoolPrivacyPolicy {
@@ -1654,6 +1688,26 @@ model StudentComplianceConsent {
 
   @@unique([academicYearId, studentId, kind])
   @@index([schoolId, academicYearId, status])
+}
+
+model StudentApaarWorkflow {
+  id                  String              @id @default(cuid())
+  schoolId            String
+  studentId           String              @unique
+  status              ApaarWorkflowStatus @default(NOT_SUBMITTED)
+  submissionReference String?             @db.VarChar(500)
+  rejectionReason     String?             @db.VarChar(1000)
+  submittedAt         DateTime?
+  generatedAt         DateTime?
+  updatedByUserId     String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  school              School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student             Student             @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  updatedBy           User?               @relation("ApaarWorkflowUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, studentId])
+  @@index([schoolId, status, updatedAt(sort: Desc)])
 }
 
 model ComplianceDeadline {
@@ -3044,6 +3098,13 @@ enum StudentConsentStatus {
   NOT_REQUIRED
 }
 
+enum ApaarWorkflowStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  GENERATED
+  REJECTED
+}
+
 enum ComplianceDeadlineCategory {
   UDISE
   APAAR
@@ -3096,6 +3157,15 @@ enum StudentStatus {
   DROPPED
   NOT_COMING
   INACTIVE
+}
+
+enum AlumniEngagementStatus {
+  UNCONTACTED
+  CONTACTED
+  ENGAGED
+  MENTOR
+  DONOR
+  DO_NOT_CONTACT
 }
 
 enum AdmissionApplicationStatus {

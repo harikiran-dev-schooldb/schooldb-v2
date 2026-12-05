@@ -1,4 +1,5 @@
 import type {
+  ApaarWorkflowStatus,
   AttendanceComplianceCaseStatus,
   AttendanceNoticeChannel,
   Prisma,
@@ -13,6 +14,8 @@ import { prisma } from "@/lib/prisma";
 
 import {
   READINESS_ISSUE_LABELS,
+  apaarReadinessStage,
+  apaarSubmissionReady,
   csvCell,
   studentReadiness,
 } from "./readiness";
@@ -177,6 +180,8 @@ export async function getComplianceOverview(schoolId: string) {
         readinessScore: 0,
         udiseReady: 0,
         apaarReady: 0,
+        apaarSubmitted: 0,
+        apaarActionable: 0,
         penReady: 0,
         lowAttendance: 0,
         openCases: 0,
@@ -187,7 +192,7 @@ export async function getComplianceOverview(schoolId: string) {
     };
   }
 
-  const [enrollments, attendanceReport, cases, consents, deadlines] = await Promise.all([
+  const [enrollments, attendanceReport, cases, consents, apaarWorkflows, deadlines] = await Promise.all([
     prisma.studentEnrollment.findMany({
       where: {
         schoolId,
@@ -257,6 +262,19 @@ export async function getComplianceOverview(schoolId: string) {
         updatedAt: true,
       },
     }),
+    prisma.studentApaarWorkflow.findMany({
+      where: { schoolId },
+      select: {
+        id: true,
+        studentId: true,
+        status: true,
+        submissionReference: true,
+        rejectionReason: true,
+        submittedAt: true,
+        generatedAt: true,
+        updatedAt: true,
+      },
+    }),
     prisma.complianceDeadline.findMany({
       where: { schoolId, academicYearId: scope.academicYear.id },
       orderBy: [{ status: "asc" }, { dueDate: "asc" }],
@@ -278,8 +296,18 @@ export async function getComplianceOverview(schoolId: string) {
     enrollments.map((item) => [item.studentId, item]),
   );
   const consentByStudent = new Map(consents.map((item) => [item.studentId, item]));
+  const apaarWorkflowByStudent = new Map(apaarWorkflows.map((item) => [item.studentId, item]));
   const identityRows = enrollments.map((enrollment) => {
     const readiness = studentReadiness(enrollment.student);
+    const apaarConsent = consentByStudent.get(enrollment.studentId) ?? null;
+    const apaarWorkflow = apaarWorkflowByStudent.get(enrollment.studentId) ?? null;
+    const apaarStage = apaarReadinessStage({
+      fullName: enrollment.student.fullName,
+      penNo: enrollment.student.penNo,
+      apaarId: enrollment.student.apaarId,
+      consentStatus: apaarConsent?.status,
+      workflowStatus: apaarWorkflow?.status,
+    });
     return {
       enrollmentId: enrollment.id,
       studentId: enrollment.studentId,
@@ -294,7 +322,9 @@ export async function getComplianceOverview(schoolId: string) {
       penReady: readiness.penReady,
       parentContactAvailable: readiness.parentContactAvailable,
       profile: enrollment.student,
-      apaarConsent: consentByStudent.get(enrollment.studentId) ?? null,
+      apaarConsent,
+      apaarWorkflow,
+      apaarStage,
       issues: readiness.issues.map((issue) => ({
         key: issue,
         label: READINESS_ISSUE_LABELS[issue],
@@ -339,6 +369,8 @@ export async function getComplianceOverview(schoolId: string) {
       readinessScore: identityRows.length ? Math.round(totalScore / identityRows.length) : 0,
       udiseReady: identityRows.filter((row) => row.coreReady).length,
       apaarReady: identityRows.filter((row) => row.apaarReady).length,
+      apaarSubmitted: identityRows.filter((row) => row.apaarStage === "SUBMITTED").length,
+      apaarActionable: identityRows.filter((row) => row.apaarStage === "READY").length,
       penReady: identityRows.filter((row) => row.penReady).length,
       lowAttendance: attendanceRows.length,
       openCases: cases.filter((item) => item.status !== "RESOLVED").length,
@@ -685,6 +717,129 @@ export async function updateApaarConsent(input: {
   });
 }
 
+export async function updateApaarWorkflow(input: {
+  actor: AuditActor;
+  studentId: string;
+  status: ApaarWorkflowStatus;
+  submissionReference?: string;
+  rejectionReason?: string;
+  apaarId?: string;
+}) {
+  const scope = await complianceScope(input.actor.schoolId);
+  if (!scope.academicYear) throw new ApiError(409, "Activate an academic year first.");
+
+  const enrollment = await prisma.studentEnrollment.findFirst({
+    where: {
+      schoolId: input.actor.schoolId,
+      academicYearId: scope.academicYear.id,
+      studentId: input.studentId,
+      active: true,
+      student: { status: "ACTIVE" },
+    },
+    select: {
+      student: {
+        select: {
+          id: true,
+          fullName: true,
+          admissionNo: true,
+          penNo: true,
+          apaarId: true,
+        },
+      },
+    },
+  });
+  if (!enrollment) throw new ApiError(404, "Active student enrollment not found.");
+
+  const consent = await prisma.studentComplianceConsent.findUnique({
+    where: {
+      academicYearId_studentId_kind: {
+        academicYearId: scope.academicYear.id,
+        studentId: input.studentId,
+        kind: "APAAR",
+      },
+    },
+    select: { status: true },
+  });
+  const currentWorkflow = await prisma.studentApaarWorkflow.findUnique({
+    where: { studentId: input.studentId },
+    select: { status: true, submittedAt: true, generatedAt: true },
+  });
+
+  if (input.status === "SUBMITTED" && !apaarSubmissionReady({
+    fullName: enrollment.student.fullName,
+    penNo: enrollment.student.penNo,
+    apaarId: enrollment.student.apaarId,
+    consentStatus: consent?.status,
+  })) {
+    throw new ApiError(409, "Complete the PEN, student name and APAAR consent before submission.");
+  }
+  if (input.status === "GENERATED" && !/^\d{12}$/.test(input.apaarId || "")) {
+    throw new ApiError(400, "Enter the 12-digit APAAR ID before marking the record generated.");
+  }
+  if (input.status === "REJECTED" && (input.rejectionReason?.trim().length ?? 0) < 3) {
+    throw new ApiError(400, "Record a rejection reason.");
+  }
+  if (enrollment.student.apaarId && input.status !== "GENERATED") {
+    throw new ApiError(409, "This student already has an APAAR ID. Keep the workflow marked generated.");
+  }
+
+  const now = new Date();
+  const submittedAt = input.status === "SUBMITTED"
+    ? now
+    : input.status === "GENERATED"
+      ? currentWorkflow?.submittedAt ?? now
+      : input.status === "REJECTED"
+        ? currentWorkflow?.submittedAt ?? null
+        : null;
+  const generatedAt = input.status === "GENERATED"
+    ? currentWorkflow?.generatedAt ?? now
+    : null;
+  return prisma.$transaction(async (tx) => {
+    if (input.status === "GENERATED") {
+      await tx.student.update({
+        where: { id: enrollment.student.id, schoolId: input.actor.schoolId },
+        data: { apaarId: input.apaarId },
+      });
+    }
+    const workflow = await tx.studentApaarWorkflow.upsert({
+      where: { studentId: input.studentId },
+      create: {
+        schoolId: input.actor.schoolId,
+        studentId: input.studentId,
+        status: input.status,
+        submissionReference: input.submissionReference || null,
+        rejectionReason: input.status === "REJECTED" ? input.rejectionReason || null : null,
+        submittedAt,
+        generatedAt,
+        updatedByUserId: input.actor.userId,
+      },
+      update: {
+        status: input.status,
+        submissionReference: input.submissionReference || null,
+        rejectionReason: input.status === "REJECTED" ? input.rejectionReason || null : null,
+        submittedAt,
+        generatedAt,
+        updatedByUserId: input.actor.userId,
+      },
+    });
+    await writeAuditLog(tx, {
+      actor: input.actor,
+      module: "STUDENT_RECORDS",
+      action: "UPDATE",
+      entityType: "APAAR_WORKFLOW",
+      entityId: workflow.id,
+      summary: `Changed APAAR workflow for ${enrollment.student.fullName || enrollment.student.admissionNo} to ${input.status.toLowerCase().replaceAll("_", " ")}.`,
+      metadata: {
+        studentId: input.studentId,
+        status: input.status,
+        hasSubmissionReference: Boolean(input.submissionReference),
+        hasRejectionReason: Boolean(input.rejectionReason),
+      },
+    });
+    return workflow;
+  });
+}
+
 export async function saveUdiseCode(input: { actor: AuditActor; udiseCode: string }) {
   const current = await prisma.schoolAdministrationProfile.findUnique({
     where: { schoolId: input.actor.schoolId },
@@ -787,6 +942,8 @@ export async function buildUdiseExport(schoolId: string) {
     "Readiness Score",
     "UDISE Core Ready",
     "APAAR Ready",
+    "APAAR Workflow",
+    "APAAR Consent",
     "PEN Ready",
     "Parent Contact Available",
     "Readiness Issues",
@@ -802,6 +959,8 @@ export async function buildUdiseExport(schoolId: string) {
     row.score,
     row.coreReady ? "Yes" : "No",
     row.apaarReady ? "Yes" : "No",
+    row.apaarStage,
+    row.apaarConsent?.status ?? "PENDING",
     row.penReady ? "Yes" : "No",
     row.parentContactAvailable ? "Yes" : "No",
     row.issues.map((issue) => issue.label).join("; "),

@@ -38,6 +38,8 @@ import { Textarea } from "@/components/ui/textarea";
 type CaseStatus = "OPEN" | "NOTICE_SENT" | "ACKNOWLEDGED" | "RESOLVED";
 type NoticeChannel = "EMAIL" | "WHATSAPP" | "REGISTERED_POST" | "IN_PERSON" | "OTHER";
 type ConsentStatus = "PENDING" | "RECEIVED" | "DECLINED" | "NOT_REQUIRED";
+type ApaarWorkflowStatus = "NOT_SUBMITTED" | "SUBMITTED" | "GENERATED" | "REJECTED";
+type ApaarStage = "MISSING_DATA" | "NEEDS_CONSENT" | "READY" | "SUBMITTED" | "GENERATED" | "REJECTED";
 type DeadlineStatus = "UPCOMING" | "COMPLETED" | "CANCELLED";
 type DeadlineCategory = "UDISE" | "APAAR" | "ATTENDANCE" | "BOARD" | "OTHER";
 
@@ -74,6 +76,8 @@ type Overview = {
     readinessScore: number;
     udiseReady: number;
     apaarReady: number;
+    apaarSubmitted: number;
+    apaarActionable: number;
     penReady: number;
     lowAttendance: number;
     openCases: number;
@@ -98,6 +102,16 @@ type Overview = {
       evidenceReference: string | null;
       notes: string | null;
       receivedAt: string | null;
+      updatedAt: string;
+    };
+    apaarStage: ApaarStage;
+    apaarWorkflow: null | {
+      id: string;
+      status: ApaarWorkflowStatus;
+      submissionReference: string | null;
+      rejectionReason: string | null;
+      submittedAt: string | null;
+      generatedAt: string | null;
       updatedAt: string;
     };
     issues: Array<{ key: string; label: string }>;
@@ -250,6 +264,26 @@ function statusBadge(status: CaseStatus) {
   return <Badge variant={variants[status]}>{labels[status]}</Badge>;
 }
 
+function apaarStageBadge(stage: ApaarStage) {
+  const labels: Record<ApaarStage, string> = {
+    MISSING_DATA: "Missing data",
+    NEEDS_CONSENT: "Needs consent",
+    READY: "Ready to submit",
+    SUBMITTED: "Submitted",
+    GENERATED: "Generated",
+    REJECTED: "Rejected",
+  };
+  const variants: Record<ApaarStage, "warning" | "info" | "success" | "outline"> = {
+    MISSING_DATA: "warning",
+    NEEDS_CONSENT: "warning",
+    READY: "success",
+    SUBMITTED: "info",
+    GENERATED: "success",
+    REJECTED: "warning",
+  };
+  return <Badge variant={variants[stage]}>{labels[stage]}</Badge>;
+}
+
 export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -265,6 +299,11 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   const [consentStatus, setConsentStatus] = useState<ConsentStatus>("PENDING");
   const [consentEvidence, setConsentEvidence] = useState("");
   const [consentNotes, setConsentNotes] = useState("");
+  const [apaarTarget, setApaarTarget] = useState<IdentityTarget | null>(null);
+  const [apaarStatus, setApaarStatus] = useState<ApaarWorkflowStatus>("NOT_SUBMITTED");
+  const [apaarReference, setApaarReference] = useState("");
+  const [apaarRejectionReason, setApaarRejectionReason] = useState("");
+  const [apaarId, setApaarId] = useState("");
   const [udiseOpen, setUdiseOpen] = useState(false);
   const [udiseCode, setUdiseCode] = useState("");
   const [deadlineOpen, setDeadlineOpen] = useState(false);
@@ -411,6 +450,40 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
     }
   }
 
+  function openApaarWorkflow(row: IdentityTarget) {
+    setApaarTarget(row);
+    setApaarStatus(row.apaarStage === "GENERATED" ? "GENERATED" : row.apaarWorkflow?.status ?? "NOT_SUBMITTED");
+    setApaarReference(row.apaarWorkflow?.submissionReference ?? "");
+    setApaarRejectionReason(row.apaarWorkflow?.rejectionReason ?? "");
+    setApaarId(row.profile.apaarId ?? "");
+  }
+
+  async function saveApaarWorkflow() {
+    if (!apaarTarget) return;
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/v1/compliance/apaar/${apaarTarget.studentId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: apaarStatus,
+          submissionReference: apaarReference.trim() || undefined,
+          rejectionReason: apaarRejectionReason.trim() || undefined,
+          apaarId: apaarStatus === "GENERATED" ? apaarId.trim() : undefined,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to update the APAAR workflow.");
+      toast.success("APAAR workflow updated.");
+      setApaarTarget(null);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update the APAAR workflow.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveUdise() {
     setSaving(true);
     try {
@@ -552,7 +625,7 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Overall readiness" value={`${overview.summary.readinessScore}%`} detail={`${total} active student record${total === 1 ? "" : "s"} reviewed`} icon={ShieldCheck} />
         <MetricCard label="UDISE core ready" value={`${overview.summary.udiseReady}/${total}`} detail={`${percentage(overview.summary.udiseReady, total)}% have complete core identity and contact fields`} icon={ClipboardCheck} tone="success" />
-        <MetricCard label="APAAR recorded" value={`${overview.summary.apaarReady}/${total}`} detail={`${overview.summary.penReady}/${total} also have PEN recorded`} icon={BadgeCheck} tone="success" />
+        <MetricCard label="APAAR generated" value={`${overview.summary.apaarReady}/${total}`} detail={`${overview.summary.apaarActionable} ready · ${overview.summary.apaarSubmitted} submitted · ${overview.summary.penReady}/${total} have PEN`} icon={BadgeCheck} tone="success" />
         <MetricCard label="Attendance attention" value={overview.summary.lowAttendance} detail={`${overview.summary.openCases} evidence case${overview.summary.openCases === 1 ? "" : "s"} currently open`} icon={AlertTriangle} tone="warning" />
       </section>
 
@@ -608,9 +681,9 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm">
+              <table className="w-full min-w-[1080px] text-sm">
                 <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th><th className="px-5 py-3">APAAR consent</th><th className="px-5 py-3 text-right">Action</th></tr>
+                  <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th><th className="px-5 py-3">APAAR consent</th><th className="px-5 py-3">APAAR workflow</th><th className="px-5 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody>
                   {priorityRows.map((row) => (
@@ -620,7 +693,8 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
                       <td className="px-5 py-4"><ReadinessBar score={row.score} /></td>
                       <td className="px-5 py-4"><div className="flex max-w-xl flex-wrap gap-1.5">{row.issues.length ? row.issues.map((issue) => <Badge key={issue.key} variant={issue.key === "APAAR_ID" || issue.key === "PEN_NO" ? "info" : "warning"}>{issue.label}</Badge>) : <Badge variant="success">Complete</Badge>}</div></td>
                       <td className="px-5 py-4"><Button size="sm" variant="outline" onClick={() => openConsent(row)}>{row.apaarConsent?.status ? row.apaarConsent.status.replaceAll("_", " ") : "Record status"}</Button></td>
-                      <td className="px-5 py-4 text-right"><Button size="sm" onClick={() => openStudentEditor(row)}><Pencil className="size-4" /> Fix record</Button></td>
+                      <td className="px-5 py-4">{apaarStageBadge(row.apaarStage)}{row.apaarWorkflow?.submissionReference ? <p className="mt-1 max-w-40 truncate text-xs text-muted-foreground">{row.apaarWorkflow.submissionReference}</p> : null}</td>
+                      <td className="px-5 py-4"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => openApaarWorkflow(row)}>Update APAAR</Button><Button size="sm" onClick={() => openStudentEditor(row)}><Pencil className="size-4" /> Fix record</Button></div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -719,6 +793,18 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
           <div className="space-y-2"><label htmlFor="consent-evidence" className="text-sm font-semibold">Evidence reference</label><Input id="consent-evidence" value={consentEvidence} onChange={(event) => setConsentEvidence(event.target.value)} placeholder="Consent form number, file reference or register page" maxLength={500} /></div>
           <div className="space-y-2"><label htmlFor="consent-notes" className="text-sm font-semibold">Notes</label><Textarea id="consent-notes" value={consentNotes} onChange={(event) => setConsentNotes(event.target.value)} maxLength={1000} /></div>
           <DialogFooter><Button variant="outline" onClick={() => setConsentTarget(null)} disabled={saving}>Cancel</Button><Button onClick={() => void saveConsent()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />} Save consent</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(apaarTarget)} onOpenChange={(open) => { if (!open && !saving) setApaarTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>APAAR workflow</DialogTitle><DialogDescription>Move a ready student through submission, generation or rejection. Every change is school-scoped and audited.</DialogDescription></DialogHeader>
+          {apaarTarget ? <div className="rounded-xl border bg-muted/30 p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-bold">{apaarTarget.fullName}</p><p className="text-muted-foreground">Admission {apaarTarget.admissionNo} · PEN {apaarTarget.profile.penNo || "missing"}</p></div>{apaarStageBadge(apaarTarget.apaarStage)}</div></div> : null}
+          <div className="space-y-2"><label htmlFor="apaar-workflow-status" className="text-sm font-semibold">Workflow status</label><select id="apaar-workflow-status" value={apaarStatus} onChange={(event) => setApaarStatus(event.target.value as ApaarWorkflowStatus)} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"><option value="NOT_SUBMITTED">Not submitted</option><option value="SUBMITTED">Submitted</option><option value="GENERATED">Generated</option><option value="REJECTED">Rejected</option></select></div>
+          <div className="space-y-2"><label htmlFor="apaar-submission-reference" className="text-sm font-semibold">Submission reference</label><Input id="apaar-submission-reference" value={apaarReference} onChange={(event) => setApaarReference(event.target.value)} placeholder="UDISE+ batch, acknowledgement or register reference" maxLength={500} /></div>
+          {apaarStatus === "GENERATED" ? <div className="space-y-2"><label htmlFor="generated-apaar-id" className="text-sm font-semibold">12-digit APAAR ID</label><Input id="generated-apaar-id" inputMode="numeric" value={apaarId} onChange={(event) => setApaarId(event.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 digits" maxLength={12} /></div> : null}
+          {apaarStatus === "REJECTED" ? <div className="space-y-2"><label htmlFor="apaar-rejection-reason" className="text-sm font-semibold">Rejection reason</label><Textarea id="apaar-rejection-reason" value={apaarRejectionReason} onChange={(event) => setApaarRejectionReason(event.target.value)} placeholder="Record the mismatch or rejection returned by the authority" maxLength={1000} /></div> : null}
+          <DialogFooter><Button variant="outline" onClick={() => setApaarTarget(null)} disabled={saving}>Cancel</Button><Button onClick={() => void saveApaarWorkflow()} disabled={saving || (apaarStatus === "GENERATED" && apaarId.length !== 12) || (apaarStatus === "REJECTED" && apaarRejectionReason.trim().length < 3)}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />} Save workflow</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
