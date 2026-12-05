@@ -130,9 +130,27 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
         with:
           persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
@@ -163,9 +181,27 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
         with:
           persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
@@ -196,9 +232,27 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
         with:
           persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
@@ -258,9 +312,27 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
         with:
           persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
