@@ -312,6 +312,9 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   const [deadlineDate, setDeadlineDate] = useState("");
   const [deadlineNotes, setDeadlineNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [identitySearch, setIdentitySearch] = useState("");
+  const [stageFilter, setStageFilter] = useState<ApaarStage | "ALL">("ALL");
+  const [identityPage, setIdentityPage] = useState(1);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -343,10 +346,13 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
     };
   }, []);
 
-  const priorityRows = useMemo(
-    () => overview?.identityRows.slice(0, 100) ?? [],
-    [overview],
-  );
+  const matchedIdentityRows = useMemo(() => {
+    const term = identitySearch.trim().toLowerCase();
+    return (overview?.identityRows ?? []).filter(row => (stageFilter === "ALL" || row.apaarStage === stageFilter) && [row.fullName, row.admissionNo, row.className, row.sectionName].some(value => value.toLowerCase().includes(term))).sort((a, b) => a.score - b.score);
+  }, [overview, identitySearch, stageFilter]);
+  const identityPages = Math.max(1, Math.ceil(matchedIdentityRows.length / 50));
+  const safeIdentityPage = Math.min(identityPage, identityPages);
+  const priorityRows = matchedIdentityRows.slice((safeIdentityPage - 1) * 50, safeIdentityPage * 50);
   const needsReviewCount = useMemo(
     () => overview?.identityRows.filter((row) => row.issues.length > 0).length ?? 0,
     [overview],
@@ -569,7 +575,9 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
     );
   }
 
-  if (!overview?.scope.academicYear) {
+  if (!overview) return <Card><CardContent className="space-y-3 p-6 text-center"><p role="alert">Compliance data could not be loaded.</p><Button type="button" variant="outline" disabled={refreshing} onClick={() => void load()}>Retry</Button></CardContent></Card>;
+
+  if (!overview.scope.academicYear) {
     return (
       <Card>
         <CardContent className="flex min-h-72 flex-col items-center justify-center text-center">
@@ -585,8 +593,8 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
 
   const total = overview.summary.students;
   return (
-    <div className="space-y-6">
-      <section className="rounded-3xl border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-emerald-500/[0.06] p-5 shadow-sm sm:p-7">
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-emerald-500/[0.06] p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap gap-2">
@@ -672,17 +680,23 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
             <Badge variant={needsReviewCount ? "warning" : "success"}>{needsReviewCount} need review</Badge>
           </div>
         </CardHeader>
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+          <Input aria-label="Find student compliance records" placeholder="Name, admission number, class or section" value={identitySearch} onChange={event => { setIdentitySearch(event.target.value); setIdentityPage(1); }} className="w-full sm:max-w-xs"/>
+          <select aria-label="APAAR workflow stage" value={stageFilter} onChange={event => { setStageFilter(event.target.value as ApaarStage | "ALL"); setIdentityPage(1); }} className="h-10 rounded-lg border border-input bg-card px-3 text-sm"><option value="ALL">All APAAR stages</option>{(["MISSING_DATA","NEEDS_CONSENT","READY","SUBMITTED","GENERATED","REJECTED"] as const).map(stage => <option key={stage} value={stage}>{stage.replaceAll("_", " ")}</option>)}</select>
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setIdentitySearch(""); setStageFilter("ALL"); setIdentityPage(1); }}>Clear</Button>
+          <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">{matchedIdentityRows.length} matching</span>
+        </div>
         <CardContent className="p-0">
           {priorityRows.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center p-6 text-center">
               <UserRoundCheck className="size-9 text-emerald-600" />
-              <p className="mt-3 font-bold">No active student records</p>
-              <p className="mt-1 text-sm text-muted-foreground">Use bulk student onboarding to add records to this academic year.</p>
+              <p className="mt-3 font-bold">No matching student records</p>
+              <p className="mt-1 text-sm text-muted-foreground">Change the filters, or use bulk onboarding if the year has no students.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[65dvh] overflow-auto">
               <table className="w-full min-w-[1080px] text-sm">
-                <thead className="bg-muted/40 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <thead className="sticky top-0 z-10 bg-card text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th><th className="px-5 py-3">APAAR consent</th><th className="px-5 py-3">APAAR workflow</th><th className="px-5 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody>
@@ -701,6 +715,7 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
               </table>
             </div>
           )}
+          {identityPages > 1 && <div className="flex items-center justify-between gap-2 border-t p-3"><Button type="button" size="sm" variant="outline" disabled={safeIdentityPage === 1} onClick={() => setIdentityPage(safeIdentityPage - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {safeIdentityPage} of {identityPages}</span><Button type="button" size="sm" variant="outline" disabled={safeIdentityPage === identityPages} onClick={() => setIdentityPage(safeIdentityPage + 1)}>Next</Button></div>}
         </CardContent>
       </Card>
 
