@@ -54,6 +54,8 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   const [sectionId, setSectionId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [incompleteOnly, setIncompleteOnly] = useState(false);
 
   const loadExam = useCallback(async () => {
     try {
@@ -89,6 +91,9 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
     return [...sectionSpecific, ...allSections.filter((schedule) => !specificSubjects.has(schedule.subjectId))]
       .sort((a, b) => a.subject.name.localeCompare(b.subject.name));
   }, [classId, schedules, sectionId]);
+
+  const incomplete = (student: Student) => subjects.some(schedule => { const mark = student.marks[schedule.id]; return !mark || (mark.status === "PRESENT" && (schedule.assessmentType === "GRADE" ? !mark.grade : mark.marksObtained === "")); });
+  const visibleStudents = students.filter(student => (!incompleteOnly || incomplete(student)) && [student.student.fullName, student.student.admissionNo, student.rollNo].some(value => String(value ?? "").toLowerCase().includes(studentSearch.trim().toLowerCase())));
 
   const loadStudents = useCallback(async () => {
     if (!classId || !sectionId || subjects.length === 0) {
@@ -243,7 +248,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   if (loading && !examName) return <div className="p-6">Loading exam...</div>;
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)] w-full flex-col gap-6 p-4 sm:p-5 lg:p-6">
+    <div className="flex w-full flex-col gap-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <Button variant="outline" size="icon" onClick={() => router.push(`/${schoolSlug}/exams/${examId}`)}>
@@ -258,7 +263,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
           <Button variant="outline" disabled={loading || saving || !sectionId} onClick={() => void loadStudents()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
-          <Button disabled={saving || students.length === 0} onClick={() => void saveResults()}>
+          <Button disabled={loading || saving || students.length === 0} onClick={() => void saveResults()}>
             <Save className="mr-2 h-4 w-4" /> {saving ? "Saving..." : "Save All Results"}
           </Button>
         </div>
@@ -286,24 +291,24 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
         <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No active students found for this class and section.</CardContent></Card>
       ) : (
         <Card className="overflow-hidden rounded-2xl">
-          <CardHeader className="border-b py-4"><CardTitle className="text-base">{examName} · {students.length} Students · {subjects.length} Subjects</CardTitle></CardHeader>
+          <CardHeader className="border-b py-3"><CardTitle className="text-base">{examName} · {students.length} Students · {subjects.length} Subjects</CardTitle><div className="flex flex-wrap items-center gap-2"><Input aria-label="Search students in marks grid" placeholder="Name, roll or admission no." value={studentSearch} onChange={event => setStudentSearch(event.target.value)} className="w-full sm:max-w-xs"/><Button type="button" size="sm" variant={incompleteOnly ? "secondary" : "outline"} aria-pressed={incompleteOnly} onClick={() => setIncompleteOnly(value => !value)}>Incomplete only</Button><span className="text-xs text-muted-foreground" aria-live="polite">{visibleStudents.length} shown · {students.filter(incomplete).length} incomplete · Save applies to all students</span></div></CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
+            <div className="max-h-[65dvh] overflow-auto">
               <table className="w-full min-w-max text-sm">
-                <thead><tr className="bg-muted/50">
-                  <th className="sticky left-0 z-20 w-[70px] border-b border-r bg-muted/50 p-3 text-left">R.No</th>
-                  <th className="sticky left-[70px] z-20 min-w-[130px] border-b border-r bg-muted/50 p-3 text-left">Adm No.</th>
-                  <th className="sticky left-[200px] z-20 min-w-[210px] border-b border-r bg-muted/50 p-3 text-left">Student Name</th>
+                <thead className="sticky top-0 z-30 bg-card"><tr className="bg-card">
+                  <th className="sticky left-0 z-20 w-[70px] border-b border-r bg-card p-3 text-left">R.No</th>
+                  <th className="sticky left-[70px] z-20 min-w-[130px] border-b border-r bg-card p-3 text-left">Adm No.</th>
+                  <th className="sticky left-[200px] z-20 min-w-[210px] border-b border-r bg-card p-3 text-left">Student Name</th>
                   {subjects.map((schedule) => <th key={schedule.id} className="min-w-[145px] border-b border-r p-3 text-center"><div className="font-semibold">{schedule.subject.name}</div><div className="mt-1 text-xs text-muted-foreground">{schedule.assessmentType === "GRADE" ? "Grades" : `Max ${Number(schedule.maxMarks)}`}</div></th>)}
                 </tr></thead>
-                <tbody>{students.map((student) => <tr key={student.studentEnrollmentId} className="border-b hover:bg-muted/20">
+                <tbody>{visibleStudents.length === 0 && <tr><td colSpan={subjects.length + 3} className="p-4 text-center text-muted-foreground">No students match these filters.</td></tr>}{visibleStudents.map((student) => <tr key={student.studentEnrollmentId} className="border-b hover:bg-muted/20">
                   <td className="sticky left-0 z-10 border-r bg-background p-3 font-semibold">{student.rollNo ?? "—"}</td>
                   <td className="sticky left-[70px] z-10 border-r bg-background p-3 font-medium">{student.student.admissionNo}</td>
                   <td className="sticky left-[200px] z-10 border-r bg-background p-3">{student.student.fullName || "—"}</td>
                   {subjects.map((schedule) => {
-                    const mark = student.marks[schedule.id] ?? { marksObtained: "", status: "PRESENT" as Status, remarks: "" };
+                    const mark = student.marks[schedule.id] ?? { marksObtained: "", status: "PRESENT" as Status, remarks: "", grade: "" };
                     return <td key={schedule.id} className="border-r p-2"><div className="flex min-w-[125px] gap-2">
-                      {schedule.assessmentType === "GRADE" ? <select value={mark.grade ?? ""} disabled={saving || mark.status !== "PRESENT"} onChange={(event) => updateGrade(student.studentEnrollmentId, schedule.id, event.target.value)} className="h-9 w-20 rounded-md border bg-background px-2 text-xs"><option value="">Grade</option>{EXAM_GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select> : <Input type="number" min="0" max={Number(schedule.maxMarks)} step="0.01" value={mark.marksObtained} disabled={saving || mark.status !== "PRESENT"} onChange={(event) => updateMark(student.studentEnrollmentId, schedule.id, event.target.value)} placeholder="Marks" className="w-20" />}
+                      {schedule.assessmentType === "GRADE" ? <select aria-label={`${student.student.admissionNo} ${schedule.subject.name} grade`} value={mark.grade ?? ""} disabled={saving || mark.status !== "PRESENT"} onChange={(event) => updateGrade(student.studentEnrollmentId, schedule.id, event.target.value)} className="h-9 w-20 rounded-md border bg-background px-2 text-xs"><option value="">Grade</option>{EXAM_GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select> : <Input aria-label={`${student.student.admissionNo} ${schedule.subject.name} marks`} type="number" min="0" max={Number(schedule.maxMarks)} step="0.01" value={mark.marksObtained} disabled={saving || mark.status !== "PRESENT"} onChange={(event) => updateMark(student.studentEnrollmentId, schedule.id, event.target.value)} placeholder="Marks" className="w-20" />}
                       <Button
                       type="button"
                       variant={mark.status === "ABSENT" ? "destructive" : mark.status === "EXEMPTED" ? "secondary" : "outline"}
@@ -318,7 +323,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
                               : "PRESENT";
                         updateStatus(student.studentEnrollmentId, schedule.id, nextStatus);
                       }}
-                      title="Cycle Present / Absent / Exempted"
+                      aria-label={`${student.student.admissionNo} ${schedule.subject.name}: ${mark.status}. Change status`} title="Cycle Present / Absent / Exempted"
                     >
                       {mark.status === "ABSENT" ? "AB" : mark.status === "EXEMPTED" ? "EX" : "P"}
                     </Button>
