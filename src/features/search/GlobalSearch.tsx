@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, LoaderCircle, Search } from "lucide-react";
+import { ArrowRight, LoaderCircle, Search, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useSchool } from "@/contexts/school-context";
 import { workspacePages } from "@/lib/workspace-navigation";
+import { EMPTY_WORKSPACE_PREFERENCES, parseWorkspacePreferences, updateWorkspacePreferences, workspacePreferenceKey, sanitizeWorkspacePreferences, type WorkspacePreferences } from "@/lib/workspace-preferences";
 
 type SearchResult = {
   id: string;
@@ -40,25 +41,43 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [kind, setKind] = useState<"All" | SearchResult["type"]>("All");
+  const pages = useMemo(() => workspacePages(school, membership, teacherAccess), [school, membership, teacherAccess]);
+  const allowed = useMemo(() => new Set(pages.map(page => page.href)), [pages]);
+  const preferenceKey = workspacePreferenceKey(schoolSlug, membership.id);
+  const [preferences, setPreferences] = useState<WorkspacePreferences>(EMPTY_WORKSPACE_PREFERENCES);
+  const safePreferences = sanitizeWorkspacePreferences(preferences, allowed);
+  const toResult = (page: (typeof pages)[number]): SearchResult => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` });
+  const shortcutRoutes = [...new Set([...safePreferences.pinned, ...safePreferences.recent, "dashboard", "teacher/dashboard", "admissions/dashboard", "students", "attendance", "fees/dashboard", "queries", ...pages.map(page => page.href)])].filter(href => allowed.has(href)).slice(0, 12);
+  const shortcuts = shortcutRoutes.flatMap(href => { const page = pages.find(entry => entry.href === href); return page ? [toResult(page)] : []; });
+  function loadPreferences() {
+    try { setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed)); }
+    catch { setPreferences(EMPTY_WORKSPACE_PREFERENCES); }
+  }
+  function savePreference(href: string, action: "pin" | "visit") {
+    const next = updateWorkspacePreferences(safePreferences, href, action, allowed);
+    setPreferences(next);
+    try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)); } catch { /* Browser storage is optional. */ }
+  }
   const pageResults = useMemo<SearchResult[]>(() => {
     const term = query.trim().toLowerCase();
     if (term.length < 2) return [];
-    return workspacePages(school, membership, teacherAccess)
+    return pages
       .filter(page => `${page.title} ${page.group} ${page.href}`.toLowerCase().includes(term))
       .slice(0, 10).map(page => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` }));
-  }, [query, school, membership, teacherAccess, schoolSlug]);
-  const matches = [...pageResults, ...results].filter(result => kind === "All" || result.type === kind);
+  }, [query, pages, schoolSlug]);
+  const matches = (query.trim().length < 2 && matches.length === 0 ? (kind === "All" || kind === "Page" ? shortcuts : []) : [...pageResults, ...results]).filter(result => kind === "All" || result.type === kind);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        try { setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed)); } catch { setPreferences(EMPTY_WORKSPACE_PREFERENCES); }
         setOpen(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [preferenceKey, allowed]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,9 +123,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   }, [open, query, schoolSlug, kind]);
 
   function openResult(result: SearchResult) {
-    setOpen(false);
-    setQuery("");
-    setResults([]);
+    if (result.type === "Page") savePreference(result.id.slice(5), "visit");
+    updateOpen(false);
     router.push(result.href);
   }
 
@@ -137,7 +155,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         aria-label="Search SchoolDB"
         title="Search SchoolDB (⌘K)"
         className="rounded-xl text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-sm"
-        onClick={() => setOpen(true)}
+        onClick={() => { loadPreferences(); setOpen(true); }}
       >
         <Search className="size-[18px]" />
       </Button>
@@ -157,6 +175,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter" && matches[0] && !loading) { event.preventDefault(); openResult(matches[0]); } }}
               placeholder="Search pages, names, admission numbers or tickets..."
               aria-label="Search SchoolDB records"
               className="pl-10 pr-10"
@@ -169,7 +188,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Search category">
             {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setKind(type); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
           </div>
-          <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card">
+          {query.trim().length < 2 && (kind === "All" || kind === "Page") && <p className="text-xs font-medium text-muted-foreground">Pinned and recent pages · select a star to personalize</p>}
+          <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card" aria-busy={loading}>
             {error && matches.length === 0 ? (
               <p className="p-5 text-sm text-red-600">{error}</p>
             ) : query.trim().length < 2 ? (
@@ -179,10 +199,10 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
             ) : (
               <div className="divide-y">
                 {matches.map((result) => (
+                  <div key={result.id} className="flex items-center">
                   <button
-                    key={result.id}
                     type="button"
-                    className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-muted/50 focus:bg-muted/50 focus:outline-none"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                     onClick={() => openResult(result)}
                   >
                     <span className="w-20 shrink-0 rounded-full bg-primary/10 px-2 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-primary">
@@ -194,13 +214,19 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                     </span>
                     <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
                   </button>
+                  {result.type === "Page" && (
+                    <Button type="button" variant="ghost" size="icon" className="mr-1 shrink-0" aria-pressed={safePreferences.pinned.includes(result.id.slice(5))} aria-label={`${safePreferences.pinned.includes(result.id.slice(5)) ? "Unpin" : "Pin"} ${result.title}`} onClick={() => savePreference(result.id.slice(5), "pin")}>
+                      <Star className={safePreferences.pinned.includes(result.id.slice(5)) ? "size-4 fill-primary text-primary" : "size-4 text-muted-foreground"} />
+                    </Button>
+                  )}
+                  </div>
                 ))}
               </div>
             )}
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Tip: press <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> or <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">Ctrl K</kbd> anywhere.
+            Press Enter to open the first result. Search: <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> or <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">Ctrl K</kbd> anywhere.
           </p>
         </DialogContent>
       </Dialog>

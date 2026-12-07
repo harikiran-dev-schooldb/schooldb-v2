@@ -22,6 +22,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useSchool } from "@/contexts/school-context";
 import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
+import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 
 /* ==========================================================================
    TYPES
@@ -352,7 +354,7 @@ function formatDateTime(value: string) {
    ========================================================================== */
 
 export default function DashboardPage() {
-  const { school, role, membership } = useSchool();
+  const { school, role, membership, teacherAccess } = useSchool();
   const dashboardCacheKey = `${school.slug}:${membership.id}:${new Date(
     membership.updatedAt,
   ).getTime()}`;
@@ -538,15 +540,18 @@ export default function DashboardPage() {
       }
     }
 
+    const permitted = items.filter(item => {
+      const path = item.href.split("?")[0];
+      return isMemberSchoolPathAllowed(school, membership, path, school.slug) && (role !== "TEACHER" || isTeacherRouteAllowed(teacherAccess, path.slice(school.slug.length + 2)));
+    });
+
     /* EVERYTHING OK */
 
-    if (items.length === 0) {
-      items.push({
-        title: "School operations are on track",
+    if (permitted.length === 0 && !loading && !error) {
+      permitted.push({
+        title: "No accessible pending actions",
 
-        description: canReadFees
-          ? "No critical attendance or fee alerts were detected."
-          : "No critical attendance alerts were detected.",
+        description: "No pending items were returned for your accessible workflows.",
 
         href: `/${school.slug}/dashboard`,
 
@@ -554,7 +559,8 @@ export default function DashboardPage() {
       });
     }
 
-    return items;
+    const priority = { danger: 0, warning: 1, info: 2, success: 3 };
+    return permitted.sort((a, b) => priority[a.tone] - priority[b.tone]);
   }, [
     attendance,
     canReadFees,
@@ -564,7 +570,7 @@ export default function DashboardPage() {
     data.outstandingAmount,
     data.outstandingCount,
     fees,
-    school.slug,
+    school, membership, role, teacherAccess, loading, error,
   ]);
 
   /* ==========================================================================
@@ -573,7 +579,7 @@ export default function DashboardPage() {
 
   const quickActions = [
     {
-      label: "Add Student",
+      label: "Students",
       href: `/${school.slug}/students`,
       icon: GraduationCap,
       visible: ["SUPER_ADMIN", "SCHOOL_ADMIN", "RECEPTIONIST"].includes(role),
@@ -596,7 +602,7 @@ export default function DashboardPage() {
       icon: Clock3,
       visible: isAdministrator,
     },
-  ].filter((action) => action.visible);
+  ].filter((action) => action.visible && isMemberSchoolPathAllowed(school, membership, action.href, school.slug) && (role !== "TEACHER" || isTeacherRouteAllowed(teacherAccess, action.href.slice(school.slug.length + 2))));
 
   /* ==========================================================================
      RENDER
@@ -782,12 +788,12 @@ export default function DashboardPage() {
           <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
             <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
             <div className="mt-1 flex items-center justify-between gap-3">
-              <CardTitle className="text-lg text-card-foreground">Action center</CardTitle>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{actionItems.length} items</span>
+              <CardTitle className="text-lg text-card-foreground">Action inbox</CardTitle>
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items</span>
             </div>
           </CardHeader>
           <CardContent className="p-2.5">
-            {actionItems.map((item) => (
+            {loading ? <p className="px-3 py-3 text-sm text-muted-foreground" role="status">Loading actions…</p> : error ? <p className="px-3 py-3 text-sm text-muted-foreground">Actions unavailable. Refresh to retry.</p> : actionItems.map((item) => (
               <Link key={item.title} href={item.href} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/60">
                 <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
                   item.tone === "danger" ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300" :
