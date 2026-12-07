@@ -14,7 +14,7 @@ import {
 } from "../constants/student-status";
 
 export function StudentTable() {
-  const { membership } = useSchool();
+  const { membership, school } = useSchool();
   const canManageStudents = hasModuleAccess(membership, "STUDENTS", "MANAGE");
   const {
     students,
@@ -76,6 +76,7 @@ export function StudentTable() {
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span>{error}</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={reload}>Retry</Button></div>}
       <DataGrid
         columnControls
+        viewStorageKey={`schooldb:student-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`}
         columns={canManageStudents
           ? studentColumns
           : studentColumns.filter((column) => column.id !== "actions")}

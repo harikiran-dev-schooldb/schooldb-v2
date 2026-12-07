@@ -1,4 +1,4 @@
-# SchoolDB 7.0 — Connected Workspace (phases 1–2)
+# SchoolDB 7.0 — Connected Workspace (incremental phases 1–6)
 
 This incremental candidate extends existing navigation, search, dashboard, data-grid and native themes. No schema, auth, payment, tenant or vault changes.
 
@@ -13,8 +13,28 @@ This incremental candidate extends existing navigation, search, dashboard, data-
 - Student directory handles API failures with retry and clears failed results. Admissions panels and detail dialogs are compacted.
 - No new sensitive data, endpoint, database migration or authorization change.
 
-## Follow-on scope (not implemented here)
-Student lifecycle and APAAR/alumni integration, complete admissions/attendance/fee/exam workflow redesign, saved table views and bulk actions, offline synchronization changes, role-specific personalized home screens, broader Android redesign. Audit each existing flow before changing it. Do not duplicate existing modules.
+## Phase 3 — Daily operations
+- Attendance search includes roll number and status/exception filters; bulk marking still applies to the full register.
+- Fee collection supports outstanding-only display, stale-request cancellation and explicit retry; payment endpoints unchanged.
+- Marks grid supports incomplete/search filtering, accessible input names, sticky header, and partial-save reporting. Save still applies to all loaded students.
+- Compact admissions pipeline and bulk operation list reuse existing validated workflows.
+
+## Phase 4 — Lifecycle and compliance
+- Alumni directory retry, clear filters and theme-aware controls; alumni self-service theme and unchanged-form guard.
+- APAAR stage filter, identity search and pagination over the existing API response; initial load failure distinguished from missing academic year.
+- Student activity type filtering and next-page retry without discarding already loaded history.
+
+## Phase 5 — Android workspaces
+- Main native role and admin headers, status-bar appearance, navigation sizing, and default-network connectivity status.
+- Support inbox, work panel, navigation and offline visibility; existing queued writes and authentication unchanged.
+
+## Phase 6 — Personalized and resilient workspace
+- Dashboard reads permitted pinned/recent shortcuts; local display save/restore/reset on the student table.
+- Web offline status is informational, not a new offline write queue.
+- Marks request generation guards and all-settled subject save reporting; fee dialog starts with the selected installment or the earliest unpaid prerequisite in its fee plan.
+
+## Remaining release scope
+These are incremental improvements to existing flows, not a complete screen-by-screen redesign. Full saved filters and bulk editing across every table, student-to-alumni/APAAR cross-module deep links, complete Android screen redesign, and offline synchronization protocol changes are not included. No new schema or permission changes. Performance, visual and end-to-end behavior remain unverified.
 
 ## Release gates
-Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run lint/typecheck/unit tests, disposable Postgres migration and restore verification, production build, both Android lint/build/unit/instrumentation suites, public and authenticated Playwright, role/package isolation, light/dark and mobile visual checks before merging or deploying. Verify browser preference storage blocked, membership switching, revoked routes, keyboard and screen reader operation. Existing production data and privacy policies must remain unchanged. Phase 1 was merged at owner direction without waiting for successful validation. Phase 2 is likewise unvalidated at owner direction; this is not evidence of production readiness.
+Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run lint/typecheck/unit tests, disposable Postgres migration and restore verification, production build, both Android lint/build/unit/instrumentation suites, public and authenticated Playwright, role/package isolation, light/dark and mobile visual checks before merging or deploying. Verify browser preference storage blocked, membership switching, revoked routes, keyboard and screen reader operation. Existing production data and privacy policies must remain unchanged. Phase 1 was merged at owner direction without waiting for successful validation. Phases 2–6 were committed without waiting for validation at owner direction; this is not evidence of production readiness.

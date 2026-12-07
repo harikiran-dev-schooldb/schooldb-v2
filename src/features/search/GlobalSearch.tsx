@@ -56,7 +56,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   function savePreference(href: string, action: "pin" | "visit") {
     const next = updateWorkspacePreferences(safePreferences, href, action, allowed);
     setPreferences(next);
-    try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)); } catch { /* Browser storage is optional. */ }
+    try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)); window.dispatchEvent(new Event("schooldb:workspace-preferences")); } catch { /* Browser storage is optional. */ }
   }
   const pageResults = useMemo<SearchResult[]>(() => {
     const term = query.trim().toLowerCase();

@@ -31,6 +31,7 @@ export function DataGrid<TData>({
   data,
   loading = false,
   columnControls = false,
+  viewStorageKey,
   page = 1,
   pageSize,
   totalItems,
@@ -44,6 +45,7 @@ export function DataGrid<TData>({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [compact, setCompact] = useState(true);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [viewMessage, setViewMessage] = useState("");
 
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // Keep the standard TanStack API and suppress only this known compatibility warning.
@@ -65,6 +67,28 @@ export function DataGrid<TData>({
   const visibleColumns = table.getVisibleLeafColumns();
   const configurableColumns = columnControls ? table.getAllLeafColumns().filter(column => column.columnDef.enableHiding === true && column.getCanHide() && typeof column.columnDef.header === "string" && column.columnDef.header.trim()) : [];
 
+  function saveView() {
+    if (!viewStorageKey) return;
+    try {
+      window.localStorage.setItem(viewStorageKey, JSON.stringify({ compact, hidden: configurableColumns.filter(column => !column.getIsVisible()).map(column => column.id) }));
+      setViewMessage("Display view saved on this device.");
+    } catch { setViewMessage("Browser storage unavailable."); }
+  }
+
+  function restoreView() {
+    if (!viewStorageKey) return;
+    try {
+      const raw = window.localStorage.getItem(viewStorageKey);
+      if (!raw) { setViewMessage("No saved display view."); return; }
+      const saved: unknown = JSON.parse(raw);
+      if (!saved || typeof saved !== "object" || !("compact" in saved) || !("hidden" in saved) || typeof saved.compact !== "boolean" || !Array.isArray(saved.hidden)) { setViewMessage("Saved view is invalid."); return; }
+      const hidden: unknown[] = saved.hidden;
+      setCompact(saved.compact);
+      setColumnVisibility(Object.fromEntries(configurableColumns.filter(column => hidden.includes(column.id)).map(column => [column.id, false])));
+      setViewMessage("Saved display view restored.");
+    } catch { setViewMessage("Unable to restore display view."); }
+  }
+
   return (
     <div className="premium-card min-w-0 overflow-hidden rounded-2xl">
       {/* Toolbar */}
@@ -77,6 +101,7 @@ export function DataGrid<TData>({
         <div role="group" aria-label="Table display" className="flex flex-wrap gap-1">
           <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
           <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+          {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={saveView}>Save current display</DropdownMenuItem><DropdownMenuItem onSelect={restoreView}>Restore saved display</DropdownMenuItem><DropdownMenuItem onSelect={() => { setCompact(true); setColumnVisibility({}); try { window.localStorage.removeItem(viewStorageKey); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
           {configurableColumns.length > 0 && <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Columns3 className="size-4" /> Columns</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -87,6 +112,7 @@ export function DataGrid<TData>({
           </DropdownMenu>}
         </div>
       </div>
+      {viewMessage && <p role="status" className="border-b px-3 py-1.5 text-xs text-muted-foreground print:hidden">{viewMessage}</p>}
       {!loading && rows.length > 0 ? (
         <div className="flex items-center justify-between border-b border-border/50 bg-muted/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">
           <span>{rows.length} records</span>

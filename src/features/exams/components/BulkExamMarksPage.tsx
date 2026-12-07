@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -56,6 +56,8 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   const [saving, setSaving] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [incompleteOnly, setIncompleteOnly] = useState(false);
+  const marksRequest = useRef(0);
+  const [marksError, setMarksError] = useState(false);
 
   const loadExam = useCallback(async () => {
     try {
@@ -96,6 +98,8 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   const visibleStudents = students.filter(student => (!incompleteOnly || incomplete(student)) && [student.student.fullName, student.student.admissionNo, student.rollNo].some(value => String(value ?? "").toLowerCase().includes(studentSearch.trim().toLowerCase())));
 
   const loadStudents = useCallback(async () => {
+    const version = ++marksRequest.current;
+    setMarksError(false);
     if (!classId || !sectionId || subjects.length === 0) {
       setStudents([]);
       return;
@@ -116,6 +120,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
         }),
       );
 
+      if (version !== marksRequest.current) return;
       const studentMap = new Map<string, Student>();
       for (const { schedule, data } of responses) {
         for (const row of data.students ?? []) {
@@ -142,10 +147,9 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
         }),
       );
     } catch (error) {
-      setStudents([]);
-      toast.error(error instanceof Error ? error.message : "Failed to load students.");
+      if (version === marksRequest.current) { setStudents([]); setMarksError(true); toast.error(error instanceof Error ? error.message : "Failed to load students."); }
     } finally {
-      setLoading(false);
+      if (version === marksRequest.current) setLoading(false);
     }
   }, [classId, sectionId, subjects]);
 
@@ -158,6 +162,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
     // Reload marks whenever the selected class/section schedules change.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStudents();
+    return () => { marksRequest.current += 1; };
   }, [loadStudents]);
 
   function updateMark(studentEnrollmentId: string, scheduleId: string, value: string) {
@@ -193,7 +198,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   }
 
   async function saveResults() {
-    if (!students.length || !subjects.length) return;
+    if (saving || loading || marksError || !students.length || !subjects.length) return;
     for (const schedule of subjects) {
       if (schedule.assessmentType === "GRADE") continue;
       const maxMarks = Number(schedule.maxMarks);
@@ -210,7 +215,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
 
     try {
       setSaving(true);
-      await Promise.all(subjects.map(async (schedule) => {
+      const outcomes = await Promise.allSettled(subjects.map(async (schedule) => {
         const response = await fetch(
           `/api/v1/exams/schedules/${schedule.id}/marks?sectionId=${encodeURIComponent(sectionId)}`,
           {
@@ -235,6 +240,8 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
           throw new Error(result.message || `Failed to save ${schedule.subject.name}.`);
         }
       }));
+      const failures = outcomes.filter(result => result.status === "rejected").length;
+      if (failures) { toast.error(`${failures} of ${subjects.length} subject saves failed. Other subjects may have saved; review or retry before leaving.`); return; }
       toast.success("Bulk exam results saved successfully.");
       refreshTable("exams");
       await loadStudents();
@@ -271,13 +278,13 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
 
       <Card className="rounded-2xl">
         <CardContent className="p-4 sm:p-5">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          <fieldset disabled={saving} className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Exam</div><div className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm font-medium">{examName || "—"}</div></div>
-            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Syllabus</div><SyllabusSelect value={syllabusId} onChange={(value) => { setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); setStudents([]); }} /></div>
-            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Academic branch</div><AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); setStudents([]); }} /></div>
-            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Class</div><ClassSelect syllabusId={syllabusId} branchId={branchId} value={classId} disabled={!branchId} onChange={(value) => { setClassId(value); setSectionId(""); setStudents([]); }} /></div>
-            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Section</div><SectionSelect classId={classId} value={sectionId} disabled={!classId} onChange={(value) => { setSectionId(value); setStudents([]); }} /></div>
-          </div>
+            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Syllabus</div><SyllabusSelect value={syllabusId} onChange={(value) => { if (saving || value === syllabusId) return; ++marksRequest.current; setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); setStudents([]); }} /></div>
+            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Academic branch</div><AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={(value) => { if (saving || value === branchId) return; ++marksRequest.current; setBranchId(value); setClassId(""); setSectionId(""); setStudents([]); }} /></div>
+            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Class</div><ClassSelect syllabusId={syllabusId} branchId={branchId} value={classId} disabled={!branchId} onChange={(value) => { if (saving || value === classId) return; ++marksRequest.current; setClassId(value); setSectionId(""); setStudents([]); }} /></div>
+            <div><div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Section</div><SectionSelect classId={classId} value={sectionId} disabled={!classId} onChange={(value) => { if (saving || value === sectionId) return; ++marksRequest.current; setSectionId(value); setStudents([]); }} /></div>
+          </fieldset>
         </CardContent>
       </Card>
 
@@ -287,7 +294,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
         <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No exam subjects are scheduled for this class and section.</CardContent></Card>
       ) : loading ? (
         <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">Loading students and existing marks...</CardContent></Card>
-      ) : students.length === 0 ? (
+      ) : marksError ? (<Card><CardContent className="space-y-3 p-5 text-center"><p role="alert">Unable to load the marks grid.</p><Button type="button" variant="outline" onClick={() => void loadStudents()}>Retry</Button></CardContent></Card>) : students.length === 0 ? (
         <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No active students found for this class and section.</CardContent></Card>
       ) : (
         <Card className="overflow-hidden rounded-2xl">

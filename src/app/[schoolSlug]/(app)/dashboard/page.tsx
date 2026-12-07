@@ -17,6 +17,7 @@ import {
   Activity,
 } from "lucide-react";
 
+import { PersonalWorkspaceShortcuts } from "@/components/layout/PersonalWorkspaceShortcuts";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -633,6 +634,7 @@ export default function DashboardPage() {
         }
       />
 
+      <PersonalWorkspaceShortcuts />
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
           <CardContent className="flex items-center justify-between gap-4 p-4">

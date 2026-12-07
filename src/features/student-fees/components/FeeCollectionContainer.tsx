@@ -250,6 +250,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           }}
           schoolSlug={schoolSlug}
           studentEnrollmentId={studentEnrollmentId}
+          initialInstallmentId={selectedInstallment.id}
           installments={installments
             .filter((installment) => installment.outstanding > 0)
             .map((installment) => ({
