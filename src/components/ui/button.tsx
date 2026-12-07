@@ -7,18 +7,18 @@ import { cn } from "@/lib/utils";
 const buttonVariants = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap",
-    "rounded-xl text-sm font-semibold transition-all duration-200",
+    "rounded-xl text-sm font-semibold transition-colors duration-150",
     "outline-none",
     "disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
     "focus-visible:ring-4 focus-visible:ring-primary/15",
-    "active:scale-[0.98]",
+    "motion-safe:active:scale-[0.98]",
   ].join(" "),
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_8px_20px_rgb(15_118_110_/_0.18)] hover:bg-primary/90 hover:shadow-[0_10px_25px_rgb(15_118_110_/_0.24)]",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
 
         destructive:
           "bg-destructive text-white shadow-sm hover:bg-destructive/90 hover:shadow-md",

@@ -8,6 +8,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 import { DataGridEmpty } from "./DataGridEmpty";
 import { DataGridPagination } from "./DataGridPagination";
@@ -37,6 +38,7 @@ export function DataGrid<TData>({
   emptyAction,
 }: DataGridProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [compact, setCompact] = useState(true);
 
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // Keep the standard TanStack API and suppress only this known compatibility warning.
@@ -61,6 +63,13 @@ export function DataGrid<TData>({
         <div className="border-b border-border/60 bg-card/50">{toolbar}</div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5 print:hidden">
+        <span className="text-xs text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
+        <div role="group" aria-label="Table density" className="flex gap-1">
+          <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
+          <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+        </div>
+      </div>
       {!loading && rows.length > 0 ? (
         <div className="flex items-center justify-between border-b border-border/50 bg-muted/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">
           <span>{rows.length} records</span>
@@ -106,7 +115,7 @@ export function DataGrid<TData>({
                       key={`loading-cell-${rowIndex}-${columnIndex}`}
                       className="px-3 py-3 sm:px-4 sm:py-4 md:px-6"
                     >
-                      <div className="h-4 w-full max-w-[180px] animate-pulse rounded-md bg-muted" />
+                      <div className="h-4 w-full max-w-[180px] motion-safe:animate-pulse rounded-md bg-muted" />
                     </TableCell>
                   ))}
                 </TableRow>
@@ -120,7 +129,7 @@ export function DataGrid<TData>({
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className="whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 sm:py-4 md:px-6"
+                      className={`whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 md:px-5 ${compact ? "sm:py-2" : "sm:py-4"}`}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,
