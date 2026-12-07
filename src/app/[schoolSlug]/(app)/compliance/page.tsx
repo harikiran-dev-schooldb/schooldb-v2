@@ -8,11 +8,15 @@ import { requireRole } from "@/lib/auth";
 
 export default async function CompliancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ schoolSlug: string }>;
+  searchParams: Promise<{ studentId?: string }>;
 }) {
   const { schoolSlug } = await params;
   await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  const { studentId } = await searchParams;
+  const initialStudentId = typeof studentId === "string" && studentId.length <= 100 ? studentId : "";
 
   return (
     <PageContainer>
@@ -28,7 +32,7 @@ export default async function CompliancePage({
           </Button>
         }
       />
-      <ComplianceHub schoolSlug={schoolSlug} />
+      <ComplianceHub key={initialStudentId} schoolSlug={schoolSlug} initialStudentId={initialStudentId} />
     </PageContainer>
   );
 }

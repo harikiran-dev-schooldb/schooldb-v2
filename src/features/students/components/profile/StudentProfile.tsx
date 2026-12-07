@@ -31,6 +31,7 @@ import { StudentParentsTab } from "./StudentParents";
 import { StudentDetailsTab } from "./StudentDetailsTab";
 import { StudentOverallReport } from "./StudentOverallReport";
 import { useSchool } from "@/contexts/school-context";
+import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
 import { hasTeacherAccess } from "@/lib/teacher-access";
 
 type Enrollment = {
@@ -167,7 +168,7 @@ function StudentProfileNotFound({ onRetry }: { onRetry: () => void }) {
 }
 
 export function StudentProfile({ studentId, initialTab }: Props & { initialTab?: string }) {
-  const { role, teacherAccess, school } = useSchool();
+  const { role, teacherAccess, school, membership } = useSchool();
   const [student, setStudent] = useState<StudentProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -220,7 +221,10 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
     <div className="space-y-3 sm:space-y-4">
       <Button asChild variant="ghost" size="sm"><Link href={`/${school.slug}/students`}><ArrowLeft className="size-4" /> Student directory</Link></Button>
       <StudentProfileHeader student={student} />
-      {canExportCompleteReport ? <StudentOverallReport studentId={studentId} /> : null}
+      {canExportCompleteReport ? <div className="flex flex-wrap items-center gap-2"><StudentOverallReport studentId={studentId} />
+        {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/compliance?studentId=${encodeURIComponent(studentId)}`}>APAAR & compliance</Link></Button>}
+        {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link></Button>}
+      </div> : null}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
         <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="overflow-x-auto">

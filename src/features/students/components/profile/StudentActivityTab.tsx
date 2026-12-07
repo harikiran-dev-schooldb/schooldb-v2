@@ -394,7 +394,7 @@ export function StudentActivityTab({ studentId }: Props) {
         </CardHeader>
 
         <CardContent className="p-0">
-          {activities.length === 0 ? (
+          {activities.length === 0 && !nextCursor ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center px-6 text-center">
               <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
                 <Activity className="size-7 text-muted-foreground" />

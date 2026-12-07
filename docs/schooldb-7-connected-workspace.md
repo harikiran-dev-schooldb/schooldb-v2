@@ -33,8 +33,11 @@ This incremental candidate extends existing navigation, search, dashboard, data-
 - Web offline status is informational, not a new offline write queue.
 - Marks request generation guards and all-settled subject save reporting; fee dialog starts with the selected installment or the earliest unpaid prerequisite in its fee plan.
 
+## Connected lifecycle follow-up
+- Authorized student profiles link to the selected student in APAAR and alumni. Alumni candidate and profile queries retain tenant scope, and graduation still requires explicit confirmation. Added recovery for an empty first page of filtered activity and separated exam metadata loading from the marks grid.
+
 ## Remaining release scope
-These are incremental improvements to existing flows, not a complete screen-by-screen redesign. Full saved filters and bulk editing across every table, student-to-alumni/APAAR cross-module deep links, complete Android screen redesign, and offline synchronization protocol changes are not included. No new schema or permission changes. Performance, visual and end-to-end behavior remain unverified.
+These are incremental improvements to existing flows, not a complete screen-by-screen redesign. Full saved filters and bulk editing across every table, complete Android screen redesign, and offline synchronization protocol changes are not included. No new schema or permission changes. Performance, visual and end-to-end behavior remain unverified.
 
 ## Release gates
 Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run lint/typecheck/unit tests, disposable Postgres migration and restore verification, production build, both Android lint/build/unit/instrumentation suites, public and authenticated Playwright, role/package isolation, light/dark and mobile visual checks before merging or deploying. Verify browser preference storage blocked, membership switching, revoked routes, keyboard and screen reader operation. Existing production data and privacy policies must remain unchanged. Phase 1 was merged at owner direction without waiting for successful validation. Phases 2–6 were committed without waiting for validation at owner direction; this is not evidence of production readiness.

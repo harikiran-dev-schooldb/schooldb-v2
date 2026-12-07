@@ -42,7 +42,7 @@ function Metric({ icon: Icon, label, value, tone }: { icon: typeof UsersRound; l
   return <Card className="rounded-2xl border-border"><CardContent className="flex items-center gap-4 p-5"><div className={`flex size-11 items-center justify-center rounded-2xl ${tone}`}><Icon className="size-5" /></div><div><p className="text-2xl font-bold text-foreground">{value}</p><p className="text-xs font-semibold text-muted-foreground">{label}</p></div></CardContent></Card>;
 }
 
-export function AlumniHub() {
+export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string }) {
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,6 +50,7 @@ export function AlumniHub() {
   const requestVersion = useRef(0);
   const requestRef = useRef<AbortController | null>(null);
   const [search, setSearch] = useState("");
+  const [focusedStudentId, setFocusedStudentId] = useState(initialStudentId);
   const [year, setYear] = useState("");
   const [status, setStatus] = useState("");
   const [graduateOpen, setGraduateOpen] = useState(false);
@@ -67,6 +68,7 @@ export function AlumniHub() {
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
+      if (focusedStudentId) params.set("studentId", focusedStudentId);
       if (year) params.set("graduationYear", year);
       if (status) params.set("engagementStatus", status);
       const response = await fetch(`/api/v1/alumni?${params}`, { cache: "no-store", signal: controller.signal });
@@ -78,7 +80,7 @@ export function AlumniHub() {
     } finally {
       if (version === requestVersion.current && !controller.signal.aborted) setLoading(false);
     }
-  }, [search, status, year]);
+  }, [search, status, year, focusedStudentId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 250);
@@ -137,7 +139,7 @@ export function AlumniHub() {
   }
 
   return <div className="space-y-4 pb-6">
-    <PageHeader title="Alumni Network" description="Graduate students, maintain career profiles, and track consent-led engagement." action={<Button onClick={() => setGraduateOpen(true)}><Plus className="size-4" /> Graduate student</Button>} />
+    <PageHeader title="Alumni Network" description="Graduate students, maintain career profiles, and track consent-led engagement." action={<Button onClick={() => { const candidate = focusedStudentId ? data.candidates.find(item => item.id === focusedStudentId) : undefined; if (candidate) setGraduateDraft(draft => ({ ...draft, studentId: candidate.id, graduationClass: candidate.currentClass || "" })); setGraduateOpen(true); }}><Plus className="size-4" /> Graduate student</Button>} />
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Metric icon={GraduationCap} label="Total alumni" value={data.metrics.total} tone="bg-indigo-50 text-indigo-700" />
@@ -150,7 +152,7 @@ export function AlumniHub() {
       <label className="relative"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><input className={`${fieldClass} pl-9`} value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search alumni" placeholder="Name, admission no., role or company" /></label>
       <input className={fieldClass} value={year} onChange={(event) => setYear(event.target.value)} inputMode="numeric" aria-label="Graduation year" placeholder="Graduation year" />
       <select aria-label="Engagement stage" className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All engagement stages</option>{ALUMNI_ENGAGEMENT_STATUSES.map((item) => <option key={item} value={item}>{engagementLabel(item)}</option>)}</select>
-      <Button type="button" variant="outline" onClick={() => { setSearch(""); setYear(""); setStatus(""); }}>Clear filters</Button>
+      <Button type="button" variant="outline" onClick={() => { setSearch(""); setYear(""); setStatus(""); setFocusedStudentId(""); }}>Clear filters</Button>
     </CardContent></Card>
 
     {loadError ? <Card><CardContent className="p-5 text-center"><p role="alert">Alumni directory unavailable.</p><Button type="button" variant="outline" className="mt-3" onClick={() => void load()}>Retry</Button></CardContent></Card> : loading ? <div className="flex min-h-52 items-center justify-center text-muted-foreground"><LoaderCircle className="mr-2 size-5 animate-spin" /> Loading alumni…</div> : data.alumni.length === 0 ? <Card className="rounded-3xl border-dashed"><CardContent className="flex min-h-64 flex-col items-center justify-center text-center"><GraduationCap className="mb-4 size-10 text-slate-300" /><h2 className="font-bold text-foreground">No alumni found</h2><p className="mt-1 max-w-md text-sm text-muted-foreground">Graduate an active student or adjust the directory filters.</p></CardContent></Card> : <div className="grid gap-4 lg:grid-cols-2">

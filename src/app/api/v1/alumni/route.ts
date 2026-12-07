@@ -9,6 +9,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const input = listAlumniSchema.safeParse({
       search: params.get("search") ?? undefined,
+      studentId: params.get("studentId") ?? undefined,
       graduationYear: params.get("graduationYear") ?? undefined,
       engagementStatus: params.get("engagementStatus") ?? undefined,
     });

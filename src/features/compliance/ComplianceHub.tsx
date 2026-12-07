@@ -284,7 +284,7 @@ function apaarStageBadge(stage: ApaarStage) {
   return <Badge variant={variants[stage]}>{labels[stage]}</Badge>;
 }
 
-export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
+export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlug: string; initialStudentId?: string }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -313,6 +313,7 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
   const [deadlineNotes, setDeadlineNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [identitySearch, setIdentitySearch] = useState("");
+  const [focusedStudentId, setFocusedStudentId] = useState(initialStudentId);
   const [stageFilter, setStageFilter] = useState<ApaarStage | "ALL">("ALL");
   const [identityPage, setIdentityPage] = useState(1);
 
@@ -348,8 +349,8 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
 
   const matchedIdentityRows = useMemo(() => {
     const term = identitySearch.trim().toLowerCase();
-    return (overview?.identityRows ?? []).filter(row => (stageFilter === "ALL" || row.apaarStage === stageFilter) && [row.fullName, row.admissionNo, row.className, row.sectionName].some(value => value.toLowerCase().includes(term))).sort((a, b) => a.score - b.score);
-  }, [overview, identitySearch, stageFilter]);
+    return (overview?.identityRows ?? []).filter(row => (!focusedStudentId || row.studentId === focusedStudentId) && (stageFilter === "ALL" || row.apaarStage === stageFilter) && [row.fullName, row.admissionNo, row.className, row.sectionName].some(value => value.toLowerCase().includes(term))).sort((a, b) => a.score - b.score);
+  }, [overview, identitySearch, stageFilter, focusedStudentId]);
   const identityPages = Math.max(1, Math.ceil(matchedIdentityRows.length / 50));
   const safeIdentityPage = Math.min(identityPage, identityPages);
   const priorityRows = matchedIdentityRows.slice((safeIdentityPage - 1) * 50, safeIdentityPage * 50);
@@ -681,9 +682,10 @@ export function ComplianceHub({ schoolSlug }: { schoolSlug: string }) {
           </div>
         </CardHeader>
         <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+          {focusedStudentId && <Button type="button" size="sm" variant="secondary" onClick={() => { setFocusedStudentId(""); setIdentityPage(1); }}>Focused student · Show all</Button>}
           <Input aria-label="Find student compliance records" placeholder="Name, admission number, class or section" value={identitySearch} onChange={event => { setIdentitySearch(event.target.value); setIdentityPage(1); }} className="w-full sm:max-w-xs"/>
           <select aria-label="APAAR workflow stage" value={stageFilter} onChange={event => { setStageFilter(event.target.value as ApaarStage | "ALL"); setIdentityPage(1); }} className="h-10 rounded-lg border border-input bg-card px-3 text-sm"><option value="ALL">All APAAR stages</option>{(["MISSING_DATA","NEEDS_CONSENT","READY","SUBMITTED","GENERATED","REJECTED"] as const).map(stage => <option key={stage} value={stage}>{stage.replaceAll("_", " ")}</option>)}</select>
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setIdentitySearch(""); setStageFilter("ALL"); setIdentityPage(1); }}>Clear</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setIdentitySearch(""); setStageFilter("ALL"); setFocusedStudentId(""); setIdentityPage(1); }}>Clear</Button>
           <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">{matchedIdentityRows.length} matching</span>
         </div>
         <CardContent className="p-0">

@@ -59,6 +59,7 @@ export async function listAlumni(
   const search = input.search || undefined;
   const where: Prisma.AlumniProfileWhereInput = {
     schoolId: tenant.schoolId,
+    ...(input.studentId ? { studentId: input.studentId } : {}),
     ...(input.graduationYear ? { graduationYear: input.graduationYear } : {}),
     ...(input.engagementStatus ? { engagementStatus: input.engagementStatus } : {}),
     ...(search ? {
@@ -84,7 +85,7 @@ export async function listAlumni(
       where: { schoolId: tenant.schoolId, engagementStatus: { in: ["ENGAGED", "MENTOR", "DONOR"] } },
     }),
     prisma.student.findMany({
-      where: { schoolId: tenant.schoolId, status: "ACTIVE", alumniProfile: null },
+      where: { schoolId: tenant.schoolId, status: "ACTIVE", alumniProfile: null, ...(input.studentId ? { id: input.studentId } : {}) },
       select: {
         id: true,
         fullName: true,

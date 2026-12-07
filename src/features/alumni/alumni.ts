@@ -14,6 +14,7 @@ const optionalText = (length: number) =>
 
 export const listAlumniSchema = z.object({
   search: z.string().trim().max(100).optional().default(""),
+  studentId: z.string().trim().min(1).max(100).optional(),
   graduationYear: z.coerce.number().int().min(1950).max(2200).optional(),
   engagementStatus: z.enum(ALUMNI_ENGAGEMENT_STATUSES).optional(),
 });

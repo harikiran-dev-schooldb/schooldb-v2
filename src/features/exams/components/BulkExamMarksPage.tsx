@@ -52,7 +52,9 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
   const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [examLoading, setExamLoading] = useState(true);
+  const [examError, setExamError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [incompleteOnly, setIncompleteOnly] = useState(false);
@@ -61,7 +63,8 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
 
   const loadExam = useCallback(async () => {
     try {
-      setLoading(true);
+      setExamLoading(true);
+      setExamError(false);
       const [examResponse, schedulesResponse] = await Promise.all([
         fetch(`/api/v1/exams/${examId}`, { cache: "no-store" }),
         fetch(`/api/v1/exams/${examId}/schedules`, { cache: "no-store" }),
@@ -77,9 +80,10 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
       setExamName(examResult.data.name);
       setSchedules(Array.isArray(schedulesResult.data) ? schedulesResult.data : []);
     } catch (error) {
+      setExamError(true);
       toast.error(error instanceof Error ? error.message : "Failed to load exam.");
     } finally {
-      setLoading(false);
+      setExamLoading(false);
     }
   }, [examId]);
 
@@ -102,6 +106,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
     setMarksError(false);
     if (!classId || !sectionId || subjects.length === 0) {
       setStudents([]);
+      setLoading(false);
       return;
     }
     try {
@@ -252,7 +257,9 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
     }
   }
 
-  if (loading && !examName) return <div className="p-6">Loading exam...</div>;
+  if (examLoading && !examName) return <div className="p-6">Loading exam...</div>;
+
+  if (examError && !examName) return <Card><CardContent className="space-y-3 p-5 text-center"><p role="alert">Exam details could not be loaded.</p><Button type="button" variant="outline" onClick={() => void loadExam()}>Retry</Button></CardContent></Card>;
 
   return (
     <div className="flex w-full flex-col gap-4">
