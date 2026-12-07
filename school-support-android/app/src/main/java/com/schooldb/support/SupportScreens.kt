@@ -180,6 +180,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
     onCreate: () -> Unit, onManageAdmins: () -> Unit,
     onRefresh: () -> Unit, onTicket: (String) -> Unit) {
     val context = LocalContext.current
+    val isOnline by rememberSupportOnline()
     val localPrefs = remember(school) { context.getSharedPreferences("support_ticket_preferences", Context.MODE_PRIVATE) }
     val owner = Clerk.activeUser?.id.orEmpty() + ":" + school
     var pinned by remember(owner) { mutableStateOf(localPrefs.getStringSet("$owner:pinned", emptySet()).orEmpty().toSet()) }
@@ -240,11 +241,11 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
             "Analytics" -> analyticsScroll
             else -> overviewScroll
         },
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (showingCachedData) item(contentType = "offline-banner") {
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showingCachedData || !isOnline) item(contentType = "offline-banner") {
             Surface(
-                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy, onClick = onRefresh),
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy && isOnline, onClick = onRefresh),
                 color = SchoolGold.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, SchoolGold.copy(alpha = 0.22f)),
@@ -253,11 +254,11 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     Box(Modifier.size(8.dp).background(SchoolGold, CircleShape))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Showing saved tickets", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text(if (ticketsLoading) "Refreshing in the background…" else "Tap to refresh for the latest updates.", color = Muted,
+                        Text(if (!isOnline) "Offline · ticket data may be out of date" else "Showing saved tickets", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(if (!isOnline) "Reconnect to refresh the inbox." else if (ticketsLoading) "Refreshing in the background…" else "Tap to refresh for the latest updates.", color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Retry", tint = Indigo)
+                    Icon(Icons.Outlined.Refresh, contentDescription = if (isOnline) "Retry" else "Offline", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -327,7 +328,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     }
                     if (attention == null && !analyticsLoading) {
                         Text(analyticsError ?: "School-wide counts are not available. Pull down to refresh.",
-                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -362,7 +363,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 item {
                     SurfaceCard(Modifier.fillMaxWidth()) {
                         Text("Analytics is available to Principal and School Admin accounts.",
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else if (analytics == null) {
@@ -370,11 +371,11 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     SurfaceCard(Modifier.fillMaxWidth()) {
                         Text(if (analyticsLoading) "Loading analytics…" else "Analytics is not available yet.",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold, color = Ink)
+                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         Text(analyticsError ?: if (analyticsLoading) "Your tickets are ready while we load school insights."
                             else "Pull down to retry.",
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
@@ -421,7 +422,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     }, enabled = !reportSaving && pendingReport == null, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
                         Text(if (reportSaving) "Saving CSV…" else "Download monthly CSV")
                     }
-                    reportMessage?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                    reportMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -479,7 +480,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                             val trendMax = analytics.dailyTrend.maxOf { maxOf(it.created, it.resolved) }.coerceAtLeast(1)
                             analytics.dailyTrend.takeLast(7).forEach { day ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(formatSupportTrendDate(day.date), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = Muted)
+                                    Text(formatSupportTrendDate(day.date), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         LinearProgressIndicator(
                                             progress = { day.created.toFloat() / trendMax },
@@ -495,11 +496,11 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Text("${day.created}/${day.resolved}", style = MaterialTheme.typography.labelSmall, color = Ink)
+                                    Text("${day.created}/${day.resolved}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text("Created / resolved", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text("Created / resolved", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -527,15 +528,15 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(Modifier.weight(1f)) {
                     Column(Modifier.padding(vertical = 8.dp)) {
-                        Text("Ticket inbox", style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Search and follow up", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("Ticket inbox", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Search and follow up", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 FilledTonalIconButton(onClick = onCreate, enabled = !busy) {
                     Icon(Icons.Outlined.Add, contentDescription = "New ticket")
                 }
                 IconButton(onClick = onRefresh, enabled = !busy) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh tickets", tint = Indigo)
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh tickets", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -547,7 +548,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     placeholder = { Text("Search tickets or students") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = Muted) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
                         if (!busy && !ticketsLoading) {
@@ -558,18 +559,18 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     shape = RoundedCornerShape(13.dp),
                     trailingIcon = {
                         IconButton(onClick = onSearch, enabled = !busy && !ticketsLoading) {
-                            Icon(Icons.Outlined.Search, contentDescription = "Search", tint = Indigo)
+                            Icon(Icons.Outlined.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.primary)
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Indigo,
-                        unfocusedBorderColor = Line,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     ),
                 )
                 Text(if (ticketsLoading) "Updating results…" else if (ticketsLoaded) "$total tickets" else "Tickets are loading…",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ALL" to "All", "MY_ACTIVE" to "Assigned to me", "MY_RAISED" to "My requests", "UNRESOLVED" to "Unresolved", "OPEN" to "Open", "ACTIVE" to "In progress", "WAITING" to "Waiting",
@@ -600,8 +601,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 ) {
                     Column {
                         Text("Filter queue", style = MaterialTheme.typography.titleMedium,
-                            color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Queue, priority, category and source", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Queue, priority, category and source", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (listOf(queueFilter, priorityFilter, typeFilter, sourceFilter).any { it != "ALL" }) {
                         TextButton(onClick = { onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !ticketsLoading) {
@@ -661,8 +662,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(if (selectionMode) "${selectedTicketIds.size} selected" else "Bulk actions",
-                            style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Assign or update several tickets together", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Assign or update several tickets together", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = {
                         selectionMode = !selectionMode
@@ -727,7 +728,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 Text(
                     "Showing ${tickets.size} of $total tickets · Page $page of ${totalPages.coerceAtLeast(1)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (totalPages > 1) {
                     Spacer(Modifier.height(10.dp))
@@ -737,7 +738,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         OutlinedButton(onClick = { onPage(page - 1) },
                             enabled = !busy && page > 1) { Text("Previous") }
                         Text("$page / $totalPages", style = MaterialTheme.typography.bodyMedium,
-                            color = Ink, fontWeight = FontWeight.SemiBold)
+                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         OutlinedButton(onClick = { onPage(page + 1) },
                             enabled = !busy && page < totalPages) { Text("Next") }
                     }

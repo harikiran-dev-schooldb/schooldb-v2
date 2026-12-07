@@ -246,7 +246,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         NavigationBar(
-            modifier = Modifier.heightIn(min = 68.dp),
+            modifier = Modifier.heightIn(min = 64.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0),
@@ -259,7 +259,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
             ).forEach { (tab, icon) ->
                 NavigationBarItem(
                     selected = selected == tab,
-                    onClick = { onSelect(tab) },
+                    onClick = { if (selected != tab) onSelect(tab) },
                     icon = {
                         BadgedBox(badge = { if (tab == "Updates" && unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
                             Icon(icon, contentDescription = null)
@@ -269,7 +269,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,

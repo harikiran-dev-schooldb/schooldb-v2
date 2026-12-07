@@ -89,6 +89,8 @@ import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.teacher.MobileContext
 import com.schooldb.mobile.ui.ConnectionStateScreen
+import com.schooldb.mobile.ui.OfflineDataBanner
+import com.schooldb.mobile.ui.rememberIsOnline
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
@@ -370,6 +372,7 @@ fun AdminDashboardScreen(
 ) {
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isOnline by rememberIsOnline()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
     var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -474,6 +477,7 @@ fun AdminDashboardScreen(
             )
         },
         topBar = {
+          Column {
             SchoolDbRoleHeader(
                 schoolName = school.schoolName,
                 schoolLogoUrl = school.schoolLogoUrl,
@@ -512,6 +516,8 @@ fun AdminDashboardScreen(
                     }
                 }
             }
+            if (!isOnline) OfflineDataBanner()
+          }
         },
     ) { padding ->
         val dashboard = state.dashboard

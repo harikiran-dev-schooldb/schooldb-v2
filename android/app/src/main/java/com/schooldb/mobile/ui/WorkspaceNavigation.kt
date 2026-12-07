@@ -42,7 +42,7 @@ internal fun <T> WorkspaceNavigation(
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp, vertical = 5.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             destinations.forEach { item ->
@@ -54,7 +54,7 @@ internal fun <T> WorkspaceNavigation(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(item.key)
                             }
-                        }.heightIn(min = 58.dp).padding(vertical = 4.dp),
+                        }.heightIn(min = 56.dp).padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -66,12 +66,12 @@ internal fun <T> WorkspaceNavigation(
                         BadgedBox(badge = {
                             if (item.badge > 0) Badge { Text(if (item.badge > 99) "99+" else item.badge.toString()) }
                         }) {
-                            Icon(item.icon, contentDescription = null, tint = if (active) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                            Icon(item.icon, contentDescription = null, tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
                         }
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(item.label, modifier = Modifier.fillMaxWidth(), color = if (active) colors.primary else colors.onSurfaceVariant,
-                        fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center,
+                        fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

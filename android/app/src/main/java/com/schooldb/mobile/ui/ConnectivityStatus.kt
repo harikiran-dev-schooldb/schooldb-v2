@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,10 +39,11 @@ fun rememberIsOnline(): State<Boolean> {
                 override fun onAvailable(network: Network) { trySend(context.hasValidatedNetwork()) }
                 override fun onLost(network: Network) { trySend(context.hasValidatedNetwork()) }
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                    trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                    trySend(context.hasValidatedNetwork())
                 }
             }
-            manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
+            manager.registerDefaultNetworkCallback(callback)
+            trySend(context.hasValidatedNetwork())
             awaitClose { manager.unregisterNetworkCallback(callback) }
         }.collect { value = it }
     }
@@ -63,7 +63,7 @@ fun OfflineDataBanner(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Text(
-            "Offline · showing saved information",
+            "Offline · displayed information may be out of date",
             Modifier.padding(start = 8.dp),
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             fontWeight = FontWeight.SemiBold,
@@ -96,7 +96,7 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
             fontSize = 12.sp,
         )
         Text(
-            "Syncs automatically when online",
+            "Sync pending",
             Modifier.padding(start = 12.dp),
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
