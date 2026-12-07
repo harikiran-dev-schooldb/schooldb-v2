@@ -47,3 +47,7 @@ Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run li
 - Shared CSV import preserves the selected date format, blocks repeat submission of an attempted file until reset, reports partial batch risk, and includes downloadable validation errors and a bounded sticky preview. Existing backend validation and confirmation remain unchanged.
 
 - Bulk administration now separates server dry-run and confirmed import, previews the first ten mapped rows, prevents overlapping operations and surfaces history errors. Main Android exposes manual retry through the existing pending-action queue; Support ticket cards use theme colors. No new offline write types or backend mutation semantics were introduced.
+
+## Extended personalization and sync safeguards
+- Saved density settings added to academic-year, class, section, subject, period, enrollment and allocation tables. Student status/gender/RTE filter preferences are explicitly saved per membership; search text and record identifiers remain excluded.
+- Existing main Android pending writes now bind replay to their originating account and school, keep non-retryable rejected actions for review, stop retrying other-account work and surface review counts. No new mutation types or automatic replay of rejected actions. A dedicated reconciliation/resolve screen and end-to-end verification remain outstanding.

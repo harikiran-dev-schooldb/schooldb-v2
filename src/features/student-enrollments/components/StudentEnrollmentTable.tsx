@@ -2,6 +2,7 @@
 
 import { ArrowRight, CalendarRange, UsersRound } from "lucide-react";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { studentEnrollmentColumns } from "../columns";
@@ -11,6 +12,8 @@ import { useStudentEnrollmentTable } from "../hooks/useStudentEnrollmentTable";
 import { StudentEnrollmentToolbar } from "./StudentEnrollmentToolbar";
 
 export function StudentEnrollmentTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:student-enrollments-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const {
     enrollments,
     loading,
@@ -61,7 +64,7 @@ export function StudentEnrollmentTable() {
         </div>
       </div>
 
-      <DataGrid
+      <DataGrid key={viewKey} viewStorageKey={viewKey}
         columns={studentEnrollmentColumns}
         data={enrollments}
         loading={loading}

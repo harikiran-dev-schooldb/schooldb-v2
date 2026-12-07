@@ -81,7 +81,10 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
             delay(2_000)
         }
     }
-    if (pending <= 0) return
+    val review by produceState(initialValue = PendingActionQueue.reviewCount()) {
+        while (true) { value = PendingActionQueue.reviewCount(); delay(2_000) }
+    }
+    if (pending <= 0 && review <= 0) return
     val online by rememberIsOnline()
     Row(
         modifier.fillMaxWidth()
@@ -91,14 +94,14 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
         Text(
-            "$pending ${if (pending == 1) "change" else "changes"} waiting to sync",
+            listOfNotNull(if (pending > 0) "$pending waiting to sync" else null, if (review > 0) "$review rejected changes retained for review. Contact school support." else null).joinToString(" · "),
             Modifier.padding(start = 8.dp).weight(1f),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
         )
-        TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online) {
-            Text(if (online) "Retry sync" else "Offline", fontSize = 12.sp)
+        TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online && pending > 0) {
+            Text(if (pending == 0) "Review needed" else if (online) "Retry sync" else "Offline", fontSize = 12.sp)
         }
     }
 }

@@ -40,6 +40,7 @@ export function useStudentTable() {
   const [status, setStatus] = useState<StudentStatus>(StudentStatus.ACTIVE);
 
   const handleSearch = (value: string) => {
+    if (value === search && page === 1) return;
     setLoading(true);
     setSearch(value);
     setPage(1);
@@ -51,17 +52,20 @@ export function useStudentTable() {
   }, []);
 
   const handlePageChange = (nextPage: number) => {
+    if (nextPage === page) return;
     setLoading(true);
     setPage(nextPage);
   };
 
   const handleStatus = (value: StudentStatus) => {
+    if (value === status && page === 1) return;
     setLoading(true);
     setStatus(value);
     setPage(1);
   };
 
   const handleClass = (value: string) => {
+    if (value === classId && !sectionId && page === 1) return;
     setLoading(true);
     setClassId(value);
     setSectionId("");
@@ -69,6 +73,7 @@ export function useStudentTable() {
   };
 
   const handleSyllabus = (value: string) => {
+    if (value === syllabusId && !branchId && !classId && !sectionId && page === 1) return;
     setLoading(true);
     setSyllabusId(value);
     setBranchId("");
@@ -78,6 +83,7 @@ export function useStudentTable() {
   };
 
   const handleBranch = (value: string) => {
+    if (value === branchId && !classId && !sectionId && page === 1) return;
     setLoading(true);
     setBranchId(value);
     setClassId("");
@@ -86,18 +92,21 @@ export function useStudentTable() {
   };
 
   const handleGender = (value: "ALL" | "MALE" | "FEMALE" | "OTHER") => {
+    if (value === gender && page === 1) return;
     setLoading(true);
     setGender(value);
     setPage(1);
   };
 
   const handleSection = (value: string) => {
+    if (value === sectionId && page === 1) return;
     setLoading(true);
     setSectionId(value);
     setPage(1);
   };
 
   const handleRteFilter = (value: "ALL" | "RTE" | "NON_RTE") => {
+    if (value === rteFilter && page === 1) return;
     setLoading(true);
     setRteFilter(value);
     setPage(1);
