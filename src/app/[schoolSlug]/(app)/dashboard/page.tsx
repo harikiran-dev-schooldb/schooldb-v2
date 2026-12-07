@@ -563,7 +563,6 @@ export default function DashboardPage() {
     return permitted.sort((a, b) => priority[a.tone] - priority[b.tone]);
   }, [
     attendance,
-    canReadFees,
     data.academicYear?.id,
     data.lowAttendanceCount,
     data.actions,

@@ -65,7 +65,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       .filter(page => `${page.title} ${page.group} ${page.href}`.toLowerCase().includes(term))
       .slice(0, 10).map(page => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` }));
   }, [query, pages, schoolSlug]);
-  const matches = (query.trim().length < 2 && matches.length === 0 ? (kind === "All" || kind === "Page" ? shortcuts : []) : [...pageResults, ...results]).filter(result => kind === "All" || result.type === kind);
+  const matches = (query.trim().length < 2 ? (kind === "All" || kind === "Page" ? shortcuts : []) : [...pageResults, ...results]).filter(result => kind === "All" || result.type === kind);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -175,7 +175,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Enter" && matches[0] && !loading) { event.preventDefault(); openResult(matches[0]); } }}
+              onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && matches[0] && !loading) { event.preventDefault(); openResult(matches[0]); } }}
               placeholder="Search pages, names, admission numbers or tickets..."
               aria-label="Search SchoolDB records"
               className="pl-10 pr-10"
@@ -186,13 +186,13 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Search category">
-            {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setKind(type); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
+            {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setKind(type); setResults([]); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
           </div>
           {query.trim().length < 2 && (kind === "All" || kind === "Page") && <p className="text-xs font-medium text-muted-foreground">Pinned and recent pages · select a star to personalize</p>}
           <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card" aria-busy={loading}>
             {error && matches.length === 0 ? (
-              <p className="p-5 text-sm text-red-600">{error}</p>
-            ) : query.trim().length < 2 ? (
+              <p className="p-5 text-sm text-destructive" role="alert">{error}</p>
+            ) : query.trim().length < 2 && matches.length === 0 ? (
               <p className="p-5 text-sm text-muted-foreground">Enter at least two characters.</p>
             ) : !loading && matches.length === 0 ? (
               <p className="p-5 text-sm text-muted-foreground">No accessible records match this search.</p>
