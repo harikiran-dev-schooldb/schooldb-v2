@@ -283,7 +283,7 @@ fun FamilyDashboardScreen(
                     },
                     onSwitchAccount = onSwitchAccount,
                 )
-                if (!isOnline && dashboard != null) OfflineDataBanner()
+                if (!isOnline) OfflineDataBanner()
             }
         },
         bottomBar = {
@@ -692,24 +692,24 @@ private fun StudentQuickActions(
 @Composable
 private fun StudentHero(student: FamilyStudent) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("STUDENT PROFILE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(student.fullName, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(student.fullName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString("  ·  ").ifBlank { "Enrollment details unavailable" },
-                Modifier.padding(top = 6.dp), color = Color(0xFF64748B), fontSize = 13.sp,
+                Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
             )
             if (student.admissionNo.isNotBlank()) {
                 Text(
                     "Admission no. ${student.admissionNo}",
                     Modifier.padding(top = 6.dp),
-                    color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -718,7 +718,7 @@ private fun StudentHero(student: FamilyStudent) {
 
 @Composable
 private fun StudentSectionHeading(title: String, subtitle: String) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp)) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 19.sp)
         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
@@ -742,12 +742,12 @@ private fun StudentMetrics(student: FamilyStudent) {
 private fun StudentMetricCard(label: String, value: String, detail: String, icon: ImageVector, accent: Color, modifier: Modifier) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .7f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Box(Modifier.size(34.dp).background(accent.copy(alpha = .1f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
             }
@@ -763,7 +763,7 @@ private fun StudentMetricCard(label: String, value: String, detail: String, icon
 private fun StudentEmptyState(icon: ImageVector, title: String, detail: String) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {

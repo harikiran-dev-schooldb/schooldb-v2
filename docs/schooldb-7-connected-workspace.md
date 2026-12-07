@@ -51,3 +51,7 @@ Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run li
 ## Extended personalization and sync safeguards
 - Saved density settings added to academic-year, class, section, subject, period, enrollment and allocation tables. Student status/gender/RTE filter preferences are explicitly saved per membership; search text and record identifiers remain excluded.
 - Existing main Android pending writes now bind replay to their originating account and school, keep non-retryable rejected actions for review, stop retrying other-account work and surface review counts. No new mutation types or automatic replay of rejected actions. A dedicated reconciliation/resolve screen and end-to-end verification remain outstanding.
+
+## Offline review and further native polish
+- Teacher sync banner now opens a scoped offline review dialog showing safe operation labels, timestamps and rejection categories, never raw queued payloads. Users can explicitly remove a rejected local copy after verifying the server record; rejected writes are never automatically replayed. This is manual reconciliation, not automatic conflict merging.
+- Fee plan status/frequency filters can be saved locally per membership. Search and record IDs are excluded. Family student cards and Support conversation detail use theme-aware colors and compact layouts. Full runtime and accessibility verification remain outstanding.

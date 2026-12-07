@@ -19,6 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -84,6 +87,8 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
     val review by produceState(initialValue = PendingActionQueue.reviewCount()) {
         while (true) { value = PendingActionQueue.reviewCount(); delay(2_000) }
     }
+    var reviewOpen by remember { mutableStateOf(false) }
+    if (reviewOpen) OfflineReviewDialog(onDismiss = { reviewOpen = false })
     if (pending <= 0 && review <= 0) return
     val online by rememberIsOnline()
     Row(
@@ -94,15 +99,14 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
         Text(
-            listOfNotNull(if (pending > 0) "$pending waiting to sync" else null, if (review > 0) "$review rejected changes retained for review. Contact school support." else null).joinToString(" · "),
+            listOfNotNull(if (pending > 0) "$pending waiting to sync" else null, if (review > 0) "$review need review" else null).joinToString(" · "),
             Modifier.padding(start = 8.dp).weight(1f),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
         )
-        TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online && pending > 0) {
-            Text(if (pending == 0) "Review needed" else if (online) "Retry sync" else "Offline", fontSize = 12.sp)
-        }
+        if (pending > 0) TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online) { Text(if (online) "Retry" else "Offline", fontSize = 12.sp) }
+        if (review > 0) TextButton(onClick = { reviewOpen = true }) { Text("Review", fontSize = 12.sp) }
     }
 }
 

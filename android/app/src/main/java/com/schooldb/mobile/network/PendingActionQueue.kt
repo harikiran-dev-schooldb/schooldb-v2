@@ -70,13 +70,69 @@ object PendingActionQueue {
         write(context, kept)
     }
 
-    internal fun markForReview(context: Context, id: String) = synchronized(lock) {
+    internal fun markForReview(context: Context, id: String, statusCode: Int?) = synchronized(lock) {
         val actions = read(context)
         repeat(actions.length()) { index ->
             val action = actions.getJSONObject(index)
-            if (action.optString("id") == id) action.put("needsReview", true)
+            if (action.optString("id") == id) { action.put("needsReview", true); if (statusCode != null) action.put("reviewStatus", statusCode) }
         }
         write(context, actions)
+    }
+
+    data class ReviewItem internal constructor(
+        val id: String, val operation: String, val createdAt: Long, val reason: String,
+        internal val userId: String, internal val schoolSlug: String,
+    )
+
+    private fun currentScope(): Pair<String, String>? {
+        val userId = Clerk.activeUser?.id?.takeIf(String::isNotBlank) ?: return null
+        val schoolSlug = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return null
+        return userId to schoolSlug
+    }
+
+    fun reviewSnapshot(): List<ReviewItem> {
+        val context = applicationContext ?: return emptyList()
+        val (userId, schoolSlug) = currentScope() ?: return emptyList()
+        return synchronized(lock) {
+            val actions = read(context)
+            (0 until actions.length()).mapNotNull { index ->
+                val action = actions.getJSONObject(index)
+                if (action.optString("userId") != userId || action.optString("schoolSlug") != schoolSlug || !action.optBoolean("needsReview")) return@mapNotNull null
+                val path = action.optString("path").lowercase()
+                val operation = when {
+                    path.contains("/attendance/") -> "Attendance change"
+                    path.contains("/homework") -> "Homework change"
+                    path.contains("/marks") -> "Marks change"
+                    path.contains("/leave") -> "Leave change"
+                    else -> "School workspace change"
+                }
+                val reason = when (action.optInt("reviewStatus")) {
+                    403 -> "Permission denied"
+                    404 -> "Record unavailable"
+                    409 -> "Record conflict"
+                    400, 422 -> "Validation rejected"
+                    else -> "Server rejected change"
+                }
+                ReviewItem(action.optString("id"), operation, action.optLong("createdAt"), reason, userId, schoolSlug)
+            }
+        }
+    }
+
+    fun discardReviewed(item: ReviewItem): Boolean {
+        val context = applicationContext ?: return false
+        return synchronized(lock) {
+            if (currentScope() != (item.userId to item.schoolSlug)) return@synchronized false
+            val source = read(context)
+            val kept = JSONArray()
+            var removed = false
+            repeat(source.length()) { index ->
+                val action = source.getJSONObject(index)
+                if (action.optString("id") == item.id && action.optString("userId") == item.userId && action.optString("schoolSlug") == item.schoolSlug && action.optBoolean("needsReview")) removed = true
+                else kept.put(action)
+            }
+            if (removed) write(context, kept)
+            removed
+        }
     }
 
     fun pendingCount(): Int = scopedCount(false)
@@ -149,7 +205,7 @@ class PendingActionWorker(context: Context, parameters: WorkerParameters) :
                 if (error is ApiException && (error.statusCode == null || error.statusCode == 401)) return Result.success()
                 val retryable = error is IOException || (error is ApiException && error.isRetryable)
                 if (retryable) return Result.retry()
-                PendingActionQueue.markForReview(applicationContext, action.getString("id"))
+                PendingActionQueue.markForReview(applicationContext, action.getString("id"), (error as? ApiException)?.statusCode)
             }
         }
         return if (PendingActionQueue.next(applicationContext, userId, schoolSlug) != null) Result.retry() else Result.success()
