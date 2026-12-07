@@ -6,6 +6,8 @@ export interface DataGridProps<TData> {
   data: TData[];
 
   loading?: boolean;
+  /** Opt-in display controls; only explicitly hideable named columns are offered. */
+  columnControls?: boolean;
 
   page?: number;
   pageSize?: number;

@@ -18,6 +18,7 @@ type StudentResponse = {
 export function useStudentTable() {
   const [students, setStudents] = useState<StudentListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [page, setPage] = useState(1);
   const [pageSize] = useState(25);
@@ -104,6 +105,7 @@ export function useStudentTable() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     async function loadStudents() {
       try {
@@ -120,14 +122,23 @@ export function useStudentTable() {
         if (gender !== "ALL") params.set("gender", gender);
         if (rteFilter !== "ALL") params.set("isRte", String(rteFilter === "RTE"));
 
-        const res = await fetch(`/api/v1/students?${params.toString()}`);
+        const res = await fetch(`/api/v1/students?${params.toString()}`, { signal: controller.signal, cache: "no-store" });
         const result = await res.json();
         const response: StudentResponse = result.data;
+        if (!res.ok || result.success === false || !Array.isArray(response?.data)) throw new Error("Unable to load students.");
 
         if (active) {
+          setError(null);
           setStudents(response.data);
           setTotal(response.total);
           setTotalPages(response.totalPages);
+        }
+      } catch {
+        if (active && !controller.signal.aborted) {
+          setStudents([]);
+          setTotal(0);
+          setTotalPages(0);
+          setError("Unable to load students. Please retry.");
         }
       } finally {
         if (active) {
@@ -139,6 +150,7 @@ export function useStudentTable() {
     void loadStudents();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [
     page,
@@ -161,6 +173,7 @@ export function useStudentTable() {
   return {
     students,
     loading,
+    error,
 
     page,
     setPage: handlePageChange,

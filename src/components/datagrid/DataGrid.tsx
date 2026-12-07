@@ -5,10 +5,13 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   type SortingState,
+  type VisibilityState,
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Columns3 } from "lucide-react";
 
 import { DataGridEmpty } from "./DataGridEmpty";
 import { DataGridPagination } from "./DataGridPagination";
@@ -27,6 +30,7 @@ export function DataGrid<TData>({
   columns,
   data,
   loading = false,
+  columnControls = false,
   page = 1,
   pageSize,
   totalItems,
@@ -39,6 +43,7 @@ export function DataGrid<TData>({
 }: DataGridProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [compact, setCompact] = useState(true);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // Keep the standard TanStack API and suppress only this known compatibility warning.
@@ -48,13 +53,17 @@ export function DataGrid<TData>({
     columns,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: setSorting,
+    onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
   const rows = table.getRowModel().rows;
+  const visibleColumns = table.getVisibleLeafColumns();
+  const configurableColumns = columnControls ? table.getAllLeafColumns().filter(column => column.columnDef.enableHiding === true && column.getCanHide() && typeof column.columnDef.header === "string" && column.columnDef.header.trim()) : [];
 
   return (
     <div className="premium-card min-w-0 overflow-hidden rounded-2xl">
@@ -65,9 +74,17 @@ export function DataGrid<TData>({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5 print:hidden">
         <span className="text-xs text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
-        <div role="group" aria-label="Table density" className="flex gap-1">
+        <div role="group" aria-label="Table display" className="flex flex-wrap gap-1">
           <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
           <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+          {configurableColumns.length > 0 && <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Columns3 className="size-4" /> Columns</Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {configurableColumns.map(column => <DropdownMenuCheckboxItem key={column.id} checked={column.getIsVisible()} disabled={column.getIsVisible() && visibleColumns.length <= 1} onCheckedChange={checked => column.toggleVisibility(checked === true)}>{typeof column.columnDef.header === "string" ? column.columnDef.header : column.id}</DropdownMenuCheckboxItem>)}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => table.resetColumnVisibility()}>Reset columns</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>}
         </div>
       </div>
       {!loading && rows.length > 0 ? (
@@ -89,6 +106,8 @@ export function DataGrid<TData>({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
+                    colSpan={header.colSpan}
+                    aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
                     className="h-11 whitespace-nowrap px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:h-12 sm:px-4 md:px-6"
                   >
                     {header.isPlaceholder
@@ -110,7 +129,7 @@ export function DataGrid<TData>({
                   key={`loading-row-${rowIndex}`}
                   className="border-border/40"
                 >
-                  {columns.map((_, columnIndex) => (
+                  {visibleColumns.map((_, columnIndex) => (
                     <TableCell
                       key={`loading-cell-${rowIndex}-${columnIndex}`}
                       className="px-3 py-3 sm:px-4 sm:py-4 md:px-6"
@@ -141,7 +160,7 @@ export function DataGrid<TData>({
               ))
             ) : (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columns.length} className="p-0">
+                <TableCell colSpan={Math.max(1, visibleColumns.length)} className="p-0">
                   <DataGridEmpty
                     title={emptyTitle}
                     description={emptyDescription}

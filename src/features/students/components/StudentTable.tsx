@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 import { studentColumns } from "../columns";
 import { useStudentTable } from "../hooks/useStudentTable";
@@ -18,6 +19,8 @@ export function StudentTable() {
   const {
     students,
     loading,
+    error,
+    reload,
     page,
     setPage,
     pageSize,
@@ -70,7 +73,9 @@ export function StudentTable() {
         </p>
       </div>
 
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span>{error}</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={reload}>Retry</Button></div>}
       <DataGrid
+        columnControls
         columns={canManageStudents
           ? studentColumns
           : studentColumns.filter((column) => column.id !== "actions")}
@@ -88,7 +93,7 @@ export function StudentTable() {
             ? "No student records match the current search and filters."
             : "Add the first student to begin building your school directory."
         }
-        emptyAction={canManageStudents ? <AddStudentButton /> : undefined}
+        emptyAction={!error && canManageStudents ? <AddStudentButton /> : undefined}
         toolbar={
           <StudentToolbar
             search={search}

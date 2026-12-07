@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   Activity,
+  ArrowLeft,
   Award,
   CalendarDays,
   CreditCard,
@@ -119,7 +122,7 @@ function StudentProfileSkeleton() {
   return (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="animate-pulse p-6">
+        <div className="motion-safe:animate-pulse p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="size-20 shrink-0 rounded-2xl bg-muted" />
             <div className="flex-1 space-y-3">
@@ -146,33 +149,36 @@ function StudentProfileSkeleton() {
   );
 }
 
-function StudentProfileNotFound() {
+function StudentProfileNotFound({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-dashed bg-card">
       <div className="max-w-sm px-6 text-center">
         <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted">
           <UserRound className="size-7 text-muted-foreground" />
         </div>
-        <h2 className="mt-4 text-lg font-semibold">Student profile not found</h2>
+        <h2 className="mt-4 text-lg font-semibold">Student profile unavailable</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           The student record could not be loaded. It may have been removed or you may not have access to it.
         </p>
+        <Button type="button" variant="outline" className="mt-4" onClick={onRetry}>Try again</Button>
       </div>
     </div>
   );
 }
 
 export function StudentProfile({ studentId, initialTab }: Props & { initialTab?: string }) {
-  const { role, teacherAccess } = useSchool();
+  const { role, teacherAccess, school } = useSchool();
   const [student, setStudent] = useState<StudentProfileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     async function loadStudent() {
       try {
         setLoading(true);
-        const response = await fetch(`/api/v1/students/${studentId}/profile`, { cache: "no-store" });
+        const response = await fetch(`/api/v1/students/${studentId}/profile`, { cache: "no-store", signal: controller.signal });
         const result = await response.json();
         if (cancelled) return;
         if (!response.ok || !result.success) {
@@ -190,11 +196,11 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
       }
     }
     void loadStudent();
-    return () => { cancelled = true; };
-  }, [studentId]);
+    return () => { cancelled = true; controller.abort(); };
+  }, [studentId, retry]);
 
   if (loading) return <StudentProfileSkeleton />;
-  if (!student) return <StudentProfileNotFound />;
+  if (!student) return <StudentProfileNotFound onRetry={() => { setLoading(true); setRetry(value => value + 1); }} />;
 
   const canExportCompleteReport = role === "SUPER_ADMIN" || role === "SCHOOL_ADMIN";
   const visibleTabs = role !== "TEACHER"
@@ -211,10 +217,11 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
     : "overview";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-4">
+      <Button asChild variant="ghost" size="sm"><Link href={`/${school.slug}/students`}><ArrowLeft className="size-4" /> Student directory</Link></Button>
       <StudentProfileHeader student={student} />
       {canExportCompleteReport ? <StudentOverallReport studentId={studentId} /> : null}
-      <Tabs defaultValue={selectedTab} className="w-full">
+      <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
         <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="overflow-x-auto">
             <TabsList className="flex h-auto min-w-max w-full justify-start gap-1">
@@ -235,15 +242,15 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
           </div>
         </div>
 
-        <TabsContent value="overview" className="mt-5"><StudentOverviewTab student={student} /></TabsContent>
-        <TabsContent value="details" className="mt-5"><StudentDetailsTab student={student} /></TabsContent>
-        <TabsContent value="enrollment" className="mt-5"><StudentEnrollmentTab student={student} /></TabsContent>
-        {visibleTabs.some((tab) => tab.value === "attendance") ? <TabsContent value="attendance" className="mt-5"><StudentAttendanceTab studentId={studentId} /></TabsContent> : null}
-        {visibleTabs.some((tab) => tab.value === "fees") ? <TabsContent value="fees" className="mt-5"><StudentFeeTab studentId={studentId} /></TabsContent> : null}
-        {visibleTabs.some((tab) => tab.value === "results") ? <TabsContent value="results" className="mt-5"><StudentResultsTab studentId={studentId} /></TabsContent> : null}
-        {visibleTabs.some((tab) => tab.value === "documents") ? <TabsContent value="documents" className="mt-5"><StudentDocumentsTab student={student} /></TabsContent> : null}
-        {visibleTabs.some((tab) => tab.value === "activity") ? <TabsContent value="activity" className="mt-5"><StudentActivityTab studentId={studentId} /></TabsContent> : null}
-        <TabsContent value="parents" className="mt-5"><StudentParentsTab student={student} /></TabsContent>
+        <TabsContent value="overview" className="mt-3"><StudentOverviewTab student={student} /></TabsContent>
+        <TabsContent value="details" className="mt-3"><StudentDetailsTab student={student} /></TabsContent>
+        <TabsContent value="enrollment" className="mt-3"><StudentEnrollmentTab student={student} /></TabsContent>
+        {visibleTabs.some((tab) => tab.value === "attendance") ? <TabsContent value="attendance" className="mt-3"><StudentAttendanceTab studentId={studentId} /></TabsContent> : null}
+        {visibleTabs.some((tab) => tab.value === "fees") ? <TabsContent value="fees" className="mt-3"><StudentFeeTab studentId={studentId} /></TabsContent> : null}
+        {visibleTabs.some((tab) => tab.value === "results") ? <TabsContent value="results" className="mt-3"><StudentResultsTab studentId={studentId} /></TabsContent> : null}
+        {visibleTabs.some((tab) => tab.value === "documents") ? <TabsContent value="documents" className="mt-3"><StudentDocumentsTab student={student} /></TabsContent> : null}
+        {visibleTabs.some((tab) => tab.value === "activity") ? <TabsContent value="activity" className="mt-3"><StudentActivityTab studentId={studentId} /></TabsContent> : null}
+        <TabsContent value="parents" className="mt-3"><StudentParentsTab student={student} /></TabsContent>
       </Tabs>
     </div>
   );
