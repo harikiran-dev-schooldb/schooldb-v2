@@ -63,6 +63,7 @@ export const teacherColumns: ColumnDef<TeacherListItem>[] = [
   },
   {
     accessorKey: "phone",
+    enableHiding: true,
     header: "Phone",
     cell: ({ row }) => (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">

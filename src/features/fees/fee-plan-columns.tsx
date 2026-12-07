@@ -40,6 +40,7 @@ export const feePlanColumns: ColumnDef<FeePlan>[] = [
   },
   {
     id: "classes",
+    enableHiding: true,
     header: "Classes",
     cell: ({ row }) => {
       const plan = row.original;
@@ -58,6 +59,7 @@ export const feePlanColumns: ColumnDef<FeePlan>[] = [
   },
   {
     id: "items",
+    enableHiding: true,
     header: "Fee Items",
     cell: ({ row }) => {
       return row.original.items?.length ?? 0;

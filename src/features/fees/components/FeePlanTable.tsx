@@ -1,5 +1,6 @@
 "use client";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { feePlanColumns } from "../fee-plan-columns";
@@ -8,6 +9,8 @@ import { useFeePlanTable } from "./hooks/useFeePlanTable";
 import { FeePlanToolbar } from "./FeePlanToolbar";
 
 export function FeePlanTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:fee-plans-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const {
     feePlans,
     loading,
@@ -29,6 +32,9 @@ export function FeePlanTable() {
 
   return (
     <DataGrid
+      key={viewKey}
+      columnControls
+      viewStorageKey={viewKey}
       columns={feePlanColumns}
       data={feePlans}
       loading={loading}

@@ -41,3 +41,7 @@ These are incremental improvements to existing flows, not a complete screen-by-s
 
 ## Release gates
 Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run lint/typecheck/unit tests, disposable Postgres migration and restore verification, production build, both Android lint/build/unit/instrumentation suites, public and authenticated Playwright, role/package isolation, light/dark and mobile visual checks before merging or deploying. Verify browser preference storage blocked, membership switching, revoked routes, keyboard and screen reader operation. Existing production data and privacy policies must remain unchanged. Phase 1 was merged at owner direction without waiting for successful validation. Phases 2–6 were committed without waiting for validation at owner direction; this is not evidence of production readiness.
+
+## Additional workspace improvements
+- Teacher, fee plan and fee category tables now opt into membership-scoped saved display settings, with optional columns and density controls. Teacher search resets pagination, cancels superseded requests and exposes errors for retry.
+- Shared CSV import preserves the selected date format, blocks repeat submission of an attempted file until reset, reports partial batch risk, and includes downloadable validation errors and a bounded sticky preview. Existing backend validation and confirmation remain unchanged.
