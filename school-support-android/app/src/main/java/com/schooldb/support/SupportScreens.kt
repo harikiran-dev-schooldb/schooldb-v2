@@ -889,11 +889,11 @@ private fun TicketCard(
     Surface(
         onClick = if (selectable) onSelect else onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (selected) Indigo else MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
     ) {
-      Column(Modifier.padding(14.dp)) {
+      Column(Modifier.padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             if (selectable) {
                 Checkbox(checked = selected, onCheckedChange = { onSelect() })
@@ -905,23 +905,23 @@ private fun TicketCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(ticket.ticketNo + " · " + ticket.type.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall,
-                    color = Muted, fontWeight = FontWeight.Medium)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
                 Text(ticket.subject, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Muted)
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ticket.studentName?.let {
             Spacer(Modifier.height(5.dp))
-            Text("Student · " + it, style = MaterialTheme.typography.bodySmall, color = Muted,
+            Text("Student · " + it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (ticket.assignedToName != null || ticket.status !in listOf(TicketStatus.RESOLVED, TicketStatus.CLOSED)) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(14.dp), tint = Muted)
-                Text(ticket.assignedToName?.let { "Assigned to $it" } ?: "Unassigned", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(ticket.assignedToName?.let { "Assigned to $it" } ?: "Unassigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(10.dp))

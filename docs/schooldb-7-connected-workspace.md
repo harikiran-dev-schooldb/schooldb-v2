@@ -45,3 +45,5 @@ Baseline main 9705f3c3 CI failed public E2E; Android jobs were cancelled. Run li
 ## Additional workspace improvements
 - Teacher, fee plan and fee category tables now opt into membership-scoped saved display settings, with optional columns and density controls. Teacher search resets pagination, cancels superseded requests and exposes errors for retry.
 - Shared CSV import preserves the selected date format, blocks repeat submission of an attempted file until reset, reports partial batch risk, and includes downloadable validation errors and a bounded sticky preview. Existing backend validation and confirmation remain unchanged.
+
+- Bulk administration now separates server dry-run and confirmed import, previews the first ten mapped rows, prevents overlapping operations and surfaces history errors. Main Android exposes manual retry through the existing pending-action queue; Support ticket cards use theme colors. No new offline write types or backend mutation semantics were introduced.

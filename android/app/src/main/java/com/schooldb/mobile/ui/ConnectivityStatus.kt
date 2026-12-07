@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -81,6 +82,7 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
         }
     }
     if (pending <= 0) return
+    val online by rememberIsOnline()
     Row(
         modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.secondaryContainer)
@@ -95,13 +97,9 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
         )
-        Text(
-            "Sync pending",
-            Modifier.padding(start = 12.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-        )
+        TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online) {
+            Text(if (online) "Retry sync" else "Offline", fontSize = 12.sp)
+        }
     }
 }
 
