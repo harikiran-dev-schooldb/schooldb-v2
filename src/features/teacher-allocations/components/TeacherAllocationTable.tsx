@@ -11,6 +11,8 @@ type Props = {
 };
 
 export function TeacherAllocationTable({ className }: Props) {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:teacher-allocations-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const { allocations, loading, search, setSearch, reload } =
     useTeacherAllocationTable();
 
