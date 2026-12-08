@@ -18,6 +18,7 @@ import { MigrationReadinessPanel } from "./MigrationReadinessPanel";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurityPanel";
+import { PrivacyAssurancePanel } from "./PrivacyAssurancePanel";
 
 type Policy = PrivacyPolicyRecord & { googleSignInAvailable: boolean; passkeyAvailable: boolean; emailOtpAvailable: boolean; mobileOtpAvailable: boolean; whatsappAvailable: boolean };
 type Readiness = { activeAccountCount: number; mobileOnlyAccountCount: number; readyToDisableMobileOtp: boolean; emailOtpConfigured: boolean; affectedAccounts: Array<{ membershipId: string; role: string; name: string; status: string }> };
@@ -87,6 +88,8 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         <p className="text-muted-foreground">Never share recovery codes or clear the last authorized browser. Identity, medical and document records are not covered by this Contact Vault.</p>
       </CardContent>
     </Card>
+
+    <PrivacyAssurancePanel vaultStatus={vaultSnapshot.vault?.status ?? null} verifiedRecoveryCopies={verifiedRecoveries} approvedBrowsers={approvedDevices} contactMigrationStatus={policy.contactMigrationStatus} privacyMode={policy.mode} />
 
     <section className="relative mb-6 overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-primary/[0.11] via-background to-emerald-500/[0.08] p-5 shadow-sm sm:p-7">
       <div aria-hidden className="absolute -right-12 -top-16 size-52 rounded-full bg-primary/10 blur-3xl" />
