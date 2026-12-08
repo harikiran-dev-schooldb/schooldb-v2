@@ -32,6 +32,9 @@ export const AUDIT_ACTIONS = [
   "IMPORT",
   "EXPORT",
   "SEND",
+  "SESSION_OBSERVED",
+  "SIGN_OUT_REQUESTED",
+  "OTP_VERIFICATION_FAILED",
 ] as const;
 
 export type AuditModule = (typeof AUDIT_MODULES)[number];
