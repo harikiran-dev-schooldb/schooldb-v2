@@ -78,3 +78,45 @@ CREATE TRIGGER contact_event_no_mutation BEFORE UPDATE OR DELETE ON "ContactAcce
 FOR EACH ROW EXECUTE FUNCTION schooldb_contact_event_append_only();
 CREATE TRIGGER contact_event_no_truncate BEFORE TRUNCATE ON "ContactAccessEvent"
 FOR EACH STATEMENT EXECUTE FUNCTION schooldb_contact_event_append_only();
+
+-- Bind a grant to the exact approved request and the current Principal at issuance.
+-- Existing grants remain subject to fresh membership and role checks on reveal.
+CREATE FUNCTION schooldb_contact_grant_approval_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM "ContactAccessRequest" r
+    JOIN "Membership" approver ON approver."schoolId" = r."schoolId" AND approver.id = r."resolvedBy"
+    JOIN "Membership" requester ON requester."schoolId" = r."schoolId" AND requester.id = r."membershipId"
+    WHERE r.id = NEW."requestId" AND r."schoolId" = NEW."schoolId"
+      AND r."membershipId" = NEW."membershipId" AND r.status = 'APPROVED'
+      AND r."resolvedBy" = NEW."approvedBy" AND r."requesterRole" = NEW."approvedRole"
+      AND requester."isActive" AND requester.role::text = NEW."approvedRole"
+      AND approver."isActive" AND approver.role::text = 'SCHOOL_ADMIN'
+      AND upper(btrim(approver.designation)) = 'PRINCIPAL'
+  ) THEN
+    RAISE EXCEPTION 'Contact grant requires a matching approved request and active Principal' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER contact_grant_approval_guard BEFORE INSERT ON "ContactAccessGrant"
+FOR EACH ROW EXECUTE FUNCTION schooldb_contact_grant_approval_guard();
+
+-- Grant identity, scope and expiry cannot be edited in place. Renewal creates
+-- a new approved request and grant. Revocation is one-way.
+CREATE FUNCTION schooldb_contact_grant_update_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.id, NEW."schoolId", NEW."membershipId", NEW."requestId", NEW."approvedRole", NEW."approvedBy", NEW.scope, NEW."expiresAt", NEW."createdAt")
+     IS DISTINCT FROM
+     (OLD.id, OLD."schoolId", OLD."membershipId", OLD."requestId", OLD."approvedRole", OLD."approvedBy", OLD.scope, OLD."expiresAt", OLD."createdAt")
+     OR (NOT OLD.enabled AND NEW.enabled)
+     OR (OLD."revokedAt" IS NOT NULL AND (NEW."revokedAt", NEW."revokedBy") IS DISTINCT FROM (OLD."revokedAt", OLD."revokedBy")) THEN
+    RAISE EXCEPTION 'Contact grant renewal requires a new approval' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER contact_grant_update_guard BEFORE UPDATE ON "ContactAccessGrant"
+FOR EACH ROW EXECUTE FUNCTION schooldb_contact_grant_update_guard();

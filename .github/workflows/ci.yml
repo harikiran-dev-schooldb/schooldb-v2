@@ -70,6 +70,8 @@ jobs:
       - run: npm test
       - run: npm run validate
       - run: npm run db:migrate:deploy
+      - name: Verify contact access constraints and append-only history
+        run: node scripts/verify-contact-access-foundation.mjs
       - name: Verify cross-school vault constraints
         run: node scripts/verify-vault-tenant-isolation.mjs
       - name: Verify disposable database backup and restore

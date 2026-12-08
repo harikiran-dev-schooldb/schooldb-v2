@@ -15,10 +15,10 @@ Fresh authenticated membership, active linked teacher, school-bound current plac
 
 ## Rollout blockers
 1. Complete route and server component inventory: student list/detail/profile, parent links, student exports/reports, search/options, admissions, attendance, fees, WhatsApp/SMS recipients, support, notification payloads, Android API and Room/cache. Keep existing workflows; use scoped server-side communication rather than leaking numbers.
-2. Add durable request/grant/event persistence and migration verification; implement authenticated request/status, approve/reject/revoke and reveal handlers with atomic audit/rate limits and explicit role/scope checks. Validate concurrent revocation and cross-tenant IDs.
+2. Request/grant/event persistence and a disposable CI verification script are present; validate migration and implement authenticated request/status, approve/reject/revoke and reveal handlers with atomic audit/rate limits and explicit role/scope checks. Validate concurrent revocation and cross-tenant IDs.
 3. Add protected web components with 20-second clear, clear on navigation/blur/session change, no storage and accessible eye action; add Principal command centre without removing existing links/metrics; integrate notifications.
 4. Android: no persistence of plaintext or revealed number, cache migration/purge and tests for existing installed versions. Render only one ephemeral field.
 5. Vault-mediated or per-record delegation needs separate cryptographic design and verification; no non-Principal Vault access in this phase.
 6. Run lint/typecheck/unit, authenticated security integration, disposable database migration, web build, Android builds and instrumentation, light/dark review. No merge before completion.
 
-Policy tests are pure authorization unit tests, not evidence that existing routes enforce the policy.
+Policy tests are pure authorization unit tests, not evidence that existing routes enforce the policy. Database verification covers tenant-bound relationships, approval binding, duplicate prevention and append-only audit mutation guards; it does not prove application authorization. The audit trigger protects ordinary SQL mutation, not a privileged database owner who can disable triggers or drop the table. Audit records intentionally survive staff deletion; retention/archival needs a separate documented privileged process.
