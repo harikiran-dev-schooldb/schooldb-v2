@@ -3,6 +3,10 @@ import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { ComplianceAutomationPanel } from "@/features/compliance/ComplianceAutomationPanel";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { ComplianceHub } from "@/features/compliance/ComplianceHub";
 import { requireRole } from "@/lib/auth";
 
@@ -14,7 +18,8 @@ export default async function CompliancePage({
   searchParams: Promise<{ studentId?: string }>;
 }) {
   const { schoolSlug } = await params;
-  await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  const canAutomate = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && hasModuleAccess(actor, "REPORTS", "MANAGE") && isRouteAllowed(actor.school, "compliance") && isMemberRouteAllowed(actor, "compliance") && isRouteAllowed(actor.school, "notification-inbox");
   const { studentId } = await searchParams;
   const initialStudentId = typeof studentId === "string" && studentId.length <= 100 ? studentId : "";
 
@@ -32,6 +37,7 @@ export default async function CompliancePage({
           </Button>
         }
       />
+      {canAutomate && <ComplianceAutomationPanel schoolSlug={schoolSlug} />}
       <ComplianceHub key={initialStudentId} schoolSlug={schoolSlug} initialStudentId={initialStudentId} />
     </PageContainer>
   );

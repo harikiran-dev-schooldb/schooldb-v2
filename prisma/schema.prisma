@@ -187,6 +187,7 @@ model School {
   vaultRotationRecords          VaultKeyRotationRecord[]
   encryptedStudentData          EncryptedStudentData[]
   encryptedModuleContacts       EncryptedModuleContact[]
+  complianceAutomationSetting SchoolComplianceAutomationSetting?
 }
 
 model SchoolAnalyticsSetting {
@@ -3705,4 +3706,15 @@ model StudentContactMigrationReview {
   record          EncryptedStudentData @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
 
   @@unique([schoolId, recordId])
+}
+
+model SchoolComplianceAutomationSetting {
+  schoolId       String   @id
+  enabled        Boolean  @default(false)
+  lastAttemptAt  DateTime?
+  lastSuccessAt  DateTime?
+  updatedAt      DateTime @updatedAt
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, lastAttemptAt])
 }
