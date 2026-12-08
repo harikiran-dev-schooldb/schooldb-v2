@@ -271,6 +271,7 @@ export async function rotateVaultRecovery(actor: AuditActor, deviceId: string | 
   if (!canOwnSchoolVault(actor)) throw new ApiError(403, "Only the designated Principal can replace vault recovery copies.");
   await requireRecentAuthentication(actor);
   if (!deviceId) throw new ApiError(401, "An authorized vault device is required.");
+  if (deviceId.length > 128) throw new ApiError(400, "Invalid vault device.");
   const input = rotateVaultRecoverySchema.parse(value);
   if (!input.replacementRecoveryEnvelopes.every((item, index) => recoveryProofMatches(item.proofCommitment, input.replacementProofs[index]))) throw new ApiError(400, "Verify both replacement recovery copies before replacing old copies.");
   try {

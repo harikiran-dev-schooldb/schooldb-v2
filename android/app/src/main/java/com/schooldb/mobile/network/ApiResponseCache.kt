@@ -6,13 +6,14 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 object ApiResponseCache {
-    private const val DIRECTORY_NAME = "schooldb_api_cache_v2"
+    private const val DIRECTORY_NAME = "schooldb_api_cache_v3"
     private const val MAX_STALE_AGE_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_CACHE_BYTES = 12L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 96
     private lateinit var directory: File
 
     fun initialize(applicationContext: Context) {
+        File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v2").deleteRecursively()
         directory = File(applicationContext.applicationContext.cacheDir, DIRECTORY_NAME)
         directory.mkdirs()
     }
@@ -30,9 +31,10 @@ object ApiResponseCache {
             .toString()
         runCatching {
             directory.mkdirs()
-            temporary.writeText(envelope, Charsets.UTF_8)
+            val encrypted = CacheCipher.encrypt(envelope, key)
+            temporary.writeText(encrypted, Charsets.UTF_8)
             if (!temporary.renameTo(target)) {
-                target.writeText(envelope, Charsets.UTF_8)
+                target.writeText(encrypted, Charsets.UTF_8)
                 temporary.delete()
             }
             target.setLastModified(System.currentTimeMillis())
@@ -49,7 +51,7 @@ object ApiResponseCache {
         if (!::directory.isInitialized) return null
         val file = entryFile(key)
         if (!file.isFile) return null
-        val envelope = runCatching { JSONObject(file.readText(Charsets.UTF_8)) }
+        val envelope = runCatching { JSONObject(CacheCipher.decrypt(file.readText(Charsets.UTF_8), key)) }
             .getOrElse {
                 file.delete()
                 return null

@@ -237,14 +237,14 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
         })
       : [];
 
-    const notificationBody = announcement.body.length > 500
-      ? `${announcement.body.slice(0, 499)}…`
-      : announcement.body;
+    // Keep student and staff details inside the authenticated inbox.
+    const notificationTitle = "SchoolDB update";
+    const notificationBody = "Open SchoolDB to view your new notification.";
     const data = {
       announcementId: announcement.id,
       schoolId: announcement.schoolId,
       schoolSlug: school?.slug ?? "",
-      title: announcement.title,
+      title: notificationTitle,
       body: notificationBody,
       category: announcement.category,
       priority: announcement.priority,
@@ -263,7 +263,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       const apns = await sendApnsPush(
         iosDevices.map((device) => device.installationId),
         {
-          title: announcement.title,
+          title: notificationTitle,
           body: notificationBody,
           data,
           collapseId: `announcement-${announcement.id}`,
@@ -291,7 +291,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
         async (device) => {
           try {
             await sendStandardWebPush(device.subscription, {
-              title: announcement.title,
+              title: notificationTitle,
               body: notificationBody,
               link,
               tag: `announcement-${announcement.id}`,

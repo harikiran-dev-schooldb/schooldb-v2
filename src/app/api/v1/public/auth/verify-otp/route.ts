@@ -249,10 +249,10 @@ export async function POST(request: Request) {
           { status: 403 },
         );
       }
-      // Keep a verified multi-account challenge usable until its short expiry.
-      // A Clerk ticket is single-use, so Android can request one fresh ticket if
-      // redemption is interrupted instead of forcing the user through OTP again.
-      const token = await createSessionToken(account, parsed.data.schoolSlug, school.id, challenge.method);
+      // A verified challenge authorizes exactly one account selection.
+      const token = await consumeChallenge(challenge.id, school.id, () =>
+        createSessionToken(account, parsed.data.schoolSlug, school.id, challenge.method),
+      );
       return token
         ? Response.json({
             success: true,
@@ -290,6 +290,8 @@ export async function POST(request: Request) {
     }
     const identifier = email ? `email:${email}` : phone!;
     const otp = parsed.data.otp;
+    const globalLimit = await consumeRateLimit("otp-verify-global", identifier, 30, RATE_WINDOW_MS);
+    if (!globalLimit.allowed) return rateLimited(globalLimit.retryAfterSeconds);
     const identifierLimit = await consumeRateLimit(
       email
         ? `otp-verify-email:${school.id}`

@@ -91,10 +91,9 @@ export async function sendSupportPush(input: {
     data: {
       type: "SUPPORT_TICKET",
       schoolSlug: school.slug,
-      title: input.title,
-      body: input.body,
+      title: "School Support",
+      body: "A support ticket was updated. Open the app to view details.",
       ticketId: input.ticketId,
-      ticketNo: input.ticketNo,
       priority: supportNotificationPriority(input.priority),
     },
     android: {

@@ -12,7 +12,6 @@ import {
   resolveEmailOtpAccounts,
   resolveOtpAccounts,
 } from "@/features/auth/otp";
-import { playReviewOtpFor } from "@/features/auth/play-review-login";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
 import { effectivePrivacyPolicy, isAuthenticationMethodAvailable } from "@/features/privacy/privacy-policy";
@@ -138,6 +137,8 @@ async function sendEmailOtp(input: {
   }
 
   const ip = requestIp(input.request);
+  const globalLimit = await consumeRateLimit("otp-send-global-email", email, 15, OTP_RATE_LIMIT_WINDOW_MS);
+  if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
   const [emailRateLimit, ipRateLimit] = await Promise.all([
     consumeRateLimit(
       `otp-send-email:${input.school.id}`,
@@ -340,10 +341,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
 
-    const reviewOtp = playReviewOtpFor(parsed.data.schoolSlug, phone);
     const phoneNumberId = process.env.META_PHONE_NUMBER_ID;
     const accessToken = process.env.META_WA_TOKEN;
-    if (!reviewOtp && (!phoneNumberId || !accessToken)) {
+    if (!phoneNumberId || !accessToken) {
       return Response.json(
         { error: "WhatsApp login is not configured yet." },
         { status: 503 },
@@ -351,6 +351,8 @@ export async function POST(request: Request) {
     }
 
     const ip = requestIp(request);
+    const globalLimit = await consumeRateLimit("otp-send-global-phone", phone, 15, OTP_RATE_LIMIT_WINDOW_MS);
+    if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
     const [phoneRateLimit, ipRateLimit] = await Promise.all([
       consumeRateLimit(
         `otp-send-phone:${school.id}`,
@@ -404,7 +406,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const code = reviewOtp ?? generateOtp();
+    const code = generateOtp();
     const codeHash = otpHash(school.id, phone, code);
     await prisma.otpChallenge.upsert({
       where: {
@@ -431,10 +433,6 @@ export async function POST(request: Request) {
         method: "MOBILE_OTP",
       },
     });
-
-    // Google Play reviewers use the submitted fixed code for this isolated
-    // test tenant, so no WhatsApp message is sent for that single account.
-    if (reviewOtp) return Response.json(genericSuccess);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), WHATSAPP_TIMEOUT_MS);
