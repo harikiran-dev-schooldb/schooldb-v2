@@ -26,6 +26,10 @@
     {
       "path": "/api/cron/compliance",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/business-renewals",
+      "schedule": "15 3 * * *"
     }
   ]
 }

@@ -64,6 +64,7 @@ model AcademicPeriod {
 }
 
 model School {
+  businessSubscription BusinessSubscription?
   accountProvisionJobs          AccountProvisionJob[]
   administrationProfile         SchoolAdministrationProfile?
   id                            String                         @id @default(cuid())
@@ -3717,4 +3718,79 @@ model SchoolComplianceAutomationSetting {
   school         School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([enabled, lastAttemptAt])
+}
+
+model BusinessLead {
+  id String @id @default(cuid())
+  schoolName String
+  contactName String
+  email String
+  phone String
+  studentRange String
+  modules String[] @default([])
+  status String @default("NEW")
+  notes String @default("")
+  followUpAt DateTime?
+  consentAt DateTime
+  fingerprint String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, followUpAt])
+}
+
+model BusinessSubscription {
+  renewalAlerts BusinessRenewalAlert[]
+  id String @id @default(cuid())
+  schoolId String? @unique
+  school School? @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  schoolName String
+  modules String[] @default([])
+  status String @default("TRIAL")
+  startsAt DateTime
+  endsAt DateTime
+  annualPaise Int @default(0)
+  onboardingSteps String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, endsAt])
+}
+
+model BusinessDocument {
+  id String @id @default(cuid())
+  number String @unique
+  kind String
+  status String @default("DRAFT")
+  customer String
+  contactEmail String
+  description String
+  modules String[] @default([])
+  subtotalPaise Int
+  taxPaise Int
+  totalPaise Int
+  dueAt DateTime
+  sourceQuoteId String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([kind, status, dueAt])
+}
+
+model BusinessEvent {
+  id String @id @default(cuid())
+  actorId String
+  action String
+  entityId String
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+model BusinessRenewalAlert {
+  id String @id @default(cuid())
+  subscriptionId String
+  subscription BusinessSubscription @relation(fields:[subscriptionId], references:[id], onDelete:Cascade)
+  termEnd DateTime
+  threshold Int
+  createdAt DateTime @default(now())
+  acknowledgedAt DateTime?
+  @@unique([subscriptionId, termEnd, threshold])
+  @@index([acknowledgedAt,createdAt])
 }

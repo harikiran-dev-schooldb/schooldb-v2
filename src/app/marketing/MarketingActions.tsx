@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Menu, MessageSquareText, Mail, X } from "lucide-react";
 
 const navigation = [
@@ -30,13 +31,30 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
   const [school, setSchool] = useState("");
   const [size, setSize] = useState("");
   const [modules, setModules] = useState<string[]>([]);
+  const [contact, setContact] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ok:boolean;message:string}|null>(null);
+  async function submitEnquiry() {
+    if (submitting || !consent) return;
+    setSubmitting(true); setResult(null);
+    try {
+      const response = await fetch("/api/v1/public/business/enquiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({school,contact,email:contactEmail,phone:contactPhone,size,modules,consent,website})});
+      const data = await response.json();
+      setResult({ok:response.ok,message:data.message || "Unable to submit."});
+    } catch { setResult({ok:false,message:"Could not submit. Please try again or contact us directly."}); }
+    finally { setSubmitting(false); }
+  }
   function message() {
     return ["Hello SchoolDB, I would like a personalised demo.", "School: " + (school.trim() || "To be discussed"), "Student count: " + (size || "To be discussed"), "Interested in: " + (modules.join(", ") || "Help me choose"), "Please share available modules, onboarding details and a quotation."].join("\n");
   }
   return (
     <section aria-labelledby="demo-form-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <h3 id="demo-form-title" className="text-xl font-bold text-slate-950">Plan your school demo</h3>
-      <p className="mt-1 text-sm text-slate-600">Tell us a little about your school. Choose how to send your enquiry.</p>
+      <p className="mt-1 text-sm text-slate-600">Tell us about your school. Submit an enquiry to our team or contact us directly.</p>
       <div className="mt-5 grid gap-4">
         <label className="grid gap-1.5 text-sm font-semibold text-slate-700">School name (optional)
           <input value={school} onChange={event => setSchool(event.target.value)} maxLength={120} placeholder="Your school name" className={inputClass} />
@@ -52,11 +70,21 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
             <input type="checkbox" checked={modules.includes(module)} onChange={event => setModules(previous => event.target.checked ? [...previous, module] : previous.filter(item => item !== module))} className="size-4 accent-indigo-600" />{module}
           </label>)}
         </fieldset>
+        <form onSubmit={event=>{event.preventDefault();void submitEnquiry();}} className="grid gap-3 border-t border-slate-200 pt-4">
+          <p className="text-sm font-semibold text-slate-800">Request a callback</p>
+          <label className="grid gap-1 text-sm">Contact name<input required maxLength={100} value={contact} onChange={e=>setContact(e.target.value)} autoComplete="name" className={inputClass}/></label>
+          <label className="grid gap-1 text-sm">Work email<input required type="email" maxLength={160} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} autoComplete="email" className={inputClass}/></label>
+          <label className="grid gap-1 text-sm">Contact phone<input required type="tel" maxLength={18} value={contactPhone} onChange={e=>setContactPhone(e.target.value)} autoComplete="tel" className={inputClass}/></label>
+          <div aria-hidden="true" className="hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
+          <label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>I agree to SchoolDB storing these business contact details and contacting me about this enquiry. <Link href="/privacy-policy" className="text-indigo-700 underline">Privacy policy</Link>.</span></label>
+          <button type="submit" disabled={submitting || !consent || school.trim().length<2} className="rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting?"Submitting…":"Submit demo enquiry"}</button>
+          {result&&<p role="status" className={"text-sm "+(result.ok?"text-emerald-700":"text-red-700")}>{result.message}</p>}
+        </form>
         <div className="grid gap-2 sm:grid-cols-2">
           <a href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message())}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-3 text-center text-sm font-bold text-white hover:bg-indigo-700"><MessageSquareText className="size-4 shrink-0" /> WhatsApp <ArrowRight className="size-4 shrink-0" /></a>
           <a href={`mailto:${email}?subject=${encodeURIComponent("SchoolDB demo request")}&body=${encodeURIComponent(message())}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"><Mail className="size-4" /> Email enquiry</a>
         </div>
-        <p className="text-xs leading-5 text-slate-500">This prepares a message in WhatsApp or your email app. Nothing is saved or sent by SchoolDB until you send it yourself. Please do not include student records or passwords.</p>
+        <p className="text-xs leading-5 text-slate-500">WhatsApp and email links prepare a message for you to send. The callback form stores only your submitted business contact details with consent. Do not include student records or passwords.</p>
       </div>
     </section>
   );

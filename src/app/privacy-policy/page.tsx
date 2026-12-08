@@ -41,6 +41,10 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>We do not sell personal information.</p>
       </ContentCard>
+      <ContentCard title="Business enquiries and demos">
+        <p>When a school representative submits the website callback form, SchoolDB stores the school name, business contact name, email, phone, approximate student count, selected products and consent timestamp. We use these details to respond to the requested demonstration, quotation or onboarding. Do not submit student records or credentials through this form.</p>
+        <p>Public product previews use fictional data. The direct WhatsApp and email links open your chosen communication service; their own privacy terms apply. You may withdraw enquiry consent or request correction or deletion of business contact details by contacting the email below, subject to applicable retention obligations.</p>
+      </ContentCard>
       <ContentCard title="Payments and service providers">
         <p>
           Online payments are processed by Cashfree Payments and relevant banks
