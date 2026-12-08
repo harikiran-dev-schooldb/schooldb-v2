@@ -44,30 +44,30 @@ fun SchoolDbRoleHeader(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(shape = RoundedCornerShape(15.dp), color = Color.White.copy(alpha = .9f),
-                border = BorderStroke(1.dp, Color(0xFFD8E0FF)), shadowElevation = 0.dp) {
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
                 SchoolLogo(schoolName = schoolName, imageUrl = schoolLogoUrl, size = 42.dp)
             }
-            Spacer(Modifier.width(13.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     schoolName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF4F46E5),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     lineHeight = 23.sp,
-                    color = Color(0xFF0F172A),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
@@ -88,7 +88,7 @@ fun SchoolDbHeaderAction(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, Color(0xFFD8E0FF)),
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center, content = content)
     }

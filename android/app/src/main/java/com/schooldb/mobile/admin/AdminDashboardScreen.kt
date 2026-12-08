@@ -89,6 +89,8 @@ import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.teacher.MobileContext
 import com.schooldb.mobile.ui.ConnectionStateScreen
+import com.schooldb.mobile.ui.OfflineDataBanner
+import com.schooldb.mobile.ui.rememberIsOnline
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
@@ -370,6 +372,7 @@ fun AdminDashboardScreen(
 ) {
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isOnline by rememberIsOnline()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
     var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -433,6 +436,18 @@ fun AdminDashboardScreen(
         AdminStudentScreen(studentId, onBack = { selectedStudent = null })
         return
     }
+    if (selectedSection == "command-centre") {
+        if (isAdministrator) {
+            PrincipalCommandCentre(school, onBack = { selectedSection = null },
+                onSection = { selectedSection = it })
+        } else {
+            Column(Modifier.padding(20.dp)) {
+                Text("Administrator access required.")
+                Button(onClick = { selectedSection = null }) { Text("Back") }
+            }
+        }
+        return
+    }
     selectedSection?.let { section ->
         AdminSectionScreen(
             section,
@@ -474,6 +489,7 @@ fun AdminDashboardScreen(
             )
         },
         topBar = {
+          Column {
             SchoolDbRoleHeader(
                 schoolName = school.schoolName,
                 schoolLogoUrl = school.schoolLogoUrl,
@@ -512,6 +528,8 @@ fun AdminDashboardScreen(
                     }
                 }
             }
+            if (!isOnline) OfflineDataBanner()
+          }
         },
     ) { padding ->
         val dashboard = state.dashboard
@@ -1446,6 +1464,7 @@ private fun MoreTab(
         AdminTool("Transport", "OPERATIONS", "Routes, vehicles and student assignments", Lucide.Bus, "transport", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
         AdminTool("Inventory", "ASSETS", "Stock, condition and reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))),
         AdminTool("Birthdays", "SCHOOL LIFE", "Upcoming student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
+        AdminTool("Principal command centre", "LIVE REVIEW", "Approvals, interventions and parent–teacher conversations", Lucide.ClipboardCheck, "command-centre", listOf(Color(0xFF818CF8), Color(0xFF4338CA))),
         AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
     )
     val byId = tools.associateBy { it.destination }
@@ -1462,6 +1481,7 @@ private fun MoreTab(
         item {
             SchoolCommandHero(school, dashboard, tools.size)
         }
+        item { WideAdminTool(byId.getValue("command-centre"), onSection) }
         item { DecisionCommandPanel(dashboard, onSection) }
         item { PremiumSectionTitle("Today’s essentials", "Fast access to the work that moves your school") }
         item { FeaturedAdminTool(byId.getValue("attendance"), onSection) }

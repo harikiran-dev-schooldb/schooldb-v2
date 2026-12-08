@@ -12,12 +12,16 @@ import { requireRole } from "@/lib/auth";
 
 export default async function CompliancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ schoolSlug: string }>;
+  searchParams: Promise<{ studentId?: string }>;
 }) {
   const { schoolSlug } = await params;
   const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   const canAutomate = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && hasModuleAccess(actor, "REPORTS", "MANAGE") && isRouteAllowed(actor.school, "compliance") && isMemberRouteAllowed(actor, "compliance") && isRouteAllowed(actor.school, "notification-inbox");
+  const { studentId } = await searchParams;
+  const initialStudentId = typeof studentId === "string" && studentId.length <= 100 ? studentId : "";
 
   return (
     <PageContainer>
@@ -34,7 +38,7 @@ export default async function CompliancePage({
         }
       />
       {canAutomate && <ComplianceAutomationPanel schoolSlug={schoolSlug} />}
-      <ComplianceHub schoolSlug={schoolSlug} />
+      <ComplianceHub key={initialStudentId} schoolSlug={schoolSlug} initialStudentId={initialStudentId} />
     </PageContainer>
   );
 }

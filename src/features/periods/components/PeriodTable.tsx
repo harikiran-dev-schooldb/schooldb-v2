@@ -2,6 +2,7 @@
 
 import { Clock3, ListOrdered } from "lucide-react";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { periodColumns } from "../columns";
@@ -10,6 +11,8 @@ import { usePeriodTable } from "../hooks/usePeriodTable";
 import { PeriodToolbar } from "./PeriodToolbar";
 
 export function PeriodTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:periods-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const { data, loading, search, setSearch } = usePeriodTable();
 
   const activeCount = data.filter((period) => period.active).length;
@@ -95,7 +98,7 @@ export function PeriodTable() {
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <PeriodToolbar search={search} onSearch={setSearch} />
 
-        <DataGrid columns={periodColumns} data={data} loading={loading} />
+        <DataGrid key={viewKey} viewStorageKey={viewKey} columns={periodColumns} data={data} loading={loading} />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailFallbackStatus, emailOtpConfigured } from "./auth-privacy-core";
+import { emailFallbackStatus, schoolDbEmailOtpEnabled } from "./auth-privacy-core";
 
 import type { AuthenticationMethod, Prisma } from "@/generated/prisma/client";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
@@ -84,7 +84,7 @@ export async function accountMigrationReadiness(schoolId: string, db: Pick<Prism
   });
   const assessed = memberships.map(member=>({member,status:emailFallbackStatus(member)}));
   const atRisk = assessed.filter(item=>item.status!=="VERIFIED_STAFF_EMAIL");
-  const configured = emailOtpConfigured(process.env);
+  const configured = schoolDbEmailOtpEnabled(process.env);
   return {
     activeAccountCount: memberships.length,
     mobileOnlyAccountCount: atRisk.length,
@@ -118,7 +118,7 @@ export async function updateSchoolPrivacyPolicy(
   if (!usableGoogle && !usableEmail && !usableMobile) {
     throw new ApiError(400, "At least one authentication method must remain enabled.");
   }
-  const reducingAccess = (current.mobileOtpEnabled && !input.mobileOtpEnabled) || (current.emailOtpEnabled && !input.emailOtpEnabled) || (current.googleSignInEnabled && !input.googleSignInEnabled);
+  const reducingAccess = (current.mobileOtpAvailable && !usableMobile) || (current.emailOtpEnabled && !input.emailOtpEnabled) || (current.googleSignInEnabled && !input.googleSignInEnabled);
   if (reducingAccess && !usableMobile && (!input.emailOtpEnabled || !readiness.readyToDisableMobileOtp)) {
     throw new ApiError(409, "Keep mobile login available until email OTP is configured and every active account has a verified compatible email path.");
   }

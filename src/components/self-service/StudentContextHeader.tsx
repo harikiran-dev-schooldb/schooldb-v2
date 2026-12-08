@@ -13,6 +13,7 @@ export function StudentContextHeader({
     fullName: string | null;
     admissionNo: string;
     imageUrl?: string | null;
+    status: string;
     relationship: string | null;
     enrollments: Array<{
       class: { name: string };
@@ -55,7 +56,7 @@ export function StudentContextHeader({
           <p className="mt-1 truncate text-sm text-muted-foreground">
             {enrollment
               ? `${enrollment.class.name} · Section ${enrollment.section.name} · ${enrollment.academicYear.name}`
-              : "No active enrollment"}
+              : student.status === "ALUMNI" ? "Alumni profile" : "No active enrollment"}
           </p>
         </div>
       </div>

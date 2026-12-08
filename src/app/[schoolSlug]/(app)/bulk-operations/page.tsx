@@ -328,7 +328,7 @@ export default function BulkOperationsPage() {
     .filter((item) => item.operations.length > 0);
 
   return (
-    <div className="space-y-6 p-4 pb-12 sm:p-6">
+    <div className="space-y-4 pb-6">
       <PageHeader
         eyebrow="Administration"
         title="Bulk Operations"
@@ -336,7 +336,7 @@ export default function BulkOperationsPage() {
       />
 
       <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
-        <CardContent className="space-y-4 p-4 sm:p-5">
+        <CardContent className="space-y-3 p-3 sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-sm font-bold">Find a bulk operation</h2>
@@ -433,7 +433,7 @@ export default function BulkOperationsPage() {
                     <Link
                       key={operation.title}
                       href={operation.href}
-                      className="group flex min-h-[76px] items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="group flex min-h-[76px] items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3 shadow-sm transition-all motion-safe:hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="size-4" />
@@ -442,7 +442,7 @@ export default function BulkOperationsPage() {
                         <h3 className="truncate text-[13px] font-bold leading-5 tracking-tight">
                           {operation.title}
                         </h3>
-                        <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground">
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground">
                           {operation.description}
                         </p>
                       </div>

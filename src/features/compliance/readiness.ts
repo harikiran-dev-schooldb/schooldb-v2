@@ -12,6 +12,22 @@ export const READINESS_ISSUE_LABELS = {
 
 export type ReadinessIssue = keyof typeof READINESS_ISSUE_LABELS;
 
+export type ApaarReadinessStage =
+  | "MISSING_DATA"
+  | "NEEDS_CONSENT"
+  | "READY"
+  | "SUBMITTED"
+  | "GENERATED"
+  | "REJECTED";
+
+export type ApaarWorkflowInput = {
+  fullName?: string | null;
+  penNo?: string | null;
+  apaarId?: string | null;
+  consentStatus?: "PENDING" | "RECEIVED" | "DECLINED" | "NOT_REQUIRED" | null;
+  workflowStatus?: "NOT_SUBMITTED" | "SUBMITTED" | "GENERATED" | "REJECTED" | null;
+};
+
 export type StudentReadinessInput = {
   fullName?: string | null;
   fatherName?: string | null;
@@ -35,6 +51,19 @@ export type StudentReadinessInput = {
 
 function present(value: unknown) {
   return typeof value === "string" ? value.trim().length > 0 : Boolean(value);
+}
+
+export function apaarReadinessStage(input: ApaarWorkflowInput): ApaarReadinessStage {
+  if (present(input.apaarId) || input.workflowStatus === "GENERATED") return "GENERATED";
+  if (input.workflowStatus === "SUBMITTED") return "SUBMITTED";
+  if (input.workflowStatus === "REJECTED") return "REJECTED";
+  if (!present(input.fullName) || !present(input.penNo)) return "MISSING_DATA";
+  if (input.consentStatus !== "RECEIVED") return "NEEDS_CONSENT";
+  return "READY";
+}
+
+export function apaarSubmissionReady(input: ApaarWorkflowInput) {
+  return apaarReadinessStage({ ...input, workflowStatus: "NOT_SUBMITTED" }) === "READY";
 }
 
 export function studentReadiness(input: StudentReadinessInput) {

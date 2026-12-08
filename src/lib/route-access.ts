@@ -55,6 +55,7 @@ const navigationRoutes = [
   "management-analytics",
   "compliance",
   "students",
+  "alumni",
   "students/class-report",
   "admissions",
   "enrollments",
@@ -216,7 +217,7 @@ export const SCHOOL_MODULES = [
  {key:"ACADEMIC_SETUP",label:"Academic Setup",description:"Years, syllabi, branches, classes and sections",routes:["academic-year","setup/academic-structure","classes","sections"]},
  {key:"USER_MANAGEMENT",label:"User Management",description:"Staff accounts and permissions",routes:["users"]},
  {key:"DASHBOARD",label:"ERP Dashboard",description:"School overview",routes:["dashboard","teacher/dashboard"]},
- {key:"STUDENTS",label:"Student Records",description:"Directory, enrollments, houses and identity cards",routes:["students","students/class-report","enrollments","student-houses","birthdays","id-cards","certificates"]},
+ {key:"STUDENTS",label:"Student Records",description:"Directory, alumni, enrollments, houses and identity cards",routes:["students","students/class-report","alumni","enrollments","student-houses","birthdays","id-cards","certificates"]},
  {key:"ACADEMIC_OPERATIONS",label:"Academic Operations",description:"Teachers, subjects, allocations and class teachers",routes:["teachers","subjects","setup/class-subjects","teacher-allocations","class-teachers"]},
  {key:"ATTENDANCE",label:"Attendance",description:"Attendance and reports",routes:["attendance","attendance/dashboard","attendance/history","attendance/reports/class","attendance/reports/student","attendance/reports/low","attendance/ranking"]},
  {key:"FEES",label:"Fee Management",description:"Fee plans, collections and accounts",routes:["fees/dashboard","fees/collection","fees/outstanding","fees/payments","fees/upi-verification","fees/receipts","fees/plans","fees/categories","expenses"]},
@@ -257,6 +258,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  // synthetic fixture allowlists, designated Principal and device checks.
  if(pathname==="/api/v1/vault/contact-migration")return role==="SCHOOL_ADMIN"&&enabled("settings")&&(method==="GET"||method==="POST");
 
+ if(pathname==="/api/v1/mobile/admin/command-centre")return read&&["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("strategic-workflows","leave-requests","admissions","automations","messages");
  if(matches("/api/v1/search"))return read&&enabled("admissions","students","teachers","fees/payments","queries");
  if(matches("/api/v1/admissions"))return enabled("admissions");
  if(matches("/api/v1/support/admin-accounts"))return role==="SUPER_ADMIN"&&enabled("users");
@@ -270,7 +272,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  if(reference)return enabled(reference[1])||(read&&enabled("admissions","queries","students","enrollments","attendance","exams","fees/plans","timetable","teachers","subjects","reports"));
  if(matches("/api/v1/students/options"))return read&&enabled("students","enrollments","attendance");
  const rules:[string,string[]][]=[
- ["/api/v1/students",["students"]],["/api/v1/student-enrollments",["enrollments"]],["/api/v1/houses",["student-houses"]],["/api/v1/birthdays",["birthdays"]],
+ ["/api/v1/students",["students"]],["/api/v1/alumni",["alumni"]],["/api/v1/student-enrollments",["enrollments"]],["/api/v1/houses",["student-houses"]],["/api/v1/birthdays",["birthdays"]],
  ["/api/v1/id-card",["id-cards"]],["/api/v1/id-card-",["id-cards"]],["/api/v1/certificate",["certificates"]],["/api/v1/certificate-",["certificates"]],
  ["/api/v1/teachers",["teachers"]],["/api/v1/teacher-allocations",["teacher-allocations"]],["/api/v1/class-teachers",["class-teachers"]],["/api/v1/class-subjects",["setup/class-subjects"]],["/api/v1/subjects",["subjects"]],
  ["/api/v1/attendance",["attendance"]],["/api/v1/fees",["fees/dashboard","fees/collection","fees/outstanding","fees/payments"]],["/api/v1/fee-",["fees/plans","fees/categories"]],["/api/v1/student-fees",["fees/collection"]],["/api/v1/student-fee-",["fees/collection"]],["/api/v1/direct-upi",["fees/upi-verification"]],["/api/v1/payment-settings/direct-upi",["fees/plans"]],["/api/v1/online-payments/cashfree/staff",["fees/collection"]],

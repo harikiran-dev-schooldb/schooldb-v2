@@ -67,6 +67,7 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   dashboard: "DASHBOARD",
   presentation: "DASHBOARD",
   students: "STUDENTS",
+  alumni: "STUDENTS",
   "students/class-report": "STUDENTS",
   enrollments: "STUDENT_RECORDS",
   "student-houses": "STUDENT_RECORDS",
@@ -166,6 +167,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/direct-upi", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/students/options", read: ACADEMIC_REFERENCE_CONSUMERS },
   { prefix: "/api/v1/students", read: ["STUDENTS"], write: ["STUDENTS"] },
+  { prefix: "/api/v1/alumni", read: ["STUDENTS"], write: ["STUDENTS"] },
   { prefix: "/api/v1/admissions", read: ["ADMISSIONS"], write: ["ADMISSIONS"] },
   { prefix: "/api/v1/student-enrollments", read: ["STUDENT_RECORDS"], write: ["STUDENT_RECORDS"] },
   { prefix: "/api/v1/houses", read: ["STUDENT_RECORDS"], write: ["STUDENT_RECORDS"] },
@@ -328,6 +330,7 @@ export type ApiAccessClassification =
 
 const SELF_SERVICE_API_PREFIXES = [
   "/api/v1/account-switch",
+  "/api/v1/my",
   "/api/v1/mobile/context",
   "/api/v1/mobile/family",
   "/api/v1/mobile/push/devices",
@@ -342,6 +345,7 @@ const SELF_SERVICE_API_PREFIXES = [
 
 const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/bulk-admin",
+  "/api/v1/mobile/admin/command-centre",
   "/api/v1/analytics-settings",
   "/api/v1/compliance",
   "/api/v1/onboarding",

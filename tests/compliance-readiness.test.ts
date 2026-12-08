@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { csvCell, studentReadiness } from "../src/features/compliance/readiness.ts";
+import {
+  apaarReadinessStage,
+  apaarSubmissionReady,
+  csvCell,
+  studentReadiness,
+} from "../src/features/compliance/readiness.ts";
 
 const completeStudent = {
   fullName: "Ananya Rao",
@@ -56,4 +61,28 @@ test("readiness detects missing parent contact and incomplete address", () => {
 test("CSV export neutralizes spreadsheet formulas and escapes quotes", () => {
   assert.equal(csvCell("=IMPORTXML('https://example.test')"), '"\'=IMPORTXML(\'https://example.test\')"');
   assert.equal(csvCell('Student "A"'), '"Student ""A"""');
+});
+
+test("APAAR lifecycle derives data and consent readiness before submission", () => {
+  assert.equal(apaarReadinessStage({ fullName: null, penNo: null }), "MISSING_DATA");
+  assert.equal(
+    apaarReadinessStage({ fullName: "Ananya Rao", penNo: "12345678901", consentStatus: "PENDING" }),
+    "NEEDS_CONSENT",
+  );
+  assert.equal(
+    apaarReadinessStage({ fullName: "Ananya Rao", penNo: "12345678901", consentStatus: "RECEIVED" }),
+    "READY",
+  );
+});
+
+test("APAAR lifecycle preserves submitted, rejected and generated outcomes", () => {
+  assert.equal(apaarReadinessStage({ workflowStatus: "SUBMITTED" }), "SUBMITTED");
+  assert.equal(apaarReadinessStage({ workflowStatus: "REJECTED" }), "REJECTED");
+  assert.equal(apaarReadinessStage({ apaarId: "123456789012" }), "GENERATED");
+});
+
+test("APAAR resubmission rechecks current data and consent", () => {
+  assert.equal(apaarSubmissionReady({ fullName: "Ananya Rao", penNo: "12345678901", consentStatus: "RECEIVED", workflowStatus: "REJECTED" }), true);
+  assert.equal(apaarSubmissionReady({ fullName: "Ananya Rao", penNo: null, consentStatus: "RECEIVED", workflowStatus: "REJECTED" }), false);
+  assert.equal(apaarSubmissionReady({ fullName: "Ananya Rao", penNo: "12345678901", consentStatus: "DECLINED", workflowStatus: "REJECTED" }), false);
 });
