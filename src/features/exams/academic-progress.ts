@@ -7,11 +7,12 @@ export type ProgressResult = {
   status: "PASS" | "FAIL" | "PENDING" | "ABSENT" | "EXEMPTED";
 };
 export type ProgressSubject = { id: string; name: string; results: ProgressResult[] };
-export type ExamDate = { id: string; startDate: Date | string; endDate: Date | string | null };
+export type ExamDate = { id: string; startDate: Date | string | null; endDate: Date | string | null };
 
 const CHANGE_THRESHOLD = 10;
 function round(n: number) { return Math.round(n * 10) / 10; }
-function examDay(date: Date | string) {
+function examDay(date: Date | string | null) {
+  if (date === null) return null;
   const value = new Date(date);
   if (!Number.isFinite(value.getTime())) return null;
   return value.toISOString().slice(0, 10);
