@@ -49,3 +49,13 @@ test("invalid and unknown scores are excluded, and valid zero is retained", () =
   assert.equal(row.points.length, 1);
   assert.equal(row.latest?.percentage, 0);
 });
+
+test("undated exams are excluded and a known start or end date is retained", () => {
+  const [row] = buildAcademicProgress([{ id: "math", name: "Math", results: [mark("a", 90, 100), mark("b", 60, 100), mark("c", 80, 100)] }], [
+    { id: "a", startDate: null, endDate: null },
+    { id: "b", startDate: "2026-08-01", endDate: null },
+    { id: "c", startDate: null, endDate: "2026-09-02" },
+  ]);
+  assert.deepEqual(row.points.map(point => point.date), ["2026-08-01", "2026-09-02"]);
+  assert.equal(row.delta, 20);
+});
