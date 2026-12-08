@@ -78,6 +78,15 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
 
   return <PageContainer>
     <PageHeader title="Privacy & Security" description="Control school access, encryption readiness, recovery and privacy operations from one protected workspace." />
+    <Card className="mb-4 border-border/70">
+      <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary" /> Using your Contact Vault</CardTitle><CardDescription>Activation protects encrypted copies, not every existing school record.</CardDescription></CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p>1. Sign in as the designated Principal, initialize the vault and verify both offline recovery codes.</p>
+        <p>2. Open Students, choose a student, and open Details → Contact Vault. Unlock using an approved browser, save encrypted contacts and lock when finished.</p>
+        <p>3. Use Contact Inventory and Migration Readiness to review remaining plaintext dependencies. Keep existing login methods available until migration is verified.</p>
+        <p className="text-muted-foreground">Never share recovery codes or clear the last authorized browser. Identity, medical and document records are not covered by this Contact Vault.</p>
+      </CardContent>
+    </Card>
 
     <section className="relative mb-6 overflow-hidden rounded-[28px] border border-primary/15 bg-gradient-to-br from-primary/[0.11] via-background to-emerald-500/[0.08] p-5 shadow-sm sm:p-7">
       <div aria-hidden className="absolute -right-12 -top-16 size-52 rounded-full bg-primary/10 blur-3xl" />
