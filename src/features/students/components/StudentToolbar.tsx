@@ -37,6 +37,8 @@ type Props = {
   onBranchChange: (value: string) => void;
   gender: "ALL" | "MALE" | "FEMALE" | "OTHER";
   onGenderChange: (value: "ALL" | "MALE" | "FEMALE" | "OTHER") => void;
+  rteFilter: "ALL" | "RTE" | "NON_RTE";
+  onRteFilterChange: (value: "ALL" | "RTE" | "NON_RTE") => void;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 };
@@ -56,6 +58,8 @@ export function StudentToolbar({
   onBranchChange,
   gender,
   onGenderChange,
+  rteFilter,
+  onRteFilterChange,
   hasActiveFilters,
   onClearFilters,
 }: Props) {
@@ -144,6 +148,7 @@ export function StudentToolbar({
           </Select>
         </div>
 
+        <div className="w-36 shrink-0"><Select value={rteFilter} onValueChange={value => onRteFilterChange(value as "ALL" | "RTE" | "NON_RTE")}><SelectTrigger aria-label="RTE filter"><SelectValue placeholder="RTE status" /></SelectTrigger><SelectContent><SelectItem value="ALL">All RTE statuses</SelectItem><SelectItem value="RTE">RTE</SelectItem><SelectItem value="NON_RTE">Non-RTE</SelectItem></SelectContent></Select></div>
         {hasActiveFilters ? (
           <ClearFiltersButton onClick={onClearFilters} />
         ) : null}

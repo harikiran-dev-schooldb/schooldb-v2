@@ -89,18 +89,23 @@ export function EnquiryActions({id}:{id:string}) {
     </section>
   </div>;
 }
-export function StageEditor({id,stage,status,at,memberId,members,admin}:{id:string;stage:"ENTRANCE"|"INTERVIEW";status:ReviewStage;at:string|null;memberId:string|null;members:Member[];admin:boolean}) {
+export function StageEditor({id,stage,status,at,memberId,members,admin,score,maxScore,evaluation}:{id:string;stage:"ENTRANCE"|"INTERVIEW";status:ReviewStage;at:string|null;memberId:string|null;members:Member[];admin:boolean;score?:number|null;maxScore?:number|null;evaluation?:string|null}) {
   const {busy,save}=useSave();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const f=new FormData(event.currentTarget);
-    await save("/api/v1/admissions/"+id+"/stages","PATCH",{stage,status:f.get("status"),scheduledAt:utc(f.get("at")),assignedMemberId:f.get("member")||null});
+    await save("/api/v1/admissions/"+id+"/stages","PATCH",{stage,status:f.get("status"),scheduledAt:utc(f.get("at")),assignedMemberId:f.get("member")||null,score:f.get("score")===""?null:Number(f.get("score")),maxScore:f.get("maxScore")===""?null:Number(f.get("maxScore")),evaluation:String(f.get("evaluation")||"").trim()||null});
   }
   return <form onSubmit={submit} className="grid gap-2 rounded-xl border bg-card p-3">
     <p className="font-bold text-sm">{stage==="ENTRANCE"?"Entrance examination":"Interview"}</p>
     <label className="text-xs">Status<AdmissionSelect name="status" label="Stage status" defaultValue={status} options={reviewStages.filter(x=>admin||x!=="NOT_REQUIRED"||status==="NOT_REQUIRED").map(x=>({id:x,name:x.replaceAll("_"," ")}))}/></label>
     <label className="text-xs">Schedule (IST)<Input type="datetime-local" name="at" defaultValue={ist(at)}/></label>
     <label className="text-xs">Assigned staff<AdmissionSelect name="member" label="Assigned staff" defaultValue={memberId||""} options={[{id:"",name:"Unassigned"},...members]}/></label>
-    <Button size="sm" type="submit" disabled={busy}>Save stage</Button>
+    <div className="grid grid-cols-2 gap-2">
+      <label className="text-xs">Marks obtained<Input type="number" name="score" min={0} max={100000} step={1} defaultValue={score??""}/></label>
+      <label className="text-xs">Maximum marks<Input type="number" name="maxScore" min={1} max={100000} step={1} defaultValue={maxScore??""}/></label>
+    </div>
+    <label className="text-xs">Internal evaluation<textarea name="evaluation" maxLength={1000} defaultValue={evaluation??""} className="mt-1 min-h-20 w-full rounded-lg border bg-background p-2 text-sm" placeholder="Assessment or interview notes"/></label>
+    <Button size="sm" type="submit" disabled={busy}>Save stage &amp; evaluation</Button>
   </form>;
 }
 export function ContactTaskForm({target,id,members}:{target:"ENQUIRY"|"APPLICATION";id:string;members:Member[]}) {

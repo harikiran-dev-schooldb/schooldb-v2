@@ -13,5 +13,5 @@ export default async function StudentProfilePage({ params, searchParams }: Props
   const { id } = await params;
   const { tab } = await searchParams;
 
-  return <StudentProfile studentId={id} initialTab={tab} />;
+  return <StudentProfile key={`${id}:${tab ?? "overview"}`} studentId={id} initialTab={tab} />;
 }

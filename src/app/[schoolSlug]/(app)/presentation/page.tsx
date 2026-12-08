@@ -76,7 +76,7 @@ export default async function PresentationModePage({
 }) {
   const { schoolSlug } = await params;
   const membership = await requireRole(
-    ["SUPER_ADMIN", "SCHOOL_ADMIN"],
+    ["SUPER_ADMIN"],
     schoolSlug,
   );
   const schoolId = membership.schoolId;

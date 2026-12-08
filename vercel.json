@@ -20,6 +20,14 @@
       "schedule": "45 2 * * *"
     },
     {
+      "path": "/api/cron/account-provisioning",
+      "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/cron/compliance",
+      "schedule": "30 3 * * *"
+    },
+    {
       "path": "/api/cron/business-renewals",
       "schedule": "15 3 * * *"
     }

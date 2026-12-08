@@ -47,7 +47,7 @@ try {
     waitUntil: "domcontentloaded",
   });
   await page.getByRole("button", { name: "Use email OTP instead" }).click();
-  await page.getByRole("textbox", { name: "School email ID" }).fill(email);
+  await page.getByRole("textbox", { name: /email id/i }).fill(email);
   await page.getByRole("button", { name: "Send email OTP" }).click();
 
   const prompt = createInterface({ input: stdin, output: stdout });

@@ -21,7 +21,7 @@ export const BULK_OPERATION_ROUTES = [
   { title: "Salary Structures", href: "bulk-operations/admin/salary-structures" },
   { title: "Copy School Setup", href: "bulk-operations/copy-school-setup" },
   { title: "Students", href: "bulk-operations/students" },
-  { title: "Student Login Access", href: "bulk-operations/student-logins" },
+  { title: "Account Provisioning Centre", href: "bulk-operations/student-logins" },
   { title: "Student Houses", href: "bulk-operations/houses" },
   {
     title: "Student House Allocation",
@@ -53,7 +53,9 @@ const navigationRoutes = [
   "teacher/dashboard",
   "reports",
   "management-analytics",
+  "compliance",
   "students",
+  "alumni",
   "students/class-report",
   "admissions",
   "enrollments",
@@ -110,6 +112,8 @@ const navigationRoutes = [
   "calendar",
   "leave-requests",
   "notifications",
+  "messages",
+  "automations",
   "queries",
   "parent-queries",
   "whatsapp",
@@ -150,6 +154,15 @@ const knownRoutes = [
 
 export function resolveConfiguredRoute(relativePath: string) {
   const normalizedPath = relativePath.replace(/^\/+|\/+$/g, "");
+  // Privacy & Security is a protected Settings sub-page. Keep it under the
+  // existing Settings entitlement so a direct load or hard refresh is handled
+  // exactly like the Settings page instead of falling through to the 404 guard.
+  if (
+    normalizedPath === "privacy-security" ||
+    normalizedPath.startsWith("privacy-security/")
+  ) {
+    return "settings";
+  }
   return knownRoutes.find(
     (candidate) =>
       normalizedPath === candidate ||
@@ -204,7 +217,7 @@ export const SCHOOL_MODULES = [
  {key:"ACADEMIC_SETUP",label:"Academic Setup",description:"Years, syllabi, branches, classes and sections",routes:["academic-year","setup/academic-structure","classes","sections"]},
  {key:"USER_MANAGEMENT",label:"User Management",description:"Staff accounts and permissions",routes:["users"]},
  {key:"DASHBOARD",label:"ERP Dashboard",description:"School overview",routes:["dashboard","teacher/dashboard"]},
- {key:"STUDENTS",label:"Student Records",description:"Directory, enrollments, houses and identity cards",routes:["students","students/class-report","enrollments","student-houses","birthdays","id-cards","certificates"]},
+ {key:"STUDENTS",label:"Student Records",description:"Directory, alumni, enrollments, houses and identity cards",routes:["students","students/class-report","alumni","enrollments","student-houses","birthdays","id-cards","certificates"]},
  {key:"ACADEMIC_OPERATIONS",label:"Academic Operations",description:"Teachers, subjects, allocations and class teachers",routes:["teachers","subjects","setup/class-subjects","teacher-allocations","class-teachers"]},
  {key:"ATTENDANCE",label:"Attendance",description:"Attendance and reports",routes:["attendance","attendance/dashboard","attendance/history","attendance/reports/class","attendance/reports/student","attendance/reports/low","attendance/ranking"]},
  {key:"FEES",label:"Fee Management",description:"Fee plans, collections and accounts",routes:["fees/dashboard","fees/collection","fees/outstanding","fees/payments","fees/upi-verification","fees/receipts","fees/plans","fees/categories","expenses"]},
@@ -217,7 +230,7 @@ export const SCHOOL_MODULES = [
  {key:"INVENTORY",label:"Inventory",description:"Inventory and assets",routes:["inventory"]},
  {key:"CALENDAR",label:"Calendar & Leave",description:"Calendar and leave requests",routes:["calendar","leave-requests"]},
  {key:"COMMUNICATION",label:"Communication",description:"Announcements and WhatsApp",routes:["notifications","whatsapp"]},
- {key:"REPORTS",label:"Reports & Analytics",description:"ERP reports and management analytics",routes:["reports","management-analytics","presentation"]},
+ {key:"REPORTS",label:"Reports & Analytics",description:"ERP reports, management analytics and compliance readiness",routes:["reports","management-analytics","compliance","presentation"]},
 ] as const;
 export const ADMISSIONS_SUPPORT_DEMO_ROUTES = [...ADMISSIONS_ONLY_ROUTES,"queries","parent-queries"];
 export function isAdmissionsSupportWorkspace(config:RouteAccessConfig){
@@ -239,6 +252,13 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  const enabled=(...routes:string[])=>routes.some(r=>isRouteAllowed(config,r));
  const read=method==="GET"||method==="HEAD";
  if(role==="SUPER_ADMIN"&&matches("/api/v1/schools"))return true;
+ if(pathname==="/api/v1/system/copy-school-setup")return role==="SUPER_ADMIN"&&enabled("bulk-operations/copy-school-setup")&&(method==="GET"||method==="POST");
+ // Privacy maintenance is separate from Student Records entitlement. The
+ // exact migration preview endpoint additionally enforces staging flags,
+ // synthetic fixture allowlists, designated Principal and device checks.
+ if(pathname==="/api/v1/vault/contact-migration")return role==="SCHOOL_ADMIN"&&enabled("settings")&&(method==="GET"||method==="POST");
+
+ if(pathname==="/api/v1/mobile/admin/command-centre")return read&&["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("strategic-workflows","leave-requests","admissions","automations","messages");
  if(matches("/api/v1/search"))return read&&enabled("admissions","students","teachers","fees/payments","queries");
  if(matches("/api/v1/admissions"))return enabled("admissions");
  if(matches("/api/v1/support/admin-accounts"))return role==="SUPER_ADMIN"&&enabled("users");
@@ -252,7 +272,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  if(reference)return enabled(reference[1])||(read&&enabled("admissions","queries","students","enrollments","attendance","exams","fees/plans","timetable","teachers","subjects","reports"));
  if(matches("/api/v1/students/options"))return read&&enabled("students","enrollments","attendance");
  const rules:[string,string[]][]=[
- ["/api/v1/students",["students"]],["/api/v1/student-enrollments",["enrollments"]],["/api/v1/houses",["student-houses"]],["/api/v1/birthdays",["birthdays"]],
+ ["/api/v1/students",["students"]],["/api/v1/alumni",["alumni"]],["/api/v1/student-enrollments",["enrollments"]],["/api/v1/houses",["student-houses"]],["/api/v1/birthdays",["birthdays"]],
  ["/api/v1/id-card",["id-cards"]],["/api/v1/id-card-",["id-cards"]],["/api/v1/certificate",["certificates"]],["/api/v1/certificate-",["certificates"]],
  ["/api/v1/teachers",["teachers"]],["/api/v1/teacher-allocations",["teacher-allocations"]],["/api/v1/class-teachers",["class-teachers"]],["/api/v1/class-subjects",["setup/class-subjects"]],["/api/v1/subjects",["subjects"]],
  ["/api/v1/attendance",["attendance"]],["/api/v1/fees",["fees/dashboard","fees/collection","fees/outstanding","fees/payments"]],["/api/v1/fee-",["fees/plans","fees/categories"]],["/api/v1/student-fees",["fees/collection"]],["/api/v1/student-fee-",["fees/collection"]],["/api/v1/direct-upi",["fees/upi-verification"]],["/api/v1/payment-settings/direct-upi",["fees/plans"]],["/api/v1/online-payments/cashfree/staff",["fees/collection"]],

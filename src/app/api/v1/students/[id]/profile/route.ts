@@ -4,6 +4,7 @@ import { requirePermission, requireTeacherFeatureAccess, requireTeacherStudent, 
 import { PERMISSIONS } from "@/lib/access-control";
 
 import { studentService } from "@/features/students/services/student.service";
+import { prisma } from "@/lib/prisma";
 
 type Props = {
   params: Promise<{
@@ -30,6 +31,13 @@ export async function GET(
       id,
       tenant.schoolId
     );
+
+    const policy = await prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId: tenant.schoolId }, select: { mode: true } });
+    if (policy && policy.mode !== "STANDARD") {
+      for (const field of ["phone", "alternatePhone", "email", "address", "city", "district", "state", "pincode", "country", "fatherPhone", "fatherEmail", "motherPhone", "motherEmail", "guardianPhone", "doctorPhone"] as const) {
+        student[field] = null;
+      }
+    }
 
     return ApiResponse.success(student);
   });

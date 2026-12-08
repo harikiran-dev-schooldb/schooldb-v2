@@ -67,6 +67,7 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   dashboard: "DASHBOARD",
   presentation: "DASHBOARD",
   students: "STUDENTS",
+  alumni: "STUDENTS",
   "students/class-report": "STUDENTS",
   enrollments: "STUDENT_RECORDS",
   "student-houses": "STUDENT_RECORDS",
@@ -120,6 +121,7 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   "class-teachers": "ACADEMICS",
   reports: "REPORTS",
   "management-analytics": "REPORTS",
+  compliance: "REPORTS",
   "staff-operations": "STAFF",
   visitors: "FRONT_OFFICE",
   "student-health": "FRONT_OFFICE",
@@ -132,6 +134,8 @@ export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   "leave-requests": "CALENDAR",
   notifications: "COMMUNICATION",
   "notification-inbox": "COMMUNICATION",
+  messages: "COMMUNICATION",
+  automations: "COMMUNICATION",
   whatsapp: "COMMUNICATION",
   queries: "SUPPORT",
   "parent-queries": "SUPPORT",
@@ -163,6 +167,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/direct-upi", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/students/options", read: ACADEMIC_REFERENCE_CONSUMERS },
   { prefix: "/api/v1/students", read: ["STUDENTS"], write: ["STUDENTS"] },
+  { prefix: "/api/v1/alumni", read: ["STUDENTS"], write: ["STUDENTS"] },
   { prefix: "/api/v1/admissions", read: ["ADMISSIONS"], write: ["ADMISSIONS"] },
   { prefix: "/api/v1/student-enrollments", read: ["STUDENT_RECORDS"], write: ["STUDENT_RECORDS"] },
   { prefix: "/api/v1/houses", read: ["STUDENT_RECORDS"], write: ["STUDENT_RECORDS"] },
@@ -191,6 +196,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/library", read: ["LIBRARY"], write: ["LIBRARY"] },
   { prefix: "/api/v1/transport", read: ["TRANSPORT"], write: ["TRANSPORT"] },
   { prefix: "/api/v1/notifications", read: ["COMMUNICATION"], write: ["COMMUNICATION"] },
+  { prefix: "/api/v1/automation-", read: ["COMMUNICATION"], write: ["COMMUNICATION"] },
   { prefix: "/api/v1/support/templates", read: ["SUPPORT"], write: ["SUPPORT"] },
   { prefix: "/api/v1/support/tickets", read: ["SUPPORT"], write: ["SUPPORT"] },
   { prefix: "/api/v1/operations", read: ["STAFF", "FRONT_OFFICE", "INVENTORY", "REPORTS"], write: ["STAFF", "FRONT_OFFICE", "INVENTORY"] },
@@ -324,6 +330,7 @@ export type ApiAccessClassification =
 
 const SELF_SERVICE_API_PREFIXES = [
   "/api/v1/account-switch",
+  "/api/v1/my",
   "/api/v1/mobile/context",
   "/api/v1/mobile/family",
   "/api/v1/mobile/push/devices",
@@ -331,14 +338,19 @@ const SELF_SERVICE_API_PREFIXES = [
   "/api/v1/notification-preferences",
   "/api/v1/online-payments/cashfree/orders",
   "/api/v1/pwa",
+  "/api/v1/profile/login-email",
   "/api/v1/settings/profile-image",
   "/api/v1/web-push/devices",
 ] as const;
 
 const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/bulk-admin",
+  "/api/v1/mobile/admin/command-centre",
   "/api/v1/analytics-settings",
+  "/api/v1/compliance",
   "/api/v1/onboarding",
+  "/api/v1/parent-registration",
+  "/api/v1/privacy-policy",
   "/api/v1/schools",
   "/api/v1/settings/managed-profile-image",
   "/api/v1/settings/profile-image-requests",
@@ -349,6 +361,7 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/support/staff",
   "/api/v1/support/students",
   "/api/v1/system",
+  "/api/v1/vault",
 ] as const;
 
 export function classifyApiRequestPath(pathname: string): ApiAccessClassification {

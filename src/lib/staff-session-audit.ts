@@ -1,0 +1,25 @@
+import { createHash } from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import type { AuditActor } from "@/lib/audit";
+import { AUDIT_STAFF_ROLES } from "@/lib/audit-filters";
+
+export async function observeStaffSession(actor: AuditActor, sessionId: string | null | undefined, channel: "WEB" | "MOBILE_CONTEXT") {
+  if (!sessionId || !AUDIT_STAFF_ROLES.some(role => role === actor.role)) return;
+  // Stable identifier deduplicates repeated requests without storing Clerk session identifiers.
+  const id = "session_" + createHash("sha256").update(JSON.stringify([actor.schoolId, actor.userId, sessionId, channel])).digest("hex");
+  try {
+    await prisma.auditLog.createMany({
+      data: [{
+        id, schoolId: actor.schoolId, actorUserId: actor.userId,
+        actorName: [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff",
+        actorRole: actor.role, module: "SYSTEM", action: "SESSION_OBSERVED",
+        entityType: "AUTHENTICATED_SESSION",
+        summary: channel === "WEB" ? "Authenticated web workspace session observed." : "Authenticated mobile context session observed.",
+        metadata: { channel },
+      }],
+      skipDuplicates: true,
+    });
+  } catch (error) {
+    console.error("STAFF SESSION AUDIT FAILED", { schoolId: actor.schoolId, error });
+  }
+}

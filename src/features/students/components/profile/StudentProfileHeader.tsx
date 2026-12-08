@@ -19,13 +19,13 @@ export function StudentProfileHeader({ student }: Props) {
   const house = student.enrollments[0]?.houseAssignment?.house ?? null;
 
   return (
-    <div className="flex items-center gap-6 rounded-lg border p-6">
-      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-3xl font-bold">
+    <div className="flex items-center min-w-0 gap-3 rounded-xl border bg-card p-4 sm:gap-4">
+      <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl font-bold text-primary sm:size-16">
         {initial}
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-2xl font-bold">
+      <div className="min-w-0 space-y-1.5">
+        <h2 className="break-words text-xl font-bold tracking-tight sm:text-2xl">
           {student.fullName || "Student name not provided"}
         </h2>
 
@@ -35,7 +35,7 @@ export function StudentProfileHeader({ student }: Props) {
           {house ? <span className="inline-flex items-center gap-1.5 font-medium text-foreground">{house.iconUrl ? <HouseIcon src={house.iconUrl} /> : <Shield className="size-5" style={{ color: house.color || "#64748b" }} />}{house.name}</span> : <span>—</span>}
         </div>
 
-        <Badge>{student.status}</Badge>
+        <Badge variant="outline">{student.status.replaceAll("_", " ")}</Badge>
       </div>
     </div>
   );

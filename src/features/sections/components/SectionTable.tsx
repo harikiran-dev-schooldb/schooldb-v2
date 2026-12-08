@@ -1,5 +1,6 @@
 "use client";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { sectionColumns } from "../columns";
@@ -7,6 +8,8 @@ import { useSectionTable } from "../hooks/useSectionTable";
 import { SectionToolbar } from "./SectionToolbar";
 
 export function SectionTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:sections-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const {
     sections,
     loading,
@@ -25,7 +28,7 @@ export function SectionTable() {
   } = useSectionTable();
 
   return (
-    <DataGrid
+    <DataGrid key={viewKey} viewStorageKey={viewKey}
       columns={sectionColumns}
       data={sections}
       loading={loading}

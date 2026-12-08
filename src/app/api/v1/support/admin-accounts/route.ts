@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       actor.schoolId,
       actor.school.slug,
       await request.json(),
+      actor,
     );
     await recordAuditLog({
       actor,
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
       action: "CREATE",
       entityType: "MEMBERSHIP",
       entityId: account.id,
-      summary: "Created an administrator WhatsApp login account.",
+      summary: "Created an administrator login account.",
     });
     return ApiResponse.success(account, "Administrator account created.", 201);
   });

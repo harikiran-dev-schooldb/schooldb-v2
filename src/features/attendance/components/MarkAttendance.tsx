@@ -83,6 +83,7 @@ export function MarkAttendance({ sessionId }: Props) {
   >(null);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "EXCEPTIONS" | AttendanceStatus>("ALL");
 
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -206,16 +207,11 @@ export function MarkAttendance({ sessionId }: Props) {
   const filteredStudents = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    if (!query) {
-      return students;
-    }
-
-    return students.filter(
-      (student) =>
-        student.fullName.toLowerCase().includes(query) ||
-        student.admissionNo.toLowerCase().includes(query),
-    );
-  }, [students, searchQuery]);
+    return students.filter((student) => {
+      const matches = statusFilter === "ALL" || (statusFilter === "EXCEPTIONS" ? student.status !== "PRESENT" : student.status === statusFilter);
+      return matches && (!query || student.fullName.toLowerCase().includes(query) || student.admissionNo.toLowerCase().includes(query) || String(student.rollNo).includes(query));
+    });
+  }, [students, searchQuery, statusFilter]);
 
   /*
    * ------------------------------------------------------------------------
@@ -359,7 +355,7 @@ export function MarkAttendance({ sessionId }: Props) {
 
       const result = await response.json();
 
-      if (!result.success) {
+      if (!response.ok || !result.success) {
         toast.error(result.message);
 
         return;
@@ -413,7 +409,7 @@ export function MarkAttendance({ sessionId }: Props) {
 
       const result = await response.json();
 
-      if (!result.success) {
+      if (!response.ok || !result.success) {
         toast.error(result.message);
 
         return;
@@ -513,7 +509,7 @@ export function MarkAttendance({ sessionId }: Props) {
   });
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
+    <div className="space-y-4 pb-6">
       {/* ================================================================ */}
       {/* Page Header */}
       {/* ================================================================ */}
@@ -725,7 +721,7 @@ export function MarkAttendance({ sessionId }: Props) {
 
         <CardContent className="p-0">
           {/* Header */}
-          <div className="border-b px-5 py-4">
+          <div className="border-b px-3 py-3 sm:px-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -754,8 +750,8 @@ export function MarkAttendance({ sessionId }: Props) {
                       setSearchQuery(event.target.value);
                       setCurrentPage(1);
                     }}
-                    placeholder="Search student or admission no..."
-                    disabled={data.session.locked}
+                    placeholder="Name, admission or roll no..."
+                    aria-label="Search attendance register"
                     className="h-10 w-full rounded-xl border bg-muted/20 pl-9 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
@@ -793,12 +789,17 @@ export function MarkAttendance({ sessionId }: Props) {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5 border-b px-3 py-2" role="group" aria-label="Filter attendance">
+            {([{ value: "ALL", label: "All", count: summary.total }, { value: "EXCEPTIONS", label: "Exceptions", count: summary.total - summary.present }, { value: "PRESENT", label: "Present", count: summary.present }, { value: "ABSENT", label: "Absent", count: summary.absent }, { value: "LATE", label: "Late", count: summary.late }, { value: "LEAVE", label: "Leave", count: summary.leave }] as const).map(filter => <Button key={filter.value} type="button" size="sm" variant={statusFilter === filter.value ? "secondary" : "ghost"} aria-pressed={statusFilter === filter.value} onClick={() => { setStatusFilter(filter.value); setCurrentPage(1); }}>{filter.label} <span className="tabular-nums">{filter.count}</span></Button>)}
+            <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">{filteredStudents.length} shown</span>
+          </div>
+          {editing && (statusFilter !== "ALL" || searchQuery.trim()) && <p className="border-b px-4 py-2 text-xs text-muted-foreground">Bulk marking applies to the entire register, not just the filtered students.</p>}
           {/* Student Grid */}
-          <div className="p-5">
+          <div className="p-3 sm:p-4">
             {students.length === 0 ? (
               <EmptyStudents />
             ) : filteredStudents.length === 0 ? (
-              <NoSearchResults onClear={() => setSearchQuery("")} />
+              <NoSearchResults onClear={() => { setSearchQuery(""); setStatusFilter("ALL"); setCurrentPage(1); }} />
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">

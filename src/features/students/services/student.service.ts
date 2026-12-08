@@ -7,6 +7,7 @@ import { studentActivityService } from "./student-activity.service";
 import { safelyProvisionStudentLogin } from "@/features/auth/account-provisioning";
 import { prisma } from "@/lib/prisma";
 import { syncStudentRteWaivers } from "@/features/student-fees/services/rte-waiver.service";
+import { ApiError } from "@/lib/errors";
 
 type StudentCreateInput = Pick<
   StudentFormOutput,
@@ -16,6 +17,20 @@ type StudentCreateInput = Pick<
 
 function studentUsername(admissionNo: string) {
   return `STD_${admissionNo.trim()}`;
+}
+
+const protectedContactFields = ["phone", "alternatePhone", "email", "address", "city", "district", "state", "pincode", "country", "fatherPhone", "fatherEmail", "motherPhone", "motherEmail", "guardianPhone", "doctorPhone"] as const;
+
+async function assertPlaintextContactsAllowed(schoolId: string, input: Partial<StudentFormOutput>) {
+  const policy = await prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId }, select: { mode: true } });
+  if (!policy || policy.mode === "STANDARD") return;
+  const submitted = protectedContactFields.some((field) => {
+    const value = input[field];
+    return typeof value === "string" && value.trim().length > 0;
+  });
+  if (submitted || input.whatsappOptIn) {
+    throw new ApiError(400, policy.mode === "NO_COLLECTION" ? "Protected contact collection is disabled for this school." : "Encrypt protected contact information on an authorized vault device before submitting it.");
+  }
 }
 
 export const studentService = {
@@ -147,6 +162,7 @@ export const studentService = {
   /* ---------------------------------------------------------------------- */
 
   async create(schoolId: string, input: StudentCreateInput, performedByUserId?: string) {
+    await assertPlaintextContactsAllowed(schoolId, input);
     const exists = await studentRepository.findByAdmissionNo(
       schoolId,
       input.admissionNo,
@@ -268,6 +284,7 @@ export const studentService = {
   /* ---------------------------------------------------------------------- */
 
   async update(id: string, schoolId: string, input: StudentFormOutput, performedByUserId?: string) {
+    await assertPlaintextContactsAllowed(schoolId, input);
     const student = await studentRepository.findById(id, schoolId);
 
     if (!student) {
