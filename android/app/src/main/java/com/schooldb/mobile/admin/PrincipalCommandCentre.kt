@@ -1,0 +1,200 @@
+package com.schooldb.mobile.admin
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.schooldb.mobile.network.AuthenticatedApiClient
+import com.schooldb.mobile.teacher.MobileContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URLEncoder
+
+private const val COMMAND_PATH = "api/v1/mobile/admin/command-centre"
+
+private fun JSONObject.rows(key: String): List<JSONObject> {
+    val array = optJSONArray(key) ?: return emptyList()
+    return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+}
+
+@Composable
+internal fun PrincipalCommandCentre(
+    school: MobileContext,
+    onBack: () -> Unit,
+    onSection: (String) -> Unit,
+) {
+    val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
+    var selectedThread by remember(school.schoolSlug, school.userName) { mutableStateOf<String?>(null) }
+    var revision by remember(school.schoolSlug, school.userName) { mutableStateOf(0) }
+    var response by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf<JSONObject?>(null) }
+    var failed by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf(false) }
+
+    LaunchedEffect(api, selectedThread, revision) {
+        try {
+            val threadId = selectedThread
+            val path = if (threadId == null) COMMAND_PATH else
+                "$COMMAND_PATH?threadId=" + URLEncoder.encode(threadId, "UTF-8")
+            val result = withContext(Dispatchers.IO) {
+                api.get(path, cacheTtlMillis = 0L, forceRefresh = true, useStaleCacheOnFailure = false)
+            }
+            if (result.optString("schoolSlug") != school.schoolSlug) {
+                failed = true
+            } else {
+                response = result
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+
+    BackHandler(enabled = selectedThread != null) { selectedThread = null }
+    val data = response
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { if (selectedThread != null) selectedThread = null else onBack() }) {
+                    Text("Back")
+                }
+                OutlinedButton(onClick = { revision++ }) { Text("Refresh") }
+            }
+        }
+        item {
+            Text(if (selectedThread == null) "Principal command centre" else "Conversation",
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(school.schoolName, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (failed) {
+            item {
+                Text("Unable to load live information. Check your connection and school permissions.",
+                    color = MaterialTheme.colorScheme.error)
+                Button(onClick = { revision++ }) { Text("Try again") }
+            }
+        } else if (data == null) {
+            item { CircularProgressIndicator() }
+        } else if (selectedThread != null) {
+            val thread = data.optJSONObject("thread")
+            if (thread == null) {
+                item { Text("Conversation unavailable.") }
+            } else {
+                item {
+                    Text(thread.optString("subject"), style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(thread.optString("status") + " · Latest 50 messages · Read-only review",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                val messages = thread.rows("messages")
+                if (messages.isEmpty()) item { Text("No messages.") }
+                items(messages, key = { it.optString("id") }) { message ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(message.optString("sender"), fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary)
+                            Text(message.optString("body"))
+                            Text(message.optString("createdAt").take(10),
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        } else {
+            val counts = data.optJSONObject("counts") ?: JSONObject()
+            val permissions = data.optJSONObject("permissions") ?: JSONObject()
+            item {
+                Text("Live school overview", style = MaterialTheme.typography.titleMedium)
+                Text("Review pending work. Counts may overlap. Nothing is approved or sent from this overview.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (permissions.optBoolean("workflows")) {
+                item {
+                    CommandMetric("Open workflows", counts.optInt("workflows"),
+                        "Overdue: " + counts.optInt("overdue") + " · Student interventions: " + counts.optInt("interventions"),
+                        "Review workflows") { onSection("workflows") }
+                }
+            }
+            if (permissions.optBoolean("leave")) item {
+                CommandMetric("Pending leave requests", counts.optInt("leave"), "Existing leave approval workspace",
+                    "Review leave") { onSection("leave") }
+            }
+            if (permissions.optBoolean("admissions")) item {
+                CommandMetric("Admissions under review", counts.optInt("admissions"), "Applications currently in review",
+                    "View admissions") { onSection("admissions") }
+            }
+            if (permissions.optBoolean("automation")) item {
+                CommandMetric("Automation actions awaiting approval", counts.optInt("automation"),
+                    "Review and release actions using the web Automation & Alerts workspace.")
+            }
+            if (permissions.optBoolean("messages")) {
+                item {
+                    Text("Parent–teacher inbox", style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(counts.optInt("messages").toString() + " open conversations · Latest 20 · Read-only",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                val threads = data.rows("threads")
+                if (threads.isEmpty()) item { Text("No conversations.") }
+                items(threads, key = { it.optString("id") }) { thread ->
+                    Card(onClick = { selectedThread = thread.optString("id") }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(thread.optString("subject"), fontWeight = FontWeight.SemiBold)
+                            Text(thread.optString("status") + " · " + thread.optString("lastMessageAt").take(10),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            if (listOf("workflows", "leave", "admissions", "automation", "messages").none { permissions.optBoolean(it) }) {
+                item { Text("No command centre modules are enabled for this school.") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommandMetric(title: String, count: Int, detail: String,
+    action: String? = null, onAction: (() -> Unit)? = null) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(count.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
+            if (action != null && onAction != null) {
+                OutlinedButton(onClick = onAction) { Text(action) }
+            }
+        }
+    }
+}
