@@ -290,6 +290,8 @@ export async function POST(request: Request) {
     }
     const identifier = email ? `email:${email}` : phone!;
     const otp = parsed.data.otp;
+    const globalLimit = await consumeRateLimit("otp-verify-global", identifier, 30, RATE_WINDOW_MS);
+    if (!globalLimit.allowed) return rateLimited(globalLimit.retryAfterSeconds);
     const identifierLimit = await consumeRateLimit(
       email
         ? `otp-verify-email:${school.id}`

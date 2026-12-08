@@ -137,6 +137,8 @@ async function sendEmailOtp(input: {
   }
 
   const ip = requestIp(input.request);
+  const globalLimit = await consumeRateLimit("otp-send-global-email", email, 15, OTP_RATE_LIMIT_WINDOW_MS);
+  if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
   const [emailRateLimit, ipRateLimit] = await Promise.all([
     consumeRateLimit(
       `otp-send-email:${input.school.id}`,
@@ -349,6 +351,8 @@ export async function POST(request: Request) {
     }
 
     const ip = requestIp(request);
+    const globalLimit = await consumeRateLimit("otp-send-global-phone", phone, 15, OTP_RATE_LIMIT_WINDOW_MS);
+    if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
     const [phoneRateLimit, ipRateLimit] = await Promise.all([
       consumeRateLimit(
         `otp-send-phone:${school.id}`,
