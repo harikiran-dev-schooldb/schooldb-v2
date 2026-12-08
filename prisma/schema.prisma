@@ -589,6 +589,10 @@ model Membership {
   school                   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  contactAccessRequests ContactAccessRequest[] @relation("ContactRequestMember")
+  contactAccessGrants ContactAccessGrant[] @relation("ContactGrantMember")
+
+  @@unique([schoolId, id])
   @@unique([userId, schoolId])
   @@unique([schoolId, loginEmail])
   @@index([schoolId, isActive, role])
@@ -3793,4 +3797,94 @@ model BusinessRenewalAlert {
   acknowledgedAt DateTime?
   @@unique([subscriptionId, termEnd, threshold])
   @@index([acknowledgedAt,createdAt])
+}
+
+
+enum ContactAccessScope {
+  ASSIGNED_CLASSES
+  SELECTED
+  SCHOOL_WIDE
+}
+
+enum ContactRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContactViewReason {
+  ATTENDANCE
+  EMERGENCY
+  PARENT_MEETING
+  OTHER
+}
+
+enum ContactAccessAction {
+  REQUESTED
+  APPROVED
+  REJECTED
+  REVOKED
+  REVEALED
+  DENIED
+}
+
+model ContactAccessRequest {
+  id                   String               @id @default(cuid())
+  schoolId             String
+  membershipId         String
+  purpose              String               @db.VarChar(500)
+  scope                ContactAccessScope
+  classIds             String[]             @default([])
+  sectionIds           String[]             @default([])
+  status               ContactRequestStatus @default(PENDING)
+  createdAt            DateTime             @default(now())
+  resolvedAt           DateTime?
+  resolvedBy           String?
+  requester            Membership           @relation("ContactRequestMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+  grant                ContactAccessGrant?
+  @@unique([schoolId, membershipId, id])
+  @@index([schoolId, status, createdAt])
+  @@index([schoolId, membershipId, createdAt])
+}
+
+model ContactAccessGrant {
+  id                   String             @id @default(cuid())
+  schoolId             String
+  membershipId         String
+  requestId            String
+  scope                ContactAccessScope
+  classIds             String[]           @default([])
+  sectionIds           String[]           @default([])
+  approvedBy           String
+  approvedAt           DateTime           @default(now())
+  expiresAt            DateTime
+  revokedAt            DateTime?
+  revokedBy            String?
+  member               Membership         @relation("ContactGrantMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+  request              ContactAccessRequest @relation(fields: [schoolId, membershipId, requestId], references: [schoolId, membershipId, id], onDelete: Cascade)
+  @@unique([schoolId, membershipId, requestId])
+  @@index([schoolId, membershipId, expiresAt])
+  @@index([schoolId, expiresAt])
+}
+
+model ContactAccessEvent {
+  id                   String              @id @default(cuid())
+  schoolId             String
+  actorMembershipId    String
+  actorRole            Role
+  targetMembershipId   String?
+  studentId            String?
+  classId              String?
+  sectionId            String?
+  requestId            String?
+  grantId              String?
+  field                String?             @db.VarChar(32)
+  reason               ContactViewReason?
+  action               ContactAccessAction
+  decisionCode         String              @db.VarChar(40)
+  sessionFingerprint   String?             @db.VarChar(64)
+  deviceFingerprint    String?             @db.VarChar(64)
+  createdAt            DateTime            @default(now())
+  @@index([schoolId, createdAt])
+  @@index([schoolId, actorMembershipId, createdAt])
 }
