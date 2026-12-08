@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyRound, LockKeyhole, Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,9 +26,28 @@ function ScopedContactVault({ studentId }: { studentId: string }) {
   const [payload, setPayload] = useState<ContactVaultPayload>({});
   const [busy, setBusy] = useState(false);
   const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function lock() { setKey(null); setPayload({}); setRecord(null); if (lockTimer.current) clearTimeout(lockTimer.current); }
-  useEffect(() => () => { if (lockTimer.current) clearTimeout(lockTimer.current); }, []);
+  const unlockGeneration = useRef(0);
+  const lock = useCallback(() => {
+    unlockGeneration.current += 1;
+    setKey(null);
+    setPayload({});
+    setRecord(null);
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    lockTimer.current = null;
+  }, []);
+  useEffect(() => {
+    const onVisibility = () => { if (document.visibilityState !== "visible") lock(); };
+    window.addEventListener("pagehide", lock);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      unlockGeneration.current += 1;
+      if (lockTimer.current) clearTimeout(lockTimer.current);
+      window.removeEventListener("pagehide", lock);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [lock]);
   async function unlock() {
+    const generation = ++unlockGeneration.current;
     setBusy(true);
     try {
       const deviceId = localStorage.getItem(`schooldb-vault-device:${school.slug}`);
@@ -44,7 +63,10 @@ function ScopedContactVault({ studentId }: { studentId: string }) {
       const contactResult = await contactResponse.json();
       if (!contactResponse.ok) throw new Error(contactResult.message || "Encrypted contact record is unavailable.");
       const encrypted = contactResult.data;
-      setPayload(encrypted.ciphertext ? await decryptContactPayload({ key: vaultKey, schoolId: unlockResult.data.schoolId, recordId: encrypted.id, keyVersion: encrypted.keyVersion, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce }) : {});
+      if (unlockResult.data.schoolId !== school.id || encrypted.keyVersion !== unlockResult.data.keyVersion) throw new Error("Vault scope or key changed. Unlock again.");
+      const decrypted = encrypted.ciphertext ? await decryptContactPayload({ key: vaultKey, schoolId: school.id, recordId: encrypted.id, keyVersion: encrypted.keyVersion, ciphertext: encrypted.ciphertext, nonce: encrypted.nonce }) : {};
+      if (generation !== unlockGeneration.current || document.visibilityState !== "visible") return;
+      setPayload(decrypted);
       setRecord({ id: encrypted.id, keyVersion: encrypted.keyVersion, updatedAt: encrypted.updatedAt });
       setKey(vaultKey);
       lockTimer.current = setTimeout(lock, 5 * 60 * 1000);
@@ -66,7 +88,7 @@ function ScopedContactVault({ studentId }: { studentId: string }) {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save encrypted contact information."); }
     finally { setBusy(false); }
   }
-  return <Card className="overflow-hidden rounded-2xl border shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="flex items-center gap-2"><KeyRound className="size-5"/>Contact Vault</CardTitle><CardDescription>Protected values are decrypted only in this authorized browser.</CardDescription></CardHeader><CardContent className="p-5 sm:p-6">
+  return <Card className="overflow-hidden rounded-2xl border shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="flex items-center gap-2"><KeyRound className="size-5"/>Contact Vault</CardTitle><CardDescription>Encrypted copies are decrypted only in this authorized browser. Standard contact fields are separate and are not removed by saving here. The Vault locks after five minutes or when this tab is hidden.</CardDescription></CardHeader><CardContent className="p-5 sm:p-6">
     {!key?<Button disabled={busy} onClick={()=>void unlock()}><KeyRound className="size-4"/>Unlock Contact Vault</Button>:<div className="space-y-4"><div className="grid gap-3 sm:grid-cols-2">{fields.map(([field,label])=><label key={field} className="grid gap-1.5 text-sm font-semibold">{label}<Input value={payload[field]??""} onChange={(event)=>setPayload(current=>({...current,[field]:event.target.value.slice(0,500)}))}/></label>)}</div><div className="flex gap-2"><Button disabled={busy} onClick={()=>void save()}><Save className="size-4"/>Save encrypted contacts</Button><Button variant="outline" onClick={lock}><LockKeyhole className="size-4"/>Lock</Button></div></div>}
   </CardContent></Card>;
 }
