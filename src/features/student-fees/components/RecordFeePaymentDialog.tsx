@@ -83,6 +83,7 @@ type Props = {
   studentEnrollmentId: string;
 
   installments: Installment[];
+  initialInstallmentId?: string;
 
   onSuccess: () => void;
 };
@@ -93,6 +94,7 @@ type PaymentFormProps = {
   studentEnrollmentId: string;
 
   installments: Installment[];
+  initialInstallmentId?: string;
 
   onOpenChange: (open: boolean) => void;
 
@@ -217,6 +219,7 @@ function PaymentForm({
   schoolSlug,
   studentEnrollmentId,
   installments,
+  initialInstallmentId,
   onOpenChange,
   onSuccess,
 }: PaymentFormProps) {
@@ -253,7 +256,8 @@ function PaymentForm({
   /* Initial selection                                                        */
   /* ------------------------------------------------------------------------ */
 
-  const firstInstallment = sortedInstallments[0];
+  const requested = sortedInstallments.find(item => item.id === initialInstallmentId);
+  const firstInstallment = requested ? getEarlierInstallments(sortedInstallments, requested).find(item => item.outstanding > 0) ?? requested : sortedInstallments[0];
 
   const [selectedInstallmentIds, setSelectedInstallmentIds] = useState<
     string[]
@@ -1297,6 +1301,7 @@ export function RecordFeePaymentDialog({
   schoolSlug,
   studentEnrollmentId,
   installments,
+  initialInstallmentId,
   onSuccess,
 }: Props) {
   const formKey = `${studentEnrollmentId}-${open ? "open" : "closed"}-${installments
@@ -1329,6 +1334,7 @@ export function RecordFeePaymentDialog({
             schoolSlug={schoolSlug}
             studentEnrollmentId={studentEnrollmentId}
             installments={installments}
+            initialInstallmentId={initialInstallmentId}
             onOpenChange={onOpenChange}
             onSuccess={onSuccess}
           />

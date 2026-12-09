@@ -239,8 +239,8 @@ class SchoolDbMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (!PushNotificationManager.shouldDisplay(message.data["schoolSlug"])) return
-        val title = message.data["title"] ?: message.notification?.title ?: "SchoolDB update"
-        val body = message.data["body"] ?: message.notification?.body ?: return
+        val title = "SchoolDB update"
+        val body = "Open SchoolDB to view your new notification."
         val categoryKey = message.data["category"]?.uppercase() ?: "SCHOOL"
         val category = notificationCategoryLabel(categoryKey)
         val urgent = message.data["priority"]?.uppercase() == "URGENT"
@@ -269,7 +269,7 @@ class SchoolDbMessagingService : FirebaseMessagingService() {
                 .setSummaryText(category))
             .setColor(notificationAccent(categoryKey))
             .setCategory(notificationSystemCategory(categoryKey))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setGroup("schooldb_updates")
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)

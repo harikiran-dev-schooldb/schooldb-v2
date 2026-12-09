@@ -6,7 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 import { writeAuditLog } from "@/lib/audit";
 const amount=z.number().int().min(0).max(100000000);
-const schema=z.object({yearId:z.string().cuid(),field:z.enum(["termFee","annualFees","seatCapacity"]),classId:z.string().cuid(),value:amount.nullable()}).strict();
+const schema=z.object({yearId:z.string().cuid(),field:z.enum(["termFee","termCount","seatCapacity"]),classId:z.string().cuid(),value:amount.nullable()}).strict().superRefine((input,ctx)=>{
+ if(input.field==="termCount"&&input.value!==null&&(input.value<1||input.value>12))ctx.addIssue({code:"custom",path:["value"],message:"Terms per year must be between 1 and 12."});
+});
 const capacityToggle=z.object({yearId:z.string().cuid(),classId:z.string().cuid(),enforceCapacity:z.boolean()}).strict();
 const toggle=z.object({yearId:z.string().cuid(),publicEnabled:z.boolean()}).strict();
 export async function PATCH(request:Request) {
@@ -22,7 +24,7 @@ export async function PATCH(request:Request) {
     await tx.academicYear.update({where:{id:year.id,schoolId:actor.schoolId},data:{admissionPublicEnquiriesEnabled:input.publicEnabled}});
    }else{
     if(!await tx.class.findFirst({where:{id:input.classId,schoolId:actor.schoolId,active:true},select:{id:true}}))throw new ApiError(400,"Class is not in this school.");
-    const {readPlanning}=await import("@/features/admissions/planning-policy");
+    const {annualFee,readPlanning}=await import("@/features/admissions/planning-policy");
     const planning=readPlanning(year.admissionPlanning);
     const row={...planning[input.classId]};
     if("enforceCapacity" in input){
@@ -31,6 +33,7 @@ export async function PATCH(request:Request) {
     }else{
      if(input.field==="seatCapacity"&&input.value!==null&&input.value>100000)throw new ApiError(400,"Capacity exceeds the allowed limit.");
      if(input.value===null){delete row[input.field];if(input.field==="seatCapacity")delete row.enforceCapacity;}else row[input.field]=input.value;
+     if(input.field==="termFee"||input.field==="termCount")row.annualFees=annualFee(row.termFee,row.termCount);
     }
     planning[input.classId]=row;
     await tx.academicYear.update({where:{id:year.id,schoolId:actor.schoolId},data:{admissionPlanning:planning}});

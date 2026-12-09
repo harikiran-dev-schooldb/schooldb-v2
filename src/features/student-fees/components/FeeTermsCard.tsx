@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { CheckCircle2, Clock3, CreditCard, IndianRupee, WalletCards } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -46,15 +48,17 @@ function getStatusClass(status: Installment["status"]) {
 }
 
 export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayment }: Props) {
+  const [outstandingOnly, setOutstandingOnly] = useState(false);
+  const visible = outstandingOnly ? installments.filter(item => item.outstanding > 0) : installments;
   const paidCount = installments.filter(
     (installment) => installment.status === "PAID",
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Installments */}
       <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b bg-muted/30 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-col gap-3 border-b bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h2 className="font-semibold">Fee Installments</h2>
 
@@ -70,7 +74,8 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
           )}
         </div>
 
-        <CardContent className="p-4 sm:p-5">
+        {!loading && installments.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2"><Button type="button" size="sm" variant={outstandingOnly ? "ghost" : "secondary"} aria-pressed={!outstandingOnly} onClick={() => setOutstandingOnly(false)}>All installments</Button><Button type="button" size="sm" variant={outstandingOnly ? "secondary" : "ghost"} aria-pressed={outstandingOnly} onClick={() => setOutstandingOnly(true)}>Outstanding only</Button><span className="ml-auto text-sm font-semibold">Due: {money(installments.reduce((sum, item) => sum + Math.max(0, item.outstanding), 0))}</span></div>}
+        <CardContent className="p-3 sm:p-4">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="flex size-12 animate-pulse items-center justify-center rounded-2xl bg-muted">
@@ -100,10 +105,11 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
             </div>
           ) : (
             <div className="space-y-3">
-              {installments.map((installment) => (
+              {visible.length === 0 && <p className="p-3 text-sm text-muted-foreground">No outstanding installments.</p>}
+              {visible.map((installment) => (
                 <div
                   key={installment.id}
-                  className="group flex flex-col gap-5 rounded-2xl border bg-card p-4 transition-colors hover:bg-muted/20 sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+                  className="group flex flex-col gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/20 sm:p-4 lg:flex-row lg:items-center lg:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

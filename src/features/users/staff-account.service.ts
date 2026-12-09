@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { registeredEmailInput } from "@/features/auth/staff-email-policy";
+import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
+import type { AuditActor } from "@/lib/audit";
 
 import { provisionStaffLogin } from "@/features/auth/account-provisioning";
 import { normalizeIndianMobile } from "@/features/auth/otp";
@@ -7,6 +10,7 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
 import { normalizeStaffPermissions } from "@/lib/staff-permissions";
+import { isPrincipalDesignation } from "@/features/privacy/privacy-policy";
 
 const presetSchema = z.enum([
   "SCHOOL_ADMIN",
@@ -26,6 +30,7 @@ const editableRoleSchema = z.enum([
 
 export const createStaffAccountSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
+  email: registeredEmailInput,
   phone: z
     .string()
     .trim()
@@ -38,6 +43,7 @@ export const createStaffAccountSchema = z.object({
 
 export const updateStaffAccountSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
+  email: registeredEmailInput,
   phone: z
     .string()
     .trim()
@@ -92,9 +98,20 @@ export async function createStaffAccount(
   schoolSlug: string,
   actorRole: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   const input = createStaffAccountSchema.parse(value);
+  if (input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actorRole)) throw new ApiError(403,"Administrator required to register login email.");
   const access = presetAccess[input.preset];
+  if (isPrincipalDesignation(access.designation)) {
+    const administrators = await prisma.membership.findMany({
+      where: { schoolId, isActive: true, role: "SCHOOL_ADMIN" },
+      select: { designation: true },
+    });
+    if (administrators.some((membership) => isPrincipalDesignation(membership.designation))) {
+      throw new ApiError(409, "This school already has a Principal. Transfer Principal ownership instead of creating another.");
+    }
+  }
   if(input.preset==="ADMISSIONS_OFFICER"){
     const school=await prisma.school.findUnique({where:{id:schoolId},select:{routeAccessRestricted:true,allowedRoutes:true}});
     if(!school||!isAdmissionsSupportWorkspace(school))throw new ApiError(400,"Admissions Officer preset requires the Admissions or Admissions + Support package.");
@@ -109,14 +126,21 @@ export async function createStaffAccount(
 
   await assertPhoneAvailable(schoolId, input.phone);
 
-  return provisionStaffLogin({
+  await assertStaffEmailAvailable(schoolId, input.email);
+  const user = await provisionStaffLogin({
     schoolId,
     schoolSlug,
     displayName: input.fullName,
     phone: input.phone,
+    email: input.email,
     role: access.role,
     designation: access.designation,
   });
+  if (auditActor && input.email !== undefined) {
+    const membership = await prisma.membership.findUniqueOrThrow({where:{userId_schoolId:{userId:user.id,schoolId}},select:{id:true}});
+    await setStaffLoginEmail(auditActor,membership.id,input.email);
+  }
+  return user;
 }
 
 export async function updateStaffAccount(
@@ -126,12 +150,16 @@ export async function updateStaffAccount(
   actorUserId: string,
   actorRole: string,
   value: unknown,
+  auditActor?: AuditActor,
 ) {
   if (actorRole !== "SUPER_ADMIN") {
     throw new ApiError(403, "Only a super administrator can edit staff users.");
   }
 
   const input = updateStaffAccountSchema.parse(value);
+  if (isPrincipalDesignation(input.designation) && input.role !== "SCHOOL_ADMIN") {
+    throw new ApiError(400, "The Principal designation requires the School Administrator role.");
+  }
   const account = await prisma.membership.findFirst({
     where: {
       id: membershipId,
@@ -151,6 +179,15 @@ export async function updateStaffAccount(
   });
 
   if (!account) throw new ApiError(404, "Staff account not found.");
+  if (isPrincipalDesignation(input.designation)) {
+    const administrators = await prisma.membership.findMany({
+      where: { schoolId, id: { not: membershipId }, isActive: true, role: "SCHOOL_ADMIN" },
+      select: { designation: true },
+    });
+    if (administrators.some((membership) => isPrincipalDesignation(membership.designation))) {
+      throw new ApiError(409, "Transfer or remove the current Principal designation before assigning a new Principal.");
+    }
+  }
   if (account.userId === actorUserId) {
     throw new ApiError(400, "You cannot edit your own account here.");
   }
@@ -178,11 +215,13 @@ export async function updateStaffAccount(
     membershipId,
   );
 
+  await assertStaffEmailAvailable(schoolId, input.email, membershipId);
   await provisionStaffLogin({
     schoolId,
     schoolSlug,
     displayName: input.fullName,
     phone: normalizedPhone,
+    email: input.email,
     role: input.role,
     designation: input.designation,
     existingClerkUserId: account.user.clerkUserId,
@@ -203,6 +242,7 @@ export async function updateStaffAccount(
     });
   }
 
+  if (auditActor) await setStaffLoginEmail(auditActor, account.id, input.email);
   return { id: account.id };
 }
 

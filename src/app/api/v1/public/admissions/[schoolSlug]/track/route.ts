@@ -27,11 +27,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ sch
         submittedAt: true,
         reviewedAt: true,
         convertedAt: true,
+        entranceStage: true,
+        entranceAt: true,
+        interviewStage: true,
+        interviewAt: true,
+        documentReviewRequired: true,
         applyingClass: { select: { name: true } },
         preferredSection: { select: { name: true } },
         academicYear: { select: { name: true } },
-        history: { orderBy: { createdAt: "desc" }, select: { toStatus: true, note: true, createdAt: true } },
-        documents: { orderBy: { createdAt: "desc" }, select: { id: true, type: true, originalName: true, createdAt: true } },
+        history: { orderBy: { createdAt: "desc" }, select: { toStatus: true, createdAt: true } },
+        documents: { orderBy: { createdAt: "desc" }, select: { id: true, type: true, originalName: true, createdAt: true, reviewStatus: true } },
       },
     });
     if (!application) throw new ApiError(404, "Application number and mobile number do not match.");

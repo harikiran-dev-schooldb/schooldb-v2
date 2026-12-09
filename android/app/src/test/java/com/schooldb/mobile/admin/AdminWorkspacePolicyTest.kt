@@ -1,17 +1,18 @@
 package com.schooldb.mobile.admin
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
-
 class AdminWorkspacePolicyTest {
-    @Test fun admissionsAndSupportSchoolDoesNotShowUnrelatedTools() {
-        val modules = setOf("ADMISSIONS", "SUPPORT", "ACADEMICS")
-        val tools = listOf("admissions", "queries", "workflows", "attendance", "students", "teachers", "classes", "fees", "leave", "calendar")
-        assertEquals(listOf("admissions", "queries", "workflows", "teachers", "classes"), tools.filter { adminToolModule(it) in modules })
+    @Test fun admissionsOnlyDoesNotExposeUnrelatedTools() {
+        val modules = setOf("ADMISSIONS")
+        val tools = listOf("admissions","attendance","students","fees","queries")
+        assertEquals(listOf("admissions"), tools.filter { adminToolAllowed(it, modules, true) })
     }
-
-    @Test fun unknownToolsAreNotGrantedByDefault() {
-        assertFalse(adminToolModule("unknown") in setOf("ADMISSIONS", "SUPPORT", "ACADEMICS"))
+    @Test fun commandCentreRequiresAdministratorAndEntitlement() {
+        assertTrue(adminToolAllowed("command-centre", setOf("ADMISSIONS"), true))
+        assertFalse(adminToolAllowed("command-centre", setOf("ADMISSIONS"), false))
+        assertFalse(adminToolAllowed("command-centre", emptySet(), true))
+        assertFalse(adminToolAllowed("unknown", setOf("ADMISSIONS"), true))
     }
 }

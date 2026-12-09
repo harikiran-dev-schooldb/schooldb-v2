@@ -1,2 +1,5 @@
-import { redirect } from "next/navigation";
-export default async function Page({params}:{params:Promise<{schoolSlug:string}>}) {const {schoolSlug}=await params;redirect("/"+schoolSlug+"/admissions?review=1");}
+import { AdmissionsRegister, type AdmissionsPageProps } from "@/features/admissions/AdmissionsRegister";
+
+export default function AdmissionReviewsPage(props: AdmissionsPageProps) {
+  return <AdmissionsRegister {...props} reviewRoute />;
+}

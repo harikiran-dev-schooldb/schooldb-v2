@@ -13,12 +13,16 @@ data class CachedTicketList(
 /** A small, private cache for the first ticket page so the dashboard can open immediately. */
 class SupportTicketCache(context: Context) {
     private val preferences = context.applicationContext
-        .getSharedPreferences("support_ticket_cache", Context.MODE_PRIVATE)
+        .getSharedPreferences("support_ticket_cache_v3", Context.MODE_PRIVATE)
+
+    init {
+        context.applicationContext.getSharedPreferences("support_ticket_cache", Context.MODE_PRIVATE).edit { clear() }
+    }
 
     fun read(userId: String, school: String): CachedTicketList? = runCatching {
         removeLegacySchoolEntry(school)
         val payload = preferences.getString(key(userId, school), null) ?: return null
-        val root = JSONObject(payload)
+        val root = JSONObject(CacheCipher.decrypt(payload, key(userId, school)))
         val savedAt = root.getLong("savedAt")
         if (System.currentTimeMillis() - savedAt > MAX_CACHE_AGE_MS) {
             clear(userId, school)
@@ -84,7 +88,10 @@ class SupportTicketCache(context: Context) {
             put("total", result.total)
             put("totalPages", result.totalPages)
         }
-        preferences.edit { putString(key(userId, school), payload.toString()) }
+        runCatching {
+            val encrypted = CacheCipher.encrypt(payload.toString(), key(userId, school))
+            preferences.edit { putString(key(userId, school), encrypted) }
+        }
     }
 
     fun clear(userId: String, school: String) {

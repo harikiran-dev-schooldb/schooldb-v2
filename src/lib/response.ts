@@ -12,7 +12,7 @@ export class ApiResponse {
         message,
         data,
       },
-      { status }
+      { status, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 
@@ -25,7 +25,7 @@ export class ApiResponse {
         success: false,
         message,
       },
-      { status }
+      { status, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }

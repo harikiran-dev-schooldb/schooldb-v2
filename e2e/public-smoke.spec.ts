@@ -7,6 +7,68 @@ test.describe("public and PWA smoke checks", () => {
     await expectUsablePage(page, "/", /Your school,/i);
   });
 
+  test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
+    await page.goto("/");
+    const solutions = page.locator("#solutions");
+    await expect(solutions.getByRole("heading", { name: "Admissions", exact: true })).toBeVisible();
+    await expect(solutions.getByRole("heading", { name: "School Support", exact: true })).toBeVisible();
+    await expect(solutions.getByRole("heading", { name: "Complete School ERP", exact: true })).toBeVisible();
+    await page.getByLabel("School name (optional)").fill("Example School");
+    await page.getByLabel("Number of students").selectOption("300–800");
+    await page.getByRole("checkbox", { name: "Admissions", exact: true }).check();
+    await page.getByRole("checkbox", { name: "School Support", exact: true }).check();
+    const link = await page.getByRole("link", { name: "WhatsApp", exact: true }).getAttribute("href");
+    expect(link).toBeTruthy();
+    const message = new URL(link!).searchParams.get("text");
+    expect(message).toContain("School: Example School");
+    expect(message).toContain("Student count: 300–800");
+    expect(message).toContain("Interested in: Admissions, School Support");
+    await expect(page.getByRole("link", { name: "Email enquiry" })).toHaveAttribute("href", /^mailto:/);
+    const mobileMenu = page.getByRole("button", { name: "Open navigation" });
+    if (await mobileMenu.isVisible()) {
+      await mobileMenu.click();
+      await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Solutions" }).click();
+      await expect(mobileMenu).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+
+  test("business enquiry requires consent and does not send during smoke test", async ({ page }) => {
+    await page.goto("/");
+    const submit = page.getByRole("button", { name: "Submit demo enquiry" });
+    await expect(submit).toBeDisabled();
+    await page.getByLabel("School name (optional)").fill("Fictional test school");
+    await page.getByLabel("Contact name").fill("Sample contact");
+    await page.getByLabel("Work email").fill("sample@example.test");
+    await page.getByLabel("Contact phone").fill("0000000000");
+    await expect(submit).toBeDisabled();
+    await page.getByLabel(/I agree to SchoolDB storing/).check();
+    await expect(submit).toBeEnabled();
+    await page.route("**/api/v1/public/business/enquiry", async route => {
+      expect(route.request().postDataJSON()).toMatchObject({ school: "Fictional test school", consent: true });
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ success: true, message: "Test enquiry received." }) });
+    });
+    await submit.click();
+    await expect(page.getByRole("status").filter({ hasText: "Test enquiry received." })).toBeVisible();
+  });
+
+  test("fictional demo can be reset without a school account", async ({ page }) => {
+    await expectUsablePage(page, "/marketing/demo", "Explore SchoolDB");
+    const stage = page.getByLabel("Sample stage DEMO-001");
+    await stage.selectOption("Interview");
+    await expect(stage).toHaveValue("Interview");
+    await page.getByRole("button", { name: "Reset sample" }).click();
+    await expect(stage).toHaveValue("Enquiry");
+  });
+
+  test("anonymous callers cannot access owner business pages or trigger renewal job", async ({ request }) => {
+    const business = await request.get("/marketing/business", { maxRedirects: 0 });
+    expect([302, 303, 307, 308, 401, 403, 404]).toContain(business.status());
+    const document = await request.get("/marketing/business/documents/fictional", { maxRedirects: 0 });
+    expect([302, 303, 307, 308, 401, 403, 404]).toContain(document.status());
+    const cron = await request.get("/api/cron/business-renewals");
+    expect(cron.status()).toBe(401);
+  });
+
   test("school chooser remains usable on desktop and mobile", async ({ page }) => {
     await expectUsablePage(page, "/choose-school", "Enter your school slug");
     await expect(page.getByRole("textbox")).toBeVisible();

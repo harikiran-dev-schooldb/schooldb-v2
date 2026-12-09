@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, CalendarDays, CircleHelp, LogOut, Repeat2, Settings, Users } from "lucide-react";
+import { Building2, CalendarDays, CircleHelp, LogOut, MessagesSquare, Repeat2, Settings, Users } from "lucide-react";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +68,7 @@ export function SelfServiceHeader({
               <CalendarDays className="size-4" />
             </Link>
           </Button>
+          {role === "PARENT" ? <Button asChild variant="ghost" size="icon-sm"><Link href={`/${schoolSlug}/my/messages`} aria-label="Parent-teacher inbox"><MessagesSquare className="size-4" /></Link></Button> : null}
           <ThemeToggle />
           <NotificationMenu
             schoolSlug={schoolSlug}

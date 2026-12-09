@@ -129,9 +129,15 @@ export default async function StrategicWorkflowsPage({
       <PageHeader
         title="Strategic workflows"
         description="Run learning, family engagement, wellbeing, transport, procurement, substitutions and early intervention from one accountable workspace."
-        actions={isAdmin ? <EarlyWarningScanButton schoolSlug={schoolSlug} /> : undefined}
+        actions={isAdmin && canCreate ? <EarlyWarningScanButton schoolSlug={schoolSlug} /> : undefined}
       />
 
+      {isAdmin && canCreate && (
+        <section className="rounded-2xl border bg-card p-4 text-sm">
+          <h2 className="font-semibold">Student support review</h2>
+          <p className="mt-1 text-muted-foreground">Scan the active academic year for failed or absent exam results and attendance below the school threshold after at least 20 marked sessions. Only enabled reporting workspaces are included. Combined signals receive higher review priority. Staff must verify the context; no parent message or academic decision is generated automatically.</p>
+        </section>
+      )}
       <section className="grid gap-4 sm:grid-cols-3">
         <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-indigo-50 p-3 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300"><Workflow className="size-5" /></span><div><p className="text-2xl font-black">{openCount}</p><p className="text-sm text-muted-foreground">Open workflows</p></div></CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-amber-50 p-3 text-amber-700 dark:bg-amber-500/12 dark:text-amber-300"><Clock3 className="size-5" /></span><div><p className="text-2xl font-black">{overdueCount}</p><p className="text-sm text-muted-foreground">Overdue</p></div></CardContent></Card>

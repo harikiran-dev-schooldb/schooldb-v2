@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 import { studentColumns } from "../columns";
 import { useStudentTable } from "../hooks/useStudentTable";
@@ -13,11 +15,15 @@ import {
 } from "../constants/student-status";
 
 export function StudentTable() {
-  const { membership } = useSchool();
+  const { membership, school } = useSchool();
+  const [filterMessage, setFilterMessage] = useState("");
+  const filterKey = `schooldb:student-filters:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const canManageStudents = hasModuleAccess(membership, "STUDENTS", "MANAGE");
   const {
     students,
     loading,
+    error,
+    reload,
     page,
     setPage,
     pageSize,
@@ -59,8 +65,23 @@ export function StudentTable() {
     setStatus(StudentStatus.ACTIVE);
   }
 
+  function saveFilters() {
+    try { window.localStorage.setItem(filterKey, JSON.stringify({ status, gender, rteFilter })); setFilterMessage("Status, gender and RTE filters saved. Search text and class selections are not stored."); }
+    catch { setFilterMessage("Browser storage unavailable."); }
+  }
+  function restoreFilters() {
+    try {
+      const raw = window.localStorage.getItem(filterKey);
+      if (!raw) { setFilterMessage("No saved filters."); return; }
+      const saved = JSON.parse(raw);
+      if (!saved || !STUDENT_STATUS_OPTIONS.some(item => item.value === saved.status) || !["ALL", "MALE", "FEMALE", "OTHER"].includes(saved.gender) || !["ALL", "RTE", "NON_RTE"].includes(saved.rteFilter)) { setFilterMessage("Saved filters are invalid."); return; }
+      setStatus(saved.status); setGender(saved.gender); setRteFilter(saved.rteFilter);
+      setFilterMessage("Saved filters restored; search and class selections unchanged.");
+    } catch { setFilterMessage("Unable to restore filters."); }
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center justify-between gap-3 px-1">
         <p className="text-sm font-semibold text-foreground">
           {total.toLocaleString("en-IN")} {statusLabel} students
@@ -70,7 +91,12 @@ export function StudentTable() {
         </p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={saveFilters}>Save filters</Button><Button type="button" size="sm" variant="outline" onClick={restoreFilters}>Restore filters</Button><Button type="button" size="sm" variant="ghost" onClick={() => { try { window.localStorage.removeItem(filterKey); setFilterMessage("Saved filters cleared."); } catch { setFilterMessage("Browser storage unavailable."); } }}>Forget saved filters</Button>{filterMessage && <span role="status" className="text-xs text-muted-foreground">{filterMessage}</span>}</div>
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span>{error}</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={reload}>Retry</Button></div>}
       <DataGrid
+        key={`${school.slug}:${membership.id}`}
+        columnControls
+        viewStorageKey={`schooldb:student-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`}
         columns={canManageStudents
           ? studentColumns
           : studentColumns.filter((column) => column.id !== "actions")}
@@ -88,7 +114,7 @@ export function StudentTable() {
             ? "No student records match the current search and filters."
             : "Add the first student to begin building your school directory."
         }
-        emptyAction={canManageStudents ? <AddStudentButton /> : undefined}
+        emptyAction={!error && canManageStudents ? <AddStudentButton /> : undefined}
         toolbar={
           <StudentToolbar
             search={search}
@@ -105,6 +131,8 @@ export function StudentTable() {
             onSectionChange={setSectionId}
             gender={gender}
             onGenderChange={setGender}
+            rteFilter={rteFilter}
+            onRteFilterChange={setRteFilter}
             hasActiveFilters={hasActiveFilters}
             onClearFilters={clearFilters}
           />

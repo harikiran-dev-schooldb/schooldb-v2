@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccountProvisioningPanel } from "@/features/auth/components/AccountProvisioningPanel";
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -113,8 +114,8 @@ export default function StudentLoginAccessPage() {
     <div className="space-y-6 p-4 pb-12 sm:p-6">
       <PageHeader
         eyebrow="Bulk Operations"
-        title="Student Login Access"
-        description="Create Clerk login accounts only for students who need to use SchoolDB."
+        title="Account Provisioning Centre"
+        description="Track automatic student and teacher login setup and repair incomplete accounts."
         action={
           <Button variant="outline" onClick={downloadTemplate}>
             <Download className="size-4" />
@@ -131,8 +132,10 @@ export default function StudentLoginAccessPage() {
           Bulk Operations
         </Link>
         <span>/</span>
-        <span>Student Login Access</span>
+        <span>Account Provisioning Centre</span>
       </div>
+
+      <AccountProvisioningPanel />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="premium-card overflow-hidden rounded-2xl border-0">
@@ -262,10 +265,10 @@ export default function StudentLoginAccessPage() {
           <CardContent className="space-y-3 p-5">
             <div className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="size-5 text-amber-600" />
-              Intentional access only
+              Manual student login setup
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
-              Student import only creates school records. This separate action creates external Clerk accounts and should be used only for students who need to sign in.
+              New bulk imports queue login setup automatically. Use the provisioning centre above to process or repair pending accounts. The CSV option below remains available for older records.
             </p>
             <p className="text-xs leading-5 text-muted-foreground">
               Each selected student needs a valid student, guardian, father, or mother mobile number. Existing login accounts are safely skipped.

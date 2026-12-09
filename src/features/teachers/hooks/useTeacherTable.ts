@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { TeacherListItem } from "../types";
 import { subscribeTableRefresh } from "@/lib/table-event";
@@ -16,140 +16,54 @@ type Response = {
 export function useTeacherTable() {
   const [teachers, setTeachers] = useState<TeacherListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize] = useState(25);
   const [total, setTotal] = useState(0);
 
-  /*
-   * ------------------------------------------------------------------------
-   * Load teachers
-   * ------------------------------------------------------------------------
-   *
-   * This function is kept for manual reloads and table refresh events.
-   */
-
   const reload = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
-
-    const params = new URLSearchParams({
-      page: page.toString(),
-      pageSize: pageSize.toString(),
-    });
-
-    if (search.trim()) {
-      params.set("search", search.trim());
-    }
-
+    setError(null);
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (search.trim()) params.set("search", search.trim());
     try {
-      const res = await fetch(`/api/v1/teachers?${params.toString()}`, {
-        cache: "no-store",
-      });
-
+      const res = await fetch(`/api/v1/teachers?${params}`, { cache: "no-store", signal: controller.signal });
       const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        setTeachers([]);
-        setTotal(0);
-        return;
-      }
-
+      if (controller.signal.aborted) return;
       const data: Response = result.data;
-
+      if (!res.ok || !result.success || !Array.isArray(data?.data)) throw new Error("Unable to load teachers.");
       setTeachers(data.data);
       setTotal(data.total);
     } catch {
-      setTeachers([]);
-      setTotal(0);
+      if (!controller.signal.aborted) {
+        setTeachers([]);
+        setTotal(0);
+        setError("Unable to load teachers. Please retry.");
+      }
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [page, pageSize, search]);
 
-  /*
-   * ------------------------------------------------------------------------
-   * Initial / filter / pagination loading
-   * ------------------------------------------------------------------------
-   *
-   * The fetch is performed directly inside the effect.
-   * This avoids react-hooks/set-state-in-effect being triggered by
-   * calling a callback that synchronously performs state updates.
-   */
-
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadTeachers() {
-      setLoading(true);
-
-      const params = new URLSearchParams({
-        page: page.toString(),
-        pageSize: pageSize.toString(),
-      });
-
-      if (search.trim()) {
-        params.set("search", search.trim());
-      }
-
-      try {
-        const res = await fetch(`/api/v1/teachers?${params.toString()}`, {
-          cache: "no-store",
-        });
-
-        const result = await res.json();
-
-        if (cancelled) {
-          return;
-        }
-
-        if (!res.ok || !result.success) {
-          setTeachers([]);
-          setTotal(0);
-          return;
-        }
-
-        const data: Response = result.data;
-
-        setTeachers(data.data);
-        setTotal(data.total);
-      } catch {
-        if (!cancelled) {
-          setTeachers([]);
-          setTotal(0);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadTeachers();
-
+    const timer = window.setTimeout(() => void reload(), 0);
+    const unsubscribe = subscribeTableRefresh("teachers", reload);
     return () => {
-      cancelled = true;
+      window.clearTimeout(timer);
+      request.current?.abort();
+      unsubscribe();
     };
-  }, [page, pageSize, search]);
-
-  /*
-   * ------------------------------------------------------------------------
-   * External table refresh
-   * ------------------------------------------------------------------------
-   */
-
-  useEffect(() => {
-    return subscribeTableRefresh("teachers", reload);
   }, [reload]);
 
-  return {
-    teachers,
-    loading,
-    search,
-    setSearch,
-    page,
-    setPage,
-    total,
-    pageSize,
-    reload,
-  };
+  function changeSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  return { teachers, loading, error, search, setSearch: changeSearch, page, setPage, total, pageSize, reload };
 }

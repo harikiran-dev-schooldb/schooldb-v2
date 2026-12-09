@@ -18,6 +18,7 @@ type StudentResponse = {
 export function useStudentTable() {
   const [students, setStudents] = useState<StudentListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [page, setPage] = useState(1);
   const [pageSize] = useState(25);
@@ -39,6 +40,7 @@ export function useStudentTable() {
   const [status, setStatus] = useState<StudentStatus>(StudentStatus.ACTIVE);
 
   const handleSearch = (value: string) => {
+    if (value === search && page === 1) return;
     setLoading(true);
     setSearch(value);
     setPage(1);
@@ -50,17 +52,20 @@ export function useStudentTable() {
   }, []);
 
   const handlePageChange = (nextPage: number) => {
+    if (nextPage === page) return;
     setLoading(true);
     setPage(nextPage);
   };
 
   const handleStatus = (value: StudentStatus) => {
+    if (value === status && page === 1) return;
     setLoading(true);
     setStatus(value);
     setPage(1);
   };
 
   const handleClass = (value: string) => {
+    if (value === classId && !sectionId && page === 1) return;
     setLoading(true);
     setClassId(value);
     setSectionId("");
@@ -68,6 +73,7 @@ export function useStudentTable() {
   };
 
   const handleSyllabus = (value: string) => {
+    if (value === syllabusId && !branchId && !classId && !sectionId && page === 1) return;
     setLoading(true);
     setSyllabusId(value);
     setBranchId("");
@@ -77,6 +83,7 @@ export function useStudentTable() {
   };
 
   const handleBranch = (value: string) => {
+    if (value === branchId && !classId && !sectionId && page === 1) return;
     setLoading(true);
     setBranchId(value);
     setClassId("");
@@ -85,18 +92,21 @@ export function useStudentTable() {
   };
 
   const handleGender = (value: "ALL" | "MALE" | "FEMALE" | "OTHER") => {
+    if (value === gender && page === 1) return;
     setLoading(true);
     setGender(value);
     setPage(1);
   };
 
   const handleSection = (value: string) => {
+    if (value === sectionId && page === 1) return;
     setLoading(true);
     setSectionId(value);
     setPage(1);
   };
 
   const handleRteFilter = (value: "ALL" | "RTE" | "NON_RTE") => {
+    if (value === rteFilter && page === 1) return;
     setLoading(true);
     setRteFilter(value);
     setPage(1);
@@ -104,6 +114,7 @@ export function useStudentTable() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     async function loadStudents() {
       try {
@@ -120,14 +131,23 @@ export function useStudentTable() {
         if (gender !== "ALL") params.set("gender", gender);
         if (rteFilter !== "ALL") params.set("isRte", String(rteFilter === "RTE"));
 
-        const res = await fetch(`/api/v1/students?${params.toString()}`);
+        const res = await fetch(`/api/v1/students?${params.toString()}`, { signal: controller.signal, cache: "no-store" });
         const result = await res.json();
         const response: StudentResponse = result.data;
+        if (!res.ok || result.success === false || !Array.isArray(response?.data)) throw new Error("Unable to load students.");
 
         if (active) {
+          setError(null);
           setStudents(response.data);
           setTotal(response.total);
           setTotalPages(response.totalPages);
+        }
+      } catch {
+        if (active && !controller.signal.aborted) {
+          setStudents([]);
+          setTotal(0);
+          setTotalPages(0);
+          setError("Unable to load students. Please retry.");
         }
       } finally {
         if (active) {
@@ -139,6 +159,7 @@ export function useStudentTable() {
     void loadStudents();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [
     page,
@@ -161,6 +182,7 @@ export function useStudentTable() {
   return {
     students,
     loading,
+    error,
 
     page,
     setPage: handlePageChange,

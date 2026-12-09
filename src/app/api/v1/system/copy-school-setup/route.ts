@@ -1,5 +1,4 @@
 import { z } from "zod";
-
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
@@ -7,335 +6,157 @@ import { prisma } from "@/lib/prisma";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { ApiResponse } from "@/lib/response";
 import { validateBody } from "@/lib/validation";
+import { isRouteAllowed } from "@/lib/route-access";
+import { emptySetupCounts, resolveSetupRecord } from "@/features/schools/setup-copy-plan";
 
-const SOURCE_SCHOOL_SLUG = "demo";
-
-const copySchoolSetupSchema = z.object({
-  academicYearId: z.string().min(1, "Academic year is required."),
-  copySubjects: z.boolean(),
+const optionsSchema = z.object({
+  years: z.boolean(),
+  structure: z.boolean(),
+  subjects: z.boolean(),
+  periods: z.boolean(),
+}).refine(o => o.years || o.structure || o.subjects || o.periods, "Choose at least one setup category.")
+  .refine(o => !o.subjects || (o.years && o.structure), "Class-subject mappings require years and academic structure.");
+const inputSchema = z.object({
+  sourceSchoolId: z.string().min(1).max(100),
+  options: optionsSchema,
+  mode: z.enum(["preview", "apply"]),
 });
 
-type CopyCounts = {
-  syllabi: number;
-  branches: number;
-  classes: number;
-  sections: number;
-  subjects: number;
-  classSubjects: number;
-};
+async function actor() {
+  const member = await requireRole(["SUPER_ADMIN"]);
+  // requireRole also supports custom permissions; this operation does not.
+  if (member.role !== "SUPER_ADMIN") throw new ApiError(403, "Super administrator required.");
+  if (!isRouteAllowed(member.school, "bulk-operations/copy-school-setup")) {
+    throw new ApiError(403, "Copy School Setup is not enabled for this school.");
+  }
+  return member;
+}
 
-function emptyCounts(): CopyCounts {
-  return {
-    syllabi: 0,
-    branches: 0,
-    classes: 0,
-    sections: 0,
-    subjects: 0,
-    classSubjects: 0,
-  };
+export async function GET() {
+  return apiHandler(async () => {
+    const member = await actor();
+    const memberships = await prisma.membership.findMany({
+      where: { userId: member.userId, role: "SUPER_ADMIN", isActive: true, schoolId: { not: member.schoolId } },
+      select: { school: { select: { id: true, name: true, slug: true } } },
+      orderBy: { school: { name: "asc" } },
+    });
+    return ApiResponse.success({ schools: memberships.map(m => m.school) });
+  });
 }
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
-    const input = await validateBody(request, copySchoolSetupSchema);
+    const member = await actor();
+    const input = await validateBody(request, inputSchema);
+    const { options } = input;
+    if (input.sourceSchoolId === member.schoolId) throw new ApiError(400, "Choose a different source school.");
+    const requiredRoutes = [
+      ...(options.years ? ["academic-year"] : []),
+      ...(options.structure ? ["setup/academic-structure", "classes", "sections"] : []),
+      ...(options.subjects ? ["subjects", "setup/class-subjects"] : []),
+      ...(options.periods ? ["periods"] : []),
+    ];
+    const apply = input.mode === "apply";
+    const result = await runSerializableTransaction(async tx => {
+      // Recheck both memberships and target entitlements inside the transaction.
+      const [source, target] = await Promise.all([
+        tx.membership.findFirst({
+          where: { userId: member.userId, schoolId: input.sourceSchoolId, role: "SUPER_ADMIN", isActive: true },
+          select: { school: { select: { id: true, name: true, slug: true } } },
+        }),
+        tx.membership.findFirst({
+          where: { userId: member.userId, schoolId: member.schoolId, role: "SUPER_ADMIN", isActive: true },
+          include: { school: true },
+        }),
+      ]);
+      if (!source || !target) throw new ApiError(403, "Active Super Admin access to both schools is required.");
+      if (!["bulk-operations/copy-school-setup", ...requiredRoutes].every(r => isRouteAllowed(target.school, r))) {
+        throw new ApiError(403, "Enable the selected academic modules in the destination school first.");
+      }
+      const sourceId = source.school.id;
+      const schoolId = target.school.id;
+      const counts = { created: emptySetupCounts(), reused: emptySetupCounts() };
+      const yearMap = new Map<string, string | null>();
+      const classMap = new Map<string, string | null>();
+      const subjectMap = new Map<string, string | null>();
+      const resolve = resolveSetupRecord.bind(null, counts, apply);
 
-    if (tenant.school.slug === SOURCE_SCHOOL_SLUG) {
-      throw new ApiError(400, "The demo school cannot be copied into itself.");
-    }
+      if (options.years) {
+        const years = await tx.academicYear.findMany({ where: { schoolId: sourceId }, orderBy: [{ startDate: "desc" }, { id: "asc" }] });
+        let hasActive = Boolean(await tx.academicYear.findFirst({ where: { schoolId, active: true }, select: { id: true } }));
+        for (const y of years) {
+          const existing = await tx.academicYear.findUnique({ where: { schoolId_name: { schoolId, name: y.name } }, select: { id: true } });
+          const active = !hasActive && y.active && !existing;
+          const id = await resolve("years", existing, () => tx.academicYear.create({ data: { schoolId, name: y.name, startDate: y.startDate, endDate: y.endDate, active }, select: { id: true } }));
+          if (active) hasActive = true;
+          yearMap.set(y.id, id);
+        }
+      }
 
-    const [sourceSchool, targetAcademicYear] = await Promise.all([
-      prisma.school.findUnique({
-        where: { slug: SOURCE_SCHOOL_SLUG },
-        select: { id: true, name: true, slug: true },
-      }),
-      prisma.academicYear.findFirst({
-        where: {
-          id: input.academicYearId,
-          schoolId: tenant.schoolId,
-        },
-        select: { id: true, name: true },
-      }),
-    ]);
-
-    if (!sourceSchool) {
-      throw new ApiError(404, 'Source school "demo" was not found.');
-    }
-
-    if (!targetAcademicYear) {
-      throw new ApiError(404, "Selected academic year was not found for this school.");
-    }
-
-    const sourceAcademicYear = input.copySubjects
-      ? await prisma.academicYear.findFirst({
-          where: {
-            schoolId: sourceSchool.id,
-            name: targetAcademicYear.name,
-          },
-          select: { id: true, name: true },
-        })
-      : null;
-
-    if (input.copySubjects && !sourceAcademicYear) {
-      throw new ApiError(
-        400,
-        `The demo school does not have academic year "${targetAcademicYear.name}". Create the matching demo academic year or choose No for subjects.`,
-      );
-    }
-
-    const result = await runSerializableTransaction(async (tx) => {
-      const created = emptyCounts();
-      const reused = emptyCounts();
-
-      const classIdMap = new Map<string, string>();
-      const subjectIdMap = new Map<string, string>();
-
-      const sourceSyllabi = await tx.syllabus.findMany({
-        where: { schoolId: sourceSchool.id },
-        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-        include: {
-          branches: {
-            orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-            include: {
-              classes: {
-                orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-                include: {
-                  sections: {
-                    orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
-
-      for (const sourceSyllabus of sourceSyllabi) {
-        const existingSyllabus = await tx.syllabus.findUnique({
-          where: {
-            schoolId_name: {
-              schoolId: tenant.schoolId,
-              name: sourceSyllabus.name,
-            },
-          },
-          select: { id: true },
+      if (options.structure) {
+        const syllabi = await tx.syllabus.findMany({
+          where: { schoolId: sourceId },
+          include: { branches: { where: { schoolId: sourceId }, include: { classes: { where: { schoolId: sourceId }, include: { sections: true } } } } },
         });
-
-        const targetSyllabus =
-          existingSyllabus ??
-          (await tx.syllabus.create({
-            data: {
-              schoolId: tenant.schoolId,
-              name: sourceSyllabus.name,
-              code: sourceSyllabus.code,
-              description: sourceSyllabus.description,
-              displayOrder: sourceSyllabus.displayOrder,
-              active: sourceSyllabus.active,
-            },
-            select: { id: true },
-          }));
-
-        if (existingSyllabus) reused.syllabi += 1;
-        else created.syllabi += 1;
-
-        for (const sourceBranch of sourceSyllabus.branches) {
-          const existingBranch = await tx.academicBranch.findUnique({
-            where: {
-              syllabusId_name: {
-                syllabusId: targetSyllabus.id,
-                name: sourceBranch.name,
-              },
-            },
-            select: { id: true },
-          });
-
-          const targetBranch =
-            existingBranch ??
-            (await tx.academicBranch.create({
-              data: {
-                schoolId: tenant.schoolId,
-                syllabusId: targetSyllabus.id,
-                name: sourceBranch.name,
-                code: sourceBranch.code,
-                description: sourceBranch.description,
-                displayOrder: sourceBranch.displayOrder,
-                active: sourceBranch.active,
-              },
-              select: { id: true },
-            }));
-
-          if (existingBranch) reused.branches += 1;
-          else created.branches += 1;
-
-          for (const sourceClass of sourceBranch.classes) {
-            const existingClass = await tx.class.findUnique({
-              where: {
-                branchId_name: {
-                  branchId: targetBranch.id,
-                  name: sourceClass.name,
-                },
-              },
-              select: { id: true },
-            });
-
-            const targetClass =
-              existingClass ??
-              (await tx.class.create({
-                data: {
-                  schoolId: tenant.schoolId,
-                  branchId: targetBranch.id,
-                  name: sourceClass.name,
-                  code: sourceClass.code,
-                  description: sourceClass.description,
-                  displayOrder: sourceClass.displayOrder,
-                  active: sourceClass.active,
-                },
-                select: { id: true },
-              }));
-
-            classIdMap.set(sourceClass.id, targetClass.id);
-
-            if (existingClass) reused.classes += 1;
-            else created.classes += 1;
-
-            for (const sourceSection of sourceClass.sections) {
-              const existingSection = await tx.section.findUnique({
-                where: {
-                  classId_name: {
-                    classId: targetClass.id,
-                    name: sourceSection.name,
-                  },
-                },
-                select: { id: true },
-              });
-
-              if (existingSection) {
-                reused.sections += 1;
-              } else {
-                await tx.section.create({
-                  data: {
-                    classId: targetClass.id,
-                    name: sourceSection.name,
-                    displayOrder: sourceSection.displayOrder,
-                    active: sourceSection.active,
-                  },
-                });
-                created.sections += 1;
+        for (const s of syllabi) {
+          const existing = await tx.syllabus.findUnique({ where: { schoolId_name: { schoolId, name: s.name } }, select: { id: true } });
+          const syllabusId = await resolve("syllabi", existing, () => tx.syllabus.create({ data: { schoolId, name: s.name, code: s.code, description: s.description, displayOrder: s.displayOrder, active: s.active }, select: { id: true } }));
+          for (const b of s.branches) {
+            const oldBranch = syllabusId ? await tx.academicBranch.findUnique({ where: { syllabusId_name: { syllabusId, name: b.name } }, select: { id: true, schoolId: true } }) : null;
+            if (oldBranch && oldBranch.schoolId !== schoolId) throw new ApiError(409, "Destination branch has an invalid school reference.");
+            const branchId = await resolve("branches", oldBranch, () => tx.academicBranch.create({ data: { schoolId, syllabusId: syllabusId!, name: b.name, code: b.code, description: b.description, displayOrder: b.displayOrder, active: b.active }, select: { id: true } }));
+            for (const c of b.classes) {
+              const oldClass = branchId ? await tx.class.findUnique({ where: { branchId_name: { branchId, name: c.name } }, select: { id: true, schoolId: true } }) : null;
+              if (oldClass && oldClass.schoolId !== schoolId) throw new ApiError(409, "Destination class has an invalid school reference.");
+              const classId = await resolve("classes", oldClass, () => tx.class.create({ data: { schoolId, branchId: branchId!, name: c.name, code: c.code, description: c.description, displayOrder: c.displayOrder, active: c.active }, select: { id: true } }));
+              classMap.set(c.id, classId);
+              for (const section of c.sections) {
+                const old = classId ? await tx.section.findUnique({ where: { classId_name: { classId, name: section.name } }, select: { id: true } }) : null;
+                await resolve("sections", old, () => tx.section.create({ data: { classId: classId!, name: section.name, displayOrder: section.displayOrder, active: section.active }, select: { id: true } }));
               }
             }
           }
         }
       }
 
-      if (input.copySubjects && sourceAcademicYear) {
-        const sourceSubjects = await tx.subject.findMany({
-          where: { schoolId: sourceSchool.id },
-          orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-        });
-
-        for (const sourceSubject of sourceSubjects) {
-          const existingSubject = await tx.subject.findUnique({
-            where: {
-              schoolId_name: {
-                schoolId: tenant.schoolId,
-                name: sourceSubject.name,
-              },
-            },
-            select: { id: true },
-          });
-
-          const targetSubject =
-            existingSubject ??
-            (await tx.subject.create({
-              data: {
-                schoolId: tenant.schoolId,
-                name: sourceSubject.name,
-                code: sourceSubject.code,
-                type: sourceSubject.type,
-                displayOrder: sourceSubject.displayOrder,
-                active: sourceSubject.active,
-              },
-              select: { id: true },
-            }));
-
-          subjectIdMap.set(sourceSubject.id, targetSubject.id);
-
-          if (existingSubject) reused.subjects += 1;
-          else created.subjects += 1;
+      if (options.subjects) {
+        const subjects = await tx.subject.findMany({ where: { schoolId: sourceId } });
+        for (const s of subjects) {
+          const old = await tx.subject.findUnique({ where: { schoolId_name: { schoolId, name: s.name } }, select: { id: true } });
+          subjectMap.set(s.id, await resolve("subjects", old, () => tx.subject.create({ data: { schoolId, name: s.name, code: s.code, type: s.type, displayOrder: s.displayOrder, active: s.active }, select: { id: true } })));
         }
-
-        const sourceClassSubjects = await tx.classSubject.findMany({
-          where: {
-            schoolId: sourceSchool.id,
-            academicYearId: sourceAcademicYear.id,
-          },
-          select: {
-            classId: true,
-            subjectId: true,
-            active: true,
-          },
-        });
-
-        for (const sourceClassSubject of sourceClassSubjects) {
-          const targetClassId = classIdMap.get(sourceClassSubject.classId);
-          const targetSubjectId = subjectIdMap.get(sourceClassSubject.subjectId);
-
-          if (!targetClassId || !targetSubjectId) {
-            throw new ApiError(
-              400,
-              "A demo class-subject mapping references a class or subject that could not be copied.",
-            );
+        const mappings = await tx.classSubject.findMany({ where: { schoolId: sourceId }, select: { academicYearId: true, classId: true, subjectId: true, active: true } });
+        for (const m of mappings) {
+          if (!yearMap.has(m.academicYearId) || !classMap.has(m.classId) || !subjectMap.has(m.subjectId)) {
+            throw new ApiError(409, "A source subject mapping references missing or invalid academic setup.");
           }
-
-          const existingClassSubject = await tx.classSubject.findUnique({
-            where: {
-              academicYearId_classId_subjectId: {
-                academicYearId: targetAcademicYear.id,
-                classId: targetClassId,
-                subjectId: targetSubjectId,
-              },
-            },
-            select: { id: true },
-          });
-
-          if (existingClassSubject) {
-            reused.classSubjects += 1;
-          } else {
-            await tx.classSubject.create({
-              data: {
-                schoolId: tenant.schoolId,
-                academicYearId: targetAcademicYear.id,
-                classId: targetClassId,
-                subjectId: targetSubjectId,
-                active: sourceClassSubject.active,
-              },
-            });
-            created.classSubjects += 1;
-          }
+          const academicYearId = yearMap.get(m.academicYearId);
+          const classId = classMap.get(m.classId);
+          const subjectId = subjectMap.get(m.subjectId);
+          const old = academicYearId && classId && subjectId ? await tx.classSubject.findUnique({ where: { academicYearId_classId_subjectId: { academicYearId, classId, subjectId } }, select: { id: true, schoolId: true } }) : null;
+          if (old && old.schoolId !== schoolId) throw new ApiError(409, "Destination subject mapping has an invalid school reference.");
+          await resolve("classSubjects", old, () => tx.classSubject.create({ data: { schoolId, academicYearId: academicYearId!, classId: classId!, subjectId: subjectId!, active: m.active }, select: { id: true } }));
         }
       }
 
-      return { created, reused };
-    });
+      if (options.periods) {
+        const periods = await tx.period.findMany({ where: { schoolId: sourceId } });
+        for (const p of periods) {
+          const old = await tx.period.findUnique({ where: { schoolId_name: { schoolId, name: p.name } }, select: { id: true } });
+          await resolve("periods", old, () => tx.period.create({ data: { schoolId, name: p.name, startTime: p.startTime, endTime: p.endTime, displayOrder: p.displayOrder, active: p.active }, select: { id: true } }));
+        }
+      }
 
-    return ApiResponse.success(
-      {
-        sourceSchool: {
-          slug: sourceSchool.slug,
-          name: sourceSchool.name,
-          academicYear: sourceAcademicYear?.name ?? null,
-        },
-        targetSchool: {
-          slug: tenant.school.slug,
-          name: tenant.school.name,
-          academicYear: targetAcademicYear.name,
-        },
-        copySubjects: input.copySubjects,
-        ...result,
-      },
-      input.copySubjects
-        ? "School setup and subjects copied successfully."
-        : "School setup copied successfully without subjects.",
-    );
+      if (apply) {
+        await tx.auditLog.create({ data: {
+          schoolId, actorUserId: member.userId, actorName: [member.user.firstName, member.user.lastName].filter(Boolean).join(" ") || "Super Admin",
+          actorRole: "SUPER_ADMIN", module: "ACADEMIC_SETUP", action: "COPY_SCHOOL_SETUP",
+          entityType: "School", entityId: schoolId, summary: "Copied reusable academic setup from another authorized school.",
+          metadata: { sourceSchoolId: sourceId, targetSchoolId: schoolId, options, created: counts.created, reused: counts.reused },
+        } });
+      }
+      return { sourceSchool: source.school, targetSchool: { id: schoolId, slug: target.school.slug, name: target.school.name }, ...counts };
+    });
+    return ApiResponse.success(result, apply ? "School setup copied successfully." : "Preview ready. No records changed.");
   });
 }

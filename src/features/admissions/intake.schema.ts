@@ -23,7 +23,13 @@ export const enquiryActionSchema = z.discriminatedUnion("action", [
 export const stageSchema = z.object({
   stage: z.enum(["ENTRANCE","INTERVIEW"]), status: z.enum(reviewStages),
   scheduledAt: timestamp.nullable(), assignedMemberId: id.nullable(),
+  score: z.number().int().min(0).max(100000).nullable().optional(),
+  maxScore: z.number().int().min(1).max(100000).nullable().optional(),
+  evaluation: text.nullable().optional(),
 }).strict().superRefine((value, context) => {
+  if ((value.score !== undefined || value.maxScore !== undefined) && ((value.score === undefined) !== (value.maxScore === undefined) || (value.score == null) !== (value.maxScore == null) || (value.score != null && value.maxScore != null && value.score > value.maxScore))) {
+    context.addIssue({ code: "custom", path: ["score"], message: "Enter both marks and maximum marks, with marks not exceeding the maximum." });
+  }
   if (value.status === "SCHEDULED" && (!value.scheduledAt || !value.assignedMemberId)) {
     context.addIssue({ code: "custom", message: "A scheduled stage needs a date and active staff member." });
   }
