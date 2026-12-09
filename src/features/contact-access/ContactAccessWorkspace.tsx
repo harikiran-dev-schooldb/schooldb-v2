@@ -55,21 +55,41 @@ function ApprovalRow({ request, classes, busy, onAction }: { request: RequestRow
   const [selection, setSelection] = useState<Selection>({ scope: request.scope, classIds: request.classIds, sectionIds: request.sectionIds });
   const [duration, setDuration] = useState("never");
   const [custom, setCustom] = useState("");
-  const expires = () => duration === "custom" ? new Date(custom) : new Date(Date.now() + Number(duration) * 3600000);
-  const approve = () => { if (duration === "never") { void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: null } }); return; } const date = expires(); if (Number.isFinite(date.getTime()) && date > new Date()) void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: date.toISOString() } }); };
+  const [expiryError, setExpiryError] = useState("");
+  const approve = () => {
+    setExpiryError("");
+    if (duration === "never") {
+      void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: null } });
+      return;
+    }
+    const now = Date.now();
+    const date = duration === "custom" ? new Date(custom) : new Date(now + Number(duration) * 3600000);
+    const timestamp = date.getTime();
+    if (!Number.isFinite(timestamp) || timestamp <= now || timestamp - now > 365 * 24 * 3600000) {
+      setExpiryError("Choose an expiry within the next 365 days.");
+      return;
+    }
+    void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: date.toISOString() } });
+  };
   return <article className="space-y-3 rounded-xl border p-3">
     <div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{request.name}</p><p className="text-xs text-muted-foreground">{request.designation || request.role} · {formatTime(request.createdAt)}</p></div><span className="text-xs font-medium text-muted-foreground">{request.status}</span></div>
     <p className="whitespace-pre-wrap break-words text-sm">{request.purpose}</p>
     <p className="text-xs text-muted-foreground">Requested: {scopeText(request.scope)}</p>
     <ScopePicker teacher={request.role === "TEACHER"} classes={classes} selection={selection} onChange={setSelection}/>
-    <label className="block text-sm font-medium">Permission expiry<select className={control} value={duration} onChange={e => setDuration(e.target.value)}><option value="never">Never expires (until revoked)</option><option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option><option value="custom">Custom date/time</option></select></label>
+    <label className="block text-sm font-medium">Permission expiry<select className={control} value={duration} onChange={e => { setDuration(e.target.value); setExpiryError(""); }}><option value="never">Never expires (until revoked)</option><option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option><option value="custom">Custom date/time</option></select></label>
     {duration === "never" && <p className="text-xs text-muted-foreground">Permission remains active until revoked. Account, class scope and viewing-reason checks still apply.</p>}
-    {duration === "custom" && <input aria-label="Custom expiry" type="datetime-local" className={control} value={custom} onChange={e => setCustom(e.target.value)}/>}
-    <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || (selection.scope === "SELECTED" && !selection.classIds.length && !selection.sectionIds.length) || (duration === "custom" && (!custom || !(expires() > new Date())))} onClick={approve}>Approve</Button><Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction({ action: "reject", id: request.id })}>Reject</Button></div>
+    {duration === "custom" && <input aria-label="Custom expiry" type="datetime-local" className={control} value={custom} onChange={e => { setCustom(e.target.value); setExpiryError(""); }}/>}
+    {expiryError && <p role="alert" className="text-xs text-destructive">{expiryError}</p>}
+    <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || (selection.scope === "SELECTED" && !selection.classIds.length && !selection.sectionIds.length) || (duration === "custom" && (!custom || !Number.isFinite(Date.parse(custom))))} onClick={approve}>Approve</Button><Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction({ action: "reject", id: request.id })}>Reject</Button></div>
   </article>;
 }
 
 export function ContactAccessWorkspace() {
+  const { school, membership } = useSchool();
+  return <ContactAccessWorkspaceContent key={school.id + ":" + membership.id}/>;
+}
+
+function ContactAccessWorkspaceContent() {
   const { school, membership, role } = useSchool();
   const [data, setData] = useState<Workspace | null>(null);
   const [error, setError] = useState("");
@@ -84,7 +104,18 @@ export function ContactAccessWorkspace() {
     try { const next = await contactRequest<Workspace>(school.slug, undefined, signal); if (!signal?.aborted && currentScope.current === scopeKey) { setData(next?.schoolId === school.id ? next : null); setError(""); } }
     catch (e) { if (!signal?.aborted && currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Unable to load contact access."); }
   }, [school.slug, school.id, scopeKey]);
-  useEffect(() => { const controller = new AbortController(); void refresh(controller.signal); return () => controller.abort(); }, [refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void contactRequest<Workspace>(school.slug, undefined, controller.signal).then(next => {
+      if (!controller.signal.aborted && currentScope.current === scopeKey) {
+        setData(next?.schoolId === school.id ? next : null);
+        setError("");
+      }
+    }).catch((e: unknown) => {
+      if (!controller.signal.aborted && currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Unable to load contact access.");
+    });
+    return () => controller.abort();
+  }, [school.slug, school.id, scopeKey]);
   async function action(body: unknown) {
     setBusy(true); setError("");
     try { await contactRequest(school.slug, body); if (currentScope.current === scopeKey) await refresh(); }
