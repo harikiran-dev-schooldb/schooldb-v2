@@ -1,6 +1,8 @@
 package com.schooldb.mobile.teacher
 
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceNavigation
+import com.schooldb.mobile.ui.WorkspaceDestination
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,6 +57,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -366,6 +369,14 @@ private fun TeacherShell(
                             moreScreen = "STUDENTS"
                         },
                         onSwitchAccount = onSwitchAccount,
+                        quickActions = buildList {
+                            if (access.attendance) add("Mark attendance" to { tab = TeacherTab.ATTENDANCE })
+                            if (access.homework) add("Manage homework" to { tab = TeacherTab.HOMEWORK })
+                            if (access.timetable) add("My timetable" to { tab = TeacherTab.MORE; moreScreen = "TIMETABLE" })
+                            if (canUseResults) add("Exams & results" to { tab = TeacherTab.MORE; moreScreen = "RESULTS" })
+                            if (access.students) add("My students" to { tab = TeacherTab.MORE; moreScreen = "STUDENTS" })
+                            add("School notices" to { tab = TeacherTab.NOTICES })
+                        },
                     )
                 }
 
@@ -460,17 +471,6 @@ private fun SchoolDbBottomBar(
     unreadNotices: Int,
     onTabSelected: (TeacherTab) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val dockColors = if (darkTheme) {
-        listOf(Color(0xEE454547), Color(0xF52D2D30), Color(0xF23A3A3D))
-    } else {
-        listOf(Color(0xF8FFFFFF), Color(0xF3F4F6FF), Color(0xF8FFFFFF))
-    }
-    val border = if (darkTheme) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.96f)
-    val inactive = if (darkTheme) Color.White.copy(alpha = 0.72f) else Color(0xFF667085)
-    val selectedFill = if (darkTheme) Color(0xF0121213) else Color(0xFFE1E9FF)
-    val selectedTint = if (darkTheme) Color.White else SchoolDbIndigo
     val items = buildList {
         add(TeacherNavItem(TeacherTab.HOME, "Home", Icons.Outlined.Home))
         if (access.attendance) {
@@ -483,64 +483,10 @@ private fun SchoolDbBottomBar(
         add(TeacherNavItem(TeacherTab.MORE, "More", Icons.Outlined.GridView))
     }
 
-    Surface(
-        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
-            .shadow(18.dp, RoundedCornerShape(31.dp), ambientColor = Color.Black.copy(alpha = 0.30f),
-                spotColor = Color.Black.copy(alpha = 0.38f)),
-        shape = RoundedCornerShape(31.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, border),
-    ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp))
-            .background(Brush.linearGradient(dockColors))) {
-            Box(Modifier.fillMaxWidth().height(23.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.Transparent))))
-            Row(Modifier.fillMaxWidth().padding(5.dp)) {
-                items.forEach { item ->
-                    val selected = selectedTab == item.tab
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                            .then(if (selected) Modifier.shadow(8.dp, RoundedCornerShape(25.dp),
-                                ambientColor = SchoolDbIndigo.copy(alpha = 0.18f),
-                                spotColor = SchoolDbIndigo.copy(alpha = 0.22f))
-                                .background(selectedFill) else Modifier)
-                            .selectable(selected = selected, role = Role.Tab) {
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onTabSelected(item.tab)
-                                }
-                            }.padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BadgedBox(badge = {
-                            if (item.tab == TeacherTab.NOTICES && unreadNotices > 0) {
-                                Badge(containerColor = SchoolDbDangerBadge, contentColor = Color.White) {
-                                    Text(if (unreadNotices > 99) "99+" else unreadNotices.toString(),
-                                        fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }) {
-                            Icon(item.icon, contentDescription = item.label,
-                                tint = if (selected) selectedTint else inactive,
-                                modifier = Modifier.size(22.dp))
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.label,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (selected) selectedTint else inactive,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    WorkspaceNavigation(
+        destinations = items.map { WorkspaceDestination(it.tab, it.label, it.icon, if (it.tab == TeacherTab.NOTICES) unreadNotices else 0) },
+        selected = selectedTab, onSelect = onTabSelected,
+    )
 }
 
 /* ==========================================================================
@@ -1163,6 +1109,7 @@ private fun TeacherHome(
     onOpenDailyAttendance: (DailyAttendanceTarget) -> Unit,
     onOpenStudents: () -> Unit,
     onSwitchAccount: () -> Unit,
+    quickActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -1244,6 +1191,7 @@ private fun TeacherHome(
                     onOpenAttendance = onOpenAttendance,
                     onOpenDailyAttendance = onOpenDailyAttendance,
                     onOpenStudents = onOpenStudents,
+                    quickActions = quickActions,
                     modifier = Modifier.padding(padding),
                 )
             }
@@ -1383,6 +1331,7 @@ private fun DashboardContent(
     onOpenAttendance: (TeachingPeriod) -> Unit,
     onOpenDailyAttendance: (DailyAttendanceTarget) -> Unit,
     onOpenStudents: () -> Unit,
+    quickActions: List<Pair<String, () -> Unit>> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val dailyMode = attendanceEnabled &&
@@ -1422,25 +1371,26 @@ private fun DashboardContent(
         item {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp),
+                        .padding(18.dp),
                 ) {
                     Text(
-                        text = "Good day,",
-                        color = MaterialTheme.colorScheme.onPrimary.copy(
+                        text = "TODAY’S WORKSPACE",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
                             alpha = 0.8f,
                         ),
                     )
 
                     Text(
                         text = dashboard.teacherName,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1450,7 +1400,7 @@ private fun DashboardContent(
                     )
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         SummaryLabel(
                             icon = Icons.Default.Schedule,
@@ -1475,6 +1425,24 @@ private fun DashboardContent(
                                 label = "Academic year",
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        if (quickActions.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Your work", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (attendanceEnabled) Text("Attendance: $completed marked · ${((if (dailyMode) dashboard.dailyTargets.size else dashboard.periods.size) - completed).coerceAtLeast(0)} not marked", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                quickActions.chunked(2).forEach { actions ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        actions.forEach { (label, action) ->
+                            Surface(onClick = action, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                                Text(label, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if (actions.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -1850,7 +1818,7 @@ private fun SummaryLabel(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
         )
 
@@ -1861,13 +1829,13 @@ private fun SummaryLabel(
         ) {
             Text(
                 text = value,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold,
             )
 
             Text(
                 text = label,
-                color = MaterialTheme.colorScheme.onPrimary.copy(
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
                     alpha = 0.75f,
                 ),
                 fontSize = 12.sp,
@@ -1994,8 +1962,20 @@ private fun AttendanceScreen(
     onBack: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
-    var confirmLock by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = !saving, onBack = onBack)
+    var confirmLock by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var edited by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var search by rememberSaveable(sheet.sessionId) { mutableStateOf("") }
+    var filter by rememberSaveable(sheet.sessionId) { mutableStateOf("ALL") }
+    val visible = filterAttendanceStudents(sheet.students, search, filter)
+    val requestBack: () -> Unit = { if (!saving) { if (edited) confirmDiscard = true else onBack() } }
+    BackHandler(enabled = true, onBack = requestBack)
+    if (confirmDiscard) {
+        AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("Leave without saving?") },
+            text = { Text("Your unsaved attendance changes will be lost.") },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; onBack() }) { Text("Discard changes") } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } })
+    }
 
     if (confirmLock) {
         AlertDialog(
@@ -2055,7 +2035,7 @@ private fun AttendanceScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = requestBack,
                         enabled = !saving,
                     ) {
                         Icon(
@@ -2131,15 +2111,25 @@ private fun AttendanceScreen(
                 )
             }
 
+            item {
+                OutlinedTextField(search, { search = it.take(100) }, label = { Text("Search name, roll or admission no.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
+                        FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) })
+                    }
+                }
+                Text("Showing ${visible.size} of ${sheet.students.size} students", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (visible.isEmpty()) Text("No matching students. Clear search or filters.")
+            }
             items(
-                items = sheet.students,
+                items = visible,
                 key = {
                     it.studentId
                 },
             ) { student ->
                 StudentAttendanceCard(
                     student = student,
-                    onStatusChange = onStatusChange,
+                    onStatusChange = { studentId, status -> if (!saving) { edited = true; onStatusChange(studentId, status) } },
                 )
             }
         }

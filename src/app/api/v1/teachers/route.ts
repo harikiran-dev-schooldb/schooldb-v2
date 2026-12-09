@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   return apiHandler(async () => {
     const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
     const body = teacherSchema.parse(await req.json());
-    const teacher = await teacherService.create(tenant.schoolId, body);
+    const teacher = await teacherService.create(tenant.schoolId, body, tenant);
     return ApiResponse.success(
       teacher,
       `Teacher created successfully. ${teacher.loginAccess.message}`,

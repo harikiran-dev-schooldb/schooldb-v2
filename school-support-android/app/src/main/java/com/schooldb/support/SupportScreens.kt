@@ -8,6 +8,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.clerk.api.Clerk
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,6 +31,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.AssignmentInd
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -113,6 +124,17 @@ private fun AttachmentPicker(
             }
         }
     }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) {
+            val bytes = java.io.ByteArrayOutputStream().use { stream ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, stream)
+                stream.toByteArray()
+            }
+            if (bytes.isEmpty() || bytes.size > MAX_SUPPORT_ATTACHMENT_BYTES) error = "Camera image exceeds the attachment limit."
+            else onAttachment(PendingAttachment("camera-" + System.currentTimeMillis() + ".jpg", "image/jpeg", bytes))
+        }
+    }
+    OutlinedButton(onClick = { runCatching { camera.launch(null) }.onFailure { error = "Camera is unavailable." } }, enabled=enabled&&!loading, modifier=Modifier.fillMaxWidth()) { Text("Take quick photo") }
     OutlinedButton(
         onClick = { launcher.launch("*/*") },
         enabled = enabled && !loading,
@@ -145,6 +167,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
     admin: Boolean, canManageAdmins: Boolean, staff: List<StaffOption>, analytics: SupportAnalytics?, analyticsLoading: Boolean,
     analyticsError: String?, busy: Boolean, ticketsLoading: Boolean, ticketsLoaded: Boolean,
     showingCachedData: Boolean, manualRefreshing: Boolean,
+    personalWork: PersonalWorkspace?, workLoading: Boolean, workError: String?, onWorkRefresh: () -> Unit,
     selectedTab: String, query: String, queueFilter: String, priorityFilter: String,
     typeFilter: String, sourceFilter: String, page: Int, total: Int, totalPages: Int,
     onQueryChange: (String) -> Unit, onSearch: () -> Unit, onPage: (Int) -> Unit,
@@ -157,12 +180,49 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
     onCreate: () -> Unit, onManageAdmins: () -> Unit,
     onRefresh: () -> Unit, onTicket: (String) -> Unit) {
     val context = LocalContext.current
+    val isOnline by rememberSupportOnline()
+    val localPrefs = remember(school) { context.getSharedPreferences("support_ticket_preferences", Context.MODE_PRIVATE) }
+    val owner = Clerk.activeUser?.id.orEmpty() + ":" + school
+    var pinned by remember(owner) { mutableStateOf(localPrefs.getStringSet("$owner:pinned", emptySet()).orEmpty().toSet()) }
+    var savedFilters by remember(owner) { mutableStateOf(localPrefs.getString("$owner:filters", null)) }
     val overviewScroll = rememberLazyListState()
     val ticketsScroll = rememberLazyListState()
+    val exportScope = rememberCoroutineScope()
+    var reportMessage by remember(school) { mutableStateOf<String?>(null) }
+    var reportSaving by remember(school) { mutableStateOf(false) }
+    var pendingReport by remember(school) { mutableStateOf<String?>(null) }
+    val reportDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val csv = pendingReport
+        pendingReport = null
+        if (uri != null && csv != null && admin) {
+            exportScope.launch {
+                reportSaving = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openOutputStream(uri) ?: error("Could not open file")
+                        stream.bufferedWriter(Charsets.UTF_8).use { it.write(csv) }
+                    }
+                    reportMessage = "Monthly CSV saved."
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    reportMessage = "Could not save the monthly report. Try again."
+                } finally {
+                    reportSaving = false
+                }
+            }
+        }
+    }
     val analyticsScroll = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     var selectionMode by remember { mutableStateOf(false) }
+    var showAdvancedFilters by remember { mutableStateOf(false) }
+    val hasAdvancedFilters = priorityFilter != "ALL" || typeFilter != "ALL" || sourceFilter != "ALL"
     val selectedTicketIds = remember { mutableStateListOf<String>() }
+    LaunchedEffect(queueFilter, priorityFilter, typeFilter, sourceFilter, query, page, selectedTab) {
+        selectedTicketIds.clear()
+        selectionMode = false
+    }
     LaunchedEffect(requestedFilter) {
         requestedFilter?.let {
             onFilterConsumed()
@@ -181,11 +241,11 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
             "Analytics" -> analyticsScroll
             else -> overviewScroll
         },
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (showingCachedData) item(contentType = "offline-banner") {
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showingCachedData || !isOnline) item(contentType = "offline-banner") {
             Surface(
-                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy, onClick = onRefresh),
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy && isOnline, onClick = onRefresh),
                 color = SchoolGold.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, SchoolGold.copy(alpha = 0.22f)),
@@ -194,176 +254,107 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     Box(Modifier.size(8.dp).background(SchoolGold, CircleShape))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Showing saved tickets", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text(if (ticketsLoading) "Refreshing in the background…" else "Tap to refresh for the latest updates.", color = Muted,
+                        Text(if (!isOnline) "Offline · ticket data may be out of date" else "Showing saved tickets", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(if (!isOnline) "Reconnect to refresh the inbox." else if (ticketsLoading) "Refreshing in the background…" else "Tap to refresh for the latest updates.", color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Retry", tint = Indigo)
+                    Icon(Icons.Outlined.Refresh, contentDescription = if (isOnline) "Retry" else "Offline", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
         if (selectedTab == "Overview") {
-
             item {
-            SupportPageHeading("Stay ahead of every issue.", "Your school support desk, all in one place.", "OVERVIEW")
-        }
-        item {
-            Surface(shape = RoundedCornerShape(28.dp), shadowElevation = 8.dp,
-                color = Color.White, modifier = Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().background(
-                Brush.linearGradient(listOf(Color.White, Color(0xFFF6F6F8))), RoundedCornerShape(28.dp))) {
-                Column(Modifier.padding(22.dp)) {
-                    Pill(SchoolBrand.supportLabel, Indigo)
-                    Spacer(Modifier.height(18.dp))
-                    val activeTickets = summary[0] + summary[1]
-                    Text(if (!ticketsLoaded) "Loading your support desk…" else
-                        "$activeTickets ${if (activeTickets == 1) "ticket needs" else "tickets need"} attention",
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Ink)
-                    Spacer(Modifier.height(5.dp))
-                    Text("Capture a concern and keep the right people in the loop.",
-                        style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    Spacer(Modifier.height(18.dp))
-                    Button(onClick = onCreate, shape = RoundedCornerShape(13.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White)) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Raise a ticket", fontWeight = FontWeight.SemiBold)
+                Surface(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(24.dp), color = Navy) {
+                    Box(Modifier.background(Brush.linearGradient(listOf(Navy, Color(0xFF263D83))))) {
+                        Box(Modifier.matchParentSize()) {
+                            Box(Modifier.size(150.dp).align(Alignment.TopEnd).background(Color.White.copy(alpha = .045f), CircleShape))
+                        }
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(if (admin) "SCHOOL WORKSPACE" else "PERSONAL WORKSPACE",
+                                style = MaterialTheme.typography.labelSmall, color = Color(0xFFC7D2FE))
+                            val unresolved = if (ticketsLoaded) summary[0] + summary[1] else null
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(if (unresolved == null) "Loading requests…" else if (unresolved == 0) "All clear" else "$unresolved unresolved",
+                                        color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                    Text(if (unresolved == 0) "No unresolved tickets in your queue." else "Review your visible support requests.",
+                                        color = Color(0xFFDCE5FF), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Surface(color = Color.White.copy(alpha = .12f), shape = RoundedCornerShape(16.dp)) {
+                                    Icon(if (unresolved == 0) Icons.Outlined.CheckCircle else Icons.Outlined.ConfirmationNumber,
+                                        contentDescription = null, tint = Color.White, modifier = Modifier.padding(12.dp).size(26.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = onCreate, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
+                                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("New ticket")
+                                }
+                                OutlinedButton(onClick = { onOpenQueue("UNRESOLVED") }, enabled = !busy,
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = .4f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
+                                    Text("Open inbox")
+                                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
                     }
+                }
+            }
+            if (admin) item {
+                SurfaceCard(Modifier.fillMaxWidth()) {
+                    SectionTitle("Needs attention", "School-wide queues")
+                    Spacer(Modifier.height(8.dp))
+                    val attention = analytics?.attention
+                    if (analyticsLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (attention != null && attention.urgent == 0 && attention.unassigned == 0 && attention.waitingOverTwoDays == 0) {
+                        Row(Modifier.fillMaxWidth().background(Color(0xFFEAF7F0), RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF157347), modifier = Modifier.size(22.dp))
+                            Text("No urgent, unassigned or long-waiting tickets.", color = Color(0xFF157347), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        }
+                    } else {
+                        HomeActionRow("Urgent tickets", attention?.urgent, SchoolRed, Icons.Outlined.ErrorOutline, !busy) { onOpenQueue("URGENT") }
+                        HorizontalDivider(color = Line)
+                        HomeActionRow("Unassigned tickets", attention?.unassigned, SchoolGold, Icons.Outlined.AssignmentInd, !busy) { onOpenQueue("UNASSIGNED") }
+                        HorizontalDivider(color = Line)
+                        HomeActionRow("Waiting over 2 days", attention?.waitingOverTwoDays, SchoolGold, Icons.Outlined.AccessTime, !busy) { onOpenQueue("WAITING_OVERDUE") }
+                    }
+                    if (attention == null && !analyticsLoading) {
+                        Text(analyticsError ?: "School-wide counts are not available. Pull down to refresh.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item {
+                PersonalWorkPanel(personalWork, workLoading, workError, busy, onWorkRefresh, onOpenQueue, onTicket)
+            }
+            if (admin || canManageAdmins) item {
+                SurfaceCard(Modifier.fillMaxWidth()) {
+                    SectionTitle("Tools", null)
                     if (admin) {
-                        Spacer(Modifier.height(8.dp))
                         TextButton(onClick = {
                             val url = BuildConfig.API_BASE_URL.trimEnd('/') + "/$school/parent-query/qr"
                             context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                        }) {
-                            Icon(Icons.Outlined.QrCode2, contentDescription = null, tint = Indigo)
+                        }, enabled = !busy) {
+                            Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Parent query QR", color = Indigo, fontWeight = FontWeight.SemiBold)
+                            Text("Parent query QR")
                         }
                     }
-                }
-            }
-        }
-        }
-        if (!ticketsLoaded) item(contentType = "dashboard-loading") {
-            LoadingTicketCard()
-        }
-        if (ticketsLoaded) item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricCard("Open", summary[0], Indigo, Modifier.weight(1f))
-                    MetricCard("In progress", summary[1], Color(0xFF3D71C9), Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricCard("Urgent", summary[2], Color(0xFFD05F50), Modifier.weight(1f))
-                    MetricCard("Resolved", summary[3], Color(0xFF1D9D73), Modifier.weight(1f))
-                }
-            }
-        }
-        if (canManageAdmins) item {
-            SurfaceCard(Modifier.fillMaxWidth().clickable(onClick = onManageAdmins)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Manage administrators", style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = Ink)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Create and update school admin access", style = MaterialTheme.typography.bodySmall,
-                            color = Muted)
-                    }
-                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Indigo)
-                }
-            }
-        }
-        if (admin && analytics != null && selectedTab == "Overview") {
-            item {
-                SectionTitle("Needs attention", "School-wide issues requiring action")
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MetricCard("Unassigned", analytics.attention.unassigned, Color(0xFFE58B2A), Modifier.weight(1f)) { onOpenQueue("Unassigned") }
-                        MetricCard("Waiting > 2 days", analytics.attention.waitingOverTwoDays, Color(0xFFB16A2D), Modifier.weight(1f)) { onOpenQueue("Waiting > 2 days") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MetricCard("New today", analytics.attention.newToday, Color(0xFF3D71C9), Modifier.weight(1f)) { onOpenQueue("New today") }
-                        MetricCard("Urgent active", analytics.attention.urgent, Color(0xFFD05F50), Modifier.weight(1f)) { onOpenQueue("Urgent") }
-                    }
-                }
-            }
-            item {
-                SectionTitle("This month", "Principal / Admin support performance")
-            }
-            item {
-                SurfaceCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        AnalyticsValue("Total", analytics.month.total.toString(), Modifier.weight(1f))
-                        AnalyticsValue("Resolved", analytics.month.resolved.toString(), Modifier.weight(1f))
-                        AnalyticsValue("Pending", analytics.month.pending.toString(), Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        AnalyticsValue("Resolution", formatPercent(analytics.month.resolutionRate), Modifier.weight(1f))
-                            AnalyticsValue("Avg. response", formatResolutionTime(analytics.month.averageResponseHours), Modifier.weight(1f))
-                        AnalyticsValue("Avg. resolution", formatResolutionTime(analytics.month.averageResolutionHours), Modifier.weight(1f))
-                    }
-                }
-            }
-            if (analytics.byType.isNotEmpty()) {
-                item {
-                    SurfaceCard(Modifier.fillMaxWidth()) {
-                        SectionTitle("Issues by category", "Tickets created this month")
-                        Spacer(Modifier.height(14.dp))
-                        analytics.byType.forEach { category ->
-                            AnalyticsRow(category.type.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, category.count.toString())
-                        }
-                    }
-                }
-                if (analytics.dailyTrend.isNotEmpty()) {
-                    item {
-                        SurfaceCard(Modifier.fillMaxWidth()) {
-                            SectionTitle("14-day trend", "Created versus resolved tickets")
-                            Spacer(Modifier.height(14.dp))
-                            val trendMax = analytics.dailyTrend.maxOf { maxOf(it.created, it.resolved) }.coerceAtLeast(1)
-                            analytics.dailyTrend.takeLast(7).forEach { day ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(day.date.takeLast(5), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = Muted)
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        LinearProgressIndicator(
-                                            progress = { day.created.toFloat() / trendMax },
-                                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                                            color = Indigo,
-                                            trackColor = Indigo.copy(alpha = 0.10f),
-                                        )
-                                        LinearProgressIndicator(
-                                            progress = { day.resolved.toFloat() / trendMax },
-                                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                                            color = SchoolGreen,
-                                            trackColor = SchoolGreen.copy(alpha = 0.10f),
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("${day.created}/${day.resolved}", style = MaterialTheme.typography.labelSmall, color = Ink)
-                                }
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text("Created / resolved", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        }
-                    }
-                }
-            }
-            if (analytics.staffWorkload.isNotEmpty()) {
-                item {
-                    SurfaceCard(Modifier.fillMaxWidth()) {
-                        SectionTitle("Staff workload", "Currently active assigned tickets")
-                        Spacer(Modifier.height(14.dp))
-                        analytics.staffWorkload.forEach { person ->
-                            AnalyticsRow(person.name, person.active.toString() + " active")
-                        }
+                    if (canManageAdmins) {
+                        TextButton(onClick = onManageAdmins, enabled = !busy) { Text("Manage administrators") }
                     }
                 }
             }
         }
 
-        }
         if (selectedTab == "Analytics") {
             item {
                 SupportPageHeading("Support performance", "School-wide trends, workload and resolution performance.", "ANALYTICS")
@@ -372,7 +363,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 item {
                     SurfaceCard(Modifier.fillMaxWidth()) {
                         Text("Analytics is available to Principal and School Admin accounts.",
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else if (analytics == null) {
@@ -380,14 +371,59 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     SurfaceCard(Modifier.fillMaxWidth()) {
                         Text(if (analyticsLoading) "Loading analytics…" else "Analytics is not available yet.",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold, color = Ink)
+                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(4.dp))
                         Text(analyticsError ?: if (analyticsLoading) "Your tickets are ready while we load school insights."
                             else "Pull down to retry.",
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
+                item {
+                    SurfaceCard(Modifier.fillMaxWidth()) {
+                        SectionTitle("All-time ticket summary", "Visible school tickets")
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            AnalyticsValue("Open", if (ticketsLoaded) summary[0].toString() else "—", Modifier.weight(1f))
+                            AnalyticsValue("In progress", if (ticketsLoaded) summary[1].toString() else "—", Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            AnalyticsValue("Urgent", if (ticketsLoaded) summary[2].toString() else "—", Modifier.weight(1f))
+                            AnalyticsValue("Resolved", if (ticketsLoaded) summary[3].toString() else "—", Modifier.weight(1f))
+                        }
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = {
+                        val report = buildString {
+                            appendLine("SchoolDB monthly support summary")
+                            appendLine("School: " + school)
+                            appendLine("Month to date")
+                            appendLine("Created: " + analytics.month.total)
+                            appendLine("Resolved from this month's requests: " + analytics.month.resolved)
+                            appendLine("Pending from this month's requests: " + analytics.month.pending)
+                            appendLine("Resolution rate: " + formatPercent(analytics.month.resolutionRate))
+                            appendLine("Average response: " + formatResolutionTime(analytics.month.averageResponseHours))
+                            appendLine("Average resolution: " + formatResolutionTime(analytics.month.averageResolutionHours))
+                            appendLine("Categories")
+                            analytics.byType.forEach { category -> appendLine(category.type + ": " + category.count) }
+                        }
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, report)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Share monthly summary"))
+                    }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Share monthly summary") }
+                    OutlinedButton(onClick = {
+                        pendingReport = supportMonthlyCsv(school, analytics)
+                        reportMessage = null
+                        reportDocument.launch("schooldb-support-monthly.csv")
+                    }, enabled = !reportSaving && pendingReport == null, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                        Text(if (reportSaving) "Saving CSV…" else "Download monthly CSV")
+                    }
+                    reportMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MetricCard("Total this month", analytics.month.total, Indigo, Modifier.weight(1f))
@@ -410,7 +446,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     }
                 }
                 item {
-                    SectionTitle("Attention queue", "Current school-wide workload")
+                    SectionTitle("Escalations", "Open a queue to assign or follow up")
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -436,13 +472,49 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         }
                     }
                 }
+                if (analytics.dailyTrend.isNotEmpty()) {
+                    item {
+                        SurfaceCard(Modifier.fillMaxWidth()) {
+                            SectionTitle("7-day trend", "Created versus resolved tickets")
+                            Spacer(Modifier.height(14.dp))
+                            val trendMax = analytics.dailyTrend.maxOf { maxOf(it.created, it.resolved) }.coerceAtLeast(1)
+                            analytics.dailyTrend.takeLast(7).forEach { day ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(formatSupportTrendDate(day.date), modifier = Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        LinearProgressIndicator(
+                                            progress = { day.created.toFloat() / trendMax },
+                                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                                            color = Indigo,
+                                            trackColor = Indigo.copy(alpha = 0.10f),
+                                        )
+                                        LinearProgressIndicator(
+                                            progress = { day.resolved.toFloat() / trendMax },
+                                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                                            color = SchoolGreen,
+                                            trackColor = SchoolGreen.copy(alpha = 0.10f),
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("${day.created}/${day.resolved}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text("Created / resolved", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 if (analytics.staffWorkload.isNotEmpty()) {
                     item {
                         SurfaceCard(Modifier.fillMaxWidth()) {
-                            SectionTitle("Staff workload", "Active assigned tickets")
+                            SectionTitle("Staff workload", "Active assignments, highest first")
                             Spacer(Modifier.height(12.dp))
-                            analytics.staffWorkload.forEach { person ->
+                            val maxActive = analytics.staffWorkload.maxOf { it.active }.coerceAtLeast(1)
+                            analytics.staffWorkload.sortedByDescending { it.active }.forEach { person ->
                                 AnalyticsRow(person.name, person.active.toString() + " active")
+                                Text("Assigned-ticket averages: response "+formatResolutionTime(person.averageResponseHours)+" ("+person.responseSamples+") · resolution "+formatResolutionTime(person.averageResolutionHours)+" ("+person.resolutionSamples+")",style=MaterialTheme.typography.bodySmall,color=Muted)
+                                LinearProgressIndicator(progress = { person.active.toFloat() / maxActive }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape), color = Indigo, trackColor = Line)
+                                Spacer(Modifier.height(8.dp))
                             }
                         }
                     }
@@ -454,23 +526,29 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(Modifier.weight(1f)) { SupportPageHeading("Tickets", "Follow progress and respond quickly", "SUPPORT QUEUE") }
+                Box(Modifier.weight(1f)) {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        Text("Ticket inbox", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Search and follow up", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                FilledTonalIconButton(onClick = onCreate, enabled = !busy) {
+                    Icon(Icons.Outlined.Add, contentDescription = "New ticket")
+                }
                 IconButton(onClick = onRefresh, enabled = !busy) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh tickets", tint = Indigo)
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh tickets", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
         item {
-            SurfaceCard(Modifier.fillMaxWidth()) {
-                Text("Search tickets", style = MaterialTheme.typography.labelLarge,
-                    color = Ink, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("Ticket, student, parent or phone...") },
+                    placeholder = { Text("Search tickets or students") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
                         if (!busy && !ticketsLoading) {
@@ -481,19 +559,40 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     shape = RoundedCornerShape(13.dp),
                     trailingIcon = {
                         IconButton(onClick = onSearch, enabled = !busy && !ticketsLoading) {
-                            Icon(Icons.Outlined.Search, contentDescription = "Search", tint = Indigo)
+                            Icon(Icons.Outlined.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.primary)
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Indigo,
-                        unfocusedBorderColor = Line,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     ),
                 )
-                Text(if (ticketsLoaded) "$total tickets" else "Tickets are loading…",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(if (ticketsLoading) "Updating results…" else if (ticketsLoaded) "$total tickets" else "Tickets are loading…",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("ALL" to "All", "MY_ACTIVE" to "Assigned to me", "MY_RAISED" to "My requests", "UNRESOLVED" to "Unresolved", "OPEN" to "Open", "ACTIVE" to "In progress", "WAITING" to "Waiting",
+                        "URGENT" to "Urgent", "MY_OVERDUE" to "My overdue", "RESOLVED" to "Resolved").forEach { (value, label) ->
+                        FilterChip(selected = queueFilter == value,
+                            onClick = { onFiltersChange(value, priorityFilter, typeFilter, sourceFilter) },
+                            label = { Text(label) }, enabled = !busy && !ticketsLoading)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { showAdvancedFilters = !showAdvancedFilters }) {
+                        Text(if (showAdvancedFilters) "Hide filters" else if (hasAdvancedFilters) "Filters applied · Edit" else "More filters")
+                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
+                    }
+                    if (queueFilter != "ALL" || hasAdvancedFilters || query.isNotBlank()) {
+                        TextButton(onClick = { onQueryChange(""); onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy && !ticketsLoading) { Text("Clear all") }
+                    }
+                }
             }
         }
-        item {
+        if (showAdvancedFilters) item {
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -502,8 +601,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 ) {
                     Column {
                         Text("Filter queue", style = MaterialTheme.typography.titleMedium,
-                            color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Narrow tickets without losing your place", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Queue, priority, category and source", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (listOf(queueFilter, priorityFilter, typeFilter, sourceFilter).any { it != "ALL" }) {
                         TextButton(onClick = { onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !ticketsLoading) {
@@ -517,7 +616,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         label = "Queue / saved view",
                         value = queueFilter,
                         options = listOf(
-                            "ALL" to "All tickets", "OPEN" to "Open", "ACTIVE" to "Active",
+                            "ALL" to "All tickets", "UNRESOLVED" to "Unresolved", "OPEN" to "Open", "ACTIVE" to "In progress",
+                            "MY_ACTIVE" to "Assigned to me (unresolved)", "MY_RAISED" to "My unresolved requests",
                             "WAITING" to "Waiting", "WAITING_OVERDUE" to "Waiting > 2 days",
                             "URGENT" to "Urgent", "UNASSIGNED" to "Unassigned",
                             "NEW_TODAY" to "New today", "MY" to "My tickets",
@@ -562,8 +662,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(if (selectionMode) "${selectedTicketIds.size} selected" else "Bulk actions",
-                            style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Assign or update several tickets together", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Assign or update several tickets together", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = {
                         selectionMode = !selectionMode
@@ -595,7 +695,24 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                 if (query.isNotBlank() || filtersActive) "Try another search or filter."
                 else "Raise the first ticket to start tracking a concern.")
         }
-        items(tickets, key = { it.id }, contentType = { "ticket" }) { ticket ->
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(enabled = !busy, onClick = {
+                    val value = JSONArray(listOf(queueFilter, priorityFilter, typeFilter, sourceFilter)).toString()
+                    localPrefs.edit().putString("$owner:filters", value).apply(); savedFilters = value
+                }) { Text("Save filters") }
+                TextButton(enabled = !busy && savedFilters != null, onClick = {
+                    val values = runCatching { JSONArray(savedFilters.orEmpty()) }.getOrNull()
+                    if (values != null && values.length() == 4) onFiltersChange(values.getString(0),values.getString(1),values.getString(2),values.getString(3))
+                }) { Text("Restore filters") }
+            }
+        }
+        items(tickets.sortedByDescending { it.id in pinned }, key = { it.id }, contentType = { "ticket" }) { ticket ->
+            Column {
+            if (!selectionMode) TextButton(onClick = {
+                pinned = if (ticket.id in pinned) pinned - ticket.id else pinned + ticket.id
+                localPrefs.edit().putStringSet("$owner:pinned", pinned).apply()
+            }) { Text(if(ticket.id in pinned) "Unpin" else "Pin on this device") }
             TicketCard(
                 ticket = ticket,
                 selectable = selectionMode,
@@ -604,13 +721,14 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     if (ticket.id in selectedTicketIds) selectedTicketIds.remove(ticket.id) else selectedTicketIds.add(ticket.id)
                 },
             ) { onTicket(ticket.id) }
+            }
         }
         if (ticketsLoaded) item {
             SurfaceCard(Modifier.fillMaxWidth()) {
                 Text(
                     "Showing ${tickets.size} of $total tickets · Page $page of ${totalPages.coerceAtLeast(1)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (totalPages > 1) {
                     Spacer(Modifier.height(10.dp))
@@ -620,7 +738,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         OutlinedButton(onClick = { onPage(page - 1) },
                             enabled = !busy && page > 1) { Text("Previous") }
                         Text("$page / $totalPages", style = MaterialTheme.typography.bodyMedium,
-                            color = Ink, fontWeight = FontWeight.SemiBold)
+                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         OutlinedButton(onClick = { onPage(page + 1) },
                             enabled = !busy && page < totalPages) { Text("Next") }
                     }
@@ -683,6 +801,23 @@ private fun InboxFilterDropdown(
 }
 
 @Composable
+private fun HomeActionRow(label: String, count: Int?, tint: Color, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, enabled = enabled, color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).background(tint.copy(alpha = .09f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(label, Modifier.weight(1f), color = Ink, style = MaterialTheme.typography.bodyMedium)
+            Text(count?.toString() ?: "—", color = tint, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Muted)
+        }
+    }
+}
+
+@Composable
 private fun MetricCard(label: String, value: Int, tint: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val cardModifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
     SurfaceCard(cardModifier) {
@@ -691,7 +826,8 @@ private fun MetricCard(label: String, value: Int, tint: Color, modifier: Modifie
             Text(value.toString(), style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold, color = Ink)
             Box(Modifier.size(30.dp).background(tint.copy(alpha = 0.11f), CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(8.dp).background(tint, CircleShape))
+                if (onClick != null) Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
+                else Box(Modifier.size(8.dp).background(tint, CircleShape))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -750,37 +886,47 @@ private fun TicketCard(
     onSelect: () -> Unit = {},
     onClick: () -> Unit,
 ) {
-    SurfaceCard(Modifier.fillMaxWidth().clickable(onClick = if (selectable) onSelect else onClick)) {
+    Surface(
+        onClick = if (selectable) onSelect else onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+    ) {
+      Column(Modifier.padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             if (selectable) {
                 Checkbox(checked = selected, onCheckedChange = { onSelect() })
                 Spacer(Modifier.width(6.dp))
             }
-            Box(
-                Modifier.width(4.dp).height(44.dp).background(statusTint(ticket.status.name), CircleShape)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(ticket.ticketNo, style = MaterialTheme.typography.labelSmall,
-                    color = Indigo, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text(ticket.subject, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(38.dp).background(statusTint(ticket.status.name).copy(alpha = .10f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.ConfirmationNumber, contentDescription = null, tint = statusTint(ticket.status.name), modifier = Modifier.size(20.dp))
             }
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Muted)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(ticket.ticketNo + " · " + ticket.type.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(3.dp))
+                Text(ticket.subject, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ticket.studentName?.let {
             Spacer(Modifier.height(5.dp))
-            Text("Student · " + it, style = MaterialTheme.typography.bodySmall, color = Muted,
+            Text("Student · " + it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        ticket.assignedToName?.let {
-            Spacer(Modifier.height(4.dp))
-            Text("Assigned to $it", style = MaterialTheme.typography.bodySmall, color = Muted)
+        if (ticket.assignedToName != null || ticket.status !in listOf(TicketStatus.RESOLVED, TicketStatus.CLOSED)) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(ticket.assignedToName?.let { "Assigned to $it" } ?: "Unassigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Spacer(Modifier.height(16.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill(ticket.status.name.replace('_', ' '), statusTint(ticket.status.name))
+        Spacer(Modifier.height(10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pill(ticket.status.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, statusTint(ticket.status.name))
             if (ticket.source == "PARENT_QR") Pill("PARENT QUERY", Indigo)
             if (ticket.priority == TicketPriority.URGENT || ticket.priority == TicketPriority.HIGH)
                 Pill(ticket.priority.name, priorityTint(ticket.priority.name))
@@ -788,6 +934,7 @@ private fun TicketCard(
                 Pill("SLA OVERDUE", Color(0xFFD05F50))
             ticket.labels.take(2).forEach { Pill(it.uppercase(), Color(0xFF6B7280)) }
         }
+      }
     }
 }
 
@@ -1063,8 +1210,14 @@ private fun SupportStudentFilterDropdown(
 internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, staff: List<StaffOption>,
     duplicateCandidates: List<TicketSummary>,
     reply: String, onReplyChange: (String) -> Unit,
-    onReply: (String, Boolean) -> Unit, onStatus: (TicketStatus) -> Unit,
+    onReply: (String, Boolean, String?) -> Unit, onStatus: (TicketStatus) -> Unit,
     onPriority: (TicketPriority) -> Unit, onAssign: (String?) -> Unit,
+    onScheduleFollowUp: (String?) -> Unit,
+    onAiDraft: suspend () -> String,
+    onLoadSharedTemplate: suspend () -> String,
+    notificationsMuted: Boolean,
+    onMuteChange: (Boolean) -> Unit,
+    onSaveSharedTemplate: suspend (String) -> String,
     onLabels: (List<String>) -> Unit, onDuplicate: (String?) -> Unit,
     onRetryDelivery: () -> Unit,
     onOpenAttachment: (TicketAttachment) -> Unit,
@@ -1073,32 +1226,162 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
     var replyVisibility by remember(ticket.id, admin) { mutableStateOf(if (admin) "INTERNAL_ONLY" else "SHOW_TO_PARENT") }
     var pendingStatus by remember(ticket.id) { mutableStateOf<TicketStatus?>(null) }
     var labelsText by remember(ticket.id, ticket.labels) { mutableStateOf(ticket.labels.joinToString(", ")) }
-    val timeline = remember(ticket.messages, ticket.activities) {
-        buildList {
-            ticket.messages.forEach { message ->
-                add(SupportTimelineEntry(message.createdAt, message.author, message.body, message.isInternal, false))
-            }
-            ticket.activities.forEach { activity ->
-                add(SupportTimelineEntry(activity.createdAt, activity.actor, activity.detail, false, true))
-            }
-        }.sortedByDescending { it.createdAt }
+    var detailTab by remember(ticket.id) { mutableStateOf("Conversation") }
+    var templatesOpen by remember(ticket.id) { mutableStateOf(false) }
+    val templatePrefs = remember { context.getSharedPreferences("support_ticket_preferences", Context.MODE_PRIVATE) }
+    val templateOwner = Clerk.activeUser?.id.orEmpty() + ":" + context.getSharedPreferences("support_session", Context.MODE_PRIVATE).getString("school", "")
+    var customTemplate by remember(templateOwner) { mutableStateOf(templatePrefs.getString("$templateOwner:replyTemplate", "").orEmpty()) }
+    var editingTemplate by remember(ticket.id) { mutableStateOf(false) }
+    var sharedTemplate by remember(ticket.id) { mutableStateOf("") }
+    var sharedLoading by remember(ticket.id) { mutableStateOf(false) }
+    var sharedEditing by remember(ticket.id) { mutableStateOf(false) }
+    var sharedError by remember(ticket.id) { mutableStateOf("") }
+    LaunchedEffect(templatesOpen, ticket.id) {
+        if (templatesOpen) {
+            sharedLoading = true; sharedError = ""; sharedEditing = false; sharedTemplate = ""
+            try { sharedTemplate = onLoadSharedTemplate() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { sharedError = e.message ?: "Shared template unavailable." }
+            finally { sharedLoading = false }
+        }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var replyToId by remember(ticket.id) { mutableStateOf<String?>(null) }
+    val replyTarget = ticket.messages.firstOrNull { it.id == replyToId }
+    var messageSearch by remember(ticket.id) { mutableStateOf("") }
+    var showMessageSearch by remember(ticket.id) { mutableStateOf(false) }
+    val draftScope = rememberCoroutineScope()
+    var aiDraftLoading by remember(ticket.id) { mutableStateOf(false) }
+    var aiDraft by remember(ticket.id) { mutableStateOf<String?>(null) }
+    var aiDraftError by remember(ticket.id) { mutableStateOf<String?>(null) }
+    var summaryOpen by remember(ticket.id) { mutableStateOf(false) }
+    var assignmentOpen by remember(ticket.id) { mutableStateOf(false) }
+    var followUpError by remember(ticket.id) { mutableStateOf(false) }
+    var assignmentCandidate by remember(ticket.id) { mutableStateOf<StaffOption?>(null) }
+    val rankedStaff = remember(ticket.type, staff) { rankStaff(ticket.type, staff) }
+    val guided = guidedAction(ticketStatusOrDefault(ticket.status), ticket.assignedToName != null)
+    val conversationScroll = rememberScrollState()
+    val detailsScroll = rememberScrollState()
+    val activityScroll = rememberScrollState()
+    var lastSeenMessageCount by remember(ticket.id) { mutableStateOf(-1) }
+    var lastConversationHeight by remember(ticket.id) { mutableStateOf(0) }
+    LaunchedEffect(ticket.id, detailTab, ticket.messages.size, conversationScroll.maxValue) {
+        if (detailTab == "Conversation" && conversationScroll.maxValue != Int.MAX_VALUE) {
+            val newMessages = ticket.messages.size > lastSeenMessageCount
+            val lastIsMine = ticket.messages.lastOrNull()?.let { it.authorId.isNotBlank() && it.authorId == ticket.currentUserId } == true
+            val nearBottom = conversationScroll.value >= (lastConversationHeight - 120).coerceAtLeast(0)
+            if (messageSearch.isBlank() && (lastSeenMessageCount < 0 || (newMessages && (nearBottom || lastIsMine)))) {
+                conversationScroll.scrollTo(conversationScroll.maxValue)
+            }
+            lastSeenMessageCount = ticket.messages.size
+            lastConversationHeight = conversationScroll.maxValue
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Spacer(Modifier.height(2.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SupportPageHeading(ticket.subject, "Track progress and keep your team informed.", ticket.ticketNo)
+            Text(ticket.ticketNo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(ticket.subject, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill(ticket.status.replace('_', ' '), statusTint(ticket.status))
                 Pill(ticket.priority, priorityTint(ticket.priority))
                 if (ticket.source == "PARENT_QR") Pill("PARENT QUERY", Indigo)
+                if (ticket.parentConfirmedAt != null) Pill("Parent confirmed", SchoolGreen)
+                FilterChip(selected = notificationsMuted, onClick = { onMuteChange(!notificationsMuted) }, label = { Text(if (notificationsMuted) "Muted on this device" else "Mute routine alerts") })
             }
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Conversation", "Activity", "Details").forEach { tab ->
+                FilterChip(selected = detailTab == tab, onClick = { detailTab = tab }, label = { Text(tab) })
+            }
+        }
+        if (admin) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Next: " + guided.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                FilledTonalButton(onClick = {
+                    if (guided.assign) assignmentOpen = true else pendingStatus = guided.nextStatus
+                }, enabled = !busy, shape = RoundedCornerShape(12.dp)) { Text(guided.title) }
+            }
+        }
+        val contentScroll = when (detailTab) {
+            "Conversation" -> conversationScroll
+            "Activity" -> activityScroll
+            else -> detailsScroll
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(contentScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (detailTab == "Conversation") {
+            TextButton(onClick = { showMessageSearch = !showMessageSearch; if (!showMessageSearch) messageSearch = "" }) { Text(if (showMessageSearch) "Close message search" else "Search conversation") }
+            if (showMessageSearch) OutlinedTextField(value = messageSearch, onValueChange = { messageSearch = it }, label = { Text("Search messages or author") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+             SurfaceCard(Modifier.fillMaxWidth()) {
+                SectionTitle("Original request", ticket.type.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
+                Spacer(Modifier.height(8.dp))
+                Text(ticket.description, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (ticket.messages.isEmpty()) SupportEmptyState("No replies yet", "Use the reply box to start the conversation.")
+            val matchingMessages = ticket.messages.filter { messageSearch.isBlank() || it.body.contains(messageSearch.trim(), ignoreCase = true) || it.author.contains(messageSearch.trim(), ignoreCase = true) }
+            if (messageSearch.isNotBlank() && matchingMessages.isEmpty()) SupportEmptyState("No matching replies", "Try another search.")
+            matchingMessages.sortedBy { it.createdAt }.forEach { message ->
+                val mine = message.authorId.isNotBlank() && message.authorId == ticket.currentUserId
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(.86f),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (message.isInternal) MaterialTheme.colorScheme.tertiaryContainer else if (mine) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(if (mine) "You" else message.author, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                            if (message.isInternal) Text("Internal note · staff only", color = Color(0xFF92400E), style = MaterialTheme.typography.labelSmall)
+                            else if (ticket.source == "PARENT_QR") Text("Parent-visible", color = SchoolGreen, style = MaterialTheme.typography.labelSmall)
+                            message.replyToId?.let { reference -> ticket.messages.firstOrNull { it.id == reference && (!it.isInternal || message.isInternal) }?.let { quoted -> Text("Reply to " + quoted.author + ": " + quoted.body.take(100), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) } }
+                            Text(message.body, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (message.createdAt.isNotBlank()) Text(
+                                    formatSupportTimestamp(message.createdAt),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!message.isInternal && message.id.isNotBlank() && ticket.status != "CLOSED") {
+                                    TextButton(
+                                        onClick = { replyToId = message.id },
+                                        enabled = !busy,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    ) {
+                                        Text("Reply", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (detailTab == "Activity") {
+            SectionTitle("Activity history", "Status, assignment and other recorded changes · newest first")
+            if (ticket.activities.isEmpty()) SupportEmptyState("No activity recorded", "Changes will appear here.")
+            ticket.activities.sortedByDescending { it.createdAt }.forEach { activity ->
+                SurfaceCard(Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Box(Modifier.size(12.dp).background(Indigo, CircleShape))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(activity.action.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text(activity.detail, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                            Text(activity.actor + " · " + formatSupportTimestamp(activity.createdAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        } else {
         if (ticket.source == "PARENT_QR") SurfaceCard(Modifier.fillMaxWidth()) {
             SectionTitle("Submitted by parent", "Received from the school's QR form")
-            ticket.parentName?.let { Text(it, color = Ink) }
-            ticket.parentPhone?.let { Text("Follow-up phone: $it", color = Ink) }
-            if (ticket.parentPhone == null) Text("No follow-up number was provided.", color = Muted)
+            ticket.parentName?.let { Text(it, color = MaterialTheme.colorScheme.onSurface) }
+            ticket.parentPhone?.let { Text("Follow-up phone: $it", color = MaterialTheme.colorScheme.onSurface) }
+            if (ticket.parentPhone == null) Text("No follow-up number was provided.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             ticket.parentPhone?.let { phone ->
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1126,7 +1409,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
             }
         }
         ticket.studentName?.let { student -> SurfaceCard(Modifier.fillMaxWidth()) {
-            Text("LINKED STUDENT", style = MaterialTheme.typography.labelSmall, color = Muted,
+            Text("LINKED STUDENT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -1139,14 +1422,14 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                     .takeIf { it.isNotEmpty() }
                     ?.joinToString(" - ", prefix = " (", postfix = ")").orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
         } }
         SurfaceCard(Modifier.fillMaxWidth()) {
             SectionTitle("Issue", ticket.type.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
             Spacer(Modifier.height(12.dp))
-            Text(ticket.description, style = MaterialTheme.typography.bodyLarge, color = Ink)
+            Text(ticket.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         SurfaceCard(Modifier.fillMaxWidth()) {
             SectionTitle("Service level", "Response and resolution commitments")
@@ -1157,8 +1440,12 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
             }
             if (ticket.resolutionDueAt.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Resolution target · ${formatSupportTimestamp(ticket.resolutionDueAt)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("Resolution target · ${formatSupportTimestamp(ticket.resolutionDueAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if(ticket.parentDeliveryHistory.isNotEmpty()) SurfaceCard(Modifier.fillMaxWidth()) {
+            SectionTitle("Parent delivery history","Latest 30 recorded WhatsApp deliveries")
+            ticket.parentDeliveryHistory.forEach { delivery -> Text(delivery.status+" · "+formatSupportTimestamp(delivery.updatedAt),style=MaterialTheme.typography.bodySmall); delivery.error?.let { Text(it,color=Muted,style=MaterialTheme.typography.bodySmall) } }
         }
         ticket.parentDelivery?.let { delivery ->
             SurfaceCard(Modifier.fillMaxWidth()) {
@@ -1171,7 +1458,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                         TextButton(onClick = onRetryDelivery, enabled = !busy) { Text("Retry") }
                     }
                 }
-                delivery.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
+                delivery.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         if (ticket.diagnostics != null) SurfaceCard(Modifier.fillMaxWidth()) {
@@ -1184,8 +1471,8 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 diagnostics.androidVersion?.let { "Android" to it },
             ).forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
-                    Text(value, color = Ink, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                    Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -1193,7 +1480,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
             SectionTitle("Attachments", "Screenshots, images, and supporting documents")
             Spacer(Modifier.height(10.dp))
             if (ticket.attachments.isEmpty()) {
-                Text("No attachments yet.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text("No attachments yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             ticket.attachments.forEach { attachment ->
                 Row(
@@ -1201,15 +1488,15 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                         .padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.AttachFile, contentDescription = null, tint = Indigo)
+                    Icon(Icons.Outlined.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(attachment.name, color = Ink, fontWeight = FontWeight.SemiBold,
+                        Text(attachment.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(attachmentSize(attachment.sizeBytes), color = Muted,
+                        Text(attachmentSize(attachment.sizeBytes), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    Icon(Icons.Outlined.ChevronRight, contentDescription = "Open attachment", tint = Muted)
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = "Open attachment", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (ticket.status != "CLOSED") {
@@ -1217,10 +1504,41 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 AttachmentPicker(enabled = !busy, label = "Add attachment", onAttachment = onAddAttachment)
             }
         }
+        if (ticket.status !in listOf("RESOLVED", "CLOSED")) SurfaceCard(Modifier.fillMaxWidth()) {
+            SectionTitle("Follow-up", if (admin) "Schedule a school reminder or add to your calendar." else "Add a private calendar reminder on this device.")
+            if (ticket.followUpAt != null) {
+                Text("Scheduled: " + formatSupportTimestamp(ticket.followUpAt), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (admin) {
+                TextButton(onClick = {
+                    val zone = java.time.ZoneId.of("Asia/Kolkata")
+                    val tomorrow = java.time.LocalDate.now(zone).plusDays(1)
+                    android.app.DatePickerDialog(context, { _, year, month, day ->
+                        val due = java.time.LocalDate.of(year, month + 1, day).atStartOfDay(zone).toInstant().toString()
+                        onScheduleFollowUp(due)
+                    }, tomorrow.year, tomorrow.monthValue - 1, tomorrow.dayOfMonth).apply {
+                        datePicker.minDate = tomorrow.atStartOfDay(zone).toInstant().toEpochMilli()
+                    }.show()
+                }, enabled = !busy) { Text(if (ticket.followUpAt == null) "Schedule school reminder" else "Reschedule school reminder") }
+                if (ticket.followUpAt != null) TextButton(onClick = { onScheduleFollowUp(null) }, enabled = !busy) { Text("Clear scheduled reminder") }
+                Text("Reminders are processed by the daily server job, not at an exact alarm time.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = {
+                val start = System.currentTimeMillis() + 24 * 60 * 60 * 1000L
+                val intent = Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI).apply {
+                    putExtra(android.provider.CalendarContract.Events.TITLE, "SchoolDB support follow-up")
+                    putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                    putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + 15 * 60 * 1000L)
+                }
+                try { context.startActivity(intent); followUpError = false }
+                catch (_: android.content.ActivityNotFoundException) { followUpError = true }
+            }, enabled = !busy) { Text("Add to calendar") }
+            if (followUpError) Text("No calendar app is available.", color = MaterialTheme.colorScheme.error)
+        }
         if (admin) SurfaceCard(Modifier.fillMaxWidth()) {
             SectionTitle("Manage ticket", "Keep ownership and progress clear")
             Spacer(Modifier.height(16.dp))
-            Text("STATUS", style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
+            Text("STATUS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             OptionMenu(
                 ticket.status.replace('_', ' '),
@@ -1230,29 +1548,34 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 if (next.name != ticket.status) pendingStatus = next
             }
             Spacer(Modifier.height(12.dp))
-            Text("PRIORITY", style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
+            Text("PRIORITY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             OptionMenu(ticket.priority, TicketPriority.entries.map { it.name }) { onPriority(TicketPriority.valueOf(it)) }
             Spacer(Modifier.height(12.dp))
-            Text("ASSIGNED TO", style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
+            Text("ASSIGNED TO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
+            if (rankedStaff.isNotEmpty()) {
+                val suggested = rankedStaff.first()
+                Text("Suggested: " + suggested.name + (suggested.activeTickets?.let { " · $it active" } ?: ""), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { assignmentCandidate = suggested }, enabled = !busy) { Text("Review suggestion") }
+            }
             var staffMenu by remember { mutableStateOf(false) }
             Box {
                 OutlinedButton(onClick = { staffMenu = true }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
-                    Text(ticket.assignedToName ?: "Unassigned", modifier = Modifier.weight(1f), color = Ink)
-                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Muted)
+                    Text(ticket.assignedToName ?: "Unassigned", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = staffMenu, onDismissRequest = { staffMenu = false }) {
                     DropdownMenuItem(text = { Text("Unassigned") }, onClick = { staffMenu = false; onAssign(null) })
-                    staff.forEach { person ->
-                        DropdownMenuItem(text = { Text(person.name + " · " + person.role) },
-                            onClick = { staffMenu = false; onAssign(person.id) })
+                    rankedStaff.forEach { person ->
+                        DropdownMenuItem(text = { Text(person.name + " · " + person.role + (person.activeTickets?.let { " · $it active" } ?: "")) },
+                            onClick = { staffMenu = false; assignmentCandidate = person })
                     }
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("LABELS", style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
+            Text("LABELS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             SupportField(labelsText, { labelsText = it }, "billing, app, follow-up")
             Spacer(Modifier.height(6.dp))
@@ -1264,7 +1587,7 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Save labels") }
             Spacer(Modifier.height(14.dp))
-            Text("DUPLICATE OF", style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
+            Text("DUPLICATE OF", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             InboxFilterDropdown(
                 label = "Original ticket",
@@ -1276,103 +1599,148 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 modifier = Modifier.fillMaxWidth(),
             ) { onDuplicate(it.takeUnless { value -> value == "NONE" }) }
         }
-        SurfaceCard(Modifier.fillMaxWidth()) {
-            SectionTitle("Timeline", timeline.size.toString() + " updates · newest first")
-            Spacer(Modifier.height(14.dp))
-            if (timeline.isEmpty()) Text(if (ticket.source == "PARENT_QR")
-                "No messages yet. Internal notes stay with school staff; parent-visible replies are sent to the parent."
-                else "No replies yet. Start the conversation below.",
-                style = MaterialTheme.typography.bodyMedium, color = Muted)
-            timeline.forEach { entry ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val entryTint = if (entry.isActivity) Muted else if (entry.isInternal) SchoolGold else Indigo
-                    Box(Modifier.size(30.dp).background(entryTint.copy(alpha = 0.12f), CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Text(if (entry.isActivity) "•" else entry.author.take(1).uppercase(), color = entryTint, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f).background(
-                        if (entry.isActivity) Color(0xFFF7F7F9) else if (entry.isInternal) SchoolGold.copy(alpha = 0.09f) else Color(0xFFF1F3FF),
-                        RoundedCornerShape(18.dp),
-                    ).padding(14.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                entry.author,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Ink,
-                            )
-                            if (entry.isActivity) {
-                                Pill("ACTIVITY", Muted)
-                            } else if (ticket.source == "PARENT_QR") {
-                                Pill(
-                                    if (entry.isInternal) "INTERNAL ONLY" else "SHOWN TO PARENT",
-                                    if (entry.isInternal) SchoolGold else SchoolGreen,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = Ink)
-                        if (entry.createdAt.isNotBlank()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(formatSupportTimestamp(entry.createdAt), style = MaterialTheme.typography.bodySmall, color = Muted)
-                        }
-                    }
-                }
-            }
-            if (ticket.status != "CLOSED") {
-                Spacer(Modifier.height(8.dp))
-                SupportField(
-                    reply,
-                    onReplyChange,
-                    if (ticket.source == "PARENT_QR") "Write a message" else "Write a reply",
-                    minLines = 3,
-                )
-                if (ticket.source == "PARENT_QR" && admin) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "MESSAGE VISIBILITY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Muted,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OptionMenu(
-                        replyVisibility,
-                        listOf("INTERNAL_ONLY", "SHOW_TO_PARENT"),
-                        "Message visibility",
-                    ) { replyVisibility = it }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (replyVisibility == "INTERNAL_ONLY")
-                            "This note stays inside School Support and is not sent to the parent."
-                        else
-                            "This reply will be sent to the parent through the parent support channel.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                PrimaryAction(
-                    if (ticket.source == "PARENT_QR")
-                        if (replyVisibility == "INTERNAL_ONLY") "Save internal note" else "Send to parent"
-                    else "Send reply",
-                    !busy && reply.isNotBlank(),
-                    onClick = {
-                        onReply(
-                            reply.trim(),
-                            ticket.source == "PARENT_QR" && admin && replyVisibility == "INTERNAL_ONLY",
-                        )
-                    },
-                )
-            }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(10.dp))
+        }
+        if (detailTab == "Conversation" && ticket.status != "CLOSED") {
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (ticket.source == "PARENT_QR" && admin) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = replyVisibility == "INTERNAL_ONLY", onClick = { replyVisibility = "INTERNAL_ONLY" },
+                                label = { Text("Staff only") }, enabled = !busy)
+                            FilterChip(selected = replyVisibility == "SHOW_TO_PARENT", onClick = { replyVisibility = "SHOW_TO_PARENT" },
+                                label = { Text("Send to parent") }, enabled = !busy)
+                        }
+                        Text(if (replyVisibility == "INTERNAL_ONLY") "Private note — not sent to parent." else "Parent will receive this reply.",
+                            color = if (replyVisibility == "INTERNAL_ONLY") Color(0xFF92400E) else SchoolGreen,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    replyTarget?.let { target -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Reply to " + target.author + ": " + target.body.take(100), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall); TextButton(onClick = { replyToId = null }) { Text("Clear") } } }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(reply, onReplyChange, modifier = Modifier.weight(1f), enabled = !busy,
+                            placeholder = { Text(if (replyVisibility == "INTERNAL_ONLY" && admin && ticket.source == "PARENT_QR") "Write a note" else "Write a reply") },
+                            minLines = 1, maxLines = 3, shape = RoundedCornerShape(14.dp))
+                        FilledIconButton(onClick = {
+                            onReply(reply.trim(), ticket.source == "PARENT_QR" && admin && replyVisibility == "INTERNAL_ONLY", replyTarget?.id)
+                            replyToId = null
+                        }, enabled = !busy && reply.isNotBlank()) {
+                            Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send message")
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { templatesOpen = true }, enabled = !busy) { Text("Reply tools") }
+                        TextButton(onClick = { detailTab = "Details" }, enabled = !busy) { Text("Attachments & actions") }
+                    }
+                }
+            }
+        } else if (detailTab == "Conversation") {
+            Text("This ticket is closed.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.height(4.dp))
     }
+    if (assignmentOpen) {
+        AlertDialog(onDismissRequest = { assignmentOpen = false }, title = { Text("Choose ticket owner") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Suggestions use role and active ticket workload. Review before assigning.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (rankedStaff.isEmpty()) Text("Staff options are not available. Return to the inbox and refresh.")
+                rankedStaff.forEach { person ->
+                    OutlinedButton(onClick = { assignmentOpen = false; assignmentCandidate = person }, modifier = Modifier.fillMaxWidth()) {
+                        Text(person.name + (person.activeTickets?.let { " · $it active" } ?: ""))
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { assignmentOpen = false }) { Text("Cancel") } })
+    }
+    assignmentCandidate?.let { person ->
+        AlertDialog(onDismissRequest = { assignmentCandidate = null }, title = { Text("Assign ticket?") },
+            text = { Text("Assign " + ticket.ticketNo + " to " + person.name + "?") },
+            confirmButton = { Button(onClick = { assignmentCandidate = null; onAssign(person.id) }, enabled = !busy) { Text("Assign") } },
+            dismissButton = { TextButton(onClick = { assignmentCandidate = null }) { Text("Cancel") } })
+    }
+    if (templatesOpen) {
+        AlertDialog(
+            onDismissRequest = { templatesOpen = false },
+            title = { Text("Reply tools") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("AI drafts use only the ticket category and status, never conversation text. Review before sending.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = {
+                        aiDraftLoading = true; aiDraftError = null; aiDraft = null
+                        draftScope.launch {
+                            try { aiDraft = onAiDraft() }
+                            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (e: Exception) { aiDraftError = e.message ?: "Draft unavailable." }
+                            finally { aiDraftLoading = false }
+                        }
+                    }, enabled = !aiDraftLoading && !busy, modifier = Modifier.fillMaxWidth()) { Text(if (aiDraftLoading) "Generating draft…" else "Generate AI draft") }
+                    aiDraftError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    aiDraft?.let { draft ->
+                        Text(draft, style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { onReplyChange(if (reply.isBlank()) draft else reply.trimEnd() + "\n\n" + draft); templatesOpen = false }, modifier = Modifier.fillMaxWidth()) { Text("Use editable draft") }
+                    }
+                    TextButton(onClick = { templatesOpen = false; summaryOpen = true }) { Text("Conversation overview") }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Quick reply templates", fontWeight = FontWeight.SemiBold)
+                    Text("School-wide template", fontWeight = FontWeight.Medium)
+                    if (sharedLoading) Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (sharedError.isNotBlank()) Text(sharedError, color = MaterialTheme.colorScheme.error)
+                    if (admin && !sharedLoading && sharedError.isBlank()) TextButton(onClick = { sharedEditing = !sharedEditing }) { Text("Edit shared template") }
+                    if (sharedEditing) {
+                        OutlinedTextField(sharedTemplate, { sharedTemplate = it.take(2000) }, label = { Text("Shared template text") })
+                        Button(enabled = !sharedLoading, onClick = {
+                            sharedLoading = true; sharedError = ""
+                            draftScope.launch {
+                                try { sharedTemplate = onSaveSharedTemplate(sharedTemplate); sharedEditing = false }
+                                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (e: Exception) { sharedError = e.message ?: "Save failed." }
+                                finally { sharedLoading = false }
+                            }
+                        }) { Text("Save for school") }
+                    }
+                    if (!sharedEditing && !sharedLoading && sharedTemplate.isNotBlank()) OutlinedButton(onClick = {
+                        onReplyChange(if (reply.isBlank()) sharedTemplate else reply.trimEnd() + "\n\n" + sharedTemplate)
+                        templatesOpen = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use shared template") }
+
+                    TextButton(onClick = { editingTemplate = !editingTemplate }) { Text("Edit personal school template") }
+                    if (editingTemplate) {
+                        OutlinedTextField(customTemplate,{customTemplate=it.take(1000)},label={Text("Template text")})
+                        TextButton(onClick={templatePrefs.edit().putString("$templateOwner:replyTemplate",customTemplate.trim()).apply();editingTemplate=false}){Text("Save template")}
+                    }
+                    if(customTemplate.isNotBlank()&&!editingTemplate) OutlinedButton(onClick={onReplyChange(if(reply.isBlank())customTemplate else reply.trimEnd()+"\n\n"+customTemplate);templatesOpen=false},modifier=Modifier.fillMaxWidth()){Text("Use my school template")}
+                    listOf(
+                        "Acknowledgement" to "Thank you for bringing this to our attention. We will review your request.",
+                        "Investigating" to "We are looking into this issue and will share an update when available.",
+                        "More information" to "Could you please share a few more details so we can look into this?",
+                        "Follow-up" to "We are following up on your request and will keep you informed.",
+                        "Resolution check" to "Please confirm whether the issue has been resolved.",
+                    ).forEach { (label, message) ->
+                        OutlinedButton(onClick = {
+                            onReplyChange(if (reply.isBlank()) message else reply.trimEnd() + "\n\n" + message)
+                            templatesOpen = false
+                        }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { templatesOpen = false }) { Text("Cancel") } },
+        )
+    }
+    if (summaryOpen) AlertDialog(onDismissRequest = { summaryOpen = false }, title = { Text("Conversation overview") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Status: " + ticket.status.replace('_', ' '))
+            Text("Assigned to: " + (ticket.assignedToName ?: "Unassigned"))
+            Text("Replies: " + ticket.messages.count { !it.isInternal })
+            if (admin) Text("Internal notes: " + ticket.messages.count { it.isInternal })
+            ticket.messages.filter { !it.isInternal }.maxByOrNull { it.createdAt }?.let { last ->
+                Text("Latest parent-visible reply", fontWeight = FontWeight.Bold)
+                Text(last.body, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                Text(formatSupportTimestamp(last.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("Next: " + guided.description, style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = { TextButton(onClick = { summaryOpen = false }) { Text("Done") } })
     pendingStatus?.let { nextStatus ->
         AlertDialog(
             onDismissRequest = { pendingStatus = null },
@@ -1411,6 +1779,7 @@ internal fun AdminAccountsScreen(result: AdminAccounts, busy: Boolean,
                             fontWeight = FontWeight.Bold, color = Ink)
                         Spacer(Modifier.height(4.dp))
                         Text(account.phone, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(if (account.email.isBlank()) "Email not registered" else account.email + " · " + (if (account.emailStatus == "PENDING") "ready for first email login" else account.emailStatus.replace('_', ' ').lowercase()), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     if (!ownAccount) Icon(Icons.Outlined.ChevronRight, contentDescription = "Edit administrator", tint = Indigo)
                 }
@@ -1432,9 +1801,10 @@ internal fun AdminAccountsScreen(result: AdminAccounts, busy: Boolean,
 
 @Composable
 internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
-    onSave: (String, String, String, String?, Boolean) -> Unit) {
+    onSave: (String, String, String, String?, Boolean, String) -> Unit) {
     var fullName by remember(account?.id) { mutableStateOf(account?.fullName.orEmpty()) }
     var phone by remember(account?.id) { mutableStateOf(account?.phone?.filter(Char::isDigit)?.takeLast(10).orEmpty()) }
+    var email by remember(account?.id) { mutableStateOf(account?.email.orEmpty()) }
     var position by remember(account?.id) {
         mutableStateOf(
             when {
@@ -1451,7 +1821,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(2.dp))
         SupportPageHeading(if (account == null) "Create administrator" else "Update administrator",
-            "This account signs in with a WhatsApp code sent to its mobile number.")
+            "WhatsApp remains available. Staff can sign in directly with their registered email.")
         SurfaceCard(Modifier.fillMaxWidth()) {
             Text("ACCOUNT DETAILS", style = MaterialTheme.typography.labelSmall,
                 color = Indigo, fontWeight = FontWeight.Bold)
@@ -1459,6 +1829,9 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
             SupportField(fullName, { fullName = it }, "Full name")
             Spacer(Modifier.height(12.dp))
             SupportField(phone, { phone = it.filter(Char::isDigit).take(10) }, "10-digit mobile number", keyboardType = KeyboardType.Phone)
+            Spacer(Modifier.height(16.dp))
+            SupportField(email, { email = it.take(254) }, "Registered email (optional)", keyboardType = KeyboardType.Email)
+            Text("Email OTP is available immediately. Changing an address disables the previous email login.", style = MaterialTheme.typography.bodySmall, color = Muted)
             Spacer(Modifier.height(16.dp))
             Text("Access role", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(7.dp))
@@ -1496,7 +1869,7 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
                 "SCHOOL_ADMIN" -> "School Administrator"
                 else -> null
             }
-            onSave(fullName.trim(), phone, role, designation, active)
+            onSave(fullName.trim(), phone, role, designation, active, email.trim())
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -1554,10 +1927,6 @@ internal fun AuthShell(title: String, subtitle: String, content: @Composable Col
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
         Color(0xFFF8FAFF), Color(0xFFF3F5FF), Color(0xFFF8FAFC),
     ))).imePadding()) {
-        Box(Modifier.size(280.dp).offset(x = 205.dp, y = (-120).dp).clip(CircleShape)
-            .background(Violet.copy(alpha = .12f)))
-        Box(Modifier.size(210.dp).offset(x = (-120).dp, y = 520.dp).clip(CircleShape)
-            .background(Indigo.copy(alpha = .09f)))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
@@ -1592,22 +1961,10 @@ internal fun AuthShell(title: String, subtitle: String, content: @Composable Col
                 Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted)
             }
             Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Tickets", "Fast replies", "Secure").forEach { label ->
-                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = .78f), border = BorderStroke(1.dp, Line)) {
-                        Text(label, Modifier.padding(vertical = 9.dp), textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall, color = Indigo,
-                            fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
             Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(30.dp), border = BorderStroke(1.dp, Color.White),
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .94f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)) {
+                shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Line),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
                     Text("SECURE ACCESS", color = Indigo, style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold)

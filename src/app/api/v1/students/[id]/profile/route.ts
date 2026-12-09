@@ -1,9 +1,11 @@
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { requirePermission, requireTeacherFeatureAccess, requireTeacherStudent, requireTenant } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 
 import { studentService } from "@/features/students/services/student.service";
+import { prisma } from "@/lib/prisma";
 
 type Props = {
   params: Promise<{
@@ -31,6 +33,13 @@ export async function GET(
       tenant.schoolId
     );
 
-    return ApiResponse.success(student);
+    const policy = await prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId: tenant.schoolId }, select: { mode: true } });
+    if (policy && policy.mode !== "STANDARD") {
+      for (const field of ["phone", "alternatePhone", "email", "address", "city", "district", "state", "pincode", "country", "fatherPhone", "fatherEmail", "motherPhone", "motherEmail", "guardianPhone", "doctorPhone"] as const) {
+        student[field] = null;
+      }
+    }
+
+    return ApiResponse.success(contactAccessPreviewEnabled(tenant.schoolId) ? { ...redactContactPhones(student), contactPrivacyPreview: true } : student);
   });
 }

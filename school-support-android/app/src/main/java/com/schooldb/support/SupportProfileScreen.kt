@@ -55,13 +55,13 @@ internal fun SupportProfileScreen(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             SupportPageHeading(
-                title = "Your support profile",
-                subtitle = "Account, school, alerts and device information.",
+                title = "My account",
+                subtitle = "Manage your school account, alerts and security.",
                 eyebrow = "PROFILE",
             )
         }
@@ -114,6 +114,8 @@ internal fun SupportProfileScreen(
                     ),
                 )
             }
+
+            item { RegisteredEmailCard(profile.schoolSlug) }
 
             if (accountsLoading || accounts.size > 1 || accountsError != null) {
                 item { ProfileSectionLabel("SWITCH ACCOUNT") }
@@ -190,6 +192,19 @@ internal fun SupportProfileScreen(
                 }
             }
 
+            item {
+                SurfaceCard(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ProfileIcon(Icons.Outlined.Notifications, SchoolGold)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Overdue reminders", fontWeight = FontWeight.SemiBold, color = Ink)
+                            Text("Show reminders for tickets waiting over two days", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = overdueRemindersEnabled, onCheckedChange = onOverdueRemindersChange)
+                    }
+                }
+            }
             item { ProfileSectionLabel("APP & DEVICE") }
             item {
                 SurfaceCard(Modifier.fillMaxWidth()) {
@@ -232,7 +247,7 @@ internal fun SupportProfileScreen(
                         Icon(Icons.Outlined.Security, null, tint = Indigo, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(11.dp))
                         Text(
-                            "Your session is protected by WhatsApp verification. Contact a SchoolDB administrator to change account details or permissions.",
+                            "Your account uses secure verification. Contact your school administrator to change account details or permissions.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,
                         )
@@ -261,11 +276,11 @@ internal fun SupportProfileScreen(
 private fun ProfileHero(profile: SupportAccountProfile, schoolIdentity: SchoolIdentity?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = Indigo,
-        shadowElevation = 6.dp,
+        shape = RoundedCornerShape(24.dp),
+        color = Navy,
+        shadowElevation = 0.dp,
     ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Navy, Color(0xFF263D83)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = Color.White.copy(alpha = .16f)) {
                 Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
                     Text(profile.userName.initials(), color = Color.White, style = MaterialTheme.typography.titleLarge,

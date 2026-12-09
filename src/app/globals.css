@@ -142,6 +142,7 @@
    ========================================================================== */
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.125 0.018 255);
   --foreground: oklch(0.965 0.006 255);
 
@@ -222,15 +223,8 @@
   }
 }
 
-/* ==========================================================================
-   LEGACY PAGE THEME BRIDGE
-
-   Older feature screens predate the semantic surface tokens and still use
-   literal white/Slate utilities. Keep those screens readable in dark mode
-   while they are progressively migrated. Printable documents opt out with
-   `.theme-force-light` so receipts and report cards remain paper-white.
-   ========================================================================== */
-
+/* Keep legacy literal light/Slate utilities readable while feature screens
+   continue moving to semantic tokens. Printable documents opt out below. */
 @media screen {
   .dark .schooldb-theme-scope .bg-white {
     background-color: var(--card);
@@ -351,6 +345,7 @@
   .dark select:not([multiple]):not([size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
+
 
   select:not([multiple]):not([size]):not(:disabled):hover {
     border-color: color-mix(in oklab, var(--primary) 25%, var(--input));
@@ -820,6 +815,7 @@
   background: linear-gradient(135deg, #6366f1, #4f46e5 52%, #7c3aed);
   box-shadow: 0 10px 28px rgb(79 70 229 / 0.3);
 }
+
 
 .schooldb-auth-stars {
   opacity: 0.42;

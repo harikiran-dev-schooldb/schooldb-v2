@@ -7,6 +7,8 @@ import { studentActivityService } from "./student-activity.service";
 import { safelyProvisionStudentLogin } from "@/features/auth/account-provisioning";
 import { prisma } from "@/lib/prisma";
 import { syncStudentRteWaivers } from "@/features/student-fees/services/rte-waiver.service";
+import { ApiError } from "@/lib/errors";
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 
 type StudentCreateInput = Pick<
   StudentFormOutput,
@@ -16,6 +18,20 @@ type StudentCreateInput = Pick<
 
 function studentUsername(admissionNo: string) {
   return `STD_${admissionNo.trim()}`;
+}
+
+const protectedContactFields = ["phone", "alternatePhone", "email", "address", "city", "district", "state", "pincode", "country", "fatherPhone", "fatherEmail", "motherPhone", "motherEmail", "guardianPhone", "doctorPhone"] as const;
+
+async function assertPlaintextContactsAllowed(schoolId: string, input: Partial<StudentFormOutput>) {
+  const policy = await prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId }, select: { mode: true } });
+  if (!policy || policy.mode === "STANDARD") return;
+  const submitted = protectedContactFields.some((field) => {
+    const value = input[field];
+    return typeof value === "string" && value.trim().length > 0;
+  });
+  if (submitted || input.whatsappOptIn) {
+    throw new ApiError(400, policy.mode === "NO_COLLECTION" ? "Protected contact collection is disabled for this school." : "Encrypt protected contact information on an authorized vault device before submitting it.");
+  }
 }
 
 export const studentService = {
@@ -81,6 +97,7 @@ export const studentService = {
               mode: "insensitive" as const,
             },
           },
+          ...(contactAccessPreviewEnabled(schoolId) ? [] : [
           {
             phone: {
               contains: query.search,
@@ -111,6 +128,7 @@ export const studentService = {
               mode: "insensitive" as const,
             },
           },
+          ]),
         ],
       }),
     };
@@ -129,7 +147,7 @@ export const studentService = {
         const enrollment = enrollments[0];
 
         return {
-          ...student,
+          ...(contactAccessPreviewEnabled(schoolId) ? redactContactPhones(student) : student),
           className: enrollment?.class.name ?? null,
           sectionName: enrollment?.section.name ?? null,
         };
@@ -147,6 +165,7 @@ export const studentService = {
   /* ---------------------------------------------------------------------- */
 
   async create(schoolId: string, input: StudentCreateInput, performedByUserId?: string) {
+    await assertPlaintextContactsAllowed(schoolId, input);
     const exists = await studentRepository.findByAdmissionNo(
       schoolId,
       input.admissionNo,
@@ -268,6 +287,7 @@ export const studentService = {
   /* ---------------------------------------------------------------------- */
 
   async update(id: string, schoolId: string, input: StudentFormOutput, performedByUserId?: string) {
+    await assertPlaintextContactsAllowed(schoolId, input);
     const student = await studentRepository.findById(id, schoolId);
 
     if (!student) {
@@ -292,10 +312,13 @@ export const studentService = {
     /* Update student                                                  */
     /* -------------------------------------------------------------- */
 
-    const { dob, joinedDate, whatsappOptIn, ...studentData } = input;
+    const { dob, joinedDate, whatsappOptIn, phone, alternatePhone, fatherPhone, motherPhone, guardianPhone, ...studentData } = input;
+    // A preview-masked edit form must never erase existing contact values.
+    const contactUpdates = contactAccessPreviewEnabled(schoolId) ? {} : { phone, alternatePhone, fatherPhone, motherPhone, guardianPhone };
 
     const updated = await studentRepository.update(id, schoolId, {
       ...studentData,
+      ...contactUpdates,
       whatsappOptIn,
       whatsappOptInAt:
         whatsappOptIn

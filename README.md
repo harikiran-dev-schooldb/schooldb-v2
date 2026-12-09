@@ -1,55 +1,85 @@
 <p align="center">
-  <img src="public/schooldb-brand-logo-horizontal.png" alt="SchoolDB" width="320" />
+  <a href="https://www.schooldb.co.in/">
+    <img src="public/schooldb-brand-logo-horizontal.png" alt="SchoolDB" width="360" />
+  </a>
 </p>
 
-<h1 align="center">Modern school operations, in one secure workspace.</h1>
+<h1 align="center">One school. One connected workspace.</h1>
 
 <p align="center">
-  SchoolDB is a multi-tenant school management platform for academics, attendance,
-  fees, communication, and parent/student self-service.
+  <strong>School management, admissions, academics, finance and support — connected by design.</strong>
 </p>
 
 <p align="center">
-  <a href="#product-tour">Product tour</a> ·
-  <a href="#platform-modules">Modules</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#role-based-user-guides">User guides</a>
+  SchoolDB brings the people, processes and information behind a school together in a
+  multi-school platform with dedicated web and native Android experiences.
+</p>
+
+<p align="center">
+  <a href="https://www.schooldb.co.in/"><strong>Official website</strong></a> &nbsp;·&nbsp;
+  <a href="#product-experience">Explore products</a> &nbsp;·&nbsp;
+  <a href="#platform-modules">Explore modules</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Developer setup</a>
+</p>
+
+<p align="center">
+  <img alt="Private proprietary software" src="https://img.shields.io/badge/SchoolDB-Private%20platform-4338CA?style=flat-square" />
+  <img alt="Web and Android" src="https://img.shields.io/badge/Platforms-Web%20%26%20Android-0F766E?style=flat-square" />
+  <img alt="Multi-school" src="https://img.shields.io/badge/Architecture-Multi--tenant-334155?style=flat-square" />
 </p>
 
 <p align="center">
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-multi--tenant-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
   <img alt="Prisma 7" src="https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-177%20passing-16A34A?style=flat-square" />
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Android-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/harikiran-dev-schooldb/schooldb-v2/actions/workflows/ci.yml">Continuous integration</a> &nbsp;·&nbsp;
+  <a href="docs/SCHOOL-DEMO-RUNBOOK.md">Demo runbook</a> &nbsp;·&nbsp;
+  <a href="docs/user-guides/README.md">User guides</a>
 </p>
 
 > [!IMPORTANT]
 > SchoolDB is private, proprietary software. Access, use, redistribution, and
 > deployment require explicit authorization from the repository owner.
 
+---
+
+## The SchoolDB ecosystem
+
+| Product | Designed for | Experience |
+| :--- | :--- | :--- |
+| **SchoolDB Web** | School leaders, office teams and staff | School operations, administration and academic workflows |
+| **SchoolDB Android** | Teachers, administrators, parents and students | Daily school activity and role-specific mobile workspaces · [Android guide](android/README.md) |
+| **School Support Android** | Staff and school administrators | Dedicated ticket conversations, assignments and issue resolution · [Support guide](school-support-android/README.md) |
+| **SchoolDB Brand Website** | Prospective schools and decision-makers | Discover modules, explore solutions and enquire about a demonstration · [Visit website](https://www.schooldb.co.in/) |
+
 ## Why SchoolDB
 
 <table>
   <tr>
-    <td width="33%" align="center">
-      <strong>One operational source</strong><br />
-      <sub>Students, staff, academics, attendance, fees, and communication stay connected.</sub>
+    <td width="33%" valign="top">
+      <strong>01 · Connected operations</strong><br />
+      Students, staff, academics, attendance, fees and communication in one operational workspace.
     </td>
-    <td width="33%" align="center">
-      <strong>Built for every role</strong><br />
-      <sub>Focused workflows for administrators, teachers, finance teams, parents, and students.</sub>
+    <td width="33%" valign="top">
+      <strong>02 · Purpose-built experiences</strong><br />
+      Dedicated workflows for each role across web and Android, rather than one interface for everyone.
     </td>
-    <td width="33%" align="center">
-      <strong>Tenant-safe by design</strong><br />
-      <sub>Every school-scoped record is protected by membership and role-aware authorization.</sub>
+    <td width="33%" valign="top">
+      <strong>03 · School-scoped access</strong><br />
+      Membership-aware access and server-side permissions designed to keep school workspaces separate.
     </td>
   </tr>
 </table>
 
-## Product tour
+## Product experience
 
+### SchoolDB · family and student workspace
 The self-service experience is designed for quick, mobile-first access to the
 information families use most.
 
@@ -70,6 +100,31 @@ information families use most.
 > Screenshots use anonymized demo data. Do not commit real student, parent,
 > staff, payment, or contact information.
 
+### SchoolDB · Android daily workspace
+
+- Family and student daily agenda, homework discovery, attendance, fees and notices.
+- Teacher shortcuts, searchable attendance registers, homework and marks.
+- Dedicated administrator, accountant and receptionist workspaces.
+- Offline dashboard caching and queued teacher attendance, homework and marks where supported.
+
+[Explore the main Android app →](android/README.md)
+
+### School Support · Android 4.0
+
+- Ticket conversations, assignments, priorities, internal notes and activity history.
+- School-shared quick-reply templates and scheduled SLA escalation alerts.
+- Account-bound background reply delivery, failed-reply recovery and per-ticket routine notification mute controls.
+- Parent query QR workflow and school-scoped push notifications.
+
+[Explore the support app →](school-support-android/README.md)
+
+### SchoolDB · brand website
+
+Module-first product discovery, responsive navigation and tailored demonstration enquiries
+help prospective schools understand the platform before onboarding.
+
+[Explore the official website →](https://www.schooldb.co.in/)
+
 ## Platform modules
 
 | Area | What it covers |
@@ -79,8 +134,10 @@ information families use most.
 | **Attendance** | Daily and subject attendance, staff attendance, leave workflows, and operational reporting |
 | **Fees & finance** | Fee structures, invoices, discounts, collections, receipts, refunds, reminders, and reconciliation |
 | **People & access** | Staff directories, role-based membership, onboarding, invitations, and user lifecycle management |
-| **Communication** | Notices, push notifications, WhatsApp messaging, alerts, and delivery tracking |
+| **Communication** | Notices, parent–teacher inbox, rule-based automations, push notifications, Resend email, WhatsApp alerts, approvals, retries, and delivery tracking |
 | **Transport & operations** | Routes, stops, vehicles, drivers, assignments, and operational records |
+| **Support & service desk** | Staff tickets, parent queries, assignment, reply templates, escalation and activity history |
+| **Library & school operations** | Library loans, inventory, visitors, health, authorized pickup and maintenance workflows |
 | **Self-service** | Dedicated parent and student experiences for attendance, homework, notices, fees, and receipts |
 
 ### Role-based journeys
@@ -99,7 +156,9 @@ information families use most.
 
 ```mermaid
 flowchart LR
-  U[Staff, parents, and students] --> N[Next.js App Router]
+  U[Web users] --> N[Next.js App Router]
+  M[SchoolDB Android] --> N
+  T[School Support Android] --> N
   N --> A[Clerk authentication]
   N --> Z[School and role authorization]
   Z --> P[Prisma ORM]
@@ -123,7 +182,8 @@ jobs, payment callbacks, and messaging workflows.
 
 | Layer | Technology |
 | --- | --- |
-| Application | Next.js 16 App Router, React 19, TypeScript |
+| Web application | Next.js 16 App Router, React 19, TypeScript |
+| Native mobile | Kotlin, Jetpack Compose, Gradle |
 | Styling | Tailwind CSS 4, Radix UI, Lucide icons |
 | Authentication | Clerk |
 | Data | PostgreSQL, Prisma ORM 7 |
@@ -131,13 +191,13 @@ jobs, payment callbacks, and messaging workflows.
 | Messaging | Meta WhatsApp Cloud API |
 | Notifications | Firebase Admin, Firebase Cloud Messaging, Web Push |
 | Storage | Local development storage or Vercel Blob |
-| Quality | Node.js test runner, Playwright, TypeScript, ESLint |
+| Quality | GitHub Actions, Node.js test runner, Playwright, TypeScript, ESLint, Android lint and unit tests |
 
 ## Quick start
 
 ### Prerequisites
 
-- Node.js 20 or newer
+- Node.js 22 (matches the repository CI)
 - npm
 - PostgreSQL
 - A Clerk application
@@ -147,8 +207,8 @@ jobs, payment callbacks, and messaging workflows.
 ### 1. Install the project
 
 ```bash
-git clone <your-authorized-repository-url>
-cd schooldb
+git clone https://github.com/harikiran-dev-schooldb/schooldb-v2.git
+cd schooldb-v2
 npm ci
 ```
 
@@ -217,10 +277,12 @@ Use `.env.example` as the source of truth. The main groups are:
 | Bootstrap | `SCHOOLDB_BOOTSTRAP_SECRET` |
 | Payments | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` |
 | WhatsApp | `META_PHONE_NUMBER_ID`, `META_WA_TOKEN`, `META_APP_SECRET`, `META_WABA_ID` |
-| Email OTP | `RESEND_API_KEY`, `AUTH_EMAIL_FROM` |
+| Email OTP | `SCHOOLDB_EMAIL_OTP_ENABLED`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM` |
 | Push | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, VAPID keys |
 | Storage | `SCHOOLDB_PRIVATE_STORAGE_DIR`, `BLOB_READ_WRITE_TOKEN` |
 | End-to-end tests | `E2E_BASE_URL`, `E2E_SCHOOL_SLUG`, `E2E_AUTH_STATE` |
+
+Passkeys use the existing Clerk integration and do not require another environment variable. Enable Passkeys for the Clerk production instance before rollout; Resend email OTP remains the recovery sign-in path.
 
 > [!CAUTION]
 > Never commit `.env.local`, API tokens, service-account JSON, payment secrets,
@@ -302,7 +364,11 @@ for supported production document and export workflows.
 | `npm run web-push:keys` | Generate Web Push VAPID keys |
 | `npm run db:migrate:deploy` | Apply production database migrations |
 
-## Testing
+## Quality & release engineering
+
+The [CI workflow](.github/workflows/ci.yml) checks the web application, database migration path, dependency audit, and both Android projects. Public-page end-to-end tests run on main-branch pushes. Refer to [GitHub Actions](https://github.com/harikiran-dev-schooldb/schooldb-v2/actions) for current run results rather than a hard-coded passing-test count.
+
+### Web verification
 
 Run the local quality gate:
 
@@ -341,6 +407,19 @@ provided. It creates fictional records without phone numbers, notification jobs,
 or external payments. Run `npm run demo:check -- --strict` afterward to verify
 that every readiness check passes.
 
+### Android verification
+
+Use the relevant Android project directory with its Gradle wrapper:
+
+```bash
+./gradlew lintDebug lintRelease testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+```
+
+Signed release APK and AAB files are produced by the Android Release Artifacts workflow
+and are not committed to the repository. Release signing and Firebase configuration
+are described in the respective [main app](android/README.md) and
+[support app](school-support-android/README.md) guides.
+
 ## Security and tenancy
 
 - Keep all school data queries scoped by `schoolId` or an equivalent tenant key.
@@ -368,7 +447,10 @@ Repository documentation:
 ## Project structure
 
 ```text
-schooldb/
+schooldb-v2/
+├── android/                    # Main native Android app
+├── school-support-android/     # Dedicated support Android app
+├── .github/workflows/          # CI and release automation
 ├── prisma/                     # Schema and migrations
 ├── public/
 │   └── product-screenshots/    # Anonymized README and guide captures
@@ -430,5 +512,6 @@ authorization from the owner.
 
 <p align="center">
   <strong>SchoolDB</strong><br />
-  <sub>Clarity for the people who keep a school moving.</sub>
+  <sub>Clarity for the people who keep a school moving.</sub><br />
+  <a href="https://www.schooldb.co.in/">schooldb.co.in</a>
 </p>

@@ -24,10 +24,11 @@ import {
 import { toast } from "sonner";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
-import { isOperationalRole, isSelfServiceRole } from "@/lib/access-control";
+import { isSelfServiceRole } from "@/lib/access-control";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 
 import OTPLogin from "./OTPLogin";
+import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
 
 const FEATURES = [
   {
@@ -67,14 +68,17 @@ type Props = {
   schoolSlug: string;
   schoolName: string;
   schoolLogo: string | null;
+  googleEnabled?: boolean;
+  emailOtpEnabled?: boolean;
+  schooldbEmailOtp?: boolean;
+  mobileOtpEnabled?: boolean;
 };
 type LoginMode = "OTP" | "EMAIL";
 type AccountChoice = { id: string; role: string; name: string };
 
 function destinationForRole(schoolSlug: string, role?: string) {
   if (role && isSelfServiceRole(role)) return `/${schoolSlug}/my`;
-  if (role === "TEACHER") return `/${schoolSlug}/teacher/dashboard`;
-  if (role && isOperationalRole(role)) return `/${schoolSlug}/dashboard`;
+  // Resolve operational landing on the authenticated school entry.
   return `/${schoolSlug}`;
 }
 
@@ -92,7 +96,15 @@ function errorMessage(error: unknown) {
   return "Something went wrong. Please try again.";
 }
 
-export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
+export function TenantOtpSignIn({
+  schoolSlug,
+  schoolName,
+  schoolLogo,
+  googleEnabled = false,
+  emailOtpEnabled = true,
+  schooldbEmailOtp = false,
+  mobileOtpEnabled = true,
+}: Props) {
   const { isLoaded: userLoaded, isSignedIn } = useUser();
   const { fetchStatus: signInStatus, signIn } = useSignIn();
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -104,7 +116,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
   const [resendTimer, setResendTimer] = useState(0);
   const [isSending, setIsSending] = useState(false);
   const [currentFeature, setCurrentFeature] = useState(0);
-  const [loginMode, setLoginMode] = useState<LoginMode>("OTP");
+  const [loginMode, setLoginMode] = useState<LoginMode>(mobileOtpEnabled ? "OTP" : "EMAIL");
   const [isArriving, setIsArriving] = useState(false);
   const [isEnteringWorkspace, setIsEnteringWorkspace] = useState(false);
   const [accountChoices, setAccountChoices] = useState<AccountChoice[]>([]);
@@ -125,15 +137,8 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
       if (workspaceTransitionStartedRef.current) return;
 
       workspaceTransitionStartedRef.current = true;
-      // The login page already owns the transition. Do not ask the destination
-      // layout to render a second full-screen transition after navigation.
-      window.sessionStorage.removeItem("schooldb-workspace-transition");
-
       setIsEnteringWorkspace(true);
-      // Allow one frame for immediate feedback, then navigate without an
-      // artificial delay. The previous 1.2s timer made a successful login feel
-      // slow even when authentication and the destination were already ready.
-      window.requestAnimationFrame(() => window.location.replace(destination));
+      navigateAfterSchoolBrand(destination);
     },
     [],
   );
@@ -243,10 +248,18 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
     }
     setIsSending(true);
     try {
-      const result = await signIn.emailCode.sendCode({
-        emailAddress: emailAddress.trim(),
-      });
-      if (result.error) throw result.error;
+      if (schooldbEmailOtp) {
+        const response = await fetch("/api/v1/public/auth/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel: "EMAIL", email: emailAddress.trim(), schoolSlug }),
+        });
+        const data = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(data.error || "Unable to send email OTP.");
+      } else {
+        const result = await signIn.emailCode.sendCode({ emailAddress: emailAddress.trim() });
+        if (result.error) throw result.error;
+      }
       setEmailCode("");
       setEmailCodeSent(true);
       setResendTimer(30);
@@ -266,12 +279,31 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
     }
     setIsSending(true);
     try {
-      const result = await signIn.emailCode.verifyCode({ code: emailCode });
-      if (result.error) throw result.error;
-      if (signIn.status !== "complete") {
-        throw new Error("Email verification could not be completed.");
+      if (schooldbEmailOtp) {
+        const response = await fetch("/api/v1/public/auth/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "VERIFY", channel: "EMAIL", email: emailAddress.trim(), otp: emailCode, schoolSlug }),
+        });
+        const data = await response.json() as {
+          error?: string; token?: string; role?: string;
+          requiresAccountSelection?: boolean; challengeId?: string; accounts?: AccountChoice[];
+        };
+        if (!response.ok) throw new Error(data.error || "Email OTP verification failed.");
+        if (data.requiresAccountSelection && data.challengeId && data.accounts?.length) {
+          setChallengeId(data.challengeId);
+          setAccountChoices(data.accounts);
+          toast.success("Email verified. Choose an account or role.");
+          return;
+        }
+        if (!data.token) throw new Error("Authentication could not be completed.");
+        await completeSignIn(data.token, data.role);
+      } else {
+        const result = await signIn.emailCode.verifyCode({ code: emailCode });
+        if (result.error) throw result.error;
+        if (signIn.status !== "complete") throw new Error("Email verification could not be completed.");
+        await finalizeSignIn();
       }
-      await finalizeSignIn();
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -390,50 +422,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
 
   return (
     <main className={"schooldb-auth-scene relative min-h-screen overflow-hidden bg-[#f5f7ff] px-4 py-5 text-slate-950 sm:px-7 lg:px-9 lg:py-7 xl:px-12 " + (isArriving ? "is-arriving" : "")}>
-      {isEnteringWorkspace && (
-        <div
-          className="schooldb-workspace-launch fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
-          role="status"
-          aria-live="polite"
-          aria-label={`Signing in to ${schoolName}`}
-        >
-          <div className="schooldb-workspace-grid absolute inset-0" aria-hidden="true" />
-          <div className="schooldb-workspace-launch-flare absolute size-44 rounded-full" aria-hidden="true" />
-          <div className="schooldb-workspace-launch-content relative flex w-[min(88vw,420px)] flex-col items-center text-center">
-            <div className="relative flex size-36 items-center justify-center sm:size-40">
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-indigo-200/70" />
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-indigo-100" />
-              <div className="schooldb-workspace-logo-halo absolute inset-7 rounded-[32px]" />
-              <SchoolLogo
-                src={schoolLogo}
-                schoolName={schoolName}
-                sizes="88px"
-                className="schooldb-shared-logo relative size-[88px] rounded-[25px] border-white shadow-[0_20px_55px_rgba(15,23,42,.16)] ring-8 ring-white/70"
-                priority
-              />
-              <span className="schooldb-workspace-verified absolute bottom-3 right-2 flex size-8 items-center justify-center rounded-full border-2 border-white/70 bg-emerald-400 text-emerald-950 shadow-lg sm:right-3">
-                <CheckCircle2 className="size-4 stroke-[3]" />
-              </span>
-            </div>
-
-            <p className="mt-7 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600">
-              Access granted
-            </p>
-            <h2 className="mt-3 text-2xl font-black tracking-[-0.035em] text-slate-950 sm:text-3xl">
-              {schoolName}
-            </h2>
-            <p className="mt-2 text-sm font-semibold text-slate-500">
-              Connecting your secure workspace
-            </p>
-            <div
-              className="mt-7 h-1.5 w-full overflow-hidden rounded-full border border-slate-200/80 bg-slate-100/90 shadow-inner"
-              aria-hidden="true"
-            >
-              <div className="schooldb-workspace-progress h-full rounded-full" />
-            </div>
-          </div>
-        </div>
-      )}
+      {isEnteringWorkspace && <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified />}
       {isArriving && !isEnteringWorkspace && (
         <div className="schooldb-auth-arrival pointer-events-none fixed inset-0 z-50 flex items-center justify-center" aria-hidden="true">
           <div className="schooldb-auth-arrival-orbit absolute size-52 rounded-full border border-white/25" />
@@ -575,7 +564,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                     )}
                     {emailMode ? "Email OTP" : "WhatsApp OTP"}
                   </span>
-                  {emailMode && (
+                  {emailMode && mobileOtpEnabled && (
                     <button
                       type="button"
                       onClick={() => switchLoginMode("OTP")}
@@ -586,7 +575,11 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                   )}
                 </div>
 
-                {emailMode ? (
+                {!emailOtpEnabled && !mobileOtpEnabled ? (
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
+                    Continue with Google using the registered email for this school.
+                  </div>
+                ) : emailMode && accountChoices.length === 0 ? (
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -598,7 +591,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                   >
                     <label className="grid gap-2.5">
                       <span className="text-sm font-bold text-slate-700">
-                        School email ID
+                        {schooldbEmailOtp ? "Registered SchoolDB email ID" : "School email ID"}
                       </span>
                       <div className="group relative">
                         <Mail className="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-500" />
@@ -692,7 +685,7 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                       <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
                       <div>
                         <p className="text-sm font-bold text-emerald-950">
-                          Mobile number verified
+                          {emailMode ? "Email verified" : "Mobile number verified"}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-emerald-700">
                           Select the person and role you want to continue as.
@@ -731,10 +724,10 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
 
                     <button
                       type="button"
-                      onClick={resetPhone}
+                      onClick={() => emailMode ? switchLoginMode("EMAIL") : resetPhone()}
                       className="text-xs font-bold text-slate-500 transition hover:text-indigo-600"
                     >
-                      Use a different mobile number
+                      {emailMode ? "Use a different email address" : "Use a different mobile number"}
                     </button>
                   </div>
                 ) : (
@@ -786,14 +779,14 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                       )}
                     </button>
 
-                    <div className="flex items-center gap-3 pt-1">
+                    {emailOtpEnabled && <div className="flex items-center gap-3 pt-1">
                       <div className="h-px flex-1 bg-slate-100" />
                       <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                         Alternative sign in
                       </span>
                       <div className="h-px flex-1 bg-slate-100" />
-                    </div>
-                    <button
+                    </div>}
+                    {emailOtpEnabled && <button
                       type="button"
                       onClick={() => switchLoginMode("EMAIL")}
                       className="group flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
@@ -801,8 +794,24 @@ export function TenantOtpSignIn({ schoolSlug, schoolName, schoolLogo }: Props) {
                       <Mail className="size-4 text-indigo-600" />
                       Use email OTP instead
                       <ChevronRight className="size-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
-                    </button>
+                    </button>}
                   </form>
+                )}
+
+                {googleEnabled && !accountChoices.length && !pendingVerification && !emailCodeSent && (
+                  <div className="mt-3 space-y-2">
+                    <a href={`/api/v1/public/auth/google/start?schoolSlug=${encodeURIComponent(schoolSlug)}`}
+                       className="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50">
+                      <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
+                        <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/>
+                        <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/>
+                        <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/>
+                        <path fill="#EA4335" d="M24 12c3 0 5.7 1.1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/>
+                      </svg>
+                      Continue with Google
+                    </a>
+                    <p className="text-center text-[11px] text-slate-500">Use your registered Google email. Shared emails require OTP login.</p>
+                  </div>
                 )}
 
                 <div className="my-7 flex items-center gap-3">

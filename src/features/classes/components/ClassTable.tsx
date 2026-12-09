@@ -1,5 +1,6 @@
 "use client";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { classColumns } from "../columns";
@@ -7,6 +8,8 @@ import { useClassTable } from "../hooks/useClassTable";
 import { ClassToolbar } from "./ClassToolbar";
 
 export function ClassTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:classes-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const {
     classes,
     loading,
@@ -25,7 +28,7 @@ export function ClassTable() {
   } = useClassTable();
 
   return (
-    <DataGrid
+    <DataGrid key={viewKey} viewStorageKey={viewKey}
       columns={classColumns}
       data={classes}
       loading={loading}

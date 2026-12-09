@@ -2,7 +2,6 @@ package com.schooldb.support
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +13,7 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.sp
 
 internal val Ink = Color(0xFF0F172A)
 internal val Muted = Color(0xFF64748B)
-internal val Canvas = Color(0xFFF5F7FC)
+internal val Canvas = Color(0xFFF4F6FA)
 internal val Indigo = SchoolBrand.primary
-internal val Line = Color(0xFFE0E7FF)
-internal val Navy = Color(0xFF312E81)
+internal val Line = Color(0xFFE1E6EF)
+internal val Navy = Color(0xFF172554)
 internal val Violet = SchoolBrand.secondary
 internal val SchoolGreen = Color(0xFF008B83)
 internal val SchoolGold = SchoolBrand.accent
@@ -62,7 +62,7 @@ private val SupportLightColors = lightColorScheme(
     surfaceVariant = Color(0xFFF0F3F7),
     onSurfaceVariant = Muted,
     outline = Line,
-    outlineVariant = Color(0xFFEDF0F4),
+    outlineVariant = Color(0xFFE3E8F1),
     error = Color(0xFFC33D47),
 )
 
@@ -93,27 +93,27 @@ private val SupportTypography = Typography(
     headlineLarge = TextStyle(fontSize = 31.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
     headlineMedium = TextStyle(fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
     headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
     labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
     labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp),
 )
 
 private val SupportShapes = Shapes(
-    extraSmall = RoundedCornerShape(14.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 @Composable
 internal fun SupportTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
@@ -145,25 +145,25 @@ internal fun BrandMark(modifier: Modifier = Modifier) {
 @Composable
 internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 2.dp) {
-        Column(Modifier.padding(20.dp), content = content)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
+        Column(Modifier.padding(14.dp), content = content)
     }
 }
 
 @Composable
 internal fun SectionTitle(title: String, subtitle: String?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 internal fun Pill(label: String, tint: Color, modifier: Modifier = Modifier) {
-    Row(modifier.background(tint.copy(alpha = 0.11f), CircleShape).padding(horizontal = 11.dp, vertical = 6.dp),
+    Row(modifier.background(tint.copy(alpha = 0.09f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(6.dp).background(tint, CircleShape))
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(5.dp))
         Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -184,23 +184,15 @@ internal fun priorityTint(priority: String): Color = when (priority) {
 /** Matches the main Android app's rounded, light gradient page headers. */
 @Composable
 internal fun SupportHeaderSurface(content: @Composable BoxScope.() -> Unit) {
-    val shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    Box(Modifier.fillMaxWidth().shadow(14.dp, shape,
-        ambientColor = Ink.copy(alpha = .07f), spotColor = Ink.copy(alpha = .10f))
-        .clip(shape).background(Brush.linearGradient(listOf(
-            Color.White, Color(0xFFF7F8FF), Color(0xFFEEF2FF), Color(0xFFF7F3FF),
-        )))
-        .border(1.dp, Line, shape)) {
-        // Keep the decorative circles out of this Box's intrinsic measurement. A
-        // direct 172.dp child made every header at least that tall, leaving a large
-        // empty gap below the title row on phones.
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.size(172.dp).align(Alignment.TopEnd)
-                .background(Color(0xFF818CF8).copy(alpha = .075f), CircleShape))
-            Box(Modifier.size(92.dp).align(Alignment.BottomStart)
-                .background(Color(0xFFA78BFA).copy(alpha = .07f), CircleShape))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+    ) {
+        Column {
+            Box(Modifier.fillMaxWidth(), content = content)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        content()
     }
 }
 
@@ -212,11 +204,11 @@ internal fun SupportHeaderAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(42.dp),
-        shape = CircleShape,
-        color = Color.White.copy(alpha = .88f),
-        border = BorderStroke(1.dp, Color(0xFFD8E0FF)),
-        shadowElevation = 2.dp,
+        modifier = modifier.size(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center, content = content)
     }
@@ -225,7 +217,7 @@ internal fun SupportHeaderAction(
 @Composable
 internal fun SupportPageHeading(title: String, subtitle: String, eyebrow: String = "SCHOOL SUPPORT") {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
-        Text(eyebrow, color = Indigo, style = MaterialTheme.typography.labelSmall)
+        Text(eyebrow, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(6.dp))
         Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(6.dp))
@@ -237,8 +229,8 @@ internal fun SupportPageHeading(title: String, subtitle: String, eyebrow: String
 internal fun SupportEmptyState(title: String, message: String, icon: ImageVector = Icons.Outlined.ConfirmationNumber) {
     SurfaceCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Indigo.copy(alpha = .08f)) {
-                Icon(icon, null, Modifier.padding(16.dp).size(28.dp), tint = Indigo)
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(icon, null, Modifier.padding(16.dp).size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.height(16.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -250,27 +242,39 @@ internal fun SupportEmptyState(title: String, message: String, icon: ImageVector
 }
 
 @Composable
-internal fun SupportNavigationDock(selected: String, onSelect: (String) -> Unit) {
-    val shape = RoundedCornerShape(31.dp)
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp)
-        .shadow(18.dp, shape, ambientColor = Ink.copy(alpha = .10f), spotColor = Ink.copy(alpha = .14f)),
-        shape = shape, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.background(MaterialTheme.colorScheme.surface)
-            .padding(5.dp)) {
-            listOf("Overview" to Icons.Outlined.Dashboard, "Tickets" to Icons.Outlined.ConfirmationNumber,
-                "Analytics" to Icons.Outlined.BarChart, "Profile" to Icons.Outlined.Person).forEach { (tab, icon) ->
-                val active = selected == tab
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(25.dp))
-                    .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
-                    .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(icon, null, Modifier.size(22.dp), tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                    Text(tab, style = MaterialTheme.typography.labelMedium,
-                        color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
-                }
+internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int, onSelect: (String) -> Unit) {
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NavigationBar(
+            modifier = Modifier.heightIn(min = 64.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        ) {
+            listOf(
+                "Overview" to Icons.Outlined.Dashboard,
+                "Tickets" to Icons.Outlined.ConfirmationNumber,
+                if (admin) "Analytics" to Icons.Outlined.BarChart else "Updates" to Icons.Outlined.Notifications,
+                "Profile" to Icons.Outlined.Person,
+            ).forEach { (tab, icon) ->
+                NavigationBarItem(
+                    selected = selected == tab,
+                    onClick = { if (selected != tab) onSelect(tab) },
+                    icon = {
+                        BadgedBox(badge = { if (tab == "Updates" && unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+                            Icon(icon, contentDescription = null)
+                        }
+                    },
+                    label = { Text(if (tab == "Overview") "Home" else tab, maxLines = 1, fontWeight = if (selected == tab) FontWeight.Bold else FontWeight.Medium) },
+                    alwaysShowLabel = true,
+                    colors = NavigationBarItemDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
             }
         }
     }

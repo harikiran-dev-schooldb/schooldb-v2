@@ -156,12 +156,15 @@ export async function resolveOtpAccounts(schoolId: string, phone: string) {
 export async function resolveEmailOtpAccounts(schoolId: string, email: string) {
   const staffUsers = await prisma.user.findMany({
     where: {
-      email: { equals: email, mode: "insensitive" },
       memberships: {
         some: {
           schoolId,
           isActive: true,
           role: { in: [...STAFF_ROLES] },
+          OR: [
+            { loginEmailManaged: true, loginEmail: email },
+            { loginEmailManaged: false, user: { email: { equals: email, mode: "insensitive" } } },
+          ],
         },
       },
     },

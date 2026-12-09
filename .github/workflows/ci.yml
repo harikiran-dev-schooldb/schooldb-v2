@@ -3,6 +3,7 @@ name: CI
 on:
   workflow_dispatch:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
@@ -14,9 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","Linux","ARM64","schooldb-web"]') }}
+    timeout-minutes: 5
+    outputs:
+      main: ${{ steps.select.outputs.main }}
+      support: ${{ steps.select.outputs.support }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - name: Select Android suites (full validation if uncertain)
+        id: select
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-select-android.mjs
+
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","Linux","ARM64","schooldb-web"]') }}
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:17-alpine
@@ -35,11 +56,13 @@ jobs:
       DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb
       DIRECT_DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
+      - name: Reject unresolved merge conflicts
+        run: npm run check:conflicts
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
@@ -47,11 +70,26 @@ jobs:
       - run: npm test
       - run: npm run validate
       - run: npm run db:migrate:deploy
+      - name: Verify cross-school vault constraints
+        run: node scripts/verify-vault-tenant-isolation.mjs
+      - name: Verify contact access database constraints
+        run: node scripts/verify-contact-access-foundation.mjs
+      - name: Verify disposable database backup and restore
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          RESTORE_VERIFY_DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb_restore_verify
+        run: |
+          set -euo pipefail
+          docker exec "$POSTGRES_CONTAINER" createdb -U schooldb schooldb_restore_verify
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U schooldb -Fc schooldb > "$RUNNER_TEMP/schooldb-restore.dump"
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U schooldb --exit-on-error -d schooldb_restore_verify < "$RUNNER_TEMP/schooldb-restore.dump"
+          npm run db:restore:verify
+          rm -f "$RUNNER_TEMP/schooldb-restore.dump"
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
 
   public-e2e:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -76,8 +114,8 @@ jobs:
       E2E_SKIP_AUTH_REFRESH: "true"
       E2E_PRODUCTION_SERVER: "true"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -86,50 +124,281 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e:public
 
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [android, school-support-android]
+  android-main:
+    name: android (android)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
+        with:
+          persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
-        working-directory: ${{ matrix.project }}
+        working-directory: android
         run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
 
-  android-instrumentation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [android, school-support-android]
+  android-support:
+    name: android (school-support-android)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
+        with:
+          persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Test, lint, and build debug and release variants
+        working-directory: school-support-android
+        run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
+
+  android-instrumentation-main:
+    name: android-instrumentation (android)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
+        with:
+          persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Enable KVM acceleration
+        if: runner.os == 'Linux'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify macOS emulator prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          emulator -accel-check
+          adb start-server
+          devices="$(adb devices)"
+          if ! printf '%s\n' "$devices" | grep -q '^List of devices attached'; then
+            echo "::error::Could not verify ADB device list."
+            exit 1
+          fi
+          count="$(printf '%s\n' "$devices" | awk '/^List of devices attached/ {seen=1; next} seen && NF {n++} END {print n+0}')"
+          if [ "$count" -ne 0 ]; then
+            echo "::error::$count Android device(s) or emulator(s) connected. Disconnect them before CI instrumentation."
+            exit 1
+          fi
+          if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
+            echo "::error::Dedicated CI emulator ports are in use."
+            exit 1
+          fi
       - name: Run Android UI smoke test on an emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          arch: x86_64
+          arch: ${{ runner.os == 'macOS' && 'arm64-v8a' || 'x86_64' }}
+          target: ${{ runner.os == 'macOS' && 'google_apis' || 'default' }}
+          avd-name: schooldb-ci-api35
+          emulator-port: ${{ runner.os == 'macOS' && '5580' || '5554' }}
           profile: pixel_6
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: cd ${{ matrix.project }} && ./gradlew connectedDebugAndroidTest --no-daemon
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon
+
+  android-instrumentation-support:
+    name: android-instrumentation (school-support-android)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/schooldb-ci.gitconfig
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_TERMINAL_PROMPT: "0"
+        with:
+          persist-credentials: false
+      - name: Use installed Homebrew Java 17
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          jdk=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+          if [ ! -x "$jdk/bin/java" ]; then
+            echo "::error::Install openjdk@17 on the macOS runner with Homebrew."
+            exit 1
+          fi
+          "$jdk/bin/java" -version
+          "$jdk/bin/java" -version 2>&1 | grep -E 'version "17\.'
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: runner.os != 'macOS'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare isolated macOS Gradle environment
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          test -d "$sdk/platforms"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$RUNNER_TEMP/schooldb-gradle" >> "$GITHUB_ENV"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          if [ -d "$sdk/cmdline-tools/latest/bin" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Enable KVM acceleration
+        if: runner.os == 'Linux'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify macOS emulator prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          emulator -accel-check
+          adb start-server
+          devices="$(adb devices)"
+          if ! printf '%s\n' "$devices" | grep -q '^List of devices attached'; then
+            echo "::error::Could not verify ADB device list."
+            exit 1
+          fi
+          count="$(printf '%s\n' "$devices" | awk '/^List of devices attached/ {seen=1; next} seen && NF {n++} END {print n+0}')"
+          if [ "$count" -ne 0 ]; then
+            echo "::error::$count Android device(s) or emulator(s) connected. Disconnect them before CI instrumentation."
+            exit 1
+          fi
+          if lsof -nP -iTCP:5580 -sTCP:LISTEN || lsof -nP -iTCP:5581 -sTCP:LISTEN; then
+            echo "::error::Dedicated CI emulator ports are in use."
+            exit 1
+          fi
+      - name: Run Android UI smoke test on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: ${{ runner.os == 'macOS' && 'arm64-v8a' || 'x86_64' }}
+          target: ${{ runner.os == 'macOS' && 'google_apis' || 'default' }}
+          avd-name: schooldb-ci-api35
+          emulator-port: ${{ runner.os == 'macOS' && '5580' || '5554' }}
+          profile: pixel_6
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: cd school-support-android && ./gradlew connectedDebugAndroidTest --no-daemon
 
   authenticated-e2e:
     if: github.event_name == 'workflow_dispatch'
@@ -141,8 +410,8 @@ jobs:
       E2E_SCHOOL_SLUG: ${{ vars.E2E_SCHOOL_SLUG }}
       E2E_AUTH_STATE_BASE64: ${{ secrets.E2E_AUTH_STATE_BASE64 }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm

@@ -1,11 +1,9 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
 import {
   BellRing,
   BarChart3,
   CheckCircle2,
-  Fingerprint,
   Share2,
   Send,
   Smartphone,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurityPanel";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,7 +59,6 @@ export function PwaControlCenter({
   schoolSlug: string;
   canViewDeliveryReports: boolean;
 }) {
-  const { user } = useUser();
   const [pushState, setPushState] = useState<BrowserPushState>("unsupported");
   const [preferences, setPreferences] = useState(defaultNotificationPreferences);
   const [serviceWorker, setServiceWorker] = useState("Checking");
@@ -166,19 +164,6 @@ export function PwaControlCenter({
     }
   }
 
-  async function createPasskey() {
-    if (!user) return;
-    setBusy(true);
-    try {
-      await user.createPasskey();
-      toast.success("Passkey added. You can use your device lock or biometrics to sign in.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Passkeys are not enabled for this sign-in account.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function shareApp() {
     const data = { title: "SchoolDB", text: "Open the SchoolDB school app", url: window.location.origin };
     try {
@@ -236,19 +221,8 @@ export function PwaControlCenter({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Fingerprint className="size-5 text-primary" /> Passkeys and sharing</CardTitle>
-            <CardDescription>Use this device&apos;s screen lock, fingerprint, or Face ID for a faster sign-in.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">Passkeys on your account: <strong className="text-foreground">{user?.passkeys.length ?? 0}</strong></p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={busy || !user} onClick={() => void createPasskey()}><Fingerprint className="size-4" /> Add passkey</Button>
-              <Button type="button" variant="outline" onClick={() => void shareApp()}><Share2 className="size-4" /> Share SchoolDB</Button>
-            </div>
-          </CardContent>
-        </Card>
+        <AccountSecurityPanel />
+        <Button type="button" variant="outline" onClick={() => void shareApp()}><Share2 className="size-4" /> Share SchoolDB</Button>
       </div>
 
       {canViewDeliveryReports && (

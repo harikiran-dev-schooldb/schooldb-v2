@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { AttendanceSessionType, WeekDay } from "@/generated/prisma/client";
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
@@ -299,7 +300,8 @@ export async function GET() {
           rollNo: enrollment.rollNo,
           imageUrl: enrollment.student.imageUrl,
           status: enrollment.student.status,
-          mobileNumber: enrollment.student.phone,
+          mobileNumber: contactAccessPreviewEnabled(membership.schoolId) ? null : enrollment.student.phone,
+          contactPrivacyPreview: contactAccessPreviewEnabled(membership.schoolId),
           dateOfBirth: enrollment.student.dob.toISOString().slice(0, 10),
           parentName:
             enrollment.student.fatherName?.trim() ||

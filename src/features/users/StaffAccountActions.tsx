@@ -37,13 +37,15 @@ import {
 
 export function CreateStaffAccountButton({
   canCreateAdministrators,
+  admissionsOnly=false,
 }: {
   canCreateAdministrators: boolean;
+  admissionsOnly?:boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [preset, setPreset] = useState("RECEPTIONIST");
+  const [preset, setPreset] = useState(admissionsOnly?"ADMISSIONS_OFFICER":"RECEPTIONIST");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,6 +59,7 @@ export function CreateStaffAccountButton({
         body: JSON.stringify({
           fullName: form.get("fullName"),
           phone: form.get("phone"),
+          email: form.get("email"),
           preset,
         }),
       });
@@ -66,7 +69,7 @@ export function CreateStaffAccountButton({
         throw new Error(result.message || "Unable to create account.");
       }
 
-      toast.success("Staff WhatsApp login created");
+      toast.success("Staff login created");
       setOpen(false);
       refreshTable("staff-accounts");
       router.refresh();
@@ -93,8 +96,7 @@ export function CreateStaffAccountButton({
           <DialogHeader>
             <DialogTitle>Create staff user</DialogTitle>
             <DialogDescription>
-              The user will sign in using a WhatsApp OTP sent to this mobile
-              number.
+              WhatsApp login remains available. Staff can sign in directly with their registered email and a login OTP.
             </DialogDescription>
           </DialogHeader>
 
@@ -121,6 +123,11 @@ export function CreateStaffAccountButton({
             </div>
 
             <div className="grid gap-2">
+              <Label htmlFor="staff-email">Registered email (optional)</Label>
+              <Input id="staff-email" name="email" type="email" maxLength={254} placeholder="name@school.edu" />
+              <p className="text-xs text-muted-foreground">Email OTP is available immediately. The first successful email login confirms ownership.</p>
+            </div>
+            <div className="grid gap-2">
               <Label>Position and access</Label>
               <Select value={preset} onValueChange={setPreset}>
                 <SelectTrigger>
@@ -140,15 +147,14 @@ export function CreateStaffAccountButton({
                       Vice Principal
                     </SelectItem>
                   ) : null}
-                  <SelectItem value="ACCOUNTANT">Accountant</SelectItem>
+                  {admissionsOnly?<SelectItem value="ADMISSIONS_OFFICER">Admissions Officer</SelectItem>:<SelectItem value="ACCOUNTANT">Accountant</SelectItem>}
                   <SelectItem value="RECEPTIONIST">Receptionist</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <p className="rounded-xl bg-muted p-3 text-xs leading-5 text-muted-foreground">
-              Teachers are created from the Teachers page so their login stays
-              linked to allocations, attendance, and homework.
+              {admissionsOnly?"Admissions Officers use the Receptionist role with school-package restrictions. School administrators manage settings and final approvals.":"Teachers are created from the Teachers page so their login stays linked to allocations, attendance, and homework."}
             </p>
           </div>
 
@@ -177,6 +183,8 @@ type EditableStaffAccount = {
   clerkUserId: string;
   name: string;
   phone: string;
+  email: string;
+  emailStatus: string;
   role: string;
   designation: string;
   isActive: boolean;
@@ -192,6 +200,7 @@ export function EditStaffAccountButton({
   const [pending, setPending] = useState(false);
   const [fullName, setFullName] = useState(account.name);
   const [phone, setPhone] = useState(account.phone);
+  const [email,setEmail] = useState(account.email);
   const [designation, setDesignation] = useState(
     account.designation || roleLabel(account.role),
   );
@@ -206,6 +215,7 @@ export function EditStaffAccountButton({
     if (nextOpen) {
       setFullName(account.name);
       setPhone(account.phone);
+      setEmail(account.email);
       setDesignation(account.designation || roleLabel(account.role));
       setRole(account.role);
       setActive(account.isActive);
@@ -223,6 +233,7 @@ export function EditStaffAccountButton({
         body: JSON.stringify({
           fullName,
           phone,
+          email,
           designation,
           role,
           active,
@@ -326,6 +337,11 @@ export function EditStaffAccountButton({
               </p>
             </div>
 
+            <div className="grid gap-2">
+              <Label htmlFor={`edit-staff-email-${account.id}`}>Registered email (optional)</Label>
+              <Input id={`edit-staff-email-${account.id}`} type="email" value={email} onChange={event=>setEmail(event.target.value)} maxLength={254} />
+              <p className="text-xs text-muted-foreground">Status: {account.emailStatus === "PENDING" ? "ready for first email login" : account.emailStatus.replaceAll("_"," ").toLowerCase()}. Changing or clearing the address disables the previous SchoolDB email login. Staff can sign in directly with the new address.</p>
+            </div>
             <div className="grid gap-2">
               <Label htmlFor={`edit-staff-designation-${account.id}`}>
                 Designation

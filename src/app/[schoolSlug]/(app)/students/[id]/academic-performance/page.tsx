@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 
 import { StudentYearlyPerformanceReport } from "@/features/exams/components/StudentYearlyPerformanceReport";
 import { getStudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
@@ -37,6 +40,9 @@ export default async function StudentAcademicPerformancePage({ params, searchPar
   return (
     <StudentYearlyPerformanceReport
       data={data}
+      showAcademicIntelligence={["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(tenant.role) &&
+        hasModuleAccess(tenant, "LEARNING", "VIEW") &&
+        isRouteAllowed(tenant.school, "exams") && isMemberRouteAllowed(tenant, "exams")}
       logoUrl={publicSchoolLogoUrl(
         schoolSlug,
         data.student.school.logo,

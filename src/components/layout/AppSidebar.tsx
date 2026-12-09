@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ChevronDown,
+  LoaderCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -18,11 +19,17 @@ import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { navigation } from "@/lib/navigation";
 import { isRouteAllowed } from "@/lib/route-access";
+import { isAdmissionsOnlySchool } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { cn } from "@/lib/utils";
 import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
+
+// One selection treatment for all workspace navigation, including standalone links.
+const ACTIVE_NAV_CLASS = "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300";
+const ACTIVE_NAV_ICON_CLASS = "text-indigo-600 dark:text-indigo-300";
+const ACTIVE_NAV_INDICATOR_CLASS = "bg-indigo-500";
 
 /* ==========================================================================
    SIDEBAR PERSISTENCE
@@ -63,6 +70,11 @@ function setSidebarCollapsed(collapsed: boolean) {
    ROUTE HELPERS
    ========================================================================== */
 
+function PendingNavIndicator() {
+  const { pending } = useLinkStatus();
+  return pending ? <LoaderCircle aria-label="Loading page" className="ml-auto size-3.5 shrink-0 animate-spin text-indigo-600 dark:text-indigo-300" /> : null;
+}
+
 function isRouteActive(pathname: string, href: string, exact = false) {
   return pathname === href || (!exact && pathname.startsWith(`${href}/`));
 }
@@ -83,7 +95,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
   const storedCollapsed = useSidebarCollapsed();
   const collapsed = mobile ? false : storedCollapsed;
 
-  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
+  const [menuOverride, setMenuOverride] = useState<{ pathname: string; title: string | null } | null>(null);
   const [unreadQueries, setUnreadQueries] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -94,12 +106,17 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
   const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` || "U";
   const roleLabel = role.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
+  const canViewQueries = isRouteAllowed(school, "queries") && isMemberRouteAllowed(membership, "queries");
+  const onQueryPage = pathname === `/${school.slug}/queries` || pathname.startsWith(`/${school.slug}/queries/`);
+  const schoolSlug = school.slug;
+  const userId = user.id;
+
   useEffect(() => {
-    if (!["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"].includes(role)) return;
+    if (!canViewQueries) return;
 
     const controller = new AbortController();
 
-    fetch(`/api/v1/support/tickets/unread?schoolSlug=${encodeURIComponent(school.slug)}`, {
+    const refresh = () => fetch(`/api/v1/support/tickets/unread?schoolSlug=${encodeURIComponent(schoolSlug)}`, {
       cache: "no-store",
       signal: controller.signal,
     })
@@ -113,8 +130,16 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
         }
       });
 
-    return () => controller.abort();
-  }, [pathname, role, school.slug]);
+    void refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const interval = window.setInterval(onVisible, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [schoolSlug, userId, canViewQueries, onQueryPage]);
 
   const visibleNavigation = useMemo(() => {
     const routeAccess = {
@@ -154,11 +179,6 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
     });
   }, [membership.customPermissionsEnabled, membership.permissions, role, school.allowedRoutes, school.routeAccessRestricted, teacherAccess]);
 
-  const workspaceHome =
-    visibleNavigation.find((item) => item.href)?.href ??
-    visibleNavigation.find((item) => item.children?.length)?.children?.[0]?.href ??
-    "schools/route-access";
-
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredNavigation = useMemo(() => {
     if (!normalizedSearch) return visibleNavigation;
@@ -176,7 +196,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || (!event.metaKey && !event.ctrlKey)) {
+      if (event.key.toLowerCase() !== "k" || (!event.metaKey && !event.ctrlKey) || !event.shiftKey) {
         return;
       }
       event.preventDefault();
@@ -192,17 +212,16 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
     setSidebarCollapsed(!collapsed);
   }
 
-  function toggleMenu(title: string) {
-    setOpenMenus((current) => ({
-      ...current,
-      [title]: !current[title],
-    }));
+  function toggleMenu(title: string, isOpen: boolean) {
+    setMenuOverride({ pathname, title: isOpen ? null : title });
   }
 
   function handleNavigation() {
     setSearchQuery("");
     onNavigate?.();
   }
+
+  const settingsActive = isRouteActive(pathname, `/${school.slug}/settings`);
 
   const activeParents = useMemo(() => {
     const active = new Set<string>();
@@ -257,7 +276,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
           )}
         >
           <Link
-            href={`/${school.slug}/${workspaceHome}`}
+            href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
               "group flex min-w-0 items-center rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/65 shadow-[0_9px_24px_rgba(79,70,229,.09)] transition hover:border-indigo-200 hover:shadow-[0_12px_30px_rgba(79,70,229,.13)] dark:border-indigo-500/20 dark:from-slate-950 dark:via-indigo-950/45 dark:to-violet-950/35 dark:hover:border-indigo-400/35",
@@ -288,7 +307,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     className="size-3.5 shrink-0 rounded-[4px] object-cover opacity-75"
                   />
                   <span className="truncate text-[8px] font-semibold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-400">
-                    Powered by <span className="font-extrabold text-slate-600 dark:text-slate-300">SchoolDB</span>
+                    Powered by <span className="font-extrabold text-slate-600 dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
                   </span>
                 </div>
               </div>
@@ -350,7 +369,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     "text-slate-400",
                   )}
                 >
-                  ⌘K
+                  ⇧⌘K
                 </kbd>
               )}
             </div>
@@ -392,8 +411,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
                 const isOpen =
                   Boolean(normalizedSearch) ||
-                  activeParents.has(item.title) ||
-                  openMenus[item.title] === true;
+                  (menuOverride?.pathname === pathname ? menuOverride.title === item.title : activeParents.has(item.title));
 
                 /* ----------------------------------------------------------
                    COLLAPSED
@@ -407,22 +425,14 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         onClick={() => {
                           setSidebarCollapsed(false);
 
-                          setOpenMenus((current) => ({
-                            ...current,
-                            [item.title]: true,
-                          }));
+                          setMenuOverride({ pathname, title: item.title });
                         }}
                         className={cn(
                           "flex size-11 w-full items-center justify-center",
                           "rounded-xl",
                           "transition-all duration-200",
                           childIsActive
-                            ? [
-                                "bg-indigo-50 dark:bg-indigo-500/12",
-                                "text-indigo-600 dark:text-indigo-300",
-                                "ring-1 ring-indigo-100 dark:ring-indigo-400/20",
-                                "shadow-[0_5px_16px_rgba(79,70,229,0.10)]",
-                              ]
+                            ? ACTIVE_NAV_CLASS
                             : [
                                 "text-slate-400",
                                 "hover:bg-slate-50 dark:hover:bg-slate-900/70",
@@ -462,7 +472,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <div key={item.title}>
                     <button
                       type="button"
-                      onClick={() => toggleMenu(item.title)}
+                      onClick={() => toggleMenu(item.title, isOpen)}
                       aria-expanded={isOpen}
                       className={cn(
                         "group flex w-full items-center gap-3",
@@ -470,7 +480,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         "text-[13px] font-medium",
                         "transition-all duration-200",
                         childIsActive
-                          ? ["bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300"]
+                          ? ACTIVE_NAV_CLASS
                           : [
                               "text-slate-600 dark:text-slate-300",
                               "hover:bg-slate-50 dark:hover:bg-slate-900/70",
@@ -482,7 +492,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         className={cn(
                           "size-[17px] shrink-0",
                           childIsActive
-                            ? "text-indigo-600"
+                            ? ACTIVE_NAV_ICON_CLASS
                             : "text-slate-400 group-hover:text-slate-600 dark:text-slate-400 dark:group-hover:text-slate-200",
                         )}
                         strokeWidth={2}
@@ -524,6 +534,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                 <Link
                                   key={child.title}
                                   href={href}
+                                  aria-current={active ? "page" : undefined}
                                   onClick={handleNavigation}
                                   className={cn(
                                     "group relative flex items-center gap-2.5",
@@ -531,7 +542,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     "text-[12px] font-medium",
                                     "transition-all duration-200",
                                     active
-                                      ? ["bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300"]
+                                      ? ACTIVE_NAV_CLASS
                                       : [
                                           "text-slate-500 dark:text-slate-400",
                                           "hover:bg-slate-50 dark:hover:bg-slate-900/70",
@@ -540,7 +551,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   )}
                                 >
                                   {active && (
-                                    <span className="absolute -left-[16px] top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-gradient-to-b from-indigo-500 to-violet-500" />
+                                    <span className="absolute -left-[16px] top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-indigo-500" />
                                   )}
 
                                   <span
@@ -556,6 +567,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     {child.title}
                                   </span>
 
+                                  <PendingNavIndicator />
                                   {child.href === "queries" && unreadQueries > 0 && (
                                     <span className="ml-auto min-w-5 rounded-full bg-rose-100 px-1.5 py-0.5 text-center text-[10px] font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
                                       {unreadQueries > 99 ? "99+" : unreadQueries}
@@ -589,18 +601,14 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <div key={item.title} className="group relative">
                     <Link
                       href={href}
+                      aria-current={active ? "page" : undefined}
                       onClick={handleNavigation}
                       className={cn(
                         "flex size-11 w-full items-center justify-center",
                         "rounded-xl",
                         "transition-all duration-200",
                         active
-                          ? [
-                              "bg-indigo-50 dark:bg-indigo-500/12",
-                              "text-indigo-600 dark:text-indigo-300",
-                              "ring-1 ring-indigo-100 dark:ring-indigo-400/20",
-                              "shadow-[0_5px_16px_rgba(79,70,229,0.10)]",
-                            ]
+                          ? ACTIVE_NAV_CLASS
                           : [
                               "text-slate-400",
                               "hover:bg-slate-50 dark:hover:bg-slate-900/70",
@@ -639,6 +647,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                 <Link
                   key={item.title}
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   onClick={handleNavigation}
                   className={cn(
                     "group relative flex items-center gap-3",
@@ -646,11 +655,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     "text-[13px] font-medium",
                     "transition-all duration-200",
                     active
-                      ? [
-                          "bg-gradient-to-r from-indigo-600 to-violet-600",
-                          "text-white",
-                          "shadow-[0_9px_24px_rgba(79,70,229,0.24)] ring-1 ring-indigo-500/20",
-                        ]
+                      ? ACTIVE_NAV_CLASS
                       : [
                           "text-slate-600 dark:text-slate-300",
                           "hover:bg-slate-50 dark:hover:bg-slate-900/70",
@@ -659,23 +664,24 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   )}
                 >
                   {active && (
-                    <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-white" />
+                    <span aria-hidden="true" className={cn("absolute -left-1 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />
                   )}
 
                   <item.icon
                     className={cn(
                       "size-[17px] shrink-0",
                       active
-                        ? "text-white"
+                        ? ACTIVE_NAV_ICON_CLASS
                         : "text-slate-400 group-hover:text-slate-600 dark:text-slate-400 dark:group-hover:text-slate-200",
                     )}
                     strokeWidth={2}
                   />
 
                   <span>{item.title}</span>
+                  <PendingNavIndicator />
 
                   {active && (
-                    <span className="ml-auto size-1.5 rounded-full bg-white/80" />
+                    <span aria-hidden="true" className={cn("ml-auto size-1.5 shrink-0 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />
                   )}
                 </Link>
               );
@@ -728,19 +734,24 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               {isRouteAllowed(school, "settings") && (
                 <Link
                   href={`/${school.slug}/settings`}
+                  aria-current={settingsActive ? "page" : undefined}
                   onClick={handleNavigation}
                   className={cn(
                     "flex flex-1 items-center gap-2",
                     "rounded-lg px-2.5 py-2",
                     "text-[11px]",
-                    "text-slate-500 dark:text-slate-400",
                     "transition-all duration-200",
-                    "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                    "hover:text-slate-800 dark:hover:text-slate-100",
+                    settingsActive ? ACTIVE_NAV_CLASS : [
+                      "text-slate-500 dark:text-slate-400",
+                      "hover:bg-slate-50 dark:hover:bg-slate-900/70",
+                      "hover:text-slate-800 dark:hover:text-slate-100",
+                    ],
                   )}
                 >
-                  <Settings className="size-3.5" />
+                  <Settings className={cn("size-3.5", settingsActive && ACTIVE_NAV_ICON_CLASS)} />
                   Settings
+                  <PendingNavIndicator />
+                  {settingsActive && <span aria-hidden="true" className={cn("ml-auto size-1.5 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />}
                 </Link>
               )}
 

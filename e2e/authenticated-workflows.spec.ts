@@ -40,6 +40,19 @@ async function expectEnabledWorkflowPage(
 test.describe("authenticated school workflows", () => {
   test.skip(!schoolSlug, "Set E2E_SCHOOL_SLUG for authenticated workflow tests.");
 
+  test("registered email status is accessible only in the authenticated school context", async ({ page }) => {
+    await expectUsablePage(page, `/${schoolSlug}/dashboard`);
+    const response = await page.request.get("/api/v1/profile/login-email", {
+      headers: { "x-school-slug": schoolSlug! },
+    });
+    expect(response.ok()).toBeTruthy();
+    const body = await response.json();
+    expect(body.success).toBe(true);
+    expect(body.data.supported).toBe(true);
+    expect(["NOT_REGISTERED", "EXISTING", "PENDING", "VERIFIED"]).toContain(body.data.emailStatus);
+    expect(typeof body.data.email).toBe("string");
+  });
+
   test("dashboard and attendance workspace load", async ({ page }) => {
     await expectUsablePage(page, `/${schoolSlug}/dashboard`);
     await expect(page).not.toHaveURL(/\/login/);
@@ -58,6 +71,24 @@ test.describe("authenticated school workflows", () => {
     { path: "reports", heading: /Reports/i },
   ]) {
     test(`${workflow.path} release workflow loads without mutation`, async ({ page }) => {
+      await expectEnabledWorkflowPage(page, workflow.path, workflow.heading);
+      await expect(page).not.toHaveURL(/\/login/);
+    });
+  }
+
+  for (const workflow of [
+    { path: "admissions/dashboard", heading: "Admissions dashboard" },
+    { path: "admissions/pipeline", heading: "Smart Admissions" },
+    { path: "admissions", heading: "Online Admissions" },
+    { path: "admissions/intake", heading: "Admission enquiries" },
+    { path: "admissions/age-calculator", heading: "Age Calculator" },
+    { path: "admissions/fees", heading: "Admission Fee Structure" },
+    { path: "admissions/planning", heading: "Seat Capacity" },
+    { path: "admissions/analytics", heading: "Admissions Analytics" },
+    { path: "admissions/setup", heading: "Admissions setup" },
+    { path: "admissions/settings", heading: "Admission Settings" },
+  ]) {
+    test(`${workflow.path} admissions workflow loads without mutation`, async ({ page }) => {
       await expectEnabledWorkflowPage(page, workflow.path, workflow.heading);
       await expect(page).not.toHaveURL(/\/login/);
     });

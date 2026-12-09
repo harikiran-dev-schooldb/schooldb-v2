@@ -1,3 +1,4 @@
+import { observeStaffSession } from "@/lib/staff-session-audit";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -18,7 +19,7 @@ export default async function SchoolAppLayout({
   children: React.ReactNode;
   params: Promise<{ schoolSlug: string }>;
 }) {
-  const { userId } = await auth();
+  const { userId, sessionId } = await auth();
 
   if (!userId) {
     redirect("/login");
@@ -64,8 +65,11 @@ export default async function SchoolAppLayout({
           pathname.slice(`/${schoolSlug}/`.length).replace(/\/+$/, ""),
         )))
   ) {
+    if(pathname===`/${schoolSlug}/dashboard`||pathname===`/${schoolSlug}/teacher/dashboard`)redirect(`/${schoolSlug}`);
     notFound();
   }
+
+  await observeStaffSession({ ...membership, user }, sessionId, "WEB");
 
   return (
     <SchoolProvider

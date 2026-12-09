@@ -67,16 +67,23 @@ export async function processPushDeliveryJob(jobId: string) {
   if (!job) return null;
 
   try {
-    if(job.announcement.sourceType==="ADMISSION_REMINDER"||job.announcement.sourceType==="ADMISSION_STAFF_REMINDER") {
-      const enabled=await prisma.schoolAdmissionSetting.findUnique({where:{schoolId:job.schoolId},select:{admissionRemindersEnabled:true}});
-      if(!enabled?.admissionRemindersEnabled||job.announcement.archived||(job.announcement.expiresAt&&job.announcement.expiresAt<=now)){
-        await prisma.pushDeliveryJob.update({where:{id:job.id},data:{status:"COMPLETED",completedAt:now,lastError:"Admission reminder expired or disabled."}});return null;
+    const a=job.announcement;
+    let cancelled=a.archived || Boolean(a.expiresAt && a.expiresAt<=now);
+    if(a.sourceType==="ADMISSION_REMINDER"||a.sourceType==="ADMISSION_STAFF_REMINDER"){
+      const setting=await prisma.schoolAdmissionSetting.findUnique({where:{schoolId:job.schoolId},select:{admissionRemindersEnabled:true}});
+      cancelled ||= !setting?.admissionRemindersEnabled;
+    }
+    if(a.sourceType==="ADMISSION_STAFF_REMINDER"){
+      cancelled ||= process.env.ADMISSION_STAFF_REMINDERS_ENABLED!=="true";
+      if(a.sourceId){
+        const app=await prisma.admissionApplication.findFirst({where:{id:a.sourceId,schoolId:job.schoolId,academicYear:{schoolId:job.schoolId,admissionsEnabled:true},status:{in:["SUBMITTED","UNDER_REVIEW","WAITLISTED"]}},select:{id:true,entranceAt:true,entranceStage:true,entranceMemberId:true,interviewAt:true,interviewStage:true,interviewMemberId:true}});
+        const valid=app&&((app.entranceStage==="SCHEDULED"&&app.entranceAt&&app.entranceMemberId&&app.entranceAt>now&&appointmentKey(job.schoolId,app.id,"entrance",app.entranceMemberId,app.entranceAt)===a.dedupeKey)||(app.interviewStage==="SCHEDULED"&&app.interviewAt&&app.interviewMemberId&&app.interviewAt>now&&appointmentKey(job.schoolId,app.id,"interview",app.interviewMemberId,app.interviewAt)===a.dedupeKey));
+        cancelled ||= !valid;
       }
     }
-    if(job.announcement.sourceType==="ADMISSION_STAFF_REMINDER"&&job.announcement.sourceId) {
-      const a=await prisma.admissionApplication.findFirst({where:{id:job.announcement.sourceId,schoolId:job.schoolId,academicYear:{admissionsEnabled:true},status:{in:["SUBMITTED","UNDER_REVIEW","WAITLISTED"]}},select:{id:true,entranceAt:true,entranceStage:true,entranceMemberId:true,interviewAt:true,interviewStage:true,interviewMemberId:true}});
-      const valid=a&&((a.entranceStage==="SCHEDULED"&&a.entranceAt&&a.entranceMemberId&&a.entranceAt>now&&appointmentKey(job.schoolId,a.id,"entrance",a.entranceMemberId,a.entranceAt)===job.announcement.dedupeKey)||(a.interviewStage==="SCHEDULED"&&a.interviewAt&&a.interviewMemberId&&a.interviewAt>now&&appointmentKey(job.schoolId,a.id,"interview",a.interviewMemberId,a.interviewAt)===job.announcement.dedupeKey));
-      if(!valid){await prisma.$transaction([prisma.announcement.update({where:{id:job.announcementId},data:{archived:true}}),prisma.pushDeliveryJob.update({where:{id:job.id},data:{status:"COMPLETED",completedAt:now,lastError:"Appointment cancelled, changed or expired."}})]);return null;}
+    if(cancelled){
+      await prisma.pushDeliveryJob.update({where:{id:job.id},data:{status:"COMPLETED",completedAt:now,lastError:"Notice expired, archived or disabled."}});
+      return null;
     }
     const delivery = await sendAnnouncementPush(job.announcement);
     if (delivery.skipped) {

@@ -513,22 +513,42 @@ export function RoleUserGuide({
   currentRole,
   backHref,
   schoolSlug,
+  workspacePages,
 }: {
   currentRole: string;
   backHref: string;
   schoolSlug: string;
+  workspacePages?: { title: string; href: string; group: string }[];
 }) {
   const initialRole = isGuideRole(currentRole) ? currentRole : "STUDENT";
   const [selectedRole, setSelectedRole] = useState<GuideRole>(initialRole);
   const [search, setSearch] = useState("");
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
-  const guide = guides[selectedRole];
+  const moduleGuide = useMemo<Guide | null>(() => {
+    if (!workspacePages) return null;
+    const groups = new Map<string, string[]>();
+    for (const page of workspacePages) {
+      const steps = groups.get(page.group) ?? [];
+      steps.push(`Open ${page.title} from the sidebar and review the available actions.`);
+      groups.set(page.group, steps);
+    }
+    return {
+      ...guides[initialRole],
+      summary: "A workspace guide tailored to the pages enabled for your school and account.",
+      start: ["Confirm the school and role shown in the header.", "Open an enabled module from the sidebar.", "Use the notification inbox to review new updates."],
+      sections: [...groups].map(([title, steps]) => ({title, description: "Available workspace pages", steps})),
+      checks: ["Review outstanding work in your enabled modules.", "Check notifications and sign out on shared devices."],
+    };
+  }, [workspacePages, initialRole]);
+  const guide = moduleGuide ?? guides[selectedRole];
+  const access = moduleGuide ? ["Sign in using your school account.", "Confirm the active school and your role.", "Use the enabled workspace pages shown below."] : accessSteps[selectedRole];
+  const availableLinks = workspacePages ? workspacePages.map(page => ({label: page.title, description: page.group, href: page.href})) : quickLinks[selectedRole];
   const currentLabel = isGuideRole(currentRole) ? guides[currentRole].label : currentRole;
   const isCurrentRoleGuide = selectedRole === currentRole;
-  const totalSteps = accessSteps[selectedRole].length + guide.start.length + guide.sections.reduce((total, section) => total + section.steps.length, 0);
+  const totalSteps = access.length + guide.start.length + guide.sections.reduce((total, section) => total + section.steps.length, 0);
   const completedCount = Object.values(completedSteps).filter(Boolean).length;
   const progress = totalSteps ? Math.round((completedCount / totalSteps) * 100) : 0;
-  const screenshots = selectedRole === "PARENT" || selectedRole === "STUDENT"
+  const screenshots = !moduleGuide && (selectedRole === "PARENT" || selectedRole === "STUDENT")
     ? studentSpaceScreenshots
     : [];
   const filteredSections = useMemo(() => {
@@ -601,7 +621,7 @@ export function RoleUserGuide({
           <h2 id="role-guide-heading" className="text-sm font-bold">Choose a role guide</h2>
         </div>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 py-2" role="tablist" aria-label="Role guides">
-          {guideRoles.map((role) => (
+          {(moduleGuide ? [initialRole] : guideRoles).map((role) => (
             <button
               key={role}
               type="button"
@@ -631,7 +651,7 @@ export function RoleUserGuide({
             <p className="mt-3 text-sm leading-6 text-muted-foreground">The complete first-access path for a {guide.label}.</p>
           </div>
           <ol className="grid gap-px bg-sky-200/60 sm:grid-cols-2 dark:bg-sky-900/50">
-            {accessSteps[selectedRole].map((step, index) => {
+            {access.map((step, index) => {
               const id = `access-${index}`;
               const done = Boolean(completedSteps[id]);
               return (
@@ -663,7 +683,7 @@ export function RoleUserGuide({
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {quickLinks[selectedRole].map((item, index) => {
+          {availableLinks.map((item, index) => {
             const content = (
               <>
               <div className="flex items-center justify-between">
@@ -841,7 +861,7 @@ export function RoleUserGuide({
 
       <section className="grid gap-4 md:grid-cols-3">
         <SupportCard icon={CloudOff} title="Offline work" text="Sync while online first. Saved information and supported pending work remain available on this trusted device. Reconnect and confirm pending requests reach zero." />
-        <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, passkeys, payment details, student documents, or exported reports. Sign out after using a shared device." />
+        <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, payment details, student documents, or exported reports. Sign out after using a shared device." />
         <SupportCard icon={Search} title="Missing a menu?" text="Menus depend on school route access, your role, and individual permissions. Ask the Principal/Admin to review all three." />
       </section>
 

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Search
@@ -177,6 +178,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         ActivityResultContracts.StartActivityForResult(),
     ) { result -> appLocked = result.resultCode != Activity.RESULT_OK }
     val isAuthenticated = school.isNotBlank() && sessionReady
+    LaunchedEffect(isAuthenticated, school, cacheUserId) {
+        preferences.edit { if (isAuthenticated && cacheUserId.isNotBlank()) putString("notification_owner", cacheUserId) else remove("notification_owner") }
+    }
     DisposableEffect(lifecycleOwner, isAuthenticated, secureReentry) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeVersion++
@@ -271,7 +275,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
 
     fun handleSessionExpired() {
         if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         ticketViewModel.reset()
         adminViewModel.reset()
         authViewModel.clearCredentials()
@@ -339,7 +343,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         if (signingOut) return
         signingOut = true
         page = SupportPage.LOGIN
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         context.getSharedPreferences("support_push", 0).edit { putBoolean("delete_token", true) }
         scope.launch {
@@ -363,7 +367,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             } catch (exception: Exception) {
                 Log.w("SupportAuth", "Remote sign out cleanup failed", exception)
             } finally {
-                preferences.edit { remove("school") }
+                preferences.edit { remove("school"); remove("notification_owner") }
                 if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
                 ticketViewModel.reset()
                 adminViewModel.reset()
@@ -429,6 +433,51 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     }
 
     val pushUpdate by com.schooldb.support.notifications.SupportMessagingService.updates.collectAsStateWithLifecycle()
+    var supportUpdates by remember(school, cacheUserId) { mutableStateOf<SupportUpdates?>(null) }
+    var updatesError by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
+    var updatesLoading by remember(school, cacheUserId) { mutableStateOf(false) }
+    var updatesRefresh by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    LaunchedEffect(school, cacheUserId, sessionReady, page, resumeVersion, pushUpdate, updatesRefresh, dashboardTab) {
+        if (!sessionReady || school.isBlank() || cacheUserId.isBlank() || page != SupportPage.DASHBOARD) return@LaunchedEffect
+        updatesLoading = true
+        updatesError = null
+        try {
+            supportUpdates = api.updates(school)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SupportSessionExpiredException) {
+            handleSessionExpired()
+        } catch (e: Exception) {
+            updatesError = e.message ?: "Could not load updates. Try again."
+        } finally {
+            updatesLoading = false
+        }
+    }
+    var personalWork by remember(school, cacheUserId) { mutableStateOf<PersonalWorkspace?>(null) }
+    var workLoading by remember(school, cacheUserId) { mutableStateOf(false) }
+    var workError by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
+    var workRefresh by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    LaunchedEffect(school, cacheUserId, sessionReady, page, dashboardTab, resumeVersion, pushUpdate, workRefresh) {
+        if (!sessionReady || school.isBlank() || cacheUserId.isBlank() || page != SupportPage.DASHBOARD || dashboardTab != DashboardTab.OVERVIEW) return@LaunchedEffect
+        workLoading = true
+        workError = null
+        try {
+            personalWork = api.workspace(school)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SupportSessionExpiredException) {
+            handleSessionExpired()
+        } catch (e: Exception) {
+            workError = e.message ?: "Could not load your work."
+        } finally {
+            workLoading = false
+        }
+    }
+    LaunchedEffect(ticketState.ticketsLoaded, ticketState.isAdmin, dashboardTab) {
+        if (ticketState.ticketsLoaded && !ticketState.isAdmin && dashboardTab == DashboardTab.ANALYTICS) {
+            dashboardTab = DashboardTab.OVERVIEW
+        }
+    }
     var refreshedEvent by remember(school) { mutableStateOf(resumeVersion to pushUpdate.second) }
     LaunchedEffect(resumeVersion, pushUpdate, page, busy, ticketState.ticketsLoading) {
         val event = resumeVersion to pushUpdate.second
@@ -441,12 +490,12 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             loadTickets()
             if (page == SupportPage.TICKET_DETAIL) ticketState.detail?.id?.let { ticketViewModel.loadDetail(school, it) }
             ticketViewModel.invalidateAnalytics()
-            if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school)
+            if (ticketState.isAdmin && page == SupportPage.DASHBOARD && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) ticketViewModel.loadAnalytics(school)
         }
     }
 
-    LaunchedEffect(page, school, ticketState.isAdmin) {
-        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank()) {
+    LaunchedEffect(page, school, ticketState.isAdmin, dashboardTab) {
+        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank() && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) {
             try {
                 ticketViewModel.loadAnalytics(school)
             } catch (e: SupportSessionExpiredException) {
@@ -463,22 +512,62 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         lastOverdueReminderCount = overdue
     }
 
-    LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion) {
-        if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
-        replyOutbox.pending()
-            .filter { it.school == school && it.userId == cacheUserId }
-            .forEach { pending ->
-            try {
-                api.reply(school, pending.ticketId, pending.body, pending.isInternal)
-                replyOutbox.remove(pending.key)
-                if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
-                notice = "Saved reply sent."
-            } catch (_: SupportNetworkException) {
-                return@LaunchedEffect
-            } catch (_: Exception) {
-                replyOutbox.remove(pending.key)
-            }
+    val online by rememberSupportOnline()
+    var outboxRetry by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    var outboxCount by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    var outboxSyncing by remember(school, cacheUserId) { mutableStateOf(false) }
+    var showOutbox by remember(school, cacheUserId) { mutableStateOf(false) }
+    var discardReplyKey by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
+    val outboxPreferences = remember { context.getSharedPreferences("support_reply_outbox", 0) }
+    var outboxVersion by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    DisposableEffect(outboxPreferences, school, cacheUserId) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "pending") outboxVersion++
         }
+        outboxPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { outboxPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry, online) {
+        if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
+        val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
+        outboxCount = queued.size
+        if (queued.any { !it.failed }) com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
+    }
+    LaunchedEffect(outboxVersion, school, cacheUserId) {
+        val previous = outboxCount
+        outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+        if (outboxCount < previous && sessionReady) {
+            ticketState.detail?.id?.let { id -> if (page == SupportPage.TICKET_DETAIL) ticketViewModel.loadDetail(school, id) }
+        }
+    }
+
+    if (showOutbox) {
+        val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
+        AlertDialog(onDismissRequest = { showOutbox = false }, title = { Text("Reply sync centre") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (queued.isEmpty()) Text("All replies are synced.")
+                queued.forEach { pending ->
+                    Text(if (pending.failed) "Needs review" else "Waiting to send", fontWeight = FontWeight.Bold)
+                    Text(pending.body.take(160), color = Muted)
+                    if (pending.failed) Row {
+                        TextButton(enabled = !outboxSyncing, onClick = { replyOutbox.setFailed(pending.key, false); showOutbox = false; outboxRetry++ }) { Text("Retry") }
+                        TextButton(enabled = !outboxSyncing, onClick = { discardReplyKey = pending.key }) { Text("Discard") }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { showOutbox = false; outboxRetry++ }, enabled = !outboxSyncing) { Text("Sync now") } }, dismissButton = { TextButton(onClick = { showOutbox = false }) { Text("Close") } })
+    }
+    discardReplyKey?.let { key ->
+        AlertDialog(onDismissRequest = { discardReplyKey = null }, title = { Text("Discard saved reply?") },
+            text = { Text("This removes only the local queued reply. Verify the ticket before discarding.") },
+            confirmButton = { TextButton(onClick = {
+                if (!outboxSyncing && replyOutbox.pending().any { it.key == key && it.userId == cacheUserId && it.school == school && it.failed }) {
+                    replyOutbox.remove(key)
+                    outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+                }
+                discardReplyKey = null; showOutbox = false
+            }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { discardReplyKey = null }) { Text("Keep") } })
     }
 
     LaunchedEffect(page, school, ticketState.isAdmin) {
@@ -608,7 +697,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (page == SupportPage.DASHBOARD) {
-                    SupportNavigationDock(dashboardTab.label) { label ->
+                    SupportNavigationDock(dashboardTab.label, ticketState.isAdmin, supportUpdates?.unreadCount ?: 0) { label ->
                         dashboardTab = DashboardTab.entries.first { it.label == label }
                     }
                 }
@@ -616,7 +705,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             topBar = {
                 if (page in listOf(SupportPage.DASHBOARD, SupportPage.CREATE_TICKET, SupportPage.TICKET_DETAIL, SupportPage.ADMINS, SupportPage.ADMIN_FORM)) {
                     SupportHeaderSurface {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (page == SupportPage.DASHBOARD) SchoolIdentityMark(identity, Modifier.size(42.dp), loading = !identityCacheLoaded)
@@ -626,21 +715,32 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = Indigo)
                                 }
                                 Column {
-                                    Text((identity?.name ?: school).uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelSmall, color = Indigo, fontWeight = FontWeight.ExtraBold)
+                                    Text(identity?.name ?: school, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.labelMedium, color = Muted, fontWeight = FontWeight.Medium)
                                     Text(when (page) {
-                                        SupportPage.DASHBOARD -> if (dashboardTab == DashboardTab.PROFILE) "My Profile" else "Support Desk"
+                                        SupportPage.DASHBOARD -> when (dashboardTab) {
+                                            DashboardTab.OVERVIEW -> "Support Desk"
+                                            DashboardTab.TICKETS -> "Ticket inbox"
+                                            DashboardTab.ANALYTICS -> "Analytics"
+                                            DashboardTab.PROFILE -> "My Profile"
+                                            DashboardTab.UPDATES -> "Updates"
+                                        }
                                         SupportPage.CREATE_TICKET -> "New ticket"
                                         SupportPage.TICKET_DETAIL -> "Ticket details"
                                         SupportPage.ADMINS -> "Administrators"
                                         else -> if (adminState.selected == null) "Add administrator" else "Edit administrator"
                                     },
-                                        fontSize = 18.sp, lineHeight = 23.sp, color = Ink, fontWeight = FontWeight.ExtraBold)
+                                        fontSize = 19.sp, lineHeight = 24.sp, color = Ink, fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (page == SupportPage.DASHBOARD) SupportHeaderAction(
-                                onClick = { dashboardTab = DashboardTab.PROFILE },
-                            ) { Icon(Icons.Outlined.Person, contentDescription = "Open profile", tint = Indigo) }
+                                onClick = { dashboardTab = DashboardTab.UPDATES },
+                            ) {
+                                val unread = supportUpdates?.unreadCount ?: 0
+                                BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+                                    Icon(Icons.Outlined.Notifications, contentDescription = "Updates, $unread unread", tint = Indigo)
+                                }
+                            }
                         }
                     }
                 }
@@ -653,6 +753,14 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text("Ticket alerts are off · Enable notifications")
+                }
+            }
+            if (sessionReady && school.isNotBlank() && outboxCount > 0 && page in listOf(SupportPage.DASHBOARD, SupportPage.TICKET_DETAIL)) {
+                Surface(color = Color(0xFFFFF4DB), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(12.dp)) {
+                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("$outboxCount saved replies · ${if(outboxSyncing) "Syncing" else "Pending / failed"}", modifier = Modifier.weight(1f), color = Ink, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { showOutbox = true }, enabled = !busy) { Text("Sync centre") }
+                    }
                 }
             }
             if (notice.isNotBlank()) Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -827,7 +935,10 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         }
                     }
                 }
-                SupportPage.DASHBOARD -> if (dashboardTab == DashboardTab.PROFILE) {
+                SupportPage.DASHBOARD -> if (dashboardTab == DashboardTab.UPDATES) {
+                    SupportUpdatesScreen(supportUpdates, updatesLoading, updatesError,
+                        onRefresh = { updatesRefresh++ }, onOpen = { id -> run { loadDetail(id) } })
+                } else if (dashboardTab == DashboardTab.PROFILE) {
                     SupportProfileScreen(
                         profile = accountProfile,
                         schoolIdentity = identity,
@@ -903,6 +1014,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     ticketState.analyticsLoading, ticketState.analyticsError, busy, ticketState.ticketsLoading, ticketState.ticketsLoaded,
                     showingCachedData = ticketState.showingCachedData,
                     manualRefreshing = manualRefreshing,
+                    personalWork = personalWork, workLoading = workLoading, workError = workError,
+                    onWorkRefresh = { workRefresh++ },
                     selectedTab = dashboardTab.label,
                     query = ticketState.query,
                     queueFilter = ticketState.filter,
@@ -923,7 +1036,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     },
                     onFiltersChange = { queue, priority, type, source ->
                         ticketViewModel.setInboxFilters(queue, priority, type, source)
-                        run { loadTickets(queue, ticketState.query, 1, priority, type, source) }
+                        run { loadTickets(queue, ticketViewModel.state.value.query, 1, priority, type, source) }
                     },
                     onBulkStatus = { ids, status -> run {
                         api.bulkUpdate(school, ids, status = status)
@@ -952,9 +1065,10 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                             "New today" -> "NEW_TODAY"
                             else -> filter.uppercase().replace(' ', '_')
                         }
-                        ticketViewModel.setFilter(apiFilter)
+                        ticketViewModel.setQuery("")
+                        ticketViewModel.setInboxFilters(apiFilter, "ALL", "ALL", "ALL")
                         dashboardTab = DashboardTab.TICKETS
-                        run { loadTickets(apiFilter, ticketState.query, 1) }
+                        run { loadTickets(apiFilter, "", 1, "ALL", "ALL", "ALL") }
                     },
                     onCreate = { page = SupportPage.CREATE_TICKET },
                     onManageAdmins = { run {
@@ -968,12 +1082,13 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         page = SupportPage.ADMINS
                     } },
                     onRefresh = {
+                        if (dashboardTab == DashboardTab.OVERVIEW) workRefresh++
                         if (!ticketState.ticketsLoading && !busy) run {
                             manualRefreshing = true
                             try {
                                 ticketViewModel.invalidateAnalytics()
                                 loadTickets()
-                                if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school, force = true)
+                                if (ticketState.isAdmin && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) ticketViewModel.loadAnalytics(school, force = true)
                             } finally {
                                 manualRefreshing = false
                             }
@@ -1012,21 +1127,28 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         loadTickets()
                     }
                 } }
-                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket -> TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
+                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket ->
+                    val muteKey = "$cacheUserId:$school:${ticket.id}"
+                    val mutePreferences = remember { context.getSharedPreferences("support_muted_tickets", 0) }
+                    var muted by remember(muteKey) { mutableStateOf(mutePreferences.getBoolean(muteKey, false)) }
+                    TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
                     duplicateCandidates = ticketState.tickets,
                     reply = replyDrafts[ticket.id].orEmpty(),
                     onReplyChange = {
                         replyDrafts[ticket.id] = it
                         replyOutbox.setDraft(cacheUserId, school, ticket.id, it)
                     },
-                    onReply = { body, isInternal -> run {
+                    onReply = { body, isInternal, replyToId -> run {
+                        val requestId = java.util.UUID.randomUUID().toString()
                         try {
-                            api.reply(school, ticket.id, body, isInternal)
+                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId, expectedUserId = cacheUserId)
                             replyDrafts.remove(ticket.id)
                             replyOutbox.setDraft(cacheUserId, school, ticket.id, "")
                             refreshTicketAfterMutation(ticket.id)
                         } catch (network: SupportNetworkException) {
-                            replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal)
+                            replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal, requestId, replyToId)
+                            com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
+                            outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
                             replyDrafts.remove(ticket.id)
                             notice = "No connection. Reply saved and will send automatically."
                         }
@@ -1034,6 +1156,12 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onStatus = { status -> run { api.updateStatus(school, ticket.id, status); refreshTicketAfterMutation(ticket.id) } },
                     onPriority = { priority -> run { api.updatePriority(school, ticket.id, priority); refreshTicketAfterMutation(ticket.id) } },
                     onAssign = { userId -> run { api.assign(school, ticket.id, userId); refreshTicketAfterMutation(ticket.id) } },
+                    onScheduleFollowUp = { due -> run { api.scheduleFollowUp(school, ticket.id, due); refreshTicketAfterMutation(ticket.id) } },
+                    onAiDraft = { api.aiDraft(school, ticket.id) },
+                    onLoadSharedTemplate = { api.sharedReplyTemplate(school) },
+                    notificationsMuted = muted,
+                    onMuteChange = { value -> muted = value; mutePreferences.edit { putBoolean(muteKey, value) } },
+                    onSaveSharedTemplate = { body -> api.saveSharedReplyTemplate(school, body) },
                     onLabels = { labels -> run { api.updateLabels(school, ticket.id, labels); refreshTicketAfterMutation(ticket.id) } },
                     onDuplicate = { duplicateOfId -> run { api.linkDuplicate(school, ticket.id, duplicateOfId); refreshTicketAfterMutation(ticket.id) } },
                     onRetryDelivery = { run { api.retryParentDelivery(school, ticket.id); refreshTicketAfterMutation(ticket.id) } },
@@ -1059,9 +1187,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onCreate = { adminViewModel.select(null); page = SupportPage.ADMIN_FORM },
                     onEdit = { adminViewModel.select(it); page = SupportPage.ADMIN_FORM },
                     onRefresh = { run { adminViewModel.setAccounts(api.adminAccounts(school)) } }) }
-                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active -> run {
+                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active, email -> run {
                     val creatingAdmin = adminState.selected == null
-                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active)
+                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active, email)
                     adminViewModel.setAccounts(api.adminAccounts(school))
                     page = SupportPage.ADMINS
                     notice = if (creatingAdmin) "Administrator account created." else "Administrator account updated."

@@ -92,6 +92,7 @@ export async function GET() {
         where: {
           schoolId,
           archived: false,
+          targetType: { not: "ADMISSION_STAFF" },
           publishedAt: { lte: now },
           AND: [
             { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
@@ -115,6 +116,7 @@ export async function GET() {
         where: {
           schoolId,
           archived: false,
+          targetType: { not: "ADMISSION_STAFF" },
           publishedAt: { lte: now },
           AND: [
             { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },

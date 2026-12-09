@@ -4,15 +4,18 @@ import android.content.Context
 import java.io.File
 import java.security.MessageDigest
 import org.json.JSONObject
+import org.json.JSONArray
 
 object ApiResponseCache {
-    private const val DIRECTORY_NAME = "schooldb_api_cache_v2"
+    private const val DIRECTORY_NAME = "schooldb_api_cache_v4"
     private const val MAX_STALE_AGE_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_CACHE_BYTES = 12L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 96
     private lateinit var directory: File
 
     fun initialize(applicationContext: Context) {
+        File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v2").deleteRecursively()
+        File(applicationContext.applicationContext.cacheDir, "schooldb_api_cache_v3").deleteRecursively()
         directory = File(applicationContext.applicationContext.cacheDir, DIRECTORY_NAME)
         directory.mkdirs()
     }
@@ -22,7 +25,9 @@ object ApiResponseCache {
     fun readStale(key: String): JSONObject? = readEntry(key, MAX_STALE_AGE_MILLIS)
 
     fun write(key: String, value: JSONObject) {
+        if (!::directory.isInitialized) return
         val target = entryFile(key)
+        if (containsContactValue(value)) { target.delete(); return }
         val temporary = File(target.parentFile, "${target.name}.tmp")
         val envelope = JSONObject()
             .put("savedAt", System.currentTimeMillis())
@@ -30,9 +35,10 @@ object ApiResponseCache {
             .toString()
         runCatching {
             directory.mkdirs()
-            temporary.writeText(envelope, Charsets.UTF_8)
+            val encrypted = CacheCipher.encrypt(envelope, key)
+            temporary.writeText(encrypted, Charsets.UTF_8)
             if (!temporary.renameTo(target)) {
-                target.writeText(envelope, Charsets.UTF_8)
+                target.writeText(encrypted, Charsets.UTF_8)
                 temporary.delete()
             }
             target.setLastModified(System.currentTimeMillis())
@@ -49,7 +55,7 @@ object ApiResponseCache {
         if (!::directory.isInitialized) return null
         val file = entryFile(key)
         if (!file.isFile) return null
-        val envelope = runCatching { JSONObject(file.readText(Charsets.UTF_8)) }
+        val envelope = runCatching { JSONObject(CacheCipher.decrypt(file.readText(Charsets.UTF_8), key)) }
             .getOrElse {
                 file.delete()
                 return null
@@ -60,7 +66,9 @@ object ApiResponseCache {
             return null
         }
         file.setLastModified(System.currentTimeMillis())
-        return envelope.optJSONObject("payload")
+        val payload = envelope.optJSONObject("payload") ?: return null
+        if (containsContactValue(payload)) { file.delete(); return null }
+        return payload
     }
 
     private fun entryFile(key: String) = File(directory, "${digest(key)}.json")
@@ -87,4 +95,20 @@ object ApiResponseCache {
     private fun digest(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
         .joinToString("") { "%02x".format(it) }
+}
+
+// Reject structured phone/contact data even when a caller accidentally opts
+// into caching. This does not claim to detect every possible free-text number.
+internal fun containsContactValue(value: Any?): Boolean = when (value) {
+    is JSONObject -> value.keys().asSequence().any { key ->
+        val normalized = key.lowercase().filter { it.isLetterOrDigit() }
+        val contactKey = normalized.endsWith("phone") || normalized.endsWith("phonenumber") ||
+            normalized.endsWith("mobile") || normalized.endsWith("mobilenumber") ||
+            normalized in setOf("emergencycontact", "guardiancontact", "parentcontact", "contactnumber")
+        val child = value.opt(key)
+        (contactKey && child != null && child != JSONObject.NULL && child.toString().isNotBlank()) ||
+            containsContactValue(child)
+    }
+    is JSONArray -> (0 until value.length()).any { containsContactValue(value.opt(it)) }
+    else -> false
 }

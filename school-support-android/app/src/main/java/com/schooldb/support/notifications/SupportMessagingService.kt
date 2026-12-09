@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import com.clerk.api.Clerk
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -49,15 +50,18 @@ class SupportMessagingService : FirebaseMessagingService() {
         val messageSchool = message.data["schoolSlug"]
         if (messageSchool != school) return
 
-        val title = message.data["title"] ?: message.notification?.title ?: "School Support"
-        val body = message.data["body"] ?: message.notification?.body ?: "A support ticket was updated."
+        val title = "School Support"
+        val body = "A support ticket was updated. Open the app to view details."
         val ticketId = message.data["ticketId"]?.takeIf(String::isNotBlank) ?: return
-        val ticketNo = message.data["ticketNo"]?.takeIf(String::isNotBlank) ?: "Support ticket"
+        val ticketNo = "Support ticket"
         val urgent = message.data["priority"]?.uppercase() == "URGENT"
         updates.value = school to (updates.value.second + 1)
         getSharedPreferences("support_push", MODE_PRIVATE).edit {
             putLong("updated_at", System.currentTimeMillis())
         }
+
+        val owner = getSharedPreferences("support_session", MODE_PRIVATE).getString("notification_owner", "").orEmpty()
+        if (!urgent && owner.isNotBlank() && getSharedPreferences("support_muted_tickets", MODE_PRIVATE).getBoolean("$owner:$school:$ticketId", false)) return
 
         val manager = getSystemService(NotificationManager::class.java)
         createChannel(this)
@@ -75,23 +79,26 @@ class SupportMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        // Keep one expandable conversation per ticket, not one bulk school group.
+        val notificationTag = "$school:$ticketId"
+        val support = Person.Builder().setName("School Support").build()
+        val style = NotificationCompat.MessagingStyle(support)
+            .setConversationTitle(ticketNo)
+            .setGroupConversation(true)
+        style.addMessage(body, System.currentTimeMillis(), Person.Builder().setName(title).build())
+
         val channelId = if (urgent) URGENT_CHANNEL_ID else CHANNEL_ID
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(com.schooldb.support.R.drawable.ic_support_notification)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setGroup("support-$school")
-            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setContentTitle(title)
             .setContentText(body)
             .setSubText(ticketNo)
-            .setStyle(NotificationCompat.BigTextStyle()
-                .setBigContentTitle(title)
-                .bigText(body)
-                .setSummaryText(ticketNo))
+            .setStyle(style)
             .setColor(android.graphics.Color.rgb(79, 70, 229))
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(false)
             .setShowWhen(true)
             .setContentIntent(pendingIntent)
             .addAction(0, "Open ticket", pendingIntent)
@@ -101,7 +108,7 @@ class SupportMessagingService : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         ) {
-            manager.notify("$school:$ticketId", 0, notification)
+            manager.notify(notificationTag, 0, notification)
         }
     }
 

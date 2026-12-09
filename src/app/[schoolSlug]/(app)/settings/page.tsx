@@ -1,3 +1,6 @@
+import { StaffEmailVerification } from "@/features/settings/StaffEmailVerification";
+import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
+import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { DirectUpiSettingsCard } from "@/features/online-payments/components/DirectUpiSettingsCard";
 import { AccountSettingsPage } from "@/features/settings/AccountSettingsPage";
 import { PendingProfileImageApprovals } from "@/features/settings/PendingProfileImageApprovals";
@@ -6,7 +9,10 @@ import {
   canSubmitOwnProfileImage,
 } from "@/features/settings/profile-image-policy";
 import { requireCurrentTeacher, requireMembership } from "@/lib/auth";
+import { isRouteAllowed } from "@/lib/route-access";
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
+import { canManageSchoolPrivacy } from "@/features/privacy/privacy-policy";
 
 function displayRole(role: string, designation: string | null) {
   if (role === "SCHOOL_ADMIN" && /principal/i.test(designation ?? "")) {
@@ -26,8 +32,8 @@ export default async function SettingsPage({
 }) {
   const { schoolSlug } = await params;
   const membership = await requireMembership(schoolSlug);
-  const canApproveImages = canReviewStudentProfileImages(membership.role);
-  const canManagePayments = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
+  const canApproveImages = isRouteAllowed(membership.school,"students")&&canReviewStudentProfileImages(membership.role);
+  const canManagePayments = isRouteAllowed(membership.school,"fees/plans")&&["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
   const [teacher, pendingImageRequests] = await Promise.all([
     membership.role === "TEACHER"
       ? requireCurrentTeacher(membership.schoolId)
@@ -78,6 +84,13 @@ export default async function SettingsPage({
         { label: "School", value: membership.school.name },
       ]}
     >
+      {canManageSchoolPrivacy(membership) ? (
+        <Link href={`/${schoolSlug}/privacy-security`} className="block rounded-2xl border border-primary/20 bg-primary/5 p-5 transition hover:border-primary/40">
+          <p className="font-bold">Privacy & Security</p>
+          <p className="mt-1 text-sm text-muted-foreground">Manage authentication methods, migration readiness, and SchoolDB Private Data Vault preparation.</p>
+        </Link>
+      ) : null}
+      {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification schoolSlug={schoolSlug} email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
       {canManagePayments ? (
         <DirectUpiSettingsCard
           schoolSlug={schoolSlug}

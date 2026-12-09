@@ -56,7 +56,7 @@ type Props = {
 };
 
 export function AppHeader({ onMenuClick }: Props) {
-  const { role, school, user } = useSchool();
+  const { role, school, user, membership } = useSchool();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -72,8 +72,8 @@ export function AppHeader({ onMenuClick }: Props) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-indigo-100/70 bg-background/80 pt-[env(safe-area-inset-top)] shadow-[0_8px_30px_rgba(15,23,42,0.035)] backdrop-blur-2xl dark:border-white/[0.07] dark:shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
-      <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:h-[76px] sm:px-5 md:px-6 xl:px-8 2xl:px-10">
+    <header className="sticky top-0 z-40 border-b border-indigo-100/70 bg-background/80 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-2xl dark:border-white/[0.07] dark:shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
+      <div className="mx-auto flex h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:h-16 sm:px-5 md:px-6 xl:px-8 2xl:px-10">
         {/* Workspace context */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button
@@ -99,20 +99,19 @@ export function AppHeader({ onMenuClick }: Props) {
                 <span className="size-1 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]" />
                 <span className="max-w-52 truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{school.name}</span>
               </div>
-              <p className="max-w-[46vw] truncate text-sm font-extrabold tracking-[-0.025em] text-foreground sm:mt-1 sm:max-w-[480px] sm:text-base">
+              <p className="max-w-[46vw] truncate text-sm font-extrabold tracking-[-0.025em] text-foreground sm:max-w-[480px] sm:text-base">
                 {pageTitle}
               </p>
-              <p className="hidden text-[11px] font-medium text-muted-foreground md:block">{formatRole(role)} portal</p>
+              <p className="hidden text-[11px] font-medium text-muted-foreground 2xl:block">{formatRole(role)} portal</p>
             </div>
           </div>
         </div>
 
         {/* Actions */}
         <div className="flex items-center gap-1.5 rounded-2xl border border-border/60 bg-card/75 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:gap-2 sm:p-1.5 dark:border-white/[0.08] dark:shadow-[0_10px_28px_rgba(0,0,0,0.2)]">
-          <GlobalSearch schoolSlug={schoolSlug} />
+          <GlobalSearch key={`${schoolSlug}:${membership.id}:${new Date(membership.updatedAt).getTime()}`} schoolSlug={schoolSlug} />
 
           <ThemeToggle />
-
           {isRouteAllowed(school, "notification-inbox") && (
             <NotificationMenu schoolSlug={schoolSlug} />
           )}

@@ -31,7 +31,7 @@ Onboarding is intentionally one-time. When an active Super Admin already exists,
 3. Create the school. Your Super Admin membership is added automatically.
 4. Upload the school logo from the school card.
 5. Open **Route Access** and enable only the modules included for that school.
-6. Enter the school workspace and complete **School Setup** in this order:
+6. To reuse academic setup, select **Copy academic setup into this school** on the school card, or open **Bulk Operations → Copy School Setup** in the destination. Choose a source where you also have active Super Admin membership; select categories, preview created/reused counts, and confirm. Academic years and structure can be copied with optional subjects/mappings and school periods. Existing rows are never overwritten, and new years do not inherit admissions settings. No students, users, fees, vault data or operational records are copied. Then complete **School Setup** in this order:
    - Academic Year
    - Syllabi & Branches
    - Classes

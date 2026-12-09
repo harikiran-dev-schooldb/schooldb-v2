@@ -1,7 +1,8 @@
+import { finalApprovalError } from "./approval-policy";
+import { notifyAdmissionEvent } from "@/features/admissions/event-alerts";
 import { randomBytes } from "node:crypto";
 
 import type { AdmissionApplicationStatus, Prisma } from "@/generated/prisma/client";
-import { safelyProvisionStudentLogin } from "@/features/auth/account-provisioning";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
@@ -12,6 +13,8 @@ import { assessAge } from "./age-policy";
 import { stagesReady } from "./intake-policy";
 import { documentsReady, usableFeePlan } from "./lifecycle-policy";
 import { readAdmissionAgePolicy } from "./age-policy.schema";
+import { readPlanning } from "./planning-policy";
+import { requiresSeatWaitlist } from "./pipeline-policy";
 
 function applicationNumber() {
   return `APP-${new Date().getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -31,7 +34,7 @@ export async function admissionPublicOptions(schoolSlug: string) {
       name: true,
       logo: true,
       academicYears: {
-        where: { active: true },
+        where: { active: true, admissionsEnabled: true },
         orderBy: { startDate: "desc" },
         take: 1,
         select: { id: true, name: true, admissionAgePolicy: true },
@@ -64,14 +67,14 @@ export async function submitAdmission(schoolSlug: string, input: PublicAdmission
   if (!school) throw new ApiError(404, "School not found.");
 
   const [academicYear, applyingClass, preferredSection] = await Promise.all([
-    prisma.academicYear.findFirst({ where: { id: input.academicYearId, schoolId: school.id, active: true }, select: { id: true, admissionAgePolicy: true } }),
+    prisma.academicYear.findFirst({ where: { id: input.academicYearId, schoolId: school.id, active: true, admissionsEnabled: true }, select: { id: true, admissionAgePolicy: true } }),
     prisma.class.findFirst({ where: { id: input.applyingClassId, schoolId: school.id, active: true }, select: { id: true } }),
     input.preferredSectionId
       ? prisma.section.findFirst({ where: { id: input.preferredSectionId, classId: input.applyingClassId, active: true }, select: { id: true } })
       : Promise.resolve(null),
   ]);
   if (!academicYear || !applyingClass || (input.preferredSectionId && !preferredSection)) {
-    throw new ApiError(400, "Choose a valid academic year, class, and section.");
+    throw new ApiError(400, "Admissions are closed or the selected year, class, or section is unavailable.");
   }
 
   const agePolicy = readAdmissionAgePolicy(academicYear.admissionAgePolicy);
@@ -108,8 +111,9 @@ export async function submitAdmission(schoolSlug: string, input: PublicAdmission
     if (existingStudent) throw new ApiError(409, "This Aadhaar number already belongs to an enrolled student.");
   }
 
-  const { website: _website, ...data } = input;
+  const { website: _website, applicationConsent: _applicationConsent, ...data } = input;
   void _website;
+  void _applicationConsent;
   const application = await prisma.admissionApplication.create({
     data: {
       ...data,
@@ -120,6 +124,7 @@ export async function submitAdmission(schoolSlug: string, input: PublicAdmission
     },
     select: { id: true, applicationNo: true, studentName: true, status: true, submittedAt: true },
   });
+  await notifyAdmissionEvent(school.id,"APPLICATION",application.id);
   await queueAdmissionWhatsappUpdate({ schoolId: school.id, applicationId: application.id, applicationNo: application.applicationNo, studentName: application.studentName, phone: input.fatherPhone || input.motherPhone || input.guardianPhone, status: application.status, schoolName: school.name });
   return application;
 }
@@ -140,13 +145,24 @@ export async function changeAdmissionStatus(input: {
   status: AdmissionApplicationStatus;
   note: string | null;
   changedBy: string;
+  actorRole?: string;
 }) {
-  const current = await prisma.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, entranceStage: true, interviewStage: true, updatedAt: true, documentReviewRequired:true, documents:{select:{reviewStatus:true}} } });
+  const application = await prisma.$transaction(async tx=>{
+  const current = await tx.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, academicYearId:true, applyingClassId:true, entranceStage: true, interviewStage: true, updatedAt: true, documentReviewRequired:true, documents:{select:{reviewStatus:true}} } });
   if (!current) throw new ApiError(404, "Application not found.");
   if (!transitions[current.status].includes(input.status)) throw new ApiError(400, "This status change is not allowed.");
   if (input.status === "APPROVED" && !stagesReady(current.entranceStage, current.interviewStage)) throw new ApiError(400, "Complete or waive required entrance and interview stages before approval.");
   if (input.status === "APPROVED" && !documentsReady(current.documentReviewRequired,current.documents)) throw new ApiError(400,"Complete required document verification before approval.");
-  const application = await prisma.admissionApplication.update({
+  if(input.status==="APPROVED"){
+    const policy=await tx.schoolAdmissionSetting.findUnique({where:{schoolId:input.schoolId},select:{adminFinalApproval:true,reviewBeforeApproval:true}});
+    const approvalError=finalApprovalError(policy?.adminFinalApproval??false,policy?.reviewBeforeApproval??false,input.actorRole,current.status);
+    if(approvalError)throw new ApiError(403,approvalError);
+    const year=await tx.academicYear.findFirst({where:{id:current.academicYearId,schoolId:input.schoolId},select:{admissionPlanning:true,admissionsEnabled:true}});
+    if(!year?.admissionsEnabled)throw new ApiError(400,"Admissions are not enabled for this academic year.");
+    const plan=readPlanning(year.admissionPlanning)[current.applyingClassId];
+    if(plan?.enforceCapacity){const scope={schoolId:input.schoolId,academicYearId:current.academicYearId,applyingClassId:current.applyingClassId};const occupied=await tx.admissionApplication.count({where:{...scope,status:{in:["APPROVED","CONVERTED"]}}});if(requiresSeatWaitlist(plan.seatCapacity,true,occupied,0))throw new ApiError(409,"Class admission limit reached. Move this application to the waitlist.");}
+  }
+  return tx.admissionApplication.update({
     where: { id: input.id, schoolId: input.schoolId, status: current.status, updatedAt: current.updatedAt },
     data: {
       status: input.status,
@@ -154,8 +170,10 @@ export async function changeAdmissionStatus(input: {
       reviewedAt: new Date(),
       history: { create: { fromStatus: current.status, toStatus: input.status, note: input.note, changedBy: input.changedBy } },
     },
-    select: { id: true, applicationNo: true, studentName: true, status: true },
+    select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt:true },
   });
+  },{isolationLevel:"Serializable"});
+  if (application.status !== "DRAFT") await notifyAdmissionEvent(input.schoolId,application.status,application.id,application.updatedAt.toISOString());
   const details = await prisma.admissionApplication.findUnique({ where: { id: application.id }, select: { fatherPhone: true, motherPhone: true, guardianPhone: true, whatsappOptIn: true, school: { select: { name: true } } } });
   if (details?.whatsappOptIn) await queueAdmissionWhatsappUpdate({ schoolId: input.schoolId, applicationId: application.id, applicationNo: application.applicationNo, studentName: application.studentName, phone: details.fatherPhone || details.motherPhone || details.guardianPhone, status: application.status, schoolName: details.school.name });
   return application;
@@ -246,6 +264,7 @@ export async function convertAdmission(input: {
       },
       select: { id: true, admissionNo: true, fullName: true },
     });
+    await tx.accountProvisionJob.create({data:{schoolId:input.schoolId,kind:"STUDENT",subjectId:student.id,requestedByUserId:input.performedByUserId}});
     const enrollment=await tx.studentEnrollment.create({
       data: {
         schoolId: input.schoolId,
@@ -271,7 +290,8 @@ export async function convertAdmission(input: {
     return student;
   },{isolationLevel:"Serializable"});
 
-  const loginAccess = await safelyProvisionStudentLogin(result.id, input.schoolId);
+  await notifyAdmissionEvent(input.schoolId,"CONVERTED",application.id);
+  const loginAccess = { status: "SKIPPED" as const, accounts: [], message: "Login setup queued automatically." };
   if (application.whatsappOptIn) {
     await queueAdmissionWhatsappUpdate({
       schoolId: input.schoolId,

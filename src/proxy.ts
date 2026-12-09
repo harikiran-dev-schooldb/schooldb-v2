@@ -8,6 +8,7 @@ import {
 } from "@/lib/tenant-context";
 import {
   isSchoolDbProductionHost,
+  isSchoolDbStagingHost,
   SCHOOLDB_PRODUCTION_DOMAIN,
 } from "@/lib/production-domain";
 
@@ -19,10 +20,20 @@ const clerkProxyOptions = clerkProxyUrl
 export default clerkMiddleware(async (auth, req) => {
   const pathname = req.nextUrl.pathname;
 
+  const stagingEnabled = process.env.SCHOOLDB_STAGING_ENABLED;
+  const isStaging = isSchoolDbStagingHost(req.nextUrl.hostname, stagingEnabled, [
+    process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]);
+  // Fail closed instead of forwarding a staging request to live school services.
+  if (stagingEnabled === "true" && !isStaging) {
+    return NextResponse.json({ success: false, message: "Unknown staging host" }, { status: 421 });
+  }
+
   // Deployment URLs are useful for Vercel internally, but users and installed
   // service workers must always use the canonical SchoolDB domain.
   if (
-    req.nextUrl.hostname.toLowerCase().endsWith(".vercel.app")
+    !isStaging
+    && req.nextUrl.hostname.toLowerCase().endsWith(".vercel.app")
     && !isSchoolDbProductionHost(req.nextUrl.hostname)
     && !pathname.startsWith("/api/")
   ) {
@@ -68,6 +79,7 @@ export default clerkMiddleware(async (auth, req) => {
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-school-method", req.method);
+  requestHeaders.delete("x-school-pathname");
 
   if (pathname.startsWith("/api/")) {
     requestHeaders.set("x-school-pathname", pathname);

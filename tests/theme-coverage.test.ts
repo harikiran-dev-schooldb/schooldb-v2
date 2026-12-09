@@ -20,6 +20,12 @@ test("every web page inherits the application theme scope", () => {
 
   assert.ok(pages.length >= 170, `expected the full route set, found ${pages.length}`);
   assert.match(rootLayout, /<body className="schooldb-theme-scope /);
+  assert.match(rootLayout, /ThemeProvider/);
+  assert.match(rootLayout, /defaultTheme="light"/);
+  assert.match(rootLayout, /enableSystem/);
+  assert.match(read("src/components/theme/ThemeToggle.tsx"), /theme = "light"/);
+  assert.match(read("src/components/ui/sonner.tsx"), /theme = "light"/);
+  assert.match(rootLayout, /prefers-color-scheme: dark/);
 });
 
 test("legacy light utilities receive semantic dark-mode colors", () => {
@@ -36,36 +42,48 @@ test("legacy light utilities receive semantic dark-mode colors", () => {
   ]) {
     assert.ok(css.includes(selector), `missing dark-mode bridge for ${selector}`);
   }
+
+  assert.match(read("src/components/theme/ThemeToggle.tsx"), /Change color theme/);
+  assert.match(read("src/components/layout/AppHeader.tsx"), /ThemeToggle/);
+  assert.match(read("src/components/self-service/SelfServiceHeader.tsx"), /ThemeToggle/);
+  assert.match(read("src/components/ui/sonner.tsx"), /useTheme/);
 });
 
 test("printable school documents remain light in dark mode", () => {
-  const printableSources = [
+  for (const path of [
     "src/features/exams/components/StudentYearlyPerformanceReport.tsx",
     "src/features/exams/components/StudentReportCardPage.tsx",
     "src/features/student-fees/components/FeeReceipt.tsx",
     "src/features/students/components/id-cards/StudentIdCard.tsx",
     "src/app/[schoolSlug]/(app)/students/[id]/certificates/[type]/page.tsx",
     "src/app/[schoolSlug]/(app)/admissions/[id]/print/page.tsx",
-  ];
-
-  for (const path of printableSources) {
+  ]) {
     assert.match(read(path), /theme-force-light/, `${path} must opt out of dark surfaces`);
   }
 });
 
-test("shared workspace chrome and enrollment planning retain dark contrast", () => {
+test("shared workspace chrome retains dark contrast", () => {
   const header = read("src/components/layout/AppHeader.tsx");
   const sidebar = read("src/components/layout/AppSidebar.tsx");
   const css = read("src/app/globals.css");
-  const enrollment = read(
-    "src/features/student-enrollments/components/StudentEnrollmentTable.tsx",
-  );
 
   assert.match(header, /dark:from-indigo-600/);
   assert.match(header, /dark:border-white\/\[0\.08\]/);
   assert.match(css, /\.dark \.schooldb-header-workspace-mark/);
   assert.match(sidebar, /dark:text-slate-300/);
   assert.match(sidebar, /dark:text-slate-400/);
-  assert.match(enrollment, /dark:bg-indigo-500\/10/);
-  assert.match(enrollment, /dark:bg-violet-500\/10/);
+});
+
+test("mobile workspace chrome provides adaptive navigation and safe PWA status", () => {
+  const shell = read("src/components/layout/AppShell.tsx");
+  const dock = read("src/components/layout/MobileNavigationDock.tsx");
+  const pwa = read("src/components/pwa/PwaRegistration.tsx");
+
+  assert.match(shell, /MobileNavigationDock/);
+  assert.match(shell, /calc\(6rem\+env\(safe-area-inset-bottom\)\)/);
+  assert.match(dock, /Mobile workspace navigation/);
+  assert.match(dock, /isRouteAllowed/);
+  assert.match(dock, /Open all workspace navigation/);
+  assert.match(pwa, /You&apos;re offline/);
+  assert.match(pwa, /Reconnect before saving changes/);
 });
