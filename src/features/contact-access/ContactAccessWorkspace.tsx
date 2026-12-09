@@ -102,7 +102,7 @@ function ContactAccessWorkspaceContent() {
   const [staffFilter, setStaffFilter] = useState("");
   const [staffPage, setStaffPage] = useState(0);
   const [selection, setSelection] = useState<Selection>({ scope: role === "TEACHER" ? "ASSIGNED_CLASSES" : "SELECTED", classIds: [], sectionIds: [] });
-  const scopeKey = school.slug + ":" + membership.id;
+  const scopeKey = JSON.stringify([school.slug, membership.id, staffPage, staffFilter]);
   const currentScope = useRef(scopeKey);
   useEffect(() => { currentScope.current = scopeKey; }, [scopeKey]);
   const refresh = useCallback(async (signal?: AbortSignal) => {
