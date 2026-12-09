@@ -13,14 +13,15 @@ type RequestRow = Selection & { id: string; name: string; role: string; designat
 type Grant = Selection & { id: string; name: string; role: string; state: string; expiresAt: string | null };
 type Event = { id: string; actorName: string; actorRole: string; studentId: string | null; classId: string | null; sectionId: string | null; field: string | null; reason: string | null; action: string; decisionCode: string; createdAt: string; sessionFingerprint: string | null; deviceFingerprint: string | null };
 type StaffAccess = { id: string; name: string; role: string; enabled: boolean; canRequest: boolean };
-type Workspace = { requestsEnabled: boolean; staff: StaffAccess[]; enabled: true; isPrincipal: boolean; role: string; schoolId: string; requests: RequestRow[]; grants: Grant[]; classes: ClassRow[]; events: Event[]; alerts: { actor: string; type: string; count: number }[]; refreshedAt: string };
+type Workspace = { staffPage?: { page: number; search: string; hasMore: boolean }; requestsEnabled: boolean; staff: StaffAccess[]; enabled: true; isPrincipal: boolean; role: string; schoolId: string; requests: RequestRow[]; grants: Grant[]; classes: ClassRow[]; events: Event[]; alerts: { actor: string; type: string; count: number }[]; refreshedAt: string };
 const control = "min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm";
 const formatTime = (value: string) => new Date(value).toLocaleString();
 const expiryLabel = (value: string | null) => value === null ? "Never expires" : "Expires " + formatTime(value);
 const scopeText = (scope: Scope) => scope === "ASSIGNED_CLASSES" ? "Current assigned classes" : scope === "SCHOOL_WIDE" ? "School-wide" : "Selected classes / sections";
 
-async function contactRequest<T>(schoolSlug: string, body?: unknown, signal?: AbortSignal): Promise<T | null> {
-  const response = await fetch("/api/v1/contact-access", {
+async function contactRequest<T>(schoolSlug: string, body?: unknown, signal?: AbortSignal, staffQuery?: { page: number; search: string }): Promise<T | null> {
+  const query = !body && staffQuery ? "?" + new URLSearchParams({ staffPage: String(staffQuery.page), staffSearch: staffQuery.search }) : "";
+  const response = await fetch("/api/v1/contact-access" + query, {
     method: body ? "POST" : "GET",
     headers: { "x-school-slug": schoolSlug, ...(body ? { "Content-Type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -98,17 +99,19 @@ function ContactAccessWorkspaceContent() {
   const [tab, setTab] = useState<"inbox"|"grants"|"activity">("inbox");
   const [purpose, setPurpose] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
+  const [staffFilter, setStaffFilter] = useState("");
+  const [staffPage, setStaffPage] = useState(0);
   const [selection, setSelection] = useState<Selection>({ scope: role === "TEACHER" ? "ASSIGNED_CLASSES" : "SELECTED", classIds: [], sectionIds: [] });
   const scopeKey = school.slug + ":" + membership.id;
   const currentScope = useRef(scopeKey);
   useEffect(() => { currentScope.current = scopeKey; }, [scopeKey]);
   const refresh = useCallback(async (signal?: AbortSignal) => {
-    try { const next = await contactRequest<Workspace>(school.slug, undefined, signal); if (!signal?.aborted && currentScope.current === scopeKey) { setData(next?.schoolId === school.id ? next : null); setError(""); } }
+    try { const next = await contactRequest<Workspace>(school.slug, undefined, signal, { page: staffPage, search: staffFilter }); if (!signal?.aborted && currentScope.current === scopeKey) { setData(next?.schoolId === school.id ? next : null); setError(""); } }
     catch (e) { if (!signal?.aborted && currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Unable to load contact access."); }
-  }, [school.slug, school.id, scopeKey]);
+  }, [school.slug, school.id, scopeKey, staffPage, staffFilter]);
   useEffect(() => {
     const controller = new AbortController();
-    void contactRequest<Workspace>(school.slug, undefined, controller.signal).then(next => {
+    void contactRequest<Workspace>(school.slug, undefined, controller.signal, { page: staffPage, search: staffFilter }).then(next => {
       if (!controller.signal.aborted && currentScope.current === scopeKey) {
         setData(next?.schoolId === school.id ? next : null);
         setError("");
@@ -117,7 +120,7 @@ function ContactAccessWorkspaceContent() {
       if (!controller.signal.aborted && currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Unable to load contact access.");
     });
     return () => controller.abort();
-  }, [school.slug, school.id, scopeKey]);
+  }, [school.slug, school.id, scopeKey, staffPage, staffFilter]);
   async function action(body: unknown) {
     setBusy(true); setError("");
     try { await contactRequest(school.slug, body); if (currentScope.current === scopeKey) await refresh(); }
@@ -125,6 +128,7 @@ function ContactAccessWorkspaceContent() {
     finally { if (currentScope.current === scopeKey) setBusy(false); }
   }
   if (!data || data.schoolId !== school.id) return null;
+  const staffReady = data.staffPage ? data.staffPage.page === staffPage && data.staffPage.search === staffFilter : staffPage === 0 && !staffFilter;
   const pending = data.requests.filter(r => r.status === "PENDING");
   const active = data.grants.filter(g => g.state === "ACTIVE");
   return <Card className="rounded-2xl border bg-card">
@@ -135,7 +139,7 @@ function ContactAccessWorkspaceContent() {
       {data.isPrincipal ? <>
         <div className="flex flex-wrap gap-2">{(["inbox","grants","activity"] as const).map(t => <Button key={t} variant={tab===t?"default":"outline"} size="sm" onClick={() => setTab(t)}>{t==="inbox"?"Approval inbox":t==="grants"?"Staff permissions":"Contact activity"}</Button>)}</div>
         {tab === "inbox" && <div className="grid gap-3 lg:grid-cols-2">{pending.length ? pending.map(r => <ApprovalRow key={r.id} request={r} classes={data.classes} busy={busy} onAction={action}/>) : <p className="text-sm text-muted-foreground">No pending contact access requests.</p>}</div>}
-        {tab === "grants" && <div className="space-y-2"><div className="space-y-2 rounded-xl border p-3"><p className="font-medium">Staff contact access</p><p className="text-xs text-muted-foreground">Turning off access revokes current grants and rejects pending requests. Turning it on only permits a new request.</p><input className={control} aria-label="Find staff" placeholder="Find staff" value={staffSearch} onChange={e=>setStaffSearch(e.target.value.slice(0,100))}/>{data.staff.filter(s=>[s.name,s.role].join(" ").toLowerCase().includes(staffSearch.trim().toLowerCase())).map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-b-0"><span className="text-sm">{s.name} · {s.role}</span><Button size="sm" variant="outline" disabled={busy||(!s.enabled&&!s.canRequest)} onClick={()=>{if(!s.enabled||window.confirm("Turn off contact access and revoke existing grants for this staff member?"))void action({action:"staff-access",input:{membershipId:s.id,enabled:!s.enabled}})}}>{s.enabled?"Turn off":"Allow new requests"}</Button></div>)}<p className="text-xs text-muted-foreground">Showing up to 200 active staff in the preview.</p></div>{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · {expiryLabel(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
+        {tab === "grants" && <div className="space-y-2"><div className="space-y-2 rounded-xl border p-3"><p className="font-medium">Staff contact access</p><p className="text-xs text-muted-foreground">Turning off access revokes current grants and rejects pending requests. Turning it on only permits a new request.</p><form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setStaffPage(0);setStaffFilter(staffSearch.trim());}}><input className={control} aria-label="Find staff" placeholder="Search all staff by name or role" value={staffSearch} onChange={e=>setStaffSearch(e.target.value.slice(0,100))}/><Button size="sm" type="submit" disabled={busy}>Search</Button></form>{!staffReady && <p role="status" className="text-xs text-muted-foreground">Loading staff page…</p>}{staffReady && data.staff.length === 0 && <p className="text-xs text-muted-foreground">No eligible staff on this page.</p>}{(staffReady ? data.staff : []).map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-b-0"><span className="text-sm">{s.name} · {s.role}</span><Button size="sm" variant="outline" disabled={busy||(!s.enabled&&!s.canRequest)} onClick={()=>{if(!s.enabled||window.confirm("Turn off contact access and revoke existing grants for this staff member?"))void action({action:"staff-access",input:{membershipId:s.id,enabled:!s.enabled}})}}>{s.enabled?"Turn off":"Allow new requests"}</Button></div>)}<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" disabled={busy || !staffReady || staffPage===0} onClick={()=>setStaffPage(p=>p-1)}>Previous</Button><span className="text-xs text-muted-foreground">Page {staffPage+1}</span><Button size="sm" variant="outline" disabled={busy || !staffReady || !data.staffPage?.hasMore || staffPage>=10000} onClick={()=>setStaffPage(p=>p+1)}>Next</Button></div></div>{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · {expiryLabel(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
         {tab === "activity" && <div className="space-y-3">
           {data.alerts.map((a,i) => <p key={i} className="rounded-lg border border-amber-500/40 p-2 text-sm">{a.type.replaceAll("_"," ")} · {a.actor} · {a.count} in the past hour</p>)}
           {data.events.length ? data.events.map(e => <article key={e.id} className="space-y-1 rounded-lg border p-3 text-xs"><p className="font-semibold text-sm">{e.actorName} · {e.action}</p><p>{e.actorRole} · {formatTime(e.createdAt)} · {e.decisionCode}</p><p className="break-all text-muted-foreground">{e.studentId ? "Student: "+e.studentId : ""} {e.classId ? "Class: "+e.classId : ""} {e.sectionId ? "Section: "+e.sectionId : ""} {e.field || ""} {e.reason || ""}</p><p className="break-all text-muted-foreground">Session: {e.sessionFingerprint || "Unavailable"} · Device hint: {e.deviceFingerprint || "Unavailable"}</p></article>) : <p className="text-sm text-muted-foreground">No activity recorded.</p>}

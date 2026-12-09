@@ -20,8 +20,9 @@ function failure(error: unknown) {
   if (error instanceof z.ZodError || error instanceof SyntaxError) return ApiResponse.error("Invalid contact access request.", 400);
   return ApiResponse.error("Contact access could not be completed.", 503);
 }
-export async function GET() {
-  try { return ApiResponse.success(await contactAccessWorkspace()); }
+export async function GET(request: Request) {
+  const query = new URL(request.url).searchParams;
+  try { return ApiResponse.success(await contactAccessWorkspace({ page: query.get("staffPage") ?? undefined, search: query.get("staffSearch") ?? undefined })); }
   catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {

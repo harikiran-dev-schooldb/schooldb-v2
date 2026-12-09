@@ -17,3 +17,11 @@ test("Android refuses contact cache and offline queue and clears v3",()=>{
   assert.match(cache,/schooldb_api_cache_v3"\).deleteRecursively/);
   assert.match(cache,/containsContactValue\(payload\)/);
 });
+
+test("staff directory paging is bounded and tenant scoped",()=>{
+  const service=source("src/features/contact-access/service.ts");
+  assert.match(service,/schoolId: member.schoolId, isActive: true, id: \{ not: member.id \}/);
+  assert.match(service,/skip: staffQuery.page \* staffPageSize, take: staffPageSize \+ 1/);
+  assert.match(service,/isPrincipal \? tx.membership.findMany\(\{ where: staffWhere/);
+  assert.match(service,/staffMembers.slice\(0, staffPageSize\).filter\(isContactRequester\)/);
+});

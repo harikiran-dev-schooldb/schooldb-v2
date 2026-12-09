@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.net.URLEncoder
 
 private const val CONTACT_PATH = "api/v1/contact-access"
 private fun JSONObject.expiryLabel(): String = if (isNull("expiresAt")) "Never expires" else "Expires " + optString("expiresAt")
@@ -67,9 +68,12 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     var scope by remember(school, userId) { mutableStateOf("SELECTED") }
     var classIds by remember(school, userId) { mutableStateOf(setOf<String>()) }
     var sectionIds by remember(school, userId) { mutableStateOf(setOf<String>()) }
-    LaunchedEffect(api, revision) {
+    var staffSearch by remember(school, userId) { mutableStateOf("") }
+    var staffFilter by remember(school, userId) { mutableStateOf("") }
+    var staffPage by remember(school, userId) { mutableStateOf(0) }
+    LaunchedEffect(api, revision, staffPage, staffFilter) {
         try {
-            val value = withContext(Dispatchers.IO) { api.get(CONTACT_PATH, 0L, true, false) }
+            val value = withContext(Dispatchers.IO) { api.get("$CONTACT_PATH?staffPage=$staffPage&staffSearch="+URLEncoder.encode(staffFilter, "UTF-8"), 0L, true, false) }
             if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) data = value
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -98,7 +102,8 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     val grants = current.rows("grants")
     val principal = current.optBoolean("isPrincipal")
     val teacher = current.optString("role") == "TEACHER"
-    var staffSearch by remember(school, userId) { mutableStateOf("") }
+    val pageInfo = current.optJSONObject("staffPage")
+    val staffReady = if (pageInfo == null) staffPage == 0 && staffFilter.isBlank() else pageInfo.optInt("page") == staffPage && pageInfo.optString("search") == staffFilter
     var confirmDisable by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
     confirmDisable?.let { staff -> AlertDialog(onDismissRequest={confirmDisable=null},title={Text("Turn off contact access?")},text={Text("Current grants will be revoked and pending requests rejected.")},confirmButton={TextButton(enabled=!busy,onClick={confirmDisable=null;action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",false)))}){Text("Turn off")}},dismissButton={TextButton(onClick={confirmDisable=null}){Text("Cancel")}}) }
     Card(Modifier.fillMaxWidth()) {
@@ -130,10 +135,18 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
                 }
                 Text("Staff contact access", style = MaterialTheme.typography.titleSmall)
                 OutlinedTextField(value=staffSearch,onValueChange={staffSearch=it.take(100)},label={Text("Find staff")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                current.rows("staff").filter { (it.optString("name")+" "+it.optString("role")).contains(staffSearch.trim(),ignoreCase=true) }.forEach { staff ->
+                OutlinedButton(enabled=!busy,onClick={staffPage=0;staffFilter=staffSearch.trim()}) { Text("Search all staff") }
+                if (!staffReady) Text("Loading staff page…")
+                if (staffReady && current.rows("staff").isEmpty()) Text("No eligible staff on this page.")
+                (if (staffReady) current.rows("staff") else emptyList()).forEach { staff ->
                     Text(staff.optString("name")+" · "+staff.optString("role"))
                     val enabled=staff.optBoolean("enabled")
                     OutlinedButton(enabled=!busy&&(enabled||staff.optBoolean("canRequest")),onClick={if(enabled)confirmDisable=staff else action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",true)))}) { Text(if(enabled) "Turn off" else "Allow new requests") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(enabled=!busy && staffReady && staffPage>0,onClick={staffPage--}) { Text("Previous") }
+                    Text("Page ${staffPage+1}")
+                    OutlinedButton(enabled=!busy && staffReady && staffPage<10000 && pageInfo?.optBoolean("hasMore")==true,onClick={staffPage++}) { Text("Next") }
                 }
                 grants.take(20).forEach { grant ->
                     Text(grant.optString("name") + " · " + grant.optString("state") + " · " + grant.expiryLabel())
