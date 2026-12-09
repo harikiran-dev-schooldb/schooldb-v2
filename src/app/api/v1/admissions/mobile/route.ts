@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
       return ApiResponse.success({...shared,total,rows});
     }
     if (view === "followups") {
-      const where = {schoolId:actor.schoolId,...(!admin?{assignedMemberId:actor.id}:{}),OR:[{enquiry:{...scope,state:{in:["OPEN","LINKED"]}}},{application:scope}]};
+      const where: Prisma.AdmissionContactTaskWhereInput = {schoolId:actor.schoolId,...(!admin?{assignedMemberId:actor.id}:{}),OR:[{enquiry:{...scope,state:{in:["OPEN","LINKED"]}}},{application:scope}]};
       const [total,rows]=await Promise.all([prisma.admissionContactTask.count({where}),prisma.admissionContactTask.findMany({where,orderBy:[{completedAt:{sort:"asc",nulls:"first"}},{dueAt:"asc"},{id:"asc"}],skip:(page-1)*20,take:20,select:{id:true,assignedName:true,dueAt:true,note:true,outcome:true,completionNote:true,completedAt:true,enquiry:{select:{studentName:true}},application:{select:{studentName:true}}}})]);
       return ApiResponse.success({...shared,total,rows});
     }
