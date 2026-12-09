@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
     parallelServerBuildTraces: false,
   },
   productionBrowserSourceMaps: false,
+  // unzipper's optional S3 reader imports an SDK that local XLSX parsing never uses.
+  // Ignore only that optional dependency from unzipper; all other missing imports
+  // remain build errors. The patched ZIP extraction implementation stays intact.
+  webpack(config, { webpack }) {
+    config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@aws-sdk\/client-s3$/,
+      contextRegExp: /[\\/]unzipper[\\/]lib[\\/]Open$/,
+    }));
+    return config;
+  },
   allowedDevOrigins: ["*.trycloudflare.com"],
   async rewrites() {
     return [
