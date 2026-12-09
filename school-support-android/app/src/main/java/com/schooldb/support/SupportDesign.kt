@@ -104,11 +104,11 @@ private val SupportTypography = Typography(
 )
 
 private val SupportShapes = Shapes(
-    extraSmall = RoundedCornerShape(14.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 @Composable
@@ -146,7 +146,7 @@ internal fun BrandMark(modifier: Modifier = Modifier) {
 internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
-        Column(Modifier.padding(16.dp), content = content)
+        Column(Modifier.padding(14.dp), content = content)
     }
 }
 
@@ -206,8 +206,8 @@ internal fun SupportHeaderAction(
         onClick = onClick,
         modifier = modifier.size(48.dp),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF3F5FA),
-        border = BorderStroke(1.dp, Line),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center, content = content)
@@ -217,7 +217,7 @@ internal fun SupportHeaderAction(
 @Composable
 internal fun SupportPageHeading(title: String, subtitle: String, eyebrow: String = "SCHOOL SUPPORT") {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
-        Text(eyebrow, color = Indigo, style = MaterialTheme.typography.labelSmall)
+        Text(eyebrow, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(6.dp))
         Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(6.dp))
@@ -229,8 +229,8 @@ internal fun SupportPageHeading(title: String, subtitle: String, eyebrow: String
 internal fun SupportEmptyState(title: String, message: String, icon: ImageVector = Icons.Outlined.ConfirmationNumber) {
     SurfaceCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Indigo.copy(alpha = .08f)) {
-                Icon(icon, null, Modifier.padding(16.dp).size(28.dp), tint = Indigo)
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(icon, null, Modifier.padding(16.dp).size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.height(16.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -246,7 +246,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         NavigationBar(
-            modifier = Modifier.heightIn(min = 68.dp),
+            modifier = Modifier.heightIn(min = 64.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0),
@@ -259,7 +259,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
             ).forEach { (tab, icon) ->
                 NavigationBarItem(
                     selected = selected == tab,
-                    onClick = { onSelect(tab) },
+                    onClick = { if (selected != tab) onSelect(tab) },
                     icon = {
                         BadgedBox(badge = { if (tab == "Updates" && unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
                             Icon(icon, contentDescription = null)
@@ -269,7 +269,7 @@ internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -12,6 +12,7 @@ export async function POST(request: Request) {
       membership.school.slug,
       membership.role,
       await request.json(),
+      membership,
     );
     await recordAuditLog({
       actor: membership,
@@ -19,8 +20,8 @@ export async function POST(request: Request) {
       action: "CREATE",
       entityType: "USER",
       entityId: account.id,
-      summary: "Created a staff WhatsApp login account.",
+      summary: "Created a staff login account.",
     });
-    return ApiResponse.success(account, "Staff WhatsApp login created.", 201);
+    return ApiResponse.success(account, "Staff login created.", 201);
   });
 }

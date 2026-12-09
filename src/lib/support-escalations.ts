@@ -1,56 +1,47 @@
 import { prisma } from "@/lib/prisma";
-import { isRouteAllowed } from "@/lib/route-access";
-import { hasModuleAccess } from "@/lib/staff-permissions";
 import { parseSupportAutomation } from "@/lib/support-automation";
-import { RESOLUTION_HOURS } from "@/lib/support-sla";
+import { isRouteAllowed } from "@/lib/route-access";
+import { RESPONSE_HOURS, RESOLUTION_HOURS } from "@/lib/support-sla";
 import { sendSupportPush, supportAdminUserIds } from "@/lib/support-push";
-import { SupportTicketPriority } from "@/generated/prisma/enums";
+import type { SupportTicketPriority } from "@/generated/prisma/enums";
 
 export async function sendOverdueSupportEscalations(now = new Date()) {
-  const schools = await prisma.school.findMany({
-    select: { id: true, supportAutomation: true, routeAccessRestricted: true, moduleAccessRestricted: true, allowedRoutes: true },
-  });
   let dispatched = 0;
-  for (const school of schools) {
-    if (dispatched >= 25) break;
-    const config = parseSupportAutomation(school.supportAutomation);
-    if (!config.escalationEnabled || !isRouteAllowed(school, "queries")) continue;
-    const recipients = new Set(await supportAdminUserIds(school.id));
-    if (config.escalationRecipientId) {
-      const member = await prisma.membership.findFirst({
-        where: { schoolId: school.id, userId: config.escalationRecipientId, isActive: true, role: { notIn: ["PARENT", "STUDENT"] } },
-        select: { userId: true, role: true, customPermissionsEnabled: true, permissions: true },
-      });
-      if (member && hasModuleAccess(member, "SUPPORT", "MANAGE")) recipients.add(member.userId);
-    }
-    if (!recipients.size) continue;
-    const overdue = await prisma.supportTicket.findMany({
-      where: { schoolId: school.id, slaEscalatedAt: null, status: { notIn: ["RESOLVED", "CLOSED"] },
-        OR: Object.values(SupportTicketPriority).map(priority => ({
-          priority, createdAt: { lt: new Date(now.getTime() - (RESOLUTION_HOURS[priority] + config.escalationGraceHours) * 3600000) },
-        })),
-      },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: 25 - dispatched,
-      select: { id: true, ticketNo: true, priority: true, updatedAt: true },
+  const priorities = ["URGENT", "HIGH", "NORMAL", "LOW"] as const satisfies readonly SupportTicketPriority[];
+  for (const kind of ["response", "resolution"] as const) {
+    const marker = kind === "response" ? "responseEscalatedAt" : "resolutionEscalatedAt";
+    const hours = kind === "response" ? RESPONSE_HOURS : RESOLUTION_HOURS;
+    const criteria = {
+      status: { notIn: ["RESOLVED", "CLOSED"] as ("RESOLVED" | "CLOSED")[] },
+      [marker]: null,
+      ...(kind === "response" ? { messages: { none: { isInternal: false } } } : {}),
+      OR: priorities.map(priority => ({ priority, createdAt: { lt: new Date(now.getTime() - hours[priority] * 3_600_000) } })),
+    };
+    const due = await prisma.supportTicket.findMany({
+      where: criteria, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 25,
+      select: { id: true, ticketNo: true, schoolId: true, priority: true, createdAt:true,
+        school: { select: { routeAccessRestricted: true, allowedRoutes: true, moduleAccessRestricted: true, supportAutomation:true } } },
     });
-    for (const ticket of overdue) {
-      const claim = await prisma.supportTicket.updateMany({
-        where: { id: ticket.id, schoolId: school.id, slaEscalatedAt: null, updatedAt: ticket.updatedAt, status: { notIn: ["RESOLVED", "CLOSED"] } },
-        data: { slaEscalatedAt: now, updatedAt: ticket.updatedAt },
+    for (const ticket of due) {
+      if (!isRouteAllowed(ticket.school, "queries")) continue;
+      const config=parseSupportAutomation(ticket.school.supportAutomation);
+      if(!config.escalationEnabled||ticket.createdAt.getTime()+(hours[ticket.priority]+config.escalationGraceHours)*3600000>=now.getTime())continue;
+      const recipients = await supportAdminUserIds(ticket.schoolId);
+      if (!recipients.length) continue;
+      const claimed = await prisma.supportTicket.updateMany({
+        where: { ...criteria, id: ticket.id, schoolId: ticket.schoolId },
+        data: { [marker]: now },
       });
-      if (!claim.count) continue;
+      if (!claimed.count) continue;
       try {
-        await sendSupportPush({ schoolId: school.id, userIds: [...recipients], title: "Support SLA overdue",
-          body: "A support ticket has exceeded its resolution deadline. Review the ticket.",
-          ticketId: ticket.id, ticketNo: ticket.ticketNo, priority: ticket.priority, eventKey: "SLA_ESCALATION" });
+        await sendSupportPush({ schoolId: ticket.schoolId, userIds: recipients, ticketId: ticket.id,
+          ticketNo: ticket.ticketNo, title: "Overdue support ticket · " + ticket.ticketNo,
+          body: kind === "response" ? "First response deadline missed. Open the ticket to review." : "Resolution deadline missed. Open the ticket to review.",
+          priority: ticket.priority, eventKey: "SLA_OVERDUE:" + kind });
         dispatched++;
       } catch (error) {
-        await prisma.supportTicket.updateMany({
-          where: { id: ticket.id, schoolId: school.id, slaEscalatedAt: now, updatedAt: ticket.updatedAt },
-          data: { slaEscalatedAt: null, updatedAt: ticket.updatedAt },
-        });
-        console.error("Support SLA escalation dispatch failed", error);
+        await prisma.supportTicket.updateMany({ where: { id: ticket.id, schoolId: ticket.schoolId, [marker]: now }, data: { [marker]: null } });
+        console.error("Support escalation dispatch failed", error);
       }
     }
   }

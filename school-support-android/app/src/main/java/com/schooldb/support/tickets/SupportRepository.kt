@@ -49,12 +49,13 @@ data class TicketDetail(
     val responseDueAt: String,
     val resolutionDueAt: String,
     val parentDelivery: ParentDelivery?,
+    val parentDeliveryHistory: List<ParentDelivery> = emptyList(),
     val currentUserId: String = "",
     val parentConfirmedAt: String? = null,
     val followUpAt: String? = null,
 )
 
-data class TicketMessage(val body: String, val author: String, val isInternal: Boolean, val createdAt: String, val authorId: String = "")
+data class TicketMessage(val body: String, val author: String, val isInternal: Boolean, val createdAt: String, val authorId: String = "", val id: String = "", val replyToId: String? = null)
 data class SupportUpdate(val id: String, val ticketNo: String, val subject: String, val status: String, val priority: String, val updatedAt: String, val unread: Boolean)
 data class SupportUpdates(val unreadCount: Int, val items: List<SupportUpdate>)
 data class WorkTicket(val id: String, val ticketNo: String, val subject: String, val priority: String, val status: String)
@@ -63,7 +64,7 @@ data class TicketActivity(val action: String, val detail: String, val actor: Str
 data class ParentDelivery(val campaignId: String, val status: String, val error: String?, val updatedAt: String)
 data class StaffOption(val id: String, val name: String, val role: String, val activeTickets: Int? = null)
 data class AdminAccount(val id: String, val userId: String, val fullName: String,
-    val phone: String, val role: String, val designation: String, val isActive: Boolean)
+    val phone: String, val role: String, val designation: String, val isActive: Boolean, val email: String = "", val emailStatus: String = "NOT_REGISTERED")
 data class AdminAccounts(val accounts: List<AdminAccount>, val actorUserId: String)
 data class TicketList(val tickets: List<TicketSummary>, val isAdmin: Boolean,
     val canManageAdmins: Boolean,
@@ -79,7 +80,7 @@ data class MonthAnalytics(
     val resolutionRate: Double, val averageResolutionHours: Double?, val averageResponseHours: Double?,
 )
 data class CategoryAnalytics(val type: String, val count: Int)
-data class StaffWorkload(val userId: String, val name: String, val active: Int)
+data class StaffWorkload(val userId: String, val name: String, val active: Int, val averageResponseHours: Double? = null, val averageResolutionHours: Double? = null, val responseSamples: Int = 0, val resolutionSamples: Int = 0)
 data class DailySupportTrend(val date: String, val created: Int, val resolved: Int)
 data class SupportAnalytics(
     val attention: AttentionAnalytics,
@@ -103,6 +104,19 @@ class SupportNetworkException(
 ) : Exception(message, cause)
 
 class SupportRepository {
+    suspend fun registeredEmail(school: String, userId: String): JSONObject = withContext(Dispatchers.IO) {
+        request("GET", "api/v1/profile/login-email", school, expectedUserId = userId).getJSONObject("data")
+    }
+
+
+    suspend fun sharedReplyTemplate(school: String): String = withContext(Dispatchers.IO) {
+        request("GET", "api/v1/support/templates", school).getJSONObject("data").optString("body")
+    }
+
+    suspend fun saveSharedReplyTemplate(school: String, body: String): String = withContext(Dispatchers.IO) {
+        request("PUT", "api/v1/support/templates", school, JSONObject().put("body", body)).getJSONObject("data").optString("body")
+    }
+
     suspend fun sendCode(school: String, phone: String) = withContext(Dispatchers.IO) {
         request("POST", "api/v1/public/auth/send-otp", null,
             JSONObject().put("schoolSlug", school).put("phone", phone))
@@ -318,6 +332,8 @@ class SupportRepository {
                         .joinToString(" ")
                         .ifBlank { "Staff" },
                     authorId = author.optString("id"),
+                    id = message.optString("id"),
+                    replyToId = message.optString("replyToId").takeUnless { it.isBlank() || it == "null" },
                     isInternal = message.optBoolean("isInternal", false),
                     createdAt = message.optString("createdAt"),
                 )
@@ -345,6 +361,7 @@ class SupportRepository {
             currentUserId = item.optString("currentUserId"),
             parentConfirmedAt = item.optString("parentConfirmedAt").takeUnless { it.isBlank() || it == "null" },
             followUpAt = item.optString("followUpAt").takeUnless { it.isBlank() || it == "null" },
+            parentDeliveryHistory = item.optJSONArray("parentDeliveryHistory")?.let { history -> (0 until history.length()).mapNotNull { index -> history.optJSONObject(index)?.let { d -> ParentDelivery(d.optString("campaignId"),d.optString("status"),d.optString("error").takeUnless { it.isBlank() || it == "null" },d.optString("updatedAt")) } } }.orEmpty(),
             parentDelivery = delivery?.let {
                 ParentDelivery(
                     campaignId = it.optString("campaignId"),
@@ -435,7 +452,7 @@ class SupportRepository {
         )
     }
 
-    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null) =
+    suspend fun reply(school: String, id: String, body: String, isInternal: Boolean = false, clientRequestId: String? = null, replyToId: String? = null, expectedUserId: String? = null) =
         withContext(Dispatchers.IO) {
             request(
                 "POST",
@@ -444,7 +461,8 @@ class SupportRepository {
                 JSONObject()
                     .put("body", body)
                     .put("isInternal", isInternal)
-                    .apply { if (clientRequestId != null) put("clientRequestId", clientRequestId) },
+                    .apply { if (clientRequestId != null) put("clientRequestId", clientRequestId); if (replyToId != null) put("replyToId", replyToId) },
+                expectedUserId = expectedUserId,
             )
         }
 
@@ -537,7 +555,7 @@ class SupportRepository {
             },
             staffWorkload = (0 until workload.length()).map { index ->
                 val item = workload.getJSONObject(index)
-                StaffWorkload(item.getString("userId"), item.getString("name"), item.optInt("active"))
+                StaffWorkload(item.getString("userId"), item.getString("name"), item.optInt("active"), item.optDouble("averageResponseHours").takeIf { it.isFinite() }, item.optDouble("averageResolutionHours").takeIf { it.isFinite() },item.optInt("responseSamples"),item.optInt("resolutionSamples"))
             },
             dailyTrend = (0 until dailyTrend.length()).map { index ->
                 val item = dailyTrend.getJSONObject(index)
@@ -561,15 +579,16 @@ class SupportRepository {
             val item = items.getJSONObject(index)
             AdminAccount(item.getString("id"), item.getString("userId"), item.getString("fullName"),
                 item.optString("phone"), item.getString("role"), item.optString("designation"),
-                item.getBoolean("isActive"))
+                item.getBoolean("isActive"), item.optString("email"), item.optString("emailStatus", "NOT_REGISTERED"))
         }, data.getString("actorUserId"))
     }
 
     suspend fun saveAdminAccount(school: String, accountId: String?, fullName: String,
-        phone: String, role: String, designation: String?, isActive: Boolean) = withContext(Dispatchers.IO) {
+        phone: String, role: String, designation: String?, isActive: Boolean, email: String? = null) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("fullName", fullName).put("phone", phone)
             .put("role", role).put("isActive", isActive)
         if (designation != null) body.put("designation", designation)
+        if (email != null) body.put("email", email)
         if (accountId == null) request("POST", "api/v1/support/admin-accounts", school, body)
         else request("POST", "api/v1/support/admin-accounts/$accountId", school, body)
     }
@@ -618,11 +637,19 @@ class SupportRepository {
         school: String?,
         body: JSONObject? = null,
         retryOnUnauthorized: Boolean = true,
+        expectedUserId: String? = null,
     ): JSONObject {
         // Clerk session JWTs are intentionally short-lived. Normally the SDK refreshes them,
         // but a restored/backgrounded Android session can briefly hand us a stale cached token.
         // On the first 401, force-mint a fresh token and retry the API request exactly once.
         val authToken = if (school != null) token(forceRefresh = !retryOnUnauthorized) else null
+        if (expectedUserId != null) {
+            val subject = runCatching {
+                val payload = authToken.orEmpty().split(".")[1]
+                JSONObject(String(android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP), Charsets.UTF_8)).optString("sub")
+            }.getOrNull()
+            if (subject != expectedUserId || Clerk.activeUser?.id != expectedUserId) throw SupportSessionExpiredException()
+        }
         val connection = URL(BuildConfig.API_BASE_URL + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method
@@ -658,6 +685,7 @@ class SupportRepository {
                         school = school,
                         body = body,
                         retryOnUnauthorized = false,
+                        expectedUserId = expectedUserId,
                     )
                 }
                 throw SupportSessionExpiredException()

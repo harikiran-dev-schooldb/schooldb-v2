@@ -20,6 +20,7 @@ export default function LogoutPage() {
       // Disable the authenticated server-side device record before Clerk ends
       // the session, then remove the local browser subscription as a fallback.
       try {
+        await fetch(`/${schoolSlug}/logout/audit`, { method: "POST", signal: AbortSignal.timeout(2500) }).catch(() => undefined);
         await disableBrowserPush(schoolSlug);
       } finally {
         await signOut({

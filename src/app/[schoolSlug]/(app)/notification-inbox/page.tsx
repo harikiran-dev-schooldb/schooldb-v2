@@ -1,11 +1,23 @@
 import Link from "next/link";
 import { isRouteAllowed } from "@/lib/route-access";
-import { Bell, CheckCheck, Inbox, MailOpen, MessageCircle, ChevronDown } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  ChevronDown,
+  Headphones,
+  Inbox,
+  MailOpen,
+  MessageCircle,
+} from "lucide-react";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { markAnnouncement, markSupportConversationRead } from "@/features/notifications/actions";
+import {
+  markAllAnnouncementsRead,
+  markSupportConversationRead,
+  markAnnouncement,
+} from "@/features/notifications/actions";
 import { notificationContext } from "@/features/notifications/service";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/self-service-format";
@@ -20,18 +32,27 @@ export default async function NotificationInboxPage({
   const [{ schoolSlug }, query] = await Promise.all([params, searchParams]);
   const { membership, where } = await notificationContext(schoolSlug);
   const unreadOnly = query.filter === "unread" && !query.announcementId;
+  const supportOnly = query.filter === "support" && !query.announcementId;
   const unreadWhere = { reads: { none: { userId: membership.userId } } };
   const selected = query.announcementId ? await prisma.announcement.findFirst({
     where: { ...where, id: query.announcementId },
     select: { sourceType: true, sourceId: true },
   }) : null;
   const selectedTicket = selected?.sourceType === "SUPPORT_TICKET" ? selected.sourceId : null;
-  const [items, totalCount, unreadCount] = await Promise.all([
+  const supportWhere = {
+    OR: [
+      { sourceType: "SUPPORT_TICKET" },
+      { category: "SUPPORT" },
+      { dedupeKey: { startsWith: "SUPPORT_TICKET:" } },
+    ],
+  };
+  const [items, totalCount, unreadCount, supportCount] = await Promise.all([
     prisma.announcement.findMany({
       where: {
         ...where,
         ...(query.announcementId ? (selectedTicket ? { sourceType: "SUPPORT_TICKET", sourceId: selectedTicket } : { id: query.announcementId }) : {}),
         ...(unreadOnly ? unreadWhere : {}),
+        ...(supportOnly ? supportWhere : {}),
       },
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
       take: 100,
@@ -44,6 +65,7 @@ export default async function NotificationInboxPage({
     }),
     prisma.announcement.count({ where }),
     prisma.announcement.count({ where: { ...where, ...unreadWhere } }),
+    prisma.announcement.count({ where: { ...where, ...supportWhere } }),
   ]);
 
   const groups = new Map<string, typeof items>();
@@ -80,22 +102,94 @@ export default async function NotificationInboxPage({
               </p>
             </div>
           </div>
-          <div className="flex rounded-xl border border-border/70 bg-muted/25 p-1" role="group" aria-label="Filter notifications">
-            <Button asChild size="sm" variant={unreadOnly ? "ghost" : "default"} className="flex-1 rounded-lg sm:flex-none">
-              <Link href={`/${schoolSlug}/notification-inbox`} aria-current={!unreadOnly ? "page" : undefined}>All <Badge variant="outline" className="ml-1.5 bg-background/70">{totalCount}</Badge></Link>
-            </Button>
-            <Button asChild size="sm" variant={unreadOnly ? "default" : "ghost"} className="flex-1 rounded-lg sm:flex-none">
-              <Link href={`/${schoolSlug}/notification-inbox?filter=unread`} aria-current={unreadOnly ? "page" : undefined}>Unread <Badge variant="outline" className="ml-1.5 bg-background/70">{unreadCount}</Badge></Link>
-            </Button>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <div
+              className="grid grid-cols-3 rounded-xl border border-border/70 bg-muted/25 p-1"
+              role="group"
+              aria-label="Filter notifications"
+            >
+              <Button
+                asChild
+                size="sm"
+                variant={!unreadOnly && !supportOnly ? "default" : "ghost"}
+                className="rounded-lg"
+              >
+                <Link
+                  href={`/${schoolSlug}/notification-inbox`}
+                  aria-current={!unreadOnly && !supportOnly ? "page" : undefined}
+                >
+                  All
+                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                    {totalCount}
+                  </Badge>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant={unreadOnly ? "default" : "ghost"}
+                className="rounded-lg"
+              >
+                <Link
+                  href={`/${schoolSlug}/notification-inbox?filter=unread`}
+                  aria-current={unreadOnly ? "page" : undefined}
+                >
+                  Unread
+                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                    {unreadCount}
+                  </Badge>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant={supportOnly ? "default" : "ghost"}
+                className="rounded-lg"
+              >
+                <Link
+                  href={`/${schoolSlug}/notification-inbox?filter=support`}
+                  aria-current={supportOnly ? "page" : undefined}
+                >
+                  Support
+                  <Badge variant="outline" className="ml-1.5 bg-background/70">
+                    {supportCount}
+                  </Badge>
+                </Link>
+              </Button>
+            </div>
+            {unreadCount > 0 && (
+              <form action={markAllAnnouncementsRead.bind(null, schoolSlug)}>
+                <Button size="sm" variant="ghost" className="rounded-lg">
+                  <CheckCheck className="size-4" />
+                  Mark all read
+                </Button>
+              </form>
+            )}
           </div>
         </section>
       )}
       {items.length === 0 ? (
         <div className="rounded-3xl border border-dashed bg-card p-12 text-center">
-          {unreadOnly ? <MailOpen className="mx-auto size-8 text-muted-foreground" /> : <Bell className="mx-auto size-8 text-muted-foreground" />}
-          <h2 className="mt-4 font-semibold">{unreadOnly ? "You’re all caught up" : "No notifications yet"}</h2>
+          {unreadOnly ? (
+            <MailOpen className="mx-auto size-8 text-muted-foreground" />
+          ) : supportOnly ? (
+            <Headphones className="mx-auto size-8 text-muted-foreground" />
+          ) : (
+            <Bell className="mx-auto size-8 text-muted-foreground" />
+          )}
+          <h2 className="mt-4 font-semibold">
+            {unreadOnly
+              ? "You’re all caught up"
+              : supportOnly
+                ? "No support updates"
+                : "No notifications yet"}
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {unreadOnly ? "There are no unread notifications." : "New school updates will appear here."}
+            {unreadOnly
+              ? "There are no unread notifications."
+              : supportOnly
+                ? "Support ticket updates will appear here."
+                : "New school updates will appear here."}
           </p>
         </div>
       ) : (
@@ -164,11 +258,8 @@ export default async function NotificationInboxPage({
                   <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-3 border-t border-border/60 bg-muted/30 p-3 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {unread > 0 && <form action={markSupportConversationRead.bind(null, schoolSlug, key.slice(7))}><Button size="sm" variant="outline"><CheckCheck className="size-4" /> Mark conversation read</Button></form>}
-                    {ticket && isRouteAllowed(membership.school, "queries") && <Button asChild size="sm" variant="outline"><Link href={`/${schoolSlug}/queries/${encodeURIComponent(ticket.id)}`}>Open ticket</Link></Button>}
-                  </div>
                   {unreadOnly && <Link className="block text-xs font-semibold text-primary underline" href={`/${schoolSlug}/notification-inbox?announcementId=${encodeURIComponent(latest.id)}`}>View full conversation</Link>}
+                  {unread>0&&<form action={markSupportConversationRead.bind(null,schoolSlug,key.slice(7))}><Button size="sm" variant="outline">Mark conversation read</Button></form>}
                   {cards}
                 </div>
               </details>

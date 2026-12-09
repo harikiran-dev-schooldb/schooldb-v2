@@ -15,12 +15,14 @@ export const feeCategoryColumns: ColumnDef<FeeCategoryListItem>[] = [
 
   {
     accessorKey: "code",
+    enableHiding: true,
     header: "Code",
     cell: ({ row }) => row.original.code || "-",
   },
 
   {
     accessorKey: "description",
+    enableHiding: true,
     header: "Description",
     cell: ({ row }) => row.original.description || "-",
   },

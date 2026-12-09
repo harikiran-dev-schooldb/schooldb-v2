@@ -33,7 +33,7 @@ class AuthenticatedApiClient(
         forceRefresh: Boolean = false,
         useStaleCacheOnFailure: Boolean = cacheTtlMillis > 0L,
     ): JSONObject {
-        if (cacheTtlMillis <= 0L && !useStaleCacheOnFailure) return request("GET", path)
+        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return request("GET", path)
         val userId = Clerk.activeUser?.id
             ?: throw ApiException("Your session expired. Please sign in again.")
         val cacheKey = apiCacheKey(userId, SchoolContext.schoolSlug(), path)
@@ -65,18 +65,22 @@ class AuthenticatedApiClient(
 
     suspend fun putOrQueue(path: String, body: JSONObject): Boolean = requestOrQueue("PUT", path, body)
 
-    private suspend fun requestOrQueue(method: String, path: String, body: JSONObject): Boolean = try {
-        request(method, path, body)
-        true
-    } catch (error: Exception) {
-        val canQueue = error is IOException || (error is ApiException && error.isRetryable)
-        if (!canQueue) throw error
-        PendingActionQueue.enqueue(method, path, body)
-        false
+    private suspend fun requestOrQueue(method: String, path: String, body: JSONObject): Boolean {
+        if (isContactAccessPath(path)) { request(method, path, body); return true }
+        val userId = Clerk.activeUser?.id ?: throw ApiException("Your session expired. Please sign in again.", 401)
+        val schoolSlug = SchoolContext.schoolSlug()
+        return try {
+            request(method, path, body, userId, schoolSlug)
+            true
+        } catch (error: Exception) {
+            val canQueue = error is IOException || (error is ApiException && error.isRetryable)
+            if (!canQueue || !PendingActionQueue.enqueue(method, path, body, userId, schoolSlug)) throw error
+            false
+        }
     }
 
-    internal suspend fun replay(method: String, path: String, body: JSONObject) {
-        request(method, path, body)
+    internal suspend fun replay(method: String, path: String, body: JSONObject, expectedUserId: String, expectedSchoolSlug: String) {
+        request(method, path, body, expectedUserId, expectedSchoolSlug)
     }
 
     suspend fun download(path: String): DownloadedFile {
@@ -126,8 +130,14 @@ class AuthenticatedApiClient(
         throw lastFailure ?: IOException("SchoolDB request failed.")
     }
 
-    private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
+    private suspend fun request(method: String, path: String, body: JSONObject? = null, expectedUserId: String? = null, expectedSchoolSlug: String? = null): JSONObject {
+        fun verifyScope() {
+            if (expectedUserId != null && (Clerk.activeUser?.id != expectedUserId || SchoolContext.schoolSlug() != expectedSchoolSlug)) throw ApiException("Account or school changed. Reopen the workspace.", 401)
+        }
+        verifyScope()
         val token = sessionToken()
+        verifyScope()
+        val requestSchool = expectedSchoolSlug ?: SchoolContext.schoolSlug()
         val connection = URL(baseUrl + path.trimStart('/')).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = method
@@ -137,9 +147,10 @@ class AuthenticatedApiClient(
             connection.useCaches = false
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("x-school-slug", SchoolContext.schoolSlug())
+            connection.setRequestProperty("x-school-slug", requestSchool)
             connection.setRequestProperty("X-Request-Id", UUID.randomUUID().toString())
             connection.setRequestProperty("X-SchoolDB-Client", "android/${BuildConfig.VERSION_NAME}")
+            verifyScope()
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)
                 connection.doOutput = true
@@ -186,3 +197,19 @@ class ApiException(
 
 internal fun apiCacheKey(userId: String, schoolSlug: String, path: String): String =
     "$userId|$schoolSlug|${path.trimStart('/')}"
+
+
+// Contact privacy state and student detail must never fall back to a stale copy.
+internal fun isContactAccessPath(path: String): Boolean {
+    val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
+    return clean == "api/v1/contact-access" || clean.startsWith("api/v1/contact-access/")
+}
+
+internal fun isContactSensitivePath(path: String): Boolean {
+    val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
+    return isContactAccessPath(path) || clean == "api/v1/mobile/admin/students" ||
+        clean.startsWith("api/v1/mobile/admin/students/") ||
+        clean.startsWith("api/v1/mobile/teacher/students") ||
+        clean == "api/v1/mobile/teacher/dashboard" ||
+        clean.startsWith("api/v1/students/")
+}

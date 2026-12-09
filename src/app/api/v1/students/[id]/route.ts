@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 import { NextRequest } from "next/server";
 
 import { ApiResponse } from "@/lib/response";
@@ -32,7 +33,7 @@ export async function PUT(
       summary: `Updated student ${student.fullName || student.admissionNo} (${student.admissionNo}).`,
     });
     return ApiResponse.success(
-      student,
+      contactAccessPreviewEnabled(tenant.schoolId) ? redactContactPhones(student) : student,
       `Student updated successfully. ${student.loginAccess.message}`,
     );
   });
@@ -50,6 +51,6 @@ export async function GET(
       await requireTeacherStudent(id);
     }
     const student = await studentService.get(id, tenant.schoolId);
-    return ApiResponse.success(student);
+    return ApiResponse.success(contactAccessPreviewEnabled(tenant.schoolId) ? redactContactPhones(student) : student);
   });
 }

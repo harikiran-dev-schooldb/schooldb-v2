@@ -20,7 +20,7 @@ export default async function FeeCollectionPage({ params }: Props) {
     hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
-    <div className="w-full space-y-6 p-4 pb-10 sm:p-6">
+    <div className="w-full space-y-4 pb-6">
       {/* Page Header */}
       <div className="flex items-start gap-4">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">

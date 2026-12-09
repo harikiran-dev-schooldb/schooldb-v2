@@ -1,6 +1,6 @@
 import type { SupportTicketPriority, SupportTicketStatus } from "@/generated/prisma/enums";
 
-const RESPONSE_HOURS: Record<SupportTicketPriority, number> = {
+export const RESPONSE_HOURS: Record<SupportTicketPriority, number> = {
   LOW: 48,
   NORMAL: 24,
   HIGH: 8,

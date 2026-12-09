@@ -5,7 +5,7 @@ import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDateTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { QueryConversation } from "./conversation";
+import { ConversationSearch } from "./ConversationSearch";
 import { QueryActions } from "./query-actions";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 
@@ -77,10 +77,9 @@ export default async function QueryDetailPage({
       schoolId: membership.schoolId,
       ticketId: ticket.id,
       userId: membership.userId,
-      readAt: ticket.updatedAt,
     },
     update: {
-      readAt: ticket.updatedAt,
+      readAt: new Date(),
     },
   });
 
@@ -120,14 +119,13 @@ export default async function QueryDetailPage({
             <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{ticket.description}</p>
           </section>
 
-          <QueryConversation isParentQuery={ticket.source === "PARENT_QR"} messages={ticket.messages.map(message => ({
-            id: message.id,
-            author: [message.author.firstName, message.author.lastName].filter(Boolean).join(" ") || "School user",
-            body: message.body,
-            timestamp: formatSchoolDateTime(message.createdAt),
-            mine: message.author.id === membership.userId,
-            isInternal: message.isInternal,
-          }))} />
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <h2 className="font-bold text-slate-950">Conversation</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Parent-visible replies and staff-only internal notes are shown here.
+            </p>
+            <ConversationSearch showVisibility={ticket.source==="PARENT_QR"} messages={ticket.messages.map(m=>({id:m.id,body:m.body,createdAt:formatSchoolDateTime(m.createdAt),author:[m.author.firstName,m.author.lastName].filter(Boolean).join(" ")||"School user",internal:m.isInternal,fromAdmin:m.author.memberships.some(item=>["SUPER_ADMIN","SCHOOL_ADMIN"].includes(item.role))}))}/>
+          </section>
         </div>
 
         <div className="space-y-6">

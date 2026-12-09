@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
+import { WorkspaceConnectionBanner } from "./WorkspaceConnectionBanner";
 import { AppHeader } from "./AppHeader";
 import { AppSidebar } from "./AppSidebar";
 import { MobileNavigationDock } from "./MobileNavigationDock";
@@ -55,7 +56,7 @@ export function AppShell({ children }: Props) {
         >
           <SheetContent
             side="left"
-            className="w-[min(92vw,340px)] gap-0 border-0 bg-transparent p-0 xl:hidden [&_[data-slot=sheet-close]]:right-3 [&_[data-slot=sheet-close]]:top-3 [&_[data-slot=sheet-close]]:z-[60] [&_[data-slot=sheet-close]]:bg-white/90 [&_[data-slot=sheet-close]]:shadow-sm"
+            className="w-[min(92vw,340px)] gap-0 border-0 bg-transparent p-0 xl:hidden [&_[data-slot=sheet-close]]:right-3 [&_[data-slot=sheet-close]]:top-3 [&_[data-slot=sheet-close]]:z-[60] [&_[data-slot=sheet-close]]:bg-background/95 [&_[data-slot=sheet-close]]:shadow-sm"
           >
             <SheetTitle className="sr-only">Main navigation</SheetTitle>
             <SheetDescription className="sr-only">
@@ -79,8 +80,9 @@ export function AppShell({ children }: Props) {
             />
           </div>
 
+          <WorkspaceConnectionBanner />
           <main className="min-w-0 flex-1">
-            <div className="mx-auto w-full max-w-[1920px] px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-5 sm:pt-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 xl:px-8 xl:py-6 2xl:px-10">
+            <div className="mx-auto w-full max-w-[1920px] px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-4 sm:pt-4 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 xl:px-6 xl:py-4 2xl:px-8">
               {children}
             </div>
           </main>

@@ -16,3 +16,8 @@ test("separates finance and attendance permissions", () => {
   assert.equal(hasPermission("TEACHER", PERMISSIONS.ATTENDANCE_READ), true);
   assert.equal(hasPermission("TEACHER", PERMISSIONS.FEE_READ), false);
 });
+
+test("does not delegate school privacy management to every school admin", () => {
+  assert.equal(hasPermission("SUPER_ADMIN", PERMISSIONS.MANAGE_SCHOOL_PRIVACY), true);
+  assert.equal(hasPermission("SCHOOL_ADMIN", PERMISSIONS.MANAGE_SCHOOL_PRIVACY), false);
+});

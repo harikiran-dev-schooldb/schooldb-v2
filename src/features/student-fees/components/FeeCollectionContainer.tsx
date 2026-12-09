@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 
 import { SelectedStudentCard } from "@/features/student-fees/components/SelectedStudentCard";
 import {
@@ -79,12 +80,18 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   const [cashfreeInstallment, setCashfreeInstallment] = useState<Installment | null>(null);
 
   const [feesError, setFeesError] = useState<string | null>(null);
+  const requestVersion = useRef(0);
+  const activeRequest = useRef<AbortController | null>(null);
 
   /* ---------------------------------------------------------------------- */
   /* Select Student                                                         */
   /* ---------------------------------------------------------------------- */
 
   async function selectStudent(student: Student) {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const version = ++requestVersion.current;
     try {
       setInstallments([]);
       setStudentEnrollmentId(null);
@@ -98,21 +105,19 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
         )}`,
         {
           cache: "no-store",
+          signal: controller.signal,
         },
       );
 
       const text = await response.text();
+      if (version !== requestVersion.current || controller.signal.aborted) return;
 
       let result: FeeDetailsResponse = {};
 
       try {
         result = text ? JSON.parse(text) : {};
       } catch {
-        console.error(
-          "Failed to parse fee details response:",
-          response.status,
-          text,
-        );
+        setFeesError("Unable to read fee details. Please retry.");
         return;
       }
 
@@ -144,10 +149,10 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           feeCategoryName: row.feeCategory.name,
         })),
       );
-    } catch (error) {
-      console.error("Failed to load fee details:", error);
+    } catch {
+      if (version === requestVersion.current && !controller.signal.aborted) setFeesError("Unable to load fee details. Please retry.");
     } finally {
-      setFeesLoading(false);
+      if (version === requestVersion.current && !controller.signal.aborted) setFeesLoading(false);
     }
   }
 
@@ -156,6 +161,9 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   /* ---------------------------------------------------------------------- */
 
   function resetStudent() {
+    ++requestVersion.current;
+    activeRequest.current?.abort();
+    setFeesLoading(false);
     setSelectedStudent(null);
 
     setInstallments([]);
@@ -174,6 +182,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   /* ---------------------------------------------------------------------- */
 
   function handleCollect(installment: Installment) {
+    if (feesLoading || feesError || !studentEnrollmentId || installment.outstanding <= 0) return;
     setSelectedInstallment(installment);
 
     setPaymentDialogOpen(true);
@@ -190,7 +199,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           <StudentFeeSearch onSelectStudent={selectStudent} />
         </div>
       ) : (
-        <div className="w-full space-y-6">
+        <div className="w-full space-y-3">
           <SelectedStudentCard
             student={selectedStudent}
             installments={installments}
@@ -200,20 +209,21 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           {feesLoading ? (
             <FeeTermsCard installments={[]} loading onCollect={handleCollect} />
           ) : feesError ? (
-            <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-red-200 bg-red-50/40 p-8 text-center">
-              <h3 className="font-semibold text-slate-900">
+            <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-destructive/30 bg-destructive/5 p-5 text-center">
+              <h3 className="font-semibold text-foreground">
                 Unable to load fee details
               </h3>
 
-              <p className="mt-2 max-w-lg text-sm text-slate-500">
+              <p className="mt-2 max-w-lg text-sm text-muted-foreground">
                 {feesError}
               </p>
+              <Button type="button" variant="outline" className="mt-3" onClick={() => void selectStudent(selectedStudent)}>Retry fee details</Button>
             </div>
           ) : installments.length === 0 ? (
-            <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
-              <h3 className="font-semibold text-slate-800">No fees assigned</h3>
+            <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-5 text-center">
+              <h3 className="font-semibold text-foreground">No fees assigned</h3>
 
-              <p className="mt-2 max-w-lg text-sm text-slate-500">
+              <p className="mt-2 max-w-lg text-sm text-muted-foreground">
                 No fee installments have been assigned to this student yet.
               </p>
             </div>
@@ -240,6 +250,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           }}
           schoolSlug={schoolSlug}
           studentEnrollmentId={studentEnrollmentId}
+          initialInstallmentId={selectedInstallment.id}
           installments={installments
             .filter((installment) => installment.outstanding > 0)
             .map((installment) => ({

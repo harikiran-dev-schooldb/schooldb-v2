@@ -1,33 +1,26 @@
 "use server";
-
 import { revalidatePath } from "next/cache";
 import { requireMembership } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
 import { hasModuleAccess } from "@/lib/staff-permissions";
-import { prisma } from "@/lib/prisma";
+import { writeAuditLog } from "@/lib/audit";
+import { ApiError } from "@/lib/errors";
 import { SupportTicketType } from "@/generated/prisma/enums";
 import { supportAutomationSchema } from "@/lib/support-automation";
-
-export async function saveSupportAutomation(schoolSlug: string, form: FormData) {
-  const member = await requireMembership(schoolSlug);
-  if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(member.role) || !isRouteAllowed(member.school, "queries")) throw new Error("Support settings unavailable.");
-  const assignments = Object.fromEntries(Object.values(SupportTicketType).flatMap(type => {
-    const id = String(form.get(type) ?? "").trim();
-    return id ? [[type, id]] : [];
-  }));
-  const config = supportAutomationSchema.parse({
-    assignments,
-    escalationEnabled: form.get("escalationEnabled") === "on",
-    escalationGraceHours: Number(form.get("escalationGraceHours") ?? 0),
-    escalationRecipientId: String(form.get("escalationRecipientId") ?? "").trim() || null,
-  });
-  const ids = [...new Set([...Object.values(config.assignments).filter((id): id is string => typeof id === "string"), ...(config.escalationRecipientId ? [config.escalationRecipientId] : [])])];
-  const staff = await prisma.membership.findMany({
-    where: { schoolId: member.schoolId, userId: { in: ids }, isActive: true, role: { notIn: ["PARENT", "STUDENT"] } },
-    select: { userId: true, role: true, customPermissionsEnabled: true, permissions: true },
-  });
-  if (staff.filter(person => hasModuleAccess(person, "SUPPORT", "VIEW")).length !== ids.length) throw new Error("Select active staff with Support access.");
-  if (config.escalationRecipientId && !staff.some(person => person.userId === config.escalationRecipientId && hasModuleAccess(person, "SUPPORT", "MANAGE"))) throw new Error("Escalation recipient must have Support management access.");
-  await prisma.school.update({ where: { id: member.schoolId }, data: { supportAutomation: config } });
-  revalidatePath(`/${schoolSlug}/queries`);
+export async function saveSupportAutomation(schoolSlug:string,form:FormData){
+ const actor=await requireMembership(schoolSlug);
+ if(!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role)||!hasModuleAccess(actor,"SUPPORT","MANAGE")||!isRouteAllowed(actor.school,"queries"))throw new ApiError(403,"School administrator required.");
+ const assignments=Object.fromEntries(Object.values(SupportTicketType).flatMap(type=>{const v=form.get("assign-"+type);return typeof v==="string"&&v.trim()?[[type,v.trim()]]:[];}));
+ const input=supportAutomationSchema.parse({assignments,escalationEnabled:form.get("escalationEnabled")==="on",escalationGraceHours:Number(form.get("escalationGraceHours"))});
+ await prisma.$transaction(async tx=>{
+  const fresh=await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN"]}}});
+  if(!fresh||!hasModuleAccess(fresh,"SUPPORT","MANAGE"))throw new ApiError(403,"School administrator required.");
+  const ids=[...new Set(Object.values(input.assignments))];
+  const members=await tx.membership.findMany({where:{schoolId:actor.schoolId,isActive:true,userId:{in:ids},role:{notIn:["PARENT","STUDENT"]}}});
+  if(members.length!==ids.length||members.some(m=>!hasModuleAccess(m,"SUPPORT","MANAGE")))throw new ApiError(400,"Select authorized support managers in this school.");
+  await tx.school.update({where:{id:actor.schoolId},data:{supportAutomation:input}});
+  await writeAuditLog(tx,{actor,module:"SYSTEM",action:"UPDATE",entityType:"SUPPORT_AUTOMATION",entityId:actor.schoolId,summary:"Updated support routing and escalation configuration."});
+ },{isolationLevel:"Serializable"});
+ revalidatePath("/"+schoolSlug+"/queries");
 }

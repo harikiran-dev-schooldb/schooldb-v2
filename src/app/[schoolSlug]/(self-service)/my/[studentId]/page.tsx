@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -71,6 +72,7 @@ export default async function StudentOverviewPage({
   const { schoolSlug, studentId } = await params;
   const { membership, student, enrollment } = await requireStudentAccess(schoolSlug, studentId);
   const base = `/${schoolSlug}/my/${studentId}`;
+  if (student.status === "ALUMNI") redirect(`${base}/alumni`);
   const firstName = (student.fullName || "Student").split(" ")[0];
   const today = new Date();
   today.setHours(0, 0, 0, 0);

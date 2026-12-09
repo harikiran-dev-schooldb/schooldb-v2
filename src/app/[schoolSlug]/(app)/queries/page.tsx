@@ -16,14 +16,13 @@ import { notFound } from "next/navigation";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { WorkspaceFilterSelect } from "@/components/common/WorkspaceFilterSelect";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { SupportTicketType } from "@/generated/prisma/enums";
-import { parseSupportAutomation } from "@/lib/support-automation";
-import { hasModuleAccess } from "@/lib/staff-permissions";
-import { saveSupportAutomation } from "./automation-actions";
+import { SupportAutomationPanel } from "./SupportAutomationPanel";
 
 type Params = Promise<{ schoolSlug: string }>;
 type Query = Promise<{ status?: string; q?: string; page?: string; priority?: string; source?: string; unread?: string }>;
@@ -61,13 +60,6 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
   const membership = await requireMembership(schoolSlug);
   if (!isMemberRouteAllowed(membership, "queries")) notFound();
 
-  const canConfigure = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
-  const [settings, members] = canConfigure ? await Promise.all([
-    prisma.school.findUnique({ where: { id: membership.schoolId }, select: { supportAutomation: true } }),
-    prisma.membership.findMany({ where: { schoolId: membership.schoolId, isActive: true, role: { notIn: ["PARENT", "STUDENT"] } }, select: { userId: true, role: true, customPermissionsEnabled: true, permissions: true, user: { select: { firstName: true, lastName: true, email: true } } } }),
-  ]) : [null, []] as const;
-  const config = parseSupportAutomation(settings?.supportAutomation);
-  const eligibleStaff = members.filter(person => hasModuleAccess(person, "SUPPORT", "VIEW"));
   const query = await searchParams;
   const status = filters.some((item) => item.value === query.status) ? query.status! : "ALL";
   const q = query.q?.trim().slice(0, 100) || "";
@@ -133,6 +125,7 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
 
   return (
     <PageContainer>
+      {["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role)&&<SupportAutomationPanel schoolId={membership.schoolId} schoolSlug={schoolSlug}/>}
       <PageHeader
         title="Support & Parent Queries"
         description="Review every request from parents and the School Support app in one queue."
@@ -150,29 +143,6 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
           ) : undefined
         }
       />
-
-      {canConfigure && <details className="rounded-2xl border bg-card p-5 shadow-sm">
-        <summary className="cursor-pointer font-semibold">Support automation settings</summary>
-        <form action={saveSupportAutomation.bind(null, schoolSlug)} className="mt-4 space-y-4">
-          <p className="text-sm text-muted-foreground">Set a default staff member for new tickets by category. Existing tickets are not reassigned.</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Object.values(SupportTicketType).map(type => <label key={type} className="grid gap-1 text-sm font-medium">
-              {type.replaceAll("_", " ")}
-              <select name={type} defaultValue={config.assignments[type] ?? ""} className="h-11 rounded-xl border bg-background px-3">
-                <option value="">Manual assignment</option>
-                {eligibleStaff.map(person => <option key={person.userId} value={person.userId}>{[person.user.firstName, person.user.lastName].filter(Boolean).join(" ") || person.user.email} · {person.role}</option>)}
-              </select>
-            </label>)}
-          </div>
-          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="escalationEnabled" defaultChecked={config.escalationEnabled} /> Notify when resolution SLA is overdue</label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">Extra grace period (hours)<input type="number" min={0} max={168} name="escalationGraceHours" defaultValue={config.escalationGraceHours} className="h-11 rounded-xl border bg-background px-3" /></label>
-            <label className="grid gap-1 text-sm">Additional escalation recipient<select name="escalationRecipientId" defaultValue={config.escalationRecipientId ?? ""} className="h-11 rounded-xl border bg-background px-3"><option value="">School administrators only</option>{eligibleStaff.filter(person => hasModuleAccess(person, "SUPPORT", "MANAGE")).map(person => <option key={person.userId} value={person.userId}>{[person.user.firstName, person.user.lastName].filter(Boolean).join(" ") || person.user.email}</option>)}</select></label>
-          </div>
-          <p className="text-xs text-muted-foreground">Escalation is opt-in, uses existing priority SLA targets, and sends one alert per ticket. Existing overdue tickets become eligible when enabled.</p>
-          <Button type="submit">Save automation settings</Button>
-        </form>
-      </details>}
 
       <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 p-5 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:p-6">
         <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
@@ -214,16 +184,16 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
           </div>
         </div>
 
-        <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[160px_170px_150px_minmax(240px,1fr)_120px] xl:items-center">
+        <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(130px,1fr)_minmax(140px,1fr)_150px_minmax(180px,2fr)_auto] xl:items-center">
           {status !== "ALL" && <input type="hidden" name="status" value={status} />}
-          <select name="priority" defaultValue={priority} aria-label="Filter by priority" className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm font-medium outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"><option value="ALL">All priorities</option><option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="NORMAL">Normal</option><option value="LOW">Low</option></select>
-          <select name="source" defaultValue={source} aria-label="Filter by source" className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm font-medium outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"><option value="ALL">All sources</option>{sources.map((item) => <option key={item.source} value={item.source}>{item.source.replaceAll("_", " ")}</option>)}</select>
+          <WorkspaceFilterSelect key={priority} name="priority" label="Filter by priority" defaultValue={priority} options={[{id:"ALL",name:"All priorities"},{id:"URGENT",name:"Urgent"},{id:"HIGH",name:"High"},{id:"NORMAL",name:"Normal"},{id:"LOW",name:"Low"}]}/>
+          <WorkspaceFilterSelect key={source} name="source" label="Filter by source" defaultValue={source} options={[{id:"ALL",name:"All sources"},...sources.map(item=>({id:item.source,name:item.source.replaceAll("_"," ")}))]}/>
           <label className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-border/70 bg-background px-3 text-sm font-semibold"><input className="size-4 accent-primary" type="checkbox" name="unread" value="1" defaultChecked={unreadOnly} /> Unread only</label>
           <div className="relative min-w-0">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-11 w-full rounded-xl border border-border/70 bg-background pl-10 pr-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10" />
+            <Input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-11 pl-10"/>
           </div>
-          <Button type="submit" className="h-11 px-5"><Search className="size-4" />Search</Button>
+          <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 flex-1"><Search className="size-4" />Search</Button><Button asChild variant="outline" className="h-11"><Link href={`/${schoolSlug}/queries`}>Reset</Link></Button></div>
         </form>
 
         <div className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/20 px-4 py-3">

@@ -589,14 +589,7 @@ private fun AuthPage(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-        Color(0xFFF8FAFF), Color(0xFFF3F5FF), Color(0xFFF8FAFC),
-    ))).statusBarsPadding().imePadding()) {
-        Box(Modifier.size(280.dp).offset(x = 205.dp, y = (-120).dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)))
-        Box(Modifier.size(210.dp).offset(x = (-120).dp, y = 520.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)))
-
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().imePadding()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -627,12 +620,12 @@ private fun AuthPage(
                 Column {
                     Text("SchoolDB", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold)
-                    Text("SMARTER SCHOOLS · BRIGHTER FUTURES",
+                    Text("Your school workspace",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(20.dp))
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 Surface(shape = CircleShape, color = Color(0xFFECFDF5),
                     border = BorderStroke(1.dp, Color(0xFFA7F3D0))) {
@@ -641,7 +634,7 @@ private fun AuthPage(
                         Icon(Icons.Default.CheckCircle, contentDescription = null,
                             tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(7.dp))
-                        Text("VERIFIED ACCESS", color = Color(0xFF047857),
+                        Text("OTP SIGN-IN", color = Color(0xFF047857),
                             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -653,36 +646,20 @@ private fun AuthPage(
                     style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp)
             }
             Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Attendance", "Fees", "Academics").forEach { label ->
-                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = .78f),
-                        border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-                        Text(label, Modifier.padding(vertical = 9.dp), textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(30.dp),
-                border = BorderStroke(1.dp, Color.White),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .94f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
-                    Text("SECURE ACCESS", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(16.dp))
                     content()
                 }
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                "Encrypted access • Private school data • Secure sessions",
+                "Use the contact details registered with your school.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -709,7 +686,7 @@ private fun PrimaryButton(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
     ) {
         if (loading) {
             CircularProgressIndicator(

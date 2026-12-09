@@ -14,8 +14,8 @@ export default async function AttendanceSessionPage({ params }: Props) {
   await requireTenant();
 
   return (
-    <div className="container mx-auto py-6">
-      <MarkAttendance sessionId={sessionId} />
+    <div className="min-w-0">
+      <MarkAttendance key={sessionId} sessionId={sessionId} />
     </div>
   );
 }

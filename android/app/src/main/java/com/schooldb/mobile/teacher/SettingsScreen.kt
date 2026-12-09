@@ -209,6 +209,8 @@ fun SettingsScreen(
                 }
             }
 
+            item { RegisteredEmailCard() }
+
             item { SettingsSectionTitle("ACCOUNT") }
             item {
                 OutlinedButton(

@@ -114,6 +114,9 @@ export function BulkCsvImport({
   const [message, setMessage] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const importLock = useRef(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [dateFormat, setDateFormat] = useState<BulkDateFormat | "">("");
 
@@ -128,7 +131,9 @@ export function BulkCsvImport({
     return repeated.size;
   }, [duplicateKey, rows]);
 
-  function reset() {
+  function reset(preserveDateFormat = false) {
+    if (importLock.current) return;
+    setAttempted(false);
     setFileName("");
     setTotalRows(0);
     setRows([]);
@@ -136,7 +141,7 @@ export function BulkCsvImport({
     setMessage(null);
     setResult(null);
     setProgress(null);
-    setDateFormat("");
+    if (!preserveDateFormat) setDateFormat("");
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -154,13 +159,15 @@ export function BulkCsvImport({
   }
 
   async function handleFile(file: File) {
-    reset();
+    if (reading || importLock.current) return;
+    reset(true);
     setFileName(file.name);
     if (!file.name.toLowerCase().endsWith(".csv")) {
       setMessage(`Please upload a CSV file using the SchoolDB ${entityLabel.toLowerCase()} template.`);
       return;
     }
 
+    setReading(true);
     try {
       const lines = (await file.text())
         .replace(/^\uFEFF/, "")
@@ -211,11 +218,13 @@ export function BulkCsvImport({
       setErrors(rowErrors);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to read the CSV file.");
-    }
+    } finally { setReading(false); }
   }
 
   async function runImport() {
-    if (!rows.length || errors.length || duplicates) return;
+    if (!rows.length || errors.length || duplicates || reading || attempted || importLock.current) return;
+    importLock.current = true;
+    setAttempted(true);
     setImporting(true);
     setMessage(null);
     setResult(null);
@@ -229,16 +238,17 @@ export function BulkCsvImport({
       });
       setResult(formatResult(data, entityLabel));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : `${entityLabel} import failed.`);
+      setMessage(`${error instanceof Error ? error.message : `${entityLabel} import failed.`} Some batches may already have been processed. Review existing records before preparing a new CSV.`);
     } finally {
+      importLock.current = false;
       setImporting(false);
     }
   }
 
-  const hasFile = Boolean(fileName) && !message;
+  const hasFile = Boolean(fileName) && !message && !reading;
 
   return (
-    <div className="space-y-6 p-4 pb-12 sm:p-6">
+    <div className="space-y-4 pb-6">
       <PageHeader
         eyebrow="Bulk Operations"
         title={title}
@@ -286,13 +296,15 @@ export function BulkCsvImport({
             type="file"
             accept=".csv,text/csv"
             className="hidden"
+            disabled={reading || importing}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void handleFile(file);
             }}
           />
 
-          {!hasFile && !message ? (
+          {reading && <p role="status" className="p-4 text-sm text-muted-foreground">Reading and checking CSV…</p>}
+          {!hasFile && !message && !reading ? (
             <button
               type="button"
               disabled={Boolean(dateFields.length) && !dateFormat}
@@ -314,7 +326,7 @@ export function BulkCsvImport({
                 <p className="text-sm font-semibold">Import cannot continue</p>
                 <p className="mt-1 text-sm text-muted-foreground">{message}</p>
               </div>
-              <Button size="sm" variant="outline" onClick={reset}>Reset</Button>
+              <Button size="sm" variant="outline" onClick={() => reset()}>Reset</Button>
             </div>
           ) : null}
 
@@ -338,6 +350,7 @@ export function BulkCsvImport({
               {errors.length ? (
                 <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
                   <p className="text-sm font-semibold text-destructive">Fix these rows before importing</p>
+                  <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => { const csv = ["row,message", ...errors.map(error => `${error.row},${escapeCsv(error.message)}`)].join("\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = "validation-errors.csv"; link.click(); URL.revokeObjectURL(url); }}>Download validation errors</Button>
                   <div className="mt-3 space-y-2 text-xs text-muted-foreground">
                     {errors.slice(0, 50).map((error) => (
                       <p key={`${error.row}-${error.message}`}><span className="font-semibold text-foreground">Row {error.row}:</span> {error.message}</p>
@@ -346,10 +359,11 @@ export function BulkCsvImport({
                 </div>
               ) : null}
 
+              {rows.length > 100 && <p className="text-xs text-muted-foreground">Preview shows the first 100 validated rows. Import includes all {rows.length} validated rows.</p>}
               {rows.length ? (
-                <div className="overflow-auto rounded-2xl border border-border/60">
+                <div className="max-h-[55dvh] overflow-auto rounded-xl border border-border/60">
                   <table className="w-full text-sm">
-                    <thead className="border-b border-border/60 bg-card">
+                    <thead className="sticky top-0 z-10 border-b border-border/60 bg-card">
                       <tr>
                         <th className="px-4 py-3 text-left">#</th>
                         {headers.map((header) => <th key={header} className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold">{header}</th>)}
@@ -380,14 +394,14 @@ export function BulkCsvImport({
                     <span>Batch {Math.min(progress.completedBatches + 1, progress.totalBatches)} of {progress.totalBatches}</span>
                     <span>{progress.completedRows} / {progress.totalRows} rows</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-primary/10">
+                  <div role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={progress.totalRows} aria-valuenow={progress.completedRows} className="h-2 overflow-hidden rounded-full bg-primary/10">
                     <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(progress.completedRows / progress.totalRows) * 100}%` }} />
                   </div>
                 </div>
               ) : null}
 
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button variant="outline" onClick={reset} disabled={importing}>
+                <Button variant="outline" onClick={() => reset()} disabled={importing}>
                   <ArrowLeft className="size-4" /> Start Over
                 </Button>
                 <ConfirmDialog
@@ -404,7 +418,7 @@ export function BulkCsvImport({
                   pending={importing}
                   onConfirm={() => void runImport()}
                   trigger={
-                    <Button type="button" disabled={importing || Boolean(errors.length) || Boolean(duplicates) || !rows.length}>
+                    <Button type="button" disabled={importing || attempted || Boolean(errors.length) || Boolean(duplicates) || !rows.length}>
                       {importing ? <Loader2 className="size-4 animate-spin" /> : <UploadCloud className="size-4" />}
                       {importing ? "Importing..." : `Import ${rows.length} Rows`}
                     </Button>

@@ -19,6 +19,7 @@ async function notificationContext() {
       AND: [
         { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
         { OR: [{ sourceType: null }, { sourceType: { not: "BIRTHDAY_SUMMARY" } }] },
+        { OR: [{ targetType: { not: "ADMISSION_STAFF" } }, ...(process.env.ADMISSION_STAFF_REMINDERS_ENABLED === "true" ? [{targetType:"ADMISSION_STAFF",targetId:membership.id}] : [])] },
       ],
     },
   };

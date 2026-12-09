@@ -12,6 +12,7 @@ const inputSchema = z.object({
   body: z.string().trim().min(1).max(5000),
   isInternal: z.boolean().default(false),
   clientRequestId: z.string().uuid().optional(),
+  replyToId: z.string().min(1).max(80).optional(),
 });
 
 export async function POST(request: Request, context: Context) {
@@ -29,7 +30,7 @@ export async function POST(request: Request, context: Context) {
       const existing = await prisma.supportTicketMessage.findUnique({ where: { id: requestId } });
       if (!existing) return null;
       if (existing.schoolId !== actor.schoolId || existing.ticketId !== ticket.id ||
-          existing.authorId !== actor.userId || existing.body !== input.data.body || existing.isInternal !== input.data.isInternal) {
+          existing.authorId !== actor.userId || existing.body !== input.data.body || existing.isInternal !== input.data.isInternal || existing.replyToId !== (input.data.replyToId ?? null)) {
         throw new ApiError(409, "Reply request conflicts with an existing message.");
       }
       return existing;
@@ -38,12 +39,17 @@ export async function POST(request: Request, context: Context) {
     if (existing) return ApiResponse.success(existing);
     if (ticket.status === "CLOSED") throw new ApiError(400, "Closed tickets cannot receive replies.");
     const result = await prisma.$transaction(async (tx) => {
+      if (input.data.replyToId) {
+        const parent = await tx.supportTicketMessage.findFirst({where:{id:input.data.replyToId,schoolId:actor.schoolId,ticketId:ticket.id},select:{isInternal:true}});
+        if (!parent || (parent.isInternal && !input.data.isInternal)) throw new ApiError(400, "Choose a reply in this ticket with compatible visibility.");
+      }
       const created = await tx.supportTicketMessage.create({
         data: {
           ...(requestId ? { id: requestId } : {}),
           schoolId: actor.schoolId,
           ticketId: ticket.id,
           authorId: actor.userId,
+          replyToId: input.data.replyToId ?? null,
           body: input.data.body,
           isInternal: input.data.isInternal,
         },

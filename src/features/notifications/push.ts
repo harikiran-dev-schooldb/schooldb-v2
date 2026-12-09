@@ -3,6 +3,8 @@ import type { Message } from "firebase-admin/messaging";
 import { sendApnsPush } from "@/lib/apns";
 import { firebaseMessaging } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/prisma";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
 import {
   isExpiredWebPushError,
   parseStoredWebPushSubscription,
@@ -73,6 +75,11 @@ export async function recordPushDeliveryReport(input: PushDeliveryReportInput) {
 }
 
 async function audienceUserIds(announcement: PushAnnouncement) {
+  if (announcement.targetType === "ADMISSION_STAFF") {
+    if (!announcement.targetId || process.env.ADMISSION_STAFF_REMINDERS_ENABLED !== "true") return [];
+    const member=await prisma.membership.findFirst({where:{id:announcement.targetId,schoolId:announcement.schoolId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST","TEACHER"]}},select:{userId:true,role:true,customPermissionsEnabled:true,permissions:true,school:{select:{routeAccessRestricted:true,allowedRoutes:true}}}});
+    return member&&hasModuleAccess(member,"ADMISSIONS","VIEW")&&isRouteAllowed(member.school,"admissions")&&isRouteAllowed(member.school,"notification-inbox")?[member.userId]:[];
+  }
   if (announcement.targetType === "ADMIN") {
     const memberships = await prisma.membership.findMany({
       where: {
@@ -111,7 +118,7 @@ async function audienceUserIds(announcement: PushAnnouncement) {
     return user ? [user.id] : [];
   }
 
-  if (!announcement.targetId) return [];
+  if (!announcement.targetId || !["SYLLABUS","BRANCH","CLASS","SECTION","STUDENT"].includes(announcement.targetType)) return [];
   const enrollmentWhere = announcement.targetType === "SYLLABUS"
     ? { class: { branch: { syllabusId: announcement.targetId } } }
     : announcement.targetType === "BRANCH"
@@ -237,14 +244,14 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
         })
       : [];
 
-    const notificationBody = announcement.body.length > 500
-      ? `${announcement.body.slice(0, 499)}…`
-      : announcement.body;
+    // Keep student and staff details inside the authenticated inbox.
+    const notificationTitle = "SchoolDB update";
+    const notificationBody = "Open SchoolDB to view your new notification.";
     const data = {
       announcementId: announcement.id,
       schoolId: announcement.schoolId,
       schoolSlug: school?.slug ?? "",
-      title: announcement.title,
+      title: notificationTitle,
       body: notificationBody,
       category: announcement.category,
       priority: announcement.priority,
@@ -263,7 +270,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       const apns = await sendApnsPush(
         iosDevices.map((device) => device.installationId),
         {
-          title: announcement.title,
+          title: notificationTitle,
           body: notificationBody,
           data,
           collapseId: `announcement-${announcement.id}`,
@@ -291,7 +298,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
         async (device) => {
           try {
             await sendStandardWebPush(device.subscription, {
-              title: announcement.title,
+              title: notificationTitle,
               body: notificationBody,
               link,
               tag: `announcement-${announcement.id}`,

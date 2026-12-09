@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AcademicYearSelect } from "@/components/common/select";
 import { Input } from "@/components/ui/input";
 
 import {
@@ -23,6 +24,7 @@ import {
 
 type Props = {
   search: string;
+  academicYearId: string;
   paymentMode: string;
   installmentName: string;
   installmentOptions: string[];
@@ -32,6 +34,7 @@ type Props = {
   loading?: boolean;
 
   onSearchChange: (value: string) => void;
+  onAcademicYearChange: (value: string) => void;
   onPaymentModeChange: (value: string) => void;
   onInstallmentNameChange: (value: string) => void;
   onFromDateChange: (value: string) => void;
@@ -70,6 +73,7 @@ const paymentModes = [
 
 export function PaymentHistoryFilters({
   search,
+  academicYearId,
   paymentMode,
   installmentName,
   installmentOptions,
@@ -77,6 +81,7 @@ export function PaymentHistoryFilters({
   toDate,
   loading = false,
   onSearchChange,
+  onAcademicYearChange,
   onPaymentModeChange,
   onInstallmentNameChange,
   onFromDateChange,
@@ -86,6 +91,7 @@ export function PaymentHistoryFilters({
 }: Props) {
   const hasActiveFilters =
     Boolean(search.trim()) ||
+    Boolean(academicYearId) ||
     Boolean(paymentMode) ||
     Boolean(installmentName) ||
     Boolean(fromDate) ||
@@ -107,7 +113,7 @@ export function PaymentHistoryFilters({
             <p className="text-sm font-bold tracking-tight">Search & Filters</p>
 
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Find payments by student, receipt, mode, or date.
+              Find payments by student, receipt, academic year, mode, or date.
             </p>
           </div>
         </div>
@@ -131,7 +137,7 @@ export function PaymentHistoryFilters({
       {/* ================================================================ */}
 
       <CardContent className="p-5 md:p-6">
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(260px,2fr)_minmax(170px,1fr)_minmax(180px,1fr)_minmax(155px,1fr)_minmax(155px,1fr)_auto] xl:items-center">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:items-center 2xl:grid-cols-[minmax(260px,2fr)_minmax(170px,1fr)_minmax(170px,1fr)_minmax(180px,1fr)_minmax(155px,1fr)_minmax(155px,1fr)_auto]">
           {/* Search */}
           <div className="relative min-w-0">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -147,6 +153,13 @@ export function PaymentHistoryFilters({
               }}
               placeholder="Student, admission no. or receipt..."
               className="h-10 rounded-xl border-border/70 bg-background shadow-none pl-10"
+            />
+          </div>
+
+          <div className="min-w-0">
+            <AcademicYearSelect
+              value={academicYearId}
+              onChange={onAcademicYearChange}
             />
           </div>
 
@@ -227,7 +240,7 @@ export function PaymentHistoryFilters({
           <Button
             onClick={onSearch}
             disabled={loading}
-            className="h-10 w-full rounded-xl px-5 xl:w-auto"
+            className="h-10 w-full rounded-xl px-5 2xl:w-auto"
           >
             {loading ? (
               <>

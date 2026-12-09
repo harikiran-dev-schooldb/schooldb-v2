@@ -190,16 +190,32 @@ export async function markAnnouncement(
   revalidatePath(`/${schoolSlug}`, "layout");
 }
 
-export async function markSupportConversationRead(schoolSlug: string, ticketId: string) {
+export async function markAllAnnouncementsRead(schoolSlug: string) {
   const { membership, where } = await notificationContext(schoolSlug);
-  const items = await prisma.announcement.findMany({
-    where: { ...where, sourceType: "SUPPORT_TICKET", sourceId: ticketId,
-      reads: { none: { userId: membership.userId } } },
+  const unread = await prisma.announcement.findMany({
+    where: {
+      ...where,
+      reads: { none: { userId: membership.userId } },
+    },
     select: { id: true },
   });
-  if (items.length) await prisma.announcementRead.createMany({
-    data: items.map(({ id }) => ({ announcementId: id, userId: membership.userId })),
-    skipDuplicates: true,
-  });
+
+  if (unread.length > 0) {
+    await prisma.announcementRead.createMany({
+      data: unread.map((announcement) => ({
+        announcementId: announcement.id,
+        userId: membership.userId,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
   revalidatePath(`/${schoolSlug}`, "layout");
+}
+
+export async function markSupportConversationRead(schoolSlug:string,ticketId:string){
+ const {membership,where}=await notificationContext(schoolSlug);
+ const items=await prisma.announcement.findMany({where:{...where,sourceType:"SUPPORT_TICKET",sourceId:ticketId,reads:{none:{userId:membership.userId}}},select:{id:true}});
+ if(items.length)await prisma.announcementRead.createMany({data:items.map(({id})=>({announcementId:id,userId:membership.userId})),skipDuplicates:true});
+ revalidatePath("/"+schoolSlug,"layout");
 }

@@ -9,6 +9,7 @@
     "vercel-build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run db:migrate:deploy; fi && npm run build",
     "db:migrate:deploy": "test -n \"$DIRECT_DATABASE_URL\" || { echo 'DIRECT_DATABASE_URL is required for production migrations'; exit 1; }; prisma migrate deploy",
     "start": "next start",
+    "check:conflicts": "node scripts/check-conflict-markers.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

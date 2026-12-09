@@ -1,3 +1,4 @@
+import { AdmissionGovernanceSetting } from "@/features/admissions/AdmissionGovernanceSetting";
 import { CalendarRange, CircleGauge, Globe2, ShieldCheck } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { AdmissionHero, AdmissionMetric } from "@/features/admissions/AdmissionSurface";
@@ -37,6 +38,7 @@ export default async function Page({ params }: { params: Promise<{ schoolSlug: s
     <AdmissionYearSettings years={allYears} />
     <AdmissionAgeSettings key={options.years.map((year) => year.id).join(":")} {...options} />
     <AdmissionNumberSettings initial={{ automaticNumbering: setting?.automaticNumbering ?? false, admissionPrefix: setting?.admissionPrefix ?? "", nextNumber: setting?.nextNumber ?? 1, numberPadding: setting?.numberPadding ?? 4 }} />
+    <AdmissionGovernanceSetting initial={{adminFinalApproval:setting?.adminFinalApproval??false,reviewBeforeApproval:setting?.reviewBeforeApproval??false}} />
     <PublicEnquirySetting years={options.years} />
     <section aria-label="Admissions automations" className="grid items-stretch gap-4 lg:grid-cols-2">
       <AdmissionEventAlertSetting enabled={setting?.admissionEventAlertsEnabled ?? false} />

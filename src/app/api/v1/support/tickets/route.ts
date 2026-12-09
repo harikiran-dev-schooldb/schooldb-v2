@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       if (!student) throw new ApiError(400, "Active student not found in this school.");
     }
     const ticket = await prisma.$transaction(async (tx) => {
-      const assignedToId = await supportAutoAssignee(tx, actor.schoolId, input.data.type);
+      const assignee=await supportAutoAssignee(tx,actor.schoolId,input.data.type);
       const created = await tx.supportTicket.create({
         data: {
           schoolId: actor.schoolId,
@@ -147,8 +147,7 @@ export async function POST(request: Request) {
           studentId: input.data.studentId || null,
           diagnostics: input.data.diagnostics,
           createdById: actor.userId,
-          assignedToId,
-          status: assignedToId ? "ASSIGNED" : "OPEN",
+          ...(assignee?{assignedToId:assignee,status:"ASSIGNED" as const}:{}),
         },
       });
       await tx.supportTicketActivity.create({
@@ -157,7 +156,6 @@ export async function POST(request: Request) {
           action: "CREATED", detail: "Ticket created",
         },
       });
-      if (assignedToId) await tx.supportTicketActivity.create({ data: { schoolId: actor.schoolId, ticketId: created.id, actorId: actor.userId, action: "AUTO_ASSIGNED", detail: "Assigned automatically by school routing rule" } });
       return created;
     });
 
@@ -165,7 +163,7 @@ export async function POST(request: Request) {
       const adminIds = await supportAdminUserIds(actor.schoolId);
       await sendSupportPush({
         schoolId: actor.schoolId,
-        userIds: [...adminIds, ...(ticket.assignedToId ? [ticket.assignedToId] : [])],
+        userIds: adminIds,
         excludeUserId: actor.userId,
         title: input.data.priority === "URGENT" ? "Urgent support ticket" : "New support ticket",
         body: `${ticket.ticketNo} · ${ticket.subject}`,
