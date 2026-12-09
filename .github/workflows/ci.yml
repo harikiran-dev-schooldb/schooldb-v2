@@ -5,7 +5,7 @@ on:
   pull_request:
   merge_group:
   push:
-    branches: [main]
+    branches: [main, feature/contact-privacy-release-readiness]
 
 permissions:
   contents: read
@@ -85,12 +85,15 @@ jobs:
           docker exec -i "$POSTGRES_CONTAINER" pg_restore -U schooldb --exit-on-error -d schooldb_restore_verify < "$RUNNER_TEMP/schooldb-restore.dump"
           npm run db:restore:verify
           rm -f "$RUNNER_TEMP/schooldb-restore.dump"
+      - run: node scripts/verify-excel-dependency-candidate.mjs
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
 
   public-e2e:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    # Only explicitly trusted push refs use the private Linux runner. PR events
+    # and manual dispatches retain the hosted isolation boundary.
+    runs-on: ${{ fromJSON(github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/contact-privacy-release-readiness') && '["self-hosted","Linux","ARM64","schooldb-web"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     services:
       postgres:
