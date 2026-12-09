@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useSchool } from "@/contexts/school-context";
+
+type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
+type Selection = { scope: Scope; classIds: string[]; sectionIds: string[] };
+type ClassRow = { id: string; name: string; sections: { id: string; name: string }[] };
+type RequestRow = Selection & { id: string; name: string; role: string; designation: string | null; purpose: string; status: string; createdAt: string };
+type Grant = Selection & { id: string; name: string; role: string; state: string; expiresAt: string };
+type Event = { id: string; actorName: string; actorRole: string; studentId: string | null; classId: string | null; sectionId: string | null; field: string | null; reason: string | null; action: string; decisionCode: string; createdAt: string; sessionFingerprint: string | null; deviceFingerprint: string | null };
+type Workspace = { enabled: true; isPrincipal: boolean; role: string; schoolId: string; requests: RequestRow[]; grants: Grant[]; classes: ClassRow[]; events: Event[]; alerts: { actor: string; type: string; count: number }[]; refreshedAt: string };
+const control = "min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm";
+const formatTime = (value: string) => new Date(value).toLocaleString();
+const scopeText = (scope: Scope) => scope === "ASSIGNED_CLASSES" ? "Current assigned classes" : scope === "SCHOOL_WIDE" ? "School-wide" : "Selected classes / sections";
+
+async function contactRequest<T>(schoolSlug: string, body?: unknown, signal?: AbortSignal): Promise<T | null> {
+  const response = await fetch("/api/v1/contact-access", {
+    method: body ? "POST" : "GET",
+    headers: { "x-school-slug": schoolSlug, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store", signal,
+  });
+  if (!body && response.status === 404) return null;
+  const payload = await response.json();
+  if (!response.ok || !payload.success) throw new Error(typeof payload.message === "string" ? payload.message : "Contact access unavailable.");
+  return payload.data as T;
+}
+
+function ScopePicker({ teacher, selection, classes, onChange }: { teacher: boolean; selection: Selection; classes: ClassRow[]; onChange: (selection: Selection) => void }) {
+  if (teacher) return <p className="rounded-lg bg-muted p-2 text-sm">Current assigned classes and sections only. Reassignment updates effective scope.</p>;
+  return <div className="space-y-2">
+    <label className="block text-sm font-medium">Access scope
+      <select className={control} value={selection.scope} onChange={e => onChange({ scope: e.target.value as Scope, classIds: [], sectionIds: [] })}>
+        <option value="SELECTED">Selected classes / sections</option><option value="SCHOOL_WIDE">Entire school (explicit approval)</option>
+      </select>
+    </label>
+    {selection.scope === "SCHOOL_WIDE" && <p className="rounded-lg border border-amber-500/40 p-2 text-sm">School-wide access includes unrelated classes. Approve only when justified.</p>}
+    {selection.scope === "SELECTED" && <div className="max-h-52 space-y-2 overflow-y-auto rounded-lg border p-3">
+      {classes.length === 0 && <p className="text-sm text-muted-foreground">No active classes found.</p>}
+      {classes.map(c => <fieldset key={c.id} className="space-y-1">
+        <legend className="text-xs text-muted-foreground">{c.name}</legend>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selection.classIds.includes(c.id)} onChange={e => onChange({ ...selection, classIds: e.target.checked ? [...selection.classIds,c.id] : selection.classIds.filter(id => id !== c.id) })}/> All sections of {c.name}</label>
+        <div className="flex flex-wrap gap-3 pl-3">{c.sections.map(s => <label key={s.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selection.sectionIds.includes(s.id)} onChange={e => onChange({ ...selection, sectionIds: e.target.checked ? [...selection.sectionIds,s.id] : selection.sectionIds.filter(id => id !== s.id) })}/>{s.name}</label>)}</div>
+      </fieldset>)}
+    </div>}
+  </div>;
+}
+
+function ApprovalRow({ request, classes, busy, onAction }: { request: RequestRow; classes: ClassRow[]; busy: boolean; onAction: (body: unknown) => Promise<void> }) {
+  const [selection, setSelection] = useState<Selection>({ scope: request.scope, classIds: request.classIds, sectionIds: request.sectionIds });
+  const [duration, setDuration] = useState("24");
+  const [custom, setCustom] = useState("");
+  const expires = () => duration === "custom" ? new Date(custom) : new Date(Date.now() + Number(duration) * 3600000);
+  const approve = () => { const date = expires(); if (Number.isFinite(date.getTime()) && date > new Date()) void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: date.toISOString() } }); };
+  return <article className="space-y-3 rounded-xl border p-3">
+    <div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{request.name}</p><p className="text-xs text-muted-foreground">{request.designation || request.role} · {formatTime(request.createdAt)}</p></div><span className="text-xs font-medium text-muted-foreground">{request.status}</span></div>
+    <p className="whitespace-pre-wrap break-words text-sm">{request.purpose}</p>
+    <p className="text-xs text-muted-foreground">Requested: {scopeText(request.scope)}</p>
+    <ScopePicker teacher={request.role === "TEACHER"} classes={classes} selection={selection} onChange={setSelection}/>
+    <label className="block text-sm font-medium">Permission expiry<select className={control} value={duration} onChange={e => setDuration(e.target.value)}><option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option><option value="custom">Custom date/time</option></select></label>
+    {duration === "custom" && <input aria-label="Custom expiry" type="datetime-local" className={control} value={custom} onChange={e => setCustom(e.target.value)}/>}
+    <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || (selection.scope === "SELECTED" && !selection.classIds.length && !selection.sectionIds.length) || (duration === "custom" && (!custom || !(expires() > new Date())))} onClick={approve}>Approve</Button><Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction({ action: "reject", id: request.id })}>Reject</Button></div>
+  </article>;
+}
+
+export function ContactAccessWorkspace() {
+  const { school, membership, role } = useSchool();
+  const [data, setData] = useState<Workspace | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"inbox"|"grants"|"activity">("inbox");
+  const [purpose, setPurpose] = useState("");
+  const [selection, setSelection] = useState<Selection>({ scope: role === "TEACHER" ? "ASSIGNED_CLASSES" : "SELECTED", classIds: [], sectionIds: [] });
+  const scopeKey = school.slug + ":" + membership.id;
+  const currentScope = useRef(scopeKey);
+  useEffect(() => { currentScope.current = scopeKey; }, [scopeKey]);
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    try { const next = await contactRequest<Workspace>(school.slug, undefined, signal); if (!signal?.aborted && currentScope.current === scopeKey) { setData(next?.schoolId === school.id ? next : null); setError(""); } }
+    catch (e) { if (!signal?.aborted && currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Unable to load contact access."); }
+  }, [school.slug, school.id, scopeKey]);
+  useEffect(() => { const controller = new AbortController(); void refresh(controller.signal); return () => controller.abort(); }, [refresh]);
+  async function action(body: unknown) {
+    setBusy(true); setError("");
+    try { await contactRequest(school.slug, body); if (currentScope.current === scopeKey) await refresh(); }
+    catch (e) { if (currentScope.current === scopeKey) setError(e instanceof Error ? e.message : "Action failed."); }
+    finally { if (currentScope.current === scopeKey) setBusy(false); }
+  }
+  if (!data || data.schoolId !== school.id) return null;
+  const pending = data.requests.filter(r => r.status === "PENDING");
+  const active = data.grants.filter(g => g.state === "ACTIVE");
+  return <Card className="rounded-2xl border bg-card">
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="size-5 text-primary"/> Contact privacy centre</CardTitle><p className="text-xs text-muted-foreground">Development preview · {formatTime(data.refreshedAt)}</p></div><Button variant="outline" size="sm" onClick={() => void refresh()}>Refresh</Button></CardHeader>
+    <CardContent className="space-y-4">
+      <div className="grid grid-cols-3 gap-2">{[["Pending",pending.length],["Active grants",active.length],["Privacy alerts",data.alerts.length]].map(([label,count]) => <div key={label} className="rounded-xl border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums">{count}</p></div>)}</div>
+      {error && <p role="alert" className="rounded-lg border border-destructive/40 p-2 text-sm text-destructive">{error}</p>}
+      {data.isPrincipal ? <>
+        <div className="flex flex-wrap gap-2">{(["inbox","grants","activity"] as const).map(t => <Button key={t} variant={tab===t?"default":"outline"} size="sm" onClick={() => setTab(t)}>{t==="inbox"?"Approval inbox":t==="grants"?"Staff permissions":"Contact activity"}</Button>)}</div>
+        {tab === "inbox" && <div className="grid gap-3 lg:grid-cols-2">{pending.length ? pending.map(r => <ApprovalRow key={r.id} request={r} classes={data.classes} busy={busy} onAction={action}/>) : <p className="text-sm text-muted-foreground">No pending contact access requests.</p>}</div>}
+        {tab === "grants" && <div className="space-y-2">{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · Expires {formatTime(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
+        {tab === "activity" && <div className="space-y-3">
+          {data.alerts.map((a,i) => <p key={i} className="rounded-lg border border-amber-500/40 p-2 text-sm">{a.type.replaceAll("_"," ")} · {a.actor} · {a.count} in the past hour</p>)}
+          {data.events.length ? data.events.map(e => <article key={e.id} className="space-y-1 rounded-lg border p-3 text-xs"><p className="font-semibold text-sm">{e.actorName} · {e.action}</p><p>{e.actorRole} · {formatTime(e.createdAt)} · {e.decisionCode}</p><p className="break-all text-muted-foreground">{e.studentId ? "Student: "+e.studentId : ""} {e.classId ? "Class: "+e.classId : ""} {e.sectionId ? "Section: "+e.sectionId : ""} {e.field || ""} {e.reason || ""}</p><p className="break-all text-muted-foreground">Session: {e.sessionFingerprint || "Unavailable"} · Device hint: {e.deviceFingerprint || "Unavailable"}</p></article>) : <p className="text-sm text-muted-foreground">No activity recorded.</p>}
+        </div>}
+      </> : <div className="space-y-3">
+        {data.requests.map(r => <p key={r.id} className="text-sm">{r.status} · {scopeText(r.scope)} · {formatTime(r.createdAt)}</p>)}
+        {data.grants.map(g => <p key={g.id} className="text-sm">{g.state} · {scopeText(g.scope)} · expires {formatTime(g.expiresAt)}</p>)}
+        {!pending.length && !active.length && <><label className="block text-sm font-medium">Reason for requesting access<textarea className={control} maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Explain why contact access is needed."/></label><ScopePicker teacher={data.role==="TEACHER"} classes={data.classes} selection={selection} onChange={setSelection}/><Button disabled={busy || purpose.trim().length<3 || (selection.scope==="SELECTED"&&!selection.classIds.length&&!selection.sectionIds.length)} onClick={() => void action({ action:"request", input:{...selection,purpose:purpose.trim()} })}>Request Principal approval</Button></>}
+      </div>}
+    </CardContent>
+  </Card>;
+}
+
+const fields = [["phone","Primary contact"],["alternatePhone","Alternate contact"],["fatherPhone","Father"],["motherPhone","Mother"],["guardianPhone","Guardian"]] as const;
+function RevealField({ studentId, field, label }: { studentId: string; field: typeof fields[number][0]; label: string }) {
+  const { school } = useSchool();
+  const [reason,setReason]=useState("");
+  const [phone,setPhone]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const controller=useRef<AbortController|null>(null);
+  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const clear=useCallback(() => {controller.current?.abort();controller.current=null;if(timer.current)clearTimeout(timer.current);timer.current=null;setPhone("");setBusy(false);},[]);
+  useEffect(() => { const visibility=()=>{if(document.hidden)clear();};window.addEventListener("blur",clear);window.addEventListener("pagehide",clear);document.addEventListener("visibilitychange",visibility);return()=>{controller.current?.abort();if(timer.current)clearTimeout(timer.current);window.removeEventListener("blur",clear);window.removeEventListener("pagehide",clear);document.removeEventListener("visibilitychange",visibility);};},[clear]);
+  async function reveal() { const abort=new AbortController();controller.current=abort;setBusy(true);setError("");try{const data=await contactRequest<{phone:string;hideAfterSeconds:number}>(school.slug,{action:"reveal",input:{studentId,field,reason}},abort.signal);if(!abort.signal.aborted&&data){setPhone(data.phone);timer.current=setTimeout(clear,Math.min(30,Math.max(1,data.hideAfterSeconds))*1000);}}catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}}
+  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
+}
+export function ProtectedStudentContacts({ studentId }: { studentId: string }) {
+  const {school,membership}=useSchool();
+  return <Card className="rounded-2xl"><CardHeader><CardTitle className="text-base">Protected parent contacts</CardTitle><p className="text-xs text-muted-foreground">Principal authorization required. Reveals expire after 30 seconds and are audited.</p></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{fields.map(([field,label])=><RevealField key={school.slug+":"+membership.id+":"+studentId+":"+field} field={field} label={label} studentId={studentId}/>)}</CardContent></Card>;
+}

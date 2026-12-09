@@ -33,7 +33,7 @@ class AuthenticatedApiClient(
         forceRefresh: Boolean = false,
         useStaleCacheOnFailure: Boolean = cacheTtlMillis > 0L,
     ): JSONObject {
-        if (cacheTtlMillis <= 0L && !useStaleCacheOnFailure) return request("GET", path)
+        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return request("GET", path)
         val userId = Clerk.activeUser?.id
             ?: throw ApiException("Your session expired. Please sign in again.")
         val cacheKey = apiCacheKey(userId, SchoolContext.schoolSlug(), path)
@@ -66,6 +66,7 @@ class AuthenticatedApiClient(
     suspend fun putOrQueue(path: String, body: JSONObject): Boolean = requestOrQueue("PUT", path, body)
 
     private suspend fun requestOrQueue(method: String, path: String, body: JSONObject): Boolean {
+        if (isContactAccessPath(path)) { request(method, path, body); return true }
         val userId = Clerk.activeUser?.id ?: throw ApiException("Your session expired. Please sign in again.", 401)
         val schoolSlug = SchoolContext.schoolSlug()
         return try {
@@ -196,3 +197,18 @@ class ApiException(
 
 internal fun apiCacheKey(userId: String, schoolSlug: String, path: String): String =
     "$userId|$schoolSlug|${path.trimStart('/')}"
+
+
+// Contact privacy state and student detail must never fall back to a stale copy.
+internal fun isContactAccessPath(path: String): Boolean {
+    val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
+    return clean == "api/v1/contact-access" || clean.startsWith("api/v1/contact-access/")
+}
+
+internal fun isContactSensitivePath(path: String): Boolean {
+    val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
+    return isContactAccessPath(path) || clean == "api/v1/mobile/admin/students" ||
+        clean.startsWith("api/v1/mobile/admin/students/") ||
+        clean.startsWith("api/v1/mobile/teacher/students") ||
+        clean.startsWith("api/v1/students/")
+}
