@@ -80,6 +80,7 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
 
   {
     accessorKey: "fatherName",
+    enableHiding: true,
     header: "Parent / Guardian",
     cell: ({ row }) => (
       <div className="flex min-w-[160px] items-center gap-2">
@@ -96,6 +97,7 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
 
   {
     accessorKey: "phone",
+    enableHiding: true,
     header: "Contact",
     cell: ({ row }) => (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">

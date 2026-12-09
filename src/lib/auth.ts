@@ -200,38 +200,9 @@ export async function requireCurrentTeacher(schoolId: string) {
     return teacher;
   }
 
-  /*
-   * Legacy/repaired accounts can have an active TEACHER membership while the
-   * Teacher.clerkId link is missing or stale. Recover the link only when the
-   * signed-in user's normalized phone uniquely identifies one active teacher.
-   */
-  const user = await prisma.user.findUnique({
-    where: { clerkUserId: userId },
-    select: { phone: true },
-  });
-  const phoneDigits = user?.phone?.replace(/\D/g, "").slice(-10);
-
-  if (phoneDigits) {
-    const matches = await prisma.teacher.findMany({
-      where: {
-        schoolId,
-        active: true,
-        phone: { endsWith: phoneDigits },
-      },
-      take: 2,
-    });
-
-    if (matches.length === 1) {
-      return prisma.teacher.update({
-        where: { id: matches[0].id },
-        data: { clerkId: userId },
-      });
-    }
-  }
-
   throw new ApiError(
     403,
-    "You are not linked to an active teacher account for this school",
+    "You are not securely linked to an active teacher account for this school. Ask an administrator to repair the account link.",
   );
 }
 

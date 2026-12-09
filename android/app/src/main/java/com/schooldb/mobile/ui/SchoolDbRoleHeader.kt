@@ -38,43 +38,28 @@ fun SchoolDbRoleHeader(
     modifier: Modifier = Modifier,
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    Box(
-        modifier.fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = 0.07f),
-                spotColor = Color(0xFF0F172A).copy(alpha = 0.10f))
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(
-                Color.White, Color(0xFFF7F8FF), Color(0xFFEEF2FF), Color(0xFFF7F3FF),
-            )))
-            .border(1.dp, Color(0xFFE0E7FF), shape),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        // Draw the circles as an overlay so their size does not force the top bar
-        // to be 172.dp tall and create an empty gap above the page content.
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.size(172.dp).align(Alignment.TopEnd)
-                .background(Color(0xFF818CF8).copy(alpha = 0.075f), CircleShape))
-            Box(Modifier.size(92.dp).align(Alignment.BottomStart)
-                .background(Color(0xFFA78BFA).copy(alpha = 0.07f), CircleShape))
-        }
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 15.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(shape = RoundedCornerShape(15.dp), color = Color.White.copy(alpha = .9f),
-                border = BorderStroke(1.dp, Color(0xFFD8E0FF)), shadowElevation = 2.dp) {
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
                 SchoolLogo(schoolName = schoolName, imageUrl = schoolLogoUrl, size = 42.dp)
             }
-            Spacer(Modifier.width(13.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    schoolName.uppercase(),
+                    schoolName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF4F46E5),
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = .7.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     title,
@@ -82,7 +67,7 @@ fun SchoolDbRoleHeader(
                     overflow = TextOverflow.Ellipsis,
                     fontSize = 18.sp,
                     lineHeight = 23.sp,
-                    color = Color(0xFF0F172A),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
@@ -99,11 +84,11 @@ fun SchoolDbHeaderAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(42.dp),
-        shape = CircleShape,
-        color = Color.White.copy(alpha = .88f),
+        modifier = modifier.size(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, Color(0xFFD8E0FF)),
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center, content = content)
     }

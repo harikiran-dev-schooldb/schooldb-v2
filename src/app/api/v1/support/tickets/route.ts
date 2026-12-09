@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 import { supportActor, ticketVisibility } from "@/lib/support-tickets";
 import { sendSupportPush, supportAdminUserIds } from "@/lib/support-push";
+import { supportAutoAssignee } from "@/lib/support-automation";
 import { supportSla } from "@/lib/support-sla";
 import { personalSupportFilters, unresolvedSupport } from "@/lib/support-workspace";
 
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
       if (!student) throw new ApiError(400, "Active student not found in this school.");
     }
     const ticket = await prisma.$transaction(async (tx) => {
+      const assignee=await supportAutoAssignee(tx,actor.schoolId,input.data.type);
       const created = await tx.supportTicket.create({
         data: {
           schoolId: actor.schoolId,
@@ -145,6 +147,7 @@ export async function POST(request: Request) {
           studentId: input.data.studentId || null,
           diagnostics: input.data.diagnostics,
           createdById: actor.userId,
+          ...(assignee?{assignedToId:assignee,status:"ASSIGNED" as const}:{}),
         },
       });
       await tx.supportTicketActivity.create({

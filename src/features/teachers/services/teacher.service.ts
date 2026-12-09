@@ -1,3 +1,8 @@
+import { ApiError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { assertStaffEmailAvailable, setStaffLoginEmail } from "@/features/auth/staff-email.service";
+import { staffEmailDisplay, teacherEmailNeedsRegistration } from "@/features/auth/staff-email-policy";
+import type { AuditActor } from "@/lib/audit";
 import { teacherRepository } from "../repositories/teacher.repository";
 import {
   TeacherFormOutput,
@@ -75,7 +80,9 @@ export const teacherService = {
 
   async create(
     schoolId: string,
-    input: TeacherFormOutput
+    input: TeacherFormOutput,
+    actor?: AuditActor,
+    deferLogin = false,
   ) {
     const exists =
       await teacherRepository.findByEmployeeId(
@@ -89,7 +96,10 @@ export const teacherService = {
       );
     }
 
-    const teacher = await teacherRepository.create({
+    if(actor && input.email && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403,"Administrator required to register login email.");
+    if(actor) await assertStaffEmailAvailable(schoolId,input.email);
+    const teacher = await prisma.$transaction(async (tx) => {
+      const created = await teacherRepository.create({
       employeeId: input.employeeId,
 
       username: teacherUsername(input.employeeId),
@@ -142,9 +152,14 @@ export const teacherService = {
           id: schoolId,
         },
       },
+      }, tx);
+      if (deferLogin) await tx.accountProvisionJob.create({ data: { schoolId, kind: "TEACHER", subjectId: created.id, requestedByUserId: actor?.userId } });
+      return created;
     });
 
+    if (deferLogin) return { ...teacher, loginAccess: { status: "SKIPPED" as const, accounts: [], message: "Login provisioning queued." } };
     const loginAccess = await safelyProvisionTeacherLogin(teacher.id, schoolId);
+    if(actor && input.email) await registerTeacherEmail(actor,teacher.id,input.email);
     return { ...teacher, loginAccess };
   },
 
@@ -170,7 +185,8 @@ export const teacherService = {
   async update(
     id: string,
     schoolId: string,
-    input: TeacherFormOutput
+    input: TeacherFormOutput,
+    actor?: AuditActor,
   ) {
     const teacher =
       await teacherRepository.findById(
@@ -199,6 +215,14 @@ export const teacherService = {
       );
     }
 
+    const linked = actor && teacher.clerkId ? await prisma.membership.findFirst({where:{schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},include:{user:{select:{email:true}}}}) : null;
+    const emailChanged = teacherEmailNeedsRegistration(
+      input.email,
+      teacher.email,
+      linked ? staffEmailDisplay(linked).email : null,
+    );
+    if(actor && emailChanged && (!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) || linked?.userId===actor.userId)) throw new ApiError(403,"Only another authorized administrator can change a login email.");
+    if(actor && emailChanged) await assertStaffEmailAvailable(schoolId,input.email,linked?.id);
     const updated = await teacherRepository.update(
       id,
       schoolId,
@@ -252,7 +276,15 @@ export const teacherService = {
       },
     );
 
+    // A linked teacher may be detached during deactivation. Apply explicit email
+    // changes to the known school membership before provisioning can detach it.
+    if (actor && emailChanged && linked) {
+      await setStaffLoginEmail(actor, linked.id, input.email);
+    }
     const loginAccess = await safelyProvisionTeacherLogin(updated.id, schoolId);
+    if (actor && emailChanged && !linked) {
+      await registerTeacherEmail(actor, updated.id, input.email);
+    }
     return { ...updated, loginAccess };
   },
 
@@ -271,3 +303,10 @@ export const teacherService = {
     }));
   },
 };
+
+async function registerTeacherEmail(actor:AuditActor,teacherId:string,email:string|undefined) {
+  const teacher=await prisma.teacher.findFirst({where:{id:teacherId,schoolId:actor.schoolId},select:{clerkId:true}});
+  if(!teacher?.clerkId)return;
+  const membership=await prisma.membership.findFirst({where:{schoolId:actor.schoolId,role:"TEACHER",user:{clerkUserId:teacher.clerkId}},select:{id:true}});
+  if(membership)await setStaffLoginEmail(actor,membership.id,email);
+}

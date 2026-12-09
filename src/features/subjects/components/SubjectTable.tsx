@@ -9,6 +9,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 
 import { subjectColumns } from "../columns";
@@ -62,6 +63,8 @@ function StatCard({
 }
 
 export function SubjectTable() {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:subjects-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const {
     subjects,
     loading,
@@ -149,7 +152,7 @@ export function SubjectTable() {
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <SubjectToolbar search={search} onSearch={setSearch} />
 
-        <DataGrid columns={subjectColumns} data={subjects} loading={loading} />
+        <DataGrid key={viewKey} viewStorageKey={viewKey} columns={subjectColumns} data={subjects} loading={loading} />
 
         {/* -------------------------------------------------------------- */}
         {/* Pagination                                                     */}

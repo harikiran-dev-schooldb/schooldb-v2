@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import {
   Activity,
   ArchiveRestore,
@@ -43,7 +46,7 @@ export default async function SystemHealthPage({
     ["SUPER_ADMIN", "SCHOOL_ADMIN"],
     schoolSlug,
   );
-  const [academicYear, staffCount, studentCount, messageCounts, documentCounts, pushJobCount] =
+  const [academicYear, staffCount, studentCount, messageCounts, documentCounts, pushJobs, provisionJobs, unlinkedStudents, unlinkedTeachers, exportJobs] =
     await Promise.all([
       prisma.academicYear.findFirst({
         where: { schoolId: membership.schoolId, active: true },
@@ -60,7 +63,7 @@ export default async function SystemHealthPage({
         by: ["status"],
         where: {
           schoolId: membership.schoolId,
-          status: { in: ["QUEUED", "FAILED"] },
+          status: { in: ["QUEUED", "SENDING", "FAILED", "SENT", "DELIVERED", "READ"] },
         },
         _count: { _all: true },
       }),
@@ -72,17 +75,20 @@ export default async function SystemHealthPage({
           where: { schoolId: membership.schoolId },
         }),
       ]),
-      prisma.pushDeliveryJob.count({
-        where: {
-          schoolId: membership.schoolId,
-          status: { in: ["QUEUED", "PROCESSING", "FAILED"] },
-        },
-      }),
+      prisma.pushDeliveryJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
+      prisma.accountProvisionJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
+      prisma.student.count({where:{schoolId:membership.schoolId,status:"ACTIVE",clerkId:null}}),
+      prisma.teacher.count({where:{schoolId:membership.schoolId,active:true,clerkId:null}}),
+      prisma.reportExportJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
     ]);
   const queuedMessages =
     messageCounts.find((item) => item.status === "QUEUED")?._count._all ?? 0;
   const failedMessages =
     messageCounts.find((item) => item.status === "FAILED")?._count._all ?? 0;
+  const pushJobCount = pushJobs.filter(j=>j.status!=="COMPLETED").reduce((n,j)=>n+j._count._all,0);
+  const sendingMessages = messageCounts.find(j=>j.status==="SENDING")?._count._all??0;
+  const count = (rows:{status:string;_count:{_all:number}}[],status:string)=>rows.find(j=>j.status===status)?._count._all??0;
+  const canOpen = (route:string)=>isRouteAllowed(membership.school,route)&&isMemberRouteAllowed(membership,route);
   const storage = getPrivateStorageStatus();
   const whatsappConfigured = Boolean(
     process.env.META_PHONE_NUMBER_ID &&
@@ -196,11 +202,24 @@ export default async function SystemHealthPage({
         <MetricCard
           icon={MessageCircleMore}
           label="Messages needing attention"
-          value={queuedMessages + failedMessages + pushJobCount}
-          note={`${queuedMessages} WhatsApp queued · ${failedMessages} failed · ${pushJobCount} push pending`}
+          value={queuedMessages + sendingMessages + failedMessages + pushJobCount}
+          note={`${queuedMessages} WhatsApp queued · ${sendingMessages} sending · ${failedMessages} failed · ${pushJobCount} push pending or failed`}
         />
       </section>
 
+      <Card>
+        <CardHeader><CardTitle>School operations health</CardTitle><CardDescription>School-scoped queue totals across retained records, not a live provider connectivity test.</CardDescription></CardHeader>
+        <CardContent className="grid gap-3 lg:grid-cols-3">
+          {[
+            {title:"WhatsApp delivery",rows:messageCounts,states:["QUEUED","SENDING","SENT","DELIVERED","READ","FAILED"],route:"whatsapp"},
+            {title:"Device notifications",rows:pushJobs,states:["QUEUED","PROCESSING","COMPLETED","FAILED"],route:"notification-inbox"},
+            {title:"Report export jobs",rows:exportJobs,states:["QUEUED","PROCESSING","READY","FAILED","EXPIRED"],route:"reports"},
+            {title:"Clerk provisioning jobs",rows:provisionJobs,states:["PENDING","RUNNING","READY","BLOCKED","FAILED"],route:"bulk-operations/student-logins"},
+          ].map(item=><section key={item.title} className="space-y-3 rounded-2xl border p-4"><h3 className="font-bold">{item.title}</h3>{item.states.map(state=><div key={state} className="flex justify-between gap-2 text-sm"><span className="text-muted-foreground">{state.replaceAll("_"," ")}</span><strong className={state==="FAILED"||state==="BLOCKED"?"text-destructive":""}>{count(item.rows,state)}</strong></div>)}{canOpen(item.route)&&<Link className="text-sm font-semibold text-primary underline" href={`/${schoolSlug}/${item.route}`}>Open workspace</Link>}</section>)}
+          <section className="space-y-3 rounded-2xl border p-4"><h3 className="font-bold">Missing Clerk links</h3><p className="text-sm">Active students: <strong>{unlinkedStudents}</strong></p><p className="text-sm">Active teachers: <strong>{unlinkedTeachers}</strong></p><p className="text-xs text-muted-foreground">A missing link is not necessarily an error; a profile may not require access. Linked IDs do not prove live Clerk account health.</p></section>
+          <section className="space-y-3 rounded-2xl border p-4"><h3 className="font-bold">Google Sign-In</h3><p className="text-sm">{process.env.GOOGLE_SIGN_IN_ENABLED==="true"&&process.env.GOOGLE_OAUTH_CLIENT_ID&&process.env.GOOGLE_OAUTH_CLIENT_SECRET?"Enabled and credentials present":"Disabled or credentials missing"}</p><p className="text-xs text-muted-foreground">Server configuration only. Secrets are never displayed. Live OAuth success requires an actual sign-in test.</p></section>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Launch checklist</CardTitle>

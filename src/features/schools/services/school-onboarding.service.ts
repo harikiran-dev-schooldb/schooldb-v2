@@ -104,7 +104,15 @@ export const schoolOnboardingService = {
         update: { email, firstName, lastName },
         create: { clerkUserId, email, firstName, lastName },
       });
-      const school = await tx.school.create({ data: { name, slug } });
+      const school = await tx.school.create({
+        data: {
+          name,
+          slug,
+          privacyPolicy: {
+            create: { googleSignInEnabled: true, emailOtpEnabled: true, mobileOtpEnabled: false },
+          },
+        },
+      });
       const membership = await tx.membership.create({
         data: {
           userId: user.id,

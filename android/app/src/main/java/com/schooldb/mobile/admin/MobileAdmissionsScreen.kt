@@ -1,10 +1,6 @@
 package com.schooldb.mobile.admin
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
-import android.content.Intent
-import java.io.File
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
@@ -38,8 +34,7 @@ private fun schoolTime(value: String): String? = runCatching {
 
 @Composable
 internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "") {
-    val api = remember { AuthenticatedApiClient() }
-    val context = LocalContext.current
+    val api = remember(school.schoolSlug) { AuthenticatedApiClient() }
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JSONObject?>(null) }
     var year by remember { mutableStateOf("") }
@@ -53,7 +48,6 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
     var message by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<JSONObject?>(null) }
-    var selectedDocument by remember { mutableStateOf<JSONObject?>(null) }
     val admin = school.role in setOf("SUPER_ADMIN","SCHOOL_ADMIN")
     val manage = "ADMISSIONS" in school.staffManagedModules && data?.optBoolean("canManage") == true
     val years = data?.rows("years").orEmpty()
@@ -69,7 +63,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 api.get("api/v1/admissions/mobile?view=${if(view in listOf("fees","calculator","guide","alerts")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&page=$page")
             }
             if (view == "alerts") admissionAlerts = withContext(Dispatchers.IO) {
-                api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}").rows("items").filter { it.string("sourceType") in listOf("ADMISSION_EVENT","ADMISSION_REMINDER") }
+                api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}").rows("items").filter { it.string("sourceType") in listOf("ADMISSION_EVENT","ADMISSION_REMINDER","ADMISSION_STAFF_REMINDER","GOVERNANCE_ESCALATION") }
             }
         } catch (cancel: CancellationException) { throw cancel }
         catch (e: Exception) { error = e.message ?: "Unable to load admissions." }
@@ -80,8 +74,8 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
         scope.launch {
             busy = true; error = ""; message = ""
             try {
-                withContext(Dispatchers.IO) { if (patch) api.patch(path, body) else api.post(path, body) }
-                editing = null; selected = null; message = "Saved successfully."; refresh++
+                val result=withContext(Dispatchers.IO) { if (patch) api.patch(path, body) else api.post(path, body) }
+                editing = null; selected = null; message = if(result.optBoolean("approvalRequested")) "Submitted for independent approval." else "Saved successfully."; refresh++
             } catch (cancel: CancellationException) { throw cancel }
             catch (e: Exception) { error = e.message ?: "Unable to save. Review and retry." }
             finally { busy = false }
@@ -149,7 +143,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Text(row.string("studentName").ifBlank { row.optJSONObject("enquiry")?.string("studentName") ?: row.optJSONObject("application")?.string("studentName") ?: "Follow-up" },style=MaterialTheme.typography.titleMedium)
                             Text(listOf(row.string("state"),row.string("status"),row.string("applicationNo"),row.optJSONObject("applyingClass")?.string("name").orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))
-                            if(row.string("parentName").isNotBlank()) Text("${row.string("parentName")} · ${row.string("mobile")}")
+                            if(row.string("parentName").isNotBlank()) Text(row.string("parentName"))
                             if(view=="applications") Text("Entrance: ${label(row.string("entranceStage"))} · Interview: ${label(row.string("interviewStage"))}")
                             if(view=="followups") {
                                 Text("${row.string("assignedName")} · ${row.string("dueAt")}")
@@ -173,26 +167,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                                 if(row.optBoolean("documentReviewRequired")) Text("Document verification required")
                                 row.rows("documents").forEach { doc ->
                                     Text(doc.string("originalName")+" · "+label(doc.string("reviewStatus")))
-                                    Row {
-                                        TextButton(enabled=!busy,onClick={
-                                            scope.launch {
-                                                busy=true;error=""
-                                                try {
-                                                    val file=withContext(Dispatchers.IO){
-                                                        val response=api.download("api/v1/admissions/"+row.string("id")+"/documents/"+doc.string("id"))
-                                                        val directory=File(context.cacheDir,"document-previews").apply{mkdirs();listFiles()?.forEach{it.delete()}}
-                                                        val filename=doc.string("originalName").replace(Regex("[^A-Za-z0-9._-]"),"_").take(100).ifBlank{"document"}
-                                                        File(directory,doc.string("id")+"-"+filename).apply{writeBytes(response.bytes)} to response.contentType
-                                                    }
-                                                    val uri=FileProvider.getUriForFile(context,context.packageName+".files",file.first)
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,file.second).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                                                } catch(cancel:CancellationException){throw cancel}
-                                                catch(e:Exception){error=e.message?:"Unable to open document."}
-                                                finally{busy=false}
-                                            }
-                                        }){Text("Open")}
-                                        if(admin&&manage)TextButton(enabled=!busy,onClick={selected=row;selectedDocument=doc;editing="document"}){Text("Review")}
-                                    }
+                                    Text("Open the secure web workspace to inspect and verify documents.",style=MaterialTheme.typography.bodySmall)
                                 }
                             }
                             if(manage&&view=="applications") {
@@ -225,7 +200,6 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 "application" -> save("api/v1/admissions/intake/$id/application",body)
                 "status" -> save("api/v1/admissions/$id",body,true)
                 "stage" -> save("api/v1/admissions/$id/stages",body,true)
-                "document" -> save("api/v1/admissions/$id/document-review",body.put("documentId",selectedDocument?.string("id").orEmpty()),true)
                 "followup" -> save("api/v1/admissions/contact-tasks",body.put("targetId",id).put("target",if(view=="applications")"APPLICATION" else "ENQUIRY"))
                 "complete" -> save("api/v1/admissions/contact-tasks",body.put("taskId",id))
                 "reopen","accept","close" -> save("api/v1/admissions/intake/$id",body,true)
@@ -256,7 +230,7 @@ private fun AdmissionAgeCalculator(year:JSONObject?,classes:List<JSONObject>) {
         val months=(cutoff.year-birth.year)*12+cutoff.monthValue-birth.monthValue-(if(cutoff.dayOfMonth<birth.dayOfMonth)1 else 0)
         val anchor=birth.plusMonths(months.toLong())
         val days=java.time.temporal.ChronoUnit.DAYS.between(anchor,cutoff)
-        Text("Age at cutoff $cutoff: ${months/12}y ${months%12}m ${days}d")
+        Text("Estimated age at cutoff $cutoff: ${months/12}y ${months%12}m ${days}d")
         val rules=policy?.optJSONObject("rules")
         val eligible=classes.filter{cls->rules?.optJSONObject(cls.string("id"))?.let{months in it.optInt("minMonths")..it.optInt("maxMonths")}==true}
         Text("Eligible classes: "+eligible.joinToString{it.string("name")}.ifBlank{"None configured or eligible"})

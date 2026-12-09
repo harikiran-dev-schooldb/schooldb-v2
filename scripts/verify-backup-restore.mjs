@@ -38,6 +38,17 @@ const countSql = `
   UNION ALL SELECT 'Attendance', COUNT(*)::bigint FROM "Attendance"
   UNION ALL SELECT 'FeePayment', COUNT(*)::bigint FROM "FeePayment"
   UNION ALL SELECT 'AuditLog', COUNT(*)::bigint FROM "AuditLog"
+  UNION ALL SELECT 'SchoolVault', COUNT(*)::bigint FROM "SchoolVault"
+  UNION ALL SELECT 'VaultKeyVersion', COUNT(*)::bigint FROM "VaultKeyVersion"
+  UNION ALL SELECT 'VaultDevice', COUNT(*)::bigint FROM "VaultDevice"
+  UNION ALL SELECT 'VaultDeviceKeyEnvelope', COUNT(*)::bigint FROM "VaultDeviceKeyEnvelope"
+  UNION ALL SELECT 'VaultRecoveryEnvelope', COUNT(*)::bigint FROM "VaultRecoveryEnvelope"
+  UNION ALL SELECT 'EncryptedStudentData', COUNT(*)::bigint FROM "EncryptedStudentData"
+  UNION ALL SELECT 'VaultKeyRotationRecord', COUNT(*)::bigint FROM "VaultKeyRotationRecord"
+  UNION ALL SELECT 'EncryptedModuleContact', COUNT(*)::bigint FROM "EncryptedModuleContact"
+  UNION ALL SELECT 'ModuleContactRotation', COUNT(*)::bigint FROM "ModuleContactRotation"
+  UNION ALL SELECT 'StudentContactMigrationReview', COUNT(*)::bigint FROM "StudentContactMigrationReview"
+  UNION ALL SELECT 'SchoolPrivacyPolicy', COUNT(*)::bigint FROM "SchoolPrivacyPolicy"
   ORDER BY table_name
 `;
 
@@ -45,7 +56,7 @@ async function inspect(connectionString, label) {
   const client = new Client({ connectionString, application_name: "schooldb-restore-verifier" });
   await client.connect();
   try {
-    await client.query("BEGIN READ ONLY");
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const [identity, tables, migrations, counts] = await Promise.all([
       client.query("SELECT current_database() AS database, current_timestamp AS checked_at"),
       client.query(`
@@ -54,15 +65,17 @@ async function inspect(connectionString, label) {
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
       `),
       client.query(`
-        SELECT migration_name, finished_at, rolled_back_at
+        SELECT migration_name, finished_at, rolled_back_at, checksum
         FROM "_prisma_migrations"
         ORDER BY started_at DESC
-        LIMIT 1
       `),
       client.query(countSql),
     ]);
     await client.query("COMMIT");
-    const latestMigration = migrations.rows[0];
+    const latestMigration = migrations.rows.find((row) => !row.rolled_back_at);
+    if (migrations.rows.some((row) => !row.finished_at && !row.rolled_back_at)) {
+      throw new Error(`${label} contains an unresolved failed migration.`);
+    }
     if (!latestMigration?.finished_at || latestMigration.rolled_back_at) {
       throw new Error(`${label} does not have a successfully completed latest migration.`);
     }
@@ -71,7 +84,8 @@ async function inspect(connectionString, label) {
       database: identity.rows[0].database,
       tableCount: tables.rows[0].count,
       latestMigration: latestMigration.migration_name,
-      counts: Object.fromEntries(counts.rows.map((row) => [row.table_name, Number(row.row_count)])),
+      migrationHistory: JSON.stringify(migrations.rows.filter(row => row.finished_at && !row.rolled_back_at).map(row => [row.migration_name, row.checksum]).sort()),
+      counts: Object.fromEntries(counts.rows.map((row) => [row.table_name, String(row.row_count)])),
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -103,7 +117,7 @@ console.table(Object.keys(source.counts).map((table) => ({
   matches: source.counts[table] === restored.counts[table],
 })));
 
-if (source.tableCount !== restored.tableCount || source.latestMigration !== restored.latestMigration || mismatches.length > 0) {
+if (source.tableCount !== restored.tableCount || source.migrationHistory !== restored.migrationHistory || source.latestMigration !== restored.latestMigration || mismatches.length > 0) {
   throw new Error("Restore verification failed: schema or critical record counts differ.");
 }
 

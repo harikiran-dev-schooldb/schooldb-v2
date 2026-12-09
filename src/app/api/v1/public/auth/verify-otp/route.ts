@@ -1,3 +1,4 @@
+import { managedStaffChallengeMatches, pendingStaffEmailMatches } from "@/features/auth/staff-email-policy";
 import { clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 
@@ -11,8 +12,12 @@ import {
   phoneHash,
 } from "@/features/auth/otp";
 import { prisma } from "@/lib/prisma";
+import { writeAuditLog } from "@/lib/audit";
+import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
+import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
 
 export const runtime = "nodejs";
 
@@ -73,9 +78,10 @@ async function activeAccounts(schoolId: string, userIds: string[]) {
       clerkUserId: true,
       firstName: true,
       lastName: true,
+      phone: true,
       memberships: {
         where: { schoolId, isActive: true },
-        select: { role: true },
+        select: { role: true, loginEmailManaged:true, loginEmail:true, loginEmailVerifiedAt:true },
         take: 1,
       },
     },
@@ -84,7 +90,12 @@ async function activeAccounts(schoolId: string, userIds: string[]) {
 
 type ActiveAccount = Awaited<ReturnType<typeof activeAccounts>>[number];
 
-async function createSessionToken(account: ActiveAccount, schoolSlug: string) {
+async function createSessionToken(
+  account: ActiveAccount,
+  schoolSlug: string,
+  schoolId: string,
+  method: "MOBILE_OTP" | "EMAIL_OTP" | "GOOGLE",
+) {
   const membership = account.memberships[0];
   if (!membership) return null;
   const client = await clerkClient();
@@ -117,12 +128,14 @@ async function createSessionToken(account: ActiveAccount, schoolSlug: string) {
       role: membership.role,
     },
   });
-  return (
+  const token = (
     await client.signInTokens.createSignInToken({
       userId: account.clerkUserId,
       expiresInSeconds: 300,
     })
   ).token;
+  await recordAuthenticationEvent({ schoolId, userId: account.id, method });
+  return token;
 }
 
 async function consumeChallenge(
@@ -187,10 +200,11 @@ export async function POST(request: Request) {
 
     const school = await prisma.school.findUnique({
       where: { slug: parsed.data.schoolSlug },
-      select: { id: true },
+      select: { id: true, privacyPolicy: true },
     });
     if (!school)
       return Response.json({ error: "School not found." }, { status: 404 });
+    const privacyPolicy = effectivePrivacyPolicy(school.privacyPolicy);
 
     const ip = requestIp(request);
     if (ip) {
@@ -212,7 +226,7 @@ export async function POST(request: Request) {
           consumedAt: null,
           expiresAt: { gt: new Date() },
         },
-        select: { id: true, candidateUserIds: true },
+        select: { id: true, candidateUserIds: true, phoneHash:true, method: true },
       });
       const candidateIds = readCandidateIds(challenge?.candidateUserIds);
       if (!challenge || !candidateIds.includes(parsed.data.accountId)) {
@@ -221,20 +235,24 @@ export async function POST(request: Request) {
           { status: 401 },
         );
       }
+      if (!isAuthenticationMethodAvailable(privacyPolicy, challenge.method)) {
+        await prisma.otpChallenge.deleteMany({ where: { id: challenge.id } });
+        return Response.json({ error: "This authentication method is disabled for this school." }, { status: 403 });
+      }
       const account = (
         await activeAccounts(school.id, [parsed.data.accountId])
       )[0];
-      if (!account) {
+      if (!account || !account.memberships[0] || !managedStaffChallengeMatches(school.id,challenge.phoneHash,account.memberships[0],account.phone)) {
         await prisma.otpChallenge.deleteMany({ where: { id: challenge.id } });
         return Response.json(
           { error: "This account is no longer active." },
           { status: 403 },
         );
       }
-      // Keep a verified multi-account challenge usable until its short expiry.
-      // A Clerk ticket is single-use, so Android can request one fresh ticket if
-      // redemption is interrupted instead of forcing the user through OTP again.
-      const token = await createSessionToken(account, parsed.data.schoolSlug);
+      // A verified challenge authorizes exactly one account selection.
+      const token = await consumeChallenge(challenge.id, school.id, () =>
+        createSessionToken(account, parsed.data.schoolSlug, school.id, challenge.method),
+      );
       return token
         ? Response.json({
             success: true,
@@ -263,8 +281,17 @@ export async function POST(request: Request) {
         { error: "Enter valid sign-in details." },
         { status: 400 },
       );
+    const requestedMethod = email ? "EMAIL_OTP" : "MOBILE_OTP";
+    if (!isAuthenticationMethodAvailable(privacyPolicy, requestedMethod)) {
+      return Response.json({ error: "This authentication method is disabled for this school." }, { status: 403 });
+    }
+    if (email && !schoolDbEmailOtpEnabled(process.env)) {
+      return Response.json({ error: "SchoolDB email OTP is not enabled." }, { status: 503 });
+    }
     const identifier = email ? `email:${email}` : phone!;
     const otp = parsed.data.otp;
+    const globalLimit = await consumeRateLimit("otp-verify-global", identifier, 30, RATE_WINDOW_MS);
+    if (!globalLimit.allowed) return rateLimited(globalLimit.retryAfterSeconds);
     const identifierLimit = await consumeRateLimit(
       email
         ? `otp-verify-email:${school.id}`
@@ -295,6 +322,7 @@ export async function POST(request: Request) {
           consumedAt: true,
           attempts: true,
           candidateUserIds: true,
+          method: true,
         },
       });
       if (
@@ -326,14 +354,77 @@ export async function POST(request: Request) {
           });
         return { ok: false as const, exhausted: attempts >= OTP_MAX_ATTEMPTS };
       }
+      const verifiedAt = new Date();
+      // The login OTP itself proves mailbox ownership. Only the original
+      // challenge candidates with a still-current, active registration can
+      // be marked verified. This is atomic with successful OTP verification.
+      if (email) {
+        const pending = await tx.membership.findMany({
+          where: {
+            schoolId: school.id,
+            userId: { in: readCandidateIds(challenge.candidateUserIds) },
+            isActive: true,
+            role: { in: [...STAFF_EMAIL_ROLES] },
+            loginEmailManaged: true,
+            loginEmail: email,
+            loginEmailVerifiedAt: null,
+          },
+          include: { user: { select: { firstName: true, lastName: true, email: true } } },
+        });
+        for (const membership of pending) {
+          if (!pendingStaffEmailMatches(school.id, hashedIdentifier, membership)) continue;
+          const changed = await tx.membership.updateMany({
+            where: {
+              id: membership.id,
+              schoolId: school.id,
+              isActive: true,
+              role: { in: [...STAFF_EMAIL_ROLES] },
+              loginEmailManaged: true,
+              loginEmail: email,
+              loginEmailVerifiedAt: null,
+            },
+            data: { loginEmailVerifiedAt: verifiedAt },
+          });
+          if (changed.count !== 1) continue;
+          await writeAuditLog(tx, {
+            actor: {
+              schoolId: school.id,
+              userId: membership.userId,
+              role: membership.role,
+              designation: membership.designation,
+              user: membership.user,
+            },
+            module: "STAFF",
+            action: "ENABLE",
+            entityType: "STAFF_LOGIN_EMAIL",
+            entityId: membership.id,
+            summary: "Registered staff email ownership confirmed by login OTP.",
+            metadata: { before: "PENDING", after: "VERIFIED", method: "LOGIN_OTP" },
+          });
+        }
+      }
       await tx.otpChallenge.update({
         where: { id: challenge.id },
-        data: { verifiedAt: new Date() },
+        data: { verifiedAt },
       });
       return { ok: true as const, challenge };
     });
 
     if (!verification.ok) {
+      // Unverified identity must never be attributed to an individual staff account.
+      try {
+        await prisma.auditLog.create({ data: {
+          schoolId: school.id,
+          actorName: "Unverified sign-in",
+          actorRole: "UNVERIFIED",
+          module: "SYSTEM",
+          action: "OTP_VERIFICATION_FAILED",
+          entityType: "AUTHENTICATION_ATTEMPT",
+          summary: "OTP verification rejected.",
+        } });
+      } catch (error) {
+        console.error("OTP AUDIT WRITE FAILED", { schoolId: school.id, error });
+      }
       return Response.json(
         {
           error: verification.exhausted
@@ -350,7 +441,7 @@ export async function POST(request: Request) {
         school.id,
         readCandidateIds(challenge.candidateUserIds),
       )
-    ).filter((account) => Boolean(account.memberships[0]));
+    ).filter((account) => Boolean(account.memberships[0]) && managedStaffChallengeMatches(school.id,hashedIdentifier,account.memberships[0],account.phone));
     if (accounts.length === 0) {
       await prisma.otpChallenge.delete({ where: { id: challenge.id } });
       return Response.json(
@@ -362,7 +453,7 @@ export async function POST(request: Request) {
       const token = await consumeChallenge(
         challenge.id,
         school.id,
-        () => createSessionToken(accounts[0], parsed.data.schoolSlug),
+        () => createSessionToken(accounts[0], parsed.data.schoolSlug, school.id, challenge.method),
         true,
       );
       return token

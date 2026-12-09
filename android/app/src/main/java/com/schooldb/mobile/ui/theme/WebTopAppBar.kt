@@ -30,26 +30,15 @@ internal fun WebTopAppBar(
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
 ) {
     AdminLightStatusBarEffect()
-    val shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    Box(modifier.fillMaxWidth()
-        .shadow(12.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = .06f),
-            spotColor = Color(0xFF0F172A).copy(alpha = .09f))
-        .clip(shape)
-        .background(Brush.linearGradient(listOf(
-            Color.White, Color(0xFFF7F8FF), Color(0xFFEEF2FF), Color(0xFFF7F3FF),
-        )))
-        .border(1.dp, Color(0xFFE0E7FF), shape)) {
-        Box(Modifier.size(138.dp).align(Alignment.TopEnd)
-            .background(Color(0xFF818CF8).copy(alpha = .065f), CircleShape))
-        Box(Modifier.size(72.dp).align(Alignment.BottomStart)
-            .background(Color(0xFFA78BFA).copy(alpha = .06f), CircleShape))
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         TopAppBar(
             title = title, navigationIcon = navigationIcon, actions = actions,
-            colors = colors.copy(containerColor = Color.Transparent,
-                scrolledContainerColor = Color.Transparent,
-                titleContentColor = Color(0xFF0F172A),
-                navigationIconContentColor = Color(0xFF4F46E5),
-                actionIconContentColor = Color(0xFF4F46E5)),
+            colors = colors.copy(containerColor = MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                actionIconContentColor = MaterialTheme.colorScheme.primary),
         )
     }
 }

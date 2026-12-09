@@ -2,11 +2,19 @@ import "dotenv/config";
 import { clerkClient } from "@clerk/nextjs/server";
 
 async function main() {
-  const KEEP_CLERK_USER_ID = process.env.KEEP_CLERK_USER_ID;
+  const keepUserIds = (process.env.KEEP_CLERK_USER_IDS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const applyDeletion = process.env.APPLY_CLERK_DELETE === "1";
   const secretKey = process.env.CLERK_SECRET_KEY;
 
-  if (!KEEP_CLERK_USER_ID) {
-    throw new Error("KEEP_CLERK_USER_ID is required.");
+  if (!keepUserIds.length) {
+    throw new Error("KEEP_CLERK_USER_IDS is required.");
+  }
+
+  if (new Set(keepUserIds).size !== keepUserIds.length) {
+    throw new Error("ABORTED: KEEP_CLERK_USER_IDS contains duplicates.");
   }
 
   if (!secretKey?.startsWith("sk_live_")) {
@@ -14,7 +22,8 @@ async function main() {
   }
 
   console.log("Environment: PRODUCTION");
-  console.log(`Protected Clerk user: ${KEEP_CLERK_USER_ID}`);
+  console.log(`Mode: ${applyDeletion ? "APPLY" : "DRY RUN"}`);
+  console.log(`Protected Clerk users: ${keepUserIds.join(", ")}`);
 
   const client = await clerkClient();
 
@@ -54,23 +63,23 @@ async function main() {
    * STEP 2
    * Verify the protected SUPER_ADMIN account actually exists.
    */
-  const protectedUserExists = users.some(
-    (user) => user.id === KEEP_CLERK_USER_ID,
-  );
+  const foundUserIds = new Set(users.map((user) => user.id));
+  const missingProtectedUsers = keepUserIds.filter((id) => !foundUserIds.has(id));
 
-  if (!protectedUserExists) {
+  if (missingProtectedUsers.length) {
     throw new Error(
-      `ABORTED: Protected SUPER_ADMIN ${KEEP_CLERK_USER_ID} was not found in this production Clerk instance.`,
+      `ABORTED: Protected Clerk users were not found in this production instance: ${missingProtectedUsers.join(", ")}`,
     );
   }
 
-  const toDelete = users.filter((user) => user.id !== KEEP_CLERK_USER_ID);
+  const protectedIds = new Set(keepUserIds);
+  const toDelete = users.filter((user) => !protectedIds.has(user.id));
 
   console.log("");
   console.log("Deletion summary");
   console.log("----------------");
   console.log(`Production users found: ${users.length}`);
-  console.log(`Keeping: ${KEEP_CLERK_USER_ID}`);
+  console.log(`Keeping: ${keepUserIds.length}`);
   console.log(`Deleting: ${toDelete.length}`);
   console.log("");
 
@@ -82,8 +91,13 @@ async function main() {
    * 1 SUPER_ADMIN retained
    * 3065 deleted
    */
-  if (users.length < 2) {
-    throw new Error("ABORTED: Unexpectedly small production user count.");
+  if (users.length < keepUserIds.length) {
+    throw new Error("ABORTED: Production user count is smaller than the keep-list.");
+  }
+
+  if (!applyDeletion) {
+    console.log("DRY RUN complete. Set APPLY_CLERK_DELETE=1 to perform deletion.");
+    return;
   }
 
   /*
@@ -120,7 +134,7 @@ async function main() {
   console.log("Finished.");
   console.log(`Successfully deleted: ${deleted}`);
   console.log(`Failed: ${failed.length}`);
-  console.log(`Protected: ${KEEP_CLERK_USER_ID}`);
+  console.log(`Protected: ${keepUserIds.join(", ")}`);
 
   if (failed.length) {
     console.error("");

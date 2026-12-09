@@ -37,17 +37,6 @@ function formatDate(value: string | null) {
   }).format(date);
 }
 
-function getInitials(name: string | null) {
-  return (
-    name
-      ?.trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join("") || "S"
-  );
-}
-
 function InfoItem({
   icon: Icon,
   label,
@@ -58,16 +47,16 @@ function InfoItem({
   value: string;
 }) {
   return (
-    <div className="group rounded-2xl border bg-card p-4 transition-colors hover:bg-muted/30">
+    <div className="group rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30">
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Icon className="size-4.5" />
         </div>
 
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">{label}</p>
 
-          <p className="mt-1 truncate font-semibold text-foreground">{value}</p>
+          <p className="mt-1 break-all font-semibold text-foreground">{value}</p>
         </div>
       </div>
     </div>
@@ -75,44 +64,8 @@ function InfoItem({
 }
 
 export function StudentOverviewTab({ student }: Props) {
-  const initials = getInitials(student.fullName);
-
   return (
-    <div className="space-y-5">
-      {/* Student identity */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <div className="h-1 bg-primary" />
-
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-2xl font-bold text-primary">
-              {initials}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Student Information
-              </p>
-
-              <h2 className="mt-1 truncate text-xl font-bold tracking-tight">
-                {student.fullName || "Student name not provided"}
-              </h2>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-semibold">
-                  Admission No: {student.admissionNo}
-                </span>
-
-                <span className="rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-semibold">
-                  {student.gender}
-                </span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
+    <div className="space-y-3">
       {/* Personal information */}
 
       <Card className="rounded-2xl border shadow-sm">
@@ -127,7 +80,7 @@ export function StudentOverviewTab({ student }: Props) {
           </p>
         </CardHeader>
 
-        <CardContent className="p-5 sm:p-6">
+        <CardContent className="p-3 sm:p-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <InfoItem
               icon={UserRound}
@@ -160,49 +113,6 @@ export function StudentOverviewTab({ student }: Props) {
         </CardContent>
       </Card>
 
-      {/* Contact information */}
-
-      <Card className="rounded-2xl border shadow-sm">
-        <CardHeader className="border-b bg-muted/20">
-          <CardTitle className="text-base">Contact Information</CardTitle>
-
-          <p className="text-sm text-muted-foreground">
-            Contact details available for this student.
-          </p>
-        </CardHeader>
-
-        <CardContent className="p-5 sm:p-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center gap-4 rounded-2xl border p-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Phone className="size-5" />
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Phone</p>
-
-                <p className="mt-1 truncate font-semibold">
-                  {student.phone || "Not provided"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 rounded-2xl border p-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <Mail className="size-5" />
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Email</p>
-
-                <p className="mt-1 truncate font-semibold">
-                  {student.email || "Not provided"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

@@ -115,6 +115,8 @@ internal fun SupportProfileScreen(
                 )
             }
 
+            item { RegisteredEmailCard(profile.schoolSlug) }
+
             if (accountsLoading || accounts.size > 1 || accountsError != null) {
                 item { ProfileSectionLabel("SWITCH ACCOUNT") }
                 item {

@@ -173,7 +173,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var note by rememberSaveable(id) { mutableStateOf("") }
     var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
-    pendingStatus?.let { status -> AlertDialog(onDismissRequest = { pendingStatus = null }, title = { Text("Change ticket status?") }, text = { Text("Move this ticket to " + status.replace('_',' ') + "?") }, confirmButton = { TextButton(onClick = { pendingStatus = null; viewModel.updateStatus(id,status) }) { Text("Confirm") } }, dismissButton = { TextButton(onClick = { pendingStatus = null }) { Text("Cancel") } }) }
+    pendingStatus?.let { next -> AlertDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
     BackHandler(onBack = onBack)
     LaunchedEffect(id) { viewModel.load(id) }
 
@@ -272,16 +272,6 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     }
 }
 
-internal fun allowedTicketStatuses(current: String): List<String> = when(current) {
-    "OPEN" -> listOf("ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED")
-    "ASSIGNED" -> listOf("OPEN","IN_PROGRESS","WAITING","RESOLVED","CLOSED")
-    "IN_PROGRESS","REOPENED" -> listOf("ASSIGNED","WAITING","RESOLVED","CLOSED") + if(current=="REOPENED") listOf("IN_PROGRESS") else emptyList()
-    "WAITING" -> listOf("ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED")
-    "RESOLVED" -> listOf("REOPENED","CLOSED")
-    "CLOSED" -> listOf("REOPENED")
-    else -> emptyList()
-}
-
 @Composable
 private fun AdminTicketSkeleton(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "ticket-skeleton")
@@ -313,4 +303,14 @@ private fun TicketTextCard(title: String, body: String) {
             Text(body, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+internal fun allowedTicketStatuses(current:String):List<String> = when(current){
+ "OPEN" -> listOf("ASSIGNED","IN_PROGRESS","RESOLVED","CLOSED")
+ "ASSIGNED" -> listOf("OPEN","IN_PROGRESS","WAITING","RESOLVED","CLOSED")
+ "IN_PROGRESS" -> listOf("ASSIGNED","WAITING","RESOLVED","CLOSED")
+ "REOPENED","WAITING" -> listOf("ASSIGNED","IN_PROGRESS","WAITING","RESOLVED","CLOSED").filter{it!=current}
+ "RESOLVED" -> listOf("REOPENED","CLOSED")
+ "CLOSED" -> listOf("REOPENED")
+ else -> emptyList()
 }

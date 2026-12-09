@@ -1,6 +1,9 @@
+import { sendOverdueSupportEscalations } from "@/lib/support-escalations";
 import { sendDueSupportFollowUps } from "@/lib/support-follow-ups";
+import { queueStaffAdmissionReminders } from "@/features/admissions/staff-reminders.service";
 import { queueAdmissionReminders } from "@/features/admissions/reminders.service";
 import { processPendingPushDeliveries } from "@/features/notifications/push-queue";
+import { evaluateDueAutomationRules, processAutomationActions } from "@/features/automation/service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,8 +17,20 @@ export async function GET(request: Request) {
 
   let admissions: {schoolsWithReminders:number}|{error:string};
   try { admissions=await queueAdmissionReminders(); } catch(error) { console.error("Admission reminder generation failed",error); admissions={error:"Reminder generation failed."}; }
+  let staffAdmissions: unknown;
+  try { staffAdmissions=await queueStaffAdmissionReminders(); } catch { staffAdmissions={error:"Staff reminder generation failed."}; }
   let support: {remindersDispatched:number}|{error:string};
   try { support = await sendDueSupportFollowUps(); } catch (error) { console.error("Support reminders failed", error); support = { error: "Reminder dispatch failed." }; }
+  let escalations: {escalationsDispatched?:number; error?:string};
+  try { escalations = await sendOverdueSupportEscalations(); } catch(error) { console.error("Support escalations failed", error); escalations = {error:"Escalation dispatch failed."}; }
   const result = await processPendingPushDeliveries();
-  return Response.json({ ok: true, ...result, admissions, support });
+  let automation: unknown;
+  try {
+    const [evaluated, delivered] = await Promise.all([evaluateDueAutomationRules(), processAutomationActions()]);
+    automation = { evaluated, delivered };
+  } catch (error) {
+    console.error("Automation processing failed", error);
+    automation = { error: "Automation processing failed." };
+  }
+  return Response.json({ ok: true, ...result, admissions, staffAdmissions, support, escalations, automation });
 }

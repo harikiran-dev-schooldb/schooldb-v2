@@ -7,6 +7,7 @@ import { hasModuleAccess } from "@/lib/staff-permissions";
 
 export async function supportActor() {
   const membership = await requireTenant();
+  if (!hasModuleAccess(membership, "SUPPORT", "VIEW")) throw new ApiError(403, "Support access required.");
   if(!isRouteAllowed(membership.school,"queries"))throw new ApiError(403,"Support is not enabled for this school.");
   return {
     schoolId: membership.schoolId,

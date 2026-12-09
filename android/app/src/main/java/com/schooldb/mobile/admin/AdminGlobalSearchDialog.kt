@@ -27,9 +27,9 @@ internal fun AdminGlobalSearchDialog(onClose:()->Unit,onSelect:(String,String,St
         busy=true
         try {
             delay(350)
-            val result=withContext(Dispatchers.IO){AuthenticatedApiClient().get("api/v1/search?q="+URLEncoder.encode(query.trim(),"UTF-8"))}
+            val result=withContext(Dispatchers.IO){AuthenticatedApiClient().get("api/v1/search?mode=mobile&q="+URLEncoder.encode(query.trim(),"UTF-8"))}
             val rows=result.optJSONArray("items")
-            items=if(rows==null)emptyList() else (0 until rows.length()).mapNotNull{rows.optJSONObject(it)}
+            items=if(rows==null)emptyList() else (0 until rows.length()).mapNotNull{rows.optJSONObject(it)}.filter{it.optString("type") in setOf("Student","Admission","Query")}
         }catch(cancel:CancellationException){throw cancel}
         catch(e:Exception){error=e.message?:"Search unavailable."}
         finally{busy=false}

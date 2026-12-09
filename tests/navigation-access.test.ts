@@ -45,3 +45,53 @@ test("restricted schools authorize each bulk operation separately", () => {
   assert.equal(allowed("/demo/bulk-operations/students"), true);
   assert.equal(allowed("/demo/bulk-operations/marks"), false);
 });
+
+test("privacy and security hard refresh inherits the protected settings route", () => {
+  const restrictedSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["settings"],
+  };
+  const noSettingsSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["dashboard"],
+  };
+
+  assert.equal(
+    isMemberSchoolPathAllowed(
+      restrictedSchool,
+      schoolAdmin,
+      "/kotak/privacy-security",
+      "kotak",
+    ),
+    true,
+  );
+  assert.equal(
+    isMemberSchoolPathAllowed(
+      noSettingsSchool,
+      schoolAdmin,
+      "/kotak/privacy-security",
+      "kotak",
+    ),
+    false,
+  );
+});
+
+test("compliance hub participates in restricted school route access", () => {
+  const enabledSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["compliance"],
+  };
+  const disabledSchool = {
+    routeAccessRestricted: true,
+    allowedRoutes: ["reports"],
+  };
+
+  assert.equal(
+    isMemberSchoolPathAllowed(enabledSchool, schoolAdmin, "/demo/compliance", "demo"),
+    true,
+  );
+  assert.equal(
+    isMemberSchoolPathAllowed(disabledSchool, schoolAdmin, "/demo/compliance", "demo"),
+    false,
+  );
+});

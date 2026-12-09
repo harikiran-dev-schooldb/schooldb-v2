@@ -2,7 +2,7 @@ import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
-import { hasModuleAccess, isModuleEnabledForSchool, type StaffPermissionModule } from "@/lib/staff-permissions";
+import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
 
 const PAGE_SIZE = 20;
 const VALID_SECTIONS = new Set([
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const section = searchParams.get("section") ?? "";
     if (!VALID_SECTIONS.has(section)) return ApiResponse.error("Unknown admin section.", 400);
-    if (!isModuleEnabledForSchool(membership.school, SECTION_MODULES[section]) || !hasModuleAccess(membership, SECTION_MODULES[section], "VIEW")) {
+    if (!hasModuleAccess(membership, SECTION_MODULES[section], "VIEW")) {
       return ApiResponse.error("You do not have permission to view this section.", 403);
     }
     const page = Math.max(1, Math.min(1000, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1));

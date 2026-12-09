@@ -50,15 +50,18 @@ class SupportMessagingService : FirebaseMessagingService() {
         val messageSchool = message.data["schoolSlug"]
         if (messageSchool != school) return
 
-        val title = message.data["title"] ?: message.notification?.title ?: "School Support"
-        val body = message.data["body"] ?: message.notification?.body ?: "A support ticket was updated."
+        val title = "School Support"
+        val body = "A support ticket was updated. Open the app to view details."
         val ticketId = message.data["ticketId"]?.takeIf(String::isNotBlank) ?: return
-        val ticketNo = message.data["ticketNo"]?.takeIf(String::isNotBlank) ?: "Support ticket"
+        val ticketNo = "Support ticket"
         val urgent = message.data["priority"]?.uppercase() == "URGENT"
         updates.value = school to (updates.value.second + 1)
         getSharedPreferences("support_push", MODE_PRIVATE).edit {
             putLong("updated_at", System.currentTimeMillis())
         }
+
+        val owner = getSharedPreferences("support_session", MODE_PRIVATE).getString("notification_owner", "").orEmpty()
+        if (!urgent && owner.isNotBlank() && getSharedPreferences("support_muted_tickets", MODE_PRIVATE).getBoolean("$owner:$school:$ticketId", false)) return
 
         val manager = getSystemService(NotificationManager::class.java)
         createChannel(this)
@@ -78,21 +81,16 @@ class SupportMessagingService : FirebaseMessagingService() {
 
         // Keep one expandable conversation per ticket, not one bulk school group.
         val notificationTag = "$school:$ticketId"
-        val previous = manager.activeNotifications.firstOrNull { it.tag == notificationTag && it.id == 0 }
-        val previousStyle = previous?.notification?.let {
-            NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it)
-        }
         val support = Person.Builder().setName("School Support").build()
         val style = NotificationCompat.MessagingStyle(support)
             .setConversationTitle(ticketNo)
             .setGroupConversation(true)
-        previousStyle?.messages?.takeLast(9)?.forEach { style.addMessage(it) }
         style.addMessage(body, System.currentTimeMillis(), Person.Builder().setName(title).build())
 
         val channelId = if (urgent) URGENT_CHANNEL_ID else CHANNEL_ID
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(com.schooldb.support.R.drawable.ic_support_notification)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentTitle(title)
             .setContentText(body)

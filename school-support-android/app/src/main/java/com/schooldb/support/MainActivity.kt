@@ -178,6 +178,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         ActivityResultContracts.StartActivityForResult(),
     ) { result -> appLocked = result.resultCode != Activity.RESULT_OK }
     val isAuthenticated = school.isNotBlank() && sessionReady
+    LaunchedEffect(isAuthenticated, school, cacheUserId) {
+        preferences.edit { if (isAuthenticated && cacheUserId.isNotBlank()) putString("notification_owner", cacheUserId) else remove("notification_owner") }
+    }
     DisposableEffect(lifecycleOwner, isAuthenticated, secureReentry) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeVersion++
@@ -272,7 +275,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
 
     fun handleSessionExpired() {
         if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         ticketViewModel.reset()
         adminViewModel.reset()
         authViewModel.clearCredentials()
@@ -340,7 +343,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         if (signingOut) return
         signingOut = true
         page = SupportPage.LOGIN
-        preferences.edit { remove("school") }
+        preferences.edit { remove("school"); remove("notification_owner") }
         context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         context.getSharedPreferences("support_push", 0).edit { putBoolean("delete_token", true) }
         scope.launch {
@@ -364,7 +367,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             } catch (exception: Exception) {
                 Log.w("SupportAuth", "Remote sign out cleanup failed", exception)
             } finally {
-                preferences.edit { remove("school") }
+                preferences.edit { remove("school"); remove("notification_owner") }
                 if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
                 ticketViewModel.reset()
                 adminViewModel.reset()
@@ -487,12 +490,12 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             loadTickets()
             if (page == SupportPage.TICKET_DETAIL) ticketState.detail?.id?.let { ticketViewModel.loadDetail(school, it) }
             ticketViewModel.invalidateAnalytics()
-            if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school)
+            if (ticketState.isAdmin && page == SupportPage.DASHBOARD && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) ticketViewModel.loadAnalytics(school)
         }
     }
 
-    LaunchedEffect(page, school, ticketState.isAdmin) {
-        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank()) {
+    LaunchedEffect(page, school, ticketState.isAdmin, dashboardTab) {
+        if (page == SupportPage.DASHBOARD && ticketState.isAdmin && school.isNotBlank() && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) {
             try {
                 ticketViewModel.loadAnalytics(school)
             } catch (e: SupportSessionExpiredException) {
@@ -515,31 +518,26 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     var outboxSyncing by remember(school, cacheUserId) { mutableStateOf(false) }
     var showOutbox by remember(school, cacheUserId) { mutableStateOf(false) }
     var discardReplyKey by remember(school, cacheUserId) { mutableStateOf<String?>(null) }
+    val outboxPreferences = remember { context.getSharedPreferences("support_reply_outbox", 0) }
+    var outboxVersion by remember(school, cacheUserId) { mutableIntStateOf(0) }
+    DisposableEffect(outboxPreferences, school, cacheUserId) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "pending") outboxVersion++
+        }
+        outboxPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { outboxPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     LaunchedEffect(sessionReady, school, cacheUserId, resumeVersion, outboxRetry, online) {
         if (!sessionReady || school.isBlank() || cacheUserId.isBlank()) return@LaunchedEffect
         val queued = replyOutbox.pending().filter { it.school == school && it.userId == cacheUserId }
         outboxCount = queued.size
-        if (!online) return@LaunchedEffect
-        outboxSyncing = true
-        try {
-            queued.filterNot { it.failed }.forEach { pending ->
-                try {
-                    api.reply(school, pending.ticketId, pending.body, pending.isInternal, pending.key.substringAfterLast(':'), pending.replyToId)
-                    replyOutbox.remove(pending.key)
-                    outboxCount = (outboxCount - 1).coerceAtLeast(0)
-                    if (ticketState.detail?.id == pending.ticketId) ticketViewModel.loadDetail(school, pending.ticketId)
-                    notice = "Saved reply sent."
-                } catch (_: SupportNetworkException) {
-                    return@LaunchedEffect
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    replyOutbox.setFailed(pending.key, true)
-                    error = "A saved reply needs review. It has been retained in the sync centre."
-                }
-            }
-        } finally {
-            outboxSyncing = false
+        if (queued.any { !it.failed }) com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
+    }
+    LaunchedEffect(outboxVersion, school, cacheUserId) {
+        val previous = outboxCount
+        outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
+        if (outboxCount < previous && sessionReady) {
+            ticketState.detail?.id?.let { id -> if (page == SupportPage.TICKET_DETAIL) ticketViewModel.loadDetail(school, id) }
         }
     }
 
@@ -1038,7 +1036,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     },
                     onFiltersChange = { queue, priority, type, source ->
                         ticketViewModel.setInboxFilters(queue, priority, type, source)
-                        run { loadTickets(queue, ticketState.query, 1, priority, type, source) }
+                        run { loadTickets(queue, ticketViewModel.state.value.query, 1, priority, type, source) }
                     },
                     onBulkStatus = { ids, status -> run {
                         api.bulkUpdate(school, ids, status = status)
@@ -1090,7 +1088,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                             try {
                                 ticketViewModel.invalidateAnalytics()
                                 loadTickets()
-                                if (ticketState.isAdmin) ticketViewModel.loadAnalytics(school, force = true)
+                                if (ticketState.isAdmin && dashboardTab in listOf(DashboardTab.OVERVIEW, DashboardTab.ANALYTICS)) ticketViewModel.loadAnalytics(school, force = true)
                             } finally {
                                 manualRefreshing = false
                             }
@@ -1129,7 +1127,11 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         loadTickets()
                     }
                 } }
-                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket -> TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
+                SupportPage.TICKET_DETAIL -> ticketState.detail?.let { ticket ->
+                    val muteKey = "$cacheUserId:$school:${ticket.id}"
+                    val mutePreferences = remember { context.getSharedPreferences("support_muted_tickets", 0) }
+                    var muted by remember(muteKey) { mutableStateOf(mutePreferences.getBoolean(muteKey, false)) }
+                    TicketDetails(ticket, ticketState.isAdmin, busy, ticketState.staff,
                     duplicateCandidates = ticketState.tickets,
                     reply = replyDrafts[ticket.id].orEmpty(),
                     onReplyChange = {
@@ -1139,12 +1141,13 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onReply = { body, isInternal, replyToId -> run {
                         val requestId = java.util.UUID.randomUUID().toString()
                         try {
-                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId)
+                            api.reply(school, ticket.id, body, isInternal, requestId, replyToId, expectedUserId = cacheUserId)
                             replyDrafts.remove(ticket.id)
                             replyOutbox.setDraft(cacheUserId, school, ticket.id, "")
                             refreshTicketAfterMutation(ticket.id)
                         } catch (network: SupportNetworkException) {
                             replyOutbox.enqueue(cacheUserId, school, ticket.id, body, isInternal, requestId, replyToId)
+                            com.schooldb.support.tickets.SupportReplySync.enqueue(context, cacheUserId, school)
                             outboxCount = replyOutbox.pending().count { it.school == school && it.userId == cacheUserId }
                             replyDrafts.remove(ticket.id)
                             notice = "No connection. Reply saved and will send automatically."
@@ -1155,6 +1158,10 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onAssign = { userId -> run { api.assign(school, ticket.id, userId); refreshTicketAfterMutation(ticket.id) } },
                     onScheduleFollowUp = { due -> run { api.scheduleFollowUp(school, ticket.id, due); refreshTicketAfterMutation(ticket.id) } },
                     onAiDraft = { api.aiDraft(school, ticket.id) },
+                    onLoadSharedTemplate = { api.sharedReplyTemplate(school) },
+                    notificationsMuted = muted,
+                    onMuteChange = { value -> muted = value; mutePreferences.edit { putBoolean(muteKey, value) } },
+                    onSaveSharedTemplate = { body -> api.saveSharedReplyTemplate(school, body) },
                     onLabels = { labels -> run { api.updateLabels(school, ticket.id, labels); refreshTicketAfterMutation(ticket.id) } },
                     onDuplicate = { duplicateOfId -> run { api.linkDuplicate(school, ticket.id, duplicateOfId); refreshTicketAfterMutation(ticket.id) } },
                     onRetryDelivery = { run { api.retryParentDelivery(school, ticket.id); refreshTicketAfterMutation(ticket.id) } },
@@ -1180,9 +1187,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     onCreate = { adminViewModel.select(null); page = SupportPage.ADMIN_FORM },
                     onEdit = { adminViewModel.select(it); page = SupportPage.ADMIN_FORM },
                     onRefresh = { run { adminViewModel.setAccounts(api.adminAccounts(school)) } }) }
-                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active -> run {
+                SupportPage.ADMIN_FORM -> AdminAccountForm(adminState.selected, busy) { fullName, mobile, role, designation, active, email -> run {
                     val creatingAdmin = adminState.selected == null
-                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active)
+                    api.saveAdminAccount(school, adminState.selected?.id, fullName, mobile, role, designation, active, email)
                     adminViewModel.setAccounts(api.adminAccounts(school))
                     page = SupportPage.ADMINS
                     notice = if (creatingAdmin) "Administrator account created." else "Administrator account updated."

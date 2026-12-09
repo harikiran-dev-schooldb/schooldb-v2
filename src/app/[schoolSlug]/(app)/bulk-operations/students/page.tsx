@@ -838,12 +838,12 @@ export default function BulkStudentsPage() {
                   {mode === "CREATE" && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/70 p-3">
                       <p className="text-xs text-muted-foreground">
-                        No Clerk accounts were created. Create login access separately only for students who need it.
+                        Login setup is queued automatically. Open the account provisioning centre to view progress, resolve missing details or retry failed accounts.
                       </p>
                       <Button asChild size="sm" variant="outline">
                         <Link href={`/${school.slug}/bulk-operations/student-logins`}>
                           <KeyRound className="size-4" />
-                          Create student logins
+                          Account provisioning centre
                         </Link>
                       </Button>
                     </div>

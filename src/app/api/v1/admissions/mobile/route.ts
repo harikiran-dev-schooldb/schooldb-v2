@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     if (view === "overview") return ApiResponse.success({...shared,rows:[],total:0});
     if (view === "applications") {
       const where = {...scope,...(search?{OR:[{studentName:text},{applicationNo:text}]}:{})};
-      const [total,rows]=await Promise.all([prisma.admissionApplication.count({where}),prisma.admissionApplication.findMany({where,orderBy:[{submittedAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,applicationNo:true,status:true,applyingClass:{select:{name:true}},entranceStage:true,interviewStage:true,entranceAt:true,interviewAt:true,entranceMemberId:true,interviewMemberId:true,documentReviewRequired:true,documents:{where:{schoolId:actor.schoolId},select:{id:true,type:true,originalName:true,mimeType:true,reviewStatus:true,reviewNote:true},orderBy:{createdAt:"asc"}}}})]);
+      const [total,rows]=await Promise.all([prisma.admissionApplication.count({where}),prisma.admissionApplication.findMany({where,orderBy:[{submittedAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,applicationNo:true,status:true,applyingClass:{select:{name:true}},entranceStage:true,interviewStage:true,entranceAt:true,interviewAt:true,entranceMemberId:true,interviewMemberId:true,documentReviewRequired:true,documents:{where:{schoolId:actor.schoolId},select:{id:true,type:true,originalName:true,reviewStatus:true},orderBy:{createdAt:"asc"}}}})]);
       return ApiResponse.success({...shared,total,rows});
     }
     if (view === "followups") {
@@ -46,8 +46,8 @@ export async function GET(request: Request) {
       const [total,rows]=await Promise.all([prisma.admissionContactTask.count({where}),prisma.admissionContactTask.findMany({where,orderBy:[{completedAt:{sort:"asc",nulls:"first"}},{dueAt:"asc"},{id:"asc"}],skip:(page-1)*20,take:20,select:{id:true,assignedName:true,dueAt:true,note:true,outcome:true,completionNote:true,completedAt:true,enquiry:{select:{studentName:true}},application:{select:{studentName:true}}}})]);
       return ApiResponse.success({...shared,total,rows});
     }
-    const where = {...scope,state:view==="recovery"?"CLOSED" as const:view==="parent-inbox"?"PENDING" as const:{in:["OPEN","LINKED"] as ("OPEN"|"LINKED")[]},...(search?{OR:[{studentName:text},{parentName:text},{mobile:{contains:search}}]}:{})};
-    const [total,rows]=await Promise.all([prisma.admissionEnquiry.count({where}),prisma.admissionEnquiry.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,parentName:true,mobile:true,dob:true,state:true,classId:true,applyingClass:{select:{name:true}},notes:true,closeReason:true,closeRemarks:true,closedAt:true,closedByName:true,application:{select:{applicationNo:true}}}})]);
+    const where = {...scope,state:view==="recovery"?"CLOSED" as const:view==="parent-inbox"?"PENDING" as const:{in:["OPEN","LINKED"] as ("OPEN"|"LINKED")[]},...(search?{OR:[{studentName:text},{parentName:text}]}:{})};
+    const [total,rows]=await Promise.all([prisma.admissionEnquiry.count({where}),prisma.admissionEnquiry.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,parentName:true,dob:true,state:true,classId:true,applyingClass:{select:{name:true}},notes:true,closeReason:true,closeRemarks:true,closedAt:true,closedByName:true,application:{select:{applicationNo:true}}}})]);
     const dob = query.get("dob") ?? "";
     return ApiResponse.success({...shared,total,rows,age:year.policy?calculateExactAge(dob,year.policy.ageAsOfDate):null,eligibleClassIds:eligibleClassIds(dob,year.policy)});
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSchool } from "@/contexts/school-context";
 import { DataGrid } from "@/components/datagrid/DataGrid";
 import { useTeacherAllocationTable } from "../hooks/useTeacherAllocationTable";
 import { teacherAllocationColumns } from "../columns";
@@ -10,6 +11,8 @@ type Props = {
 };
 
 export function TeacherAllocationTable({ className }: Props) {
+  const { school, membership } = useSchool();
+  const viewKey = `schooldb:teacher-allocations-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const { allocations, loading, search, setSearch, reload } =
     useTeacherAllocationTable();
 
@@ -22,7 +25,7 @@ export function TeacherAllocationTable({ className }: Props) {
       />
 
       <div className="mt-4 overflow-hidden rounded-xl border bg-card shadow-sm">
-        <DataGrid
+        <DataGrid key={viewKey} viewStorageKey={viewKey}
           columns={teacherAllocationColumns}
           data={allocations}
           loading={loading}

@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 
 import type { StudentProfileData } from "./StudentProfile";
+import { StudentContactVaultCard } from "@/features/privacy/StudentContactVaultCard";
 
 type Props = {
   student: StudentProfileData;
@@ -109,6 +110,7 @@ function DetailSection({
 export function StudentDetailsTab({ student }: Props) {
   return (
     <div className="space-y-5">
+      <StudentContactVaultCard studentId={student.id} />
       <Card className="overflow-hidden rounded-2xl border shadow-sm">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>

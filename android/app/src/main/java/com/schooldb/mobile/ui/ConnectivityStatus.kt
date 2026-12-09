@@ -4,30 +4,24 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,10 +43,11 @@ fun rememberIsOnline(): State<Boolean> {
                 override fun onAvailable(network: Network) { trySend(context.hasValidatedNetwork()) }
                 override fun onLost(network: Network) { trySend(context.hasValidatedNetwork()) }
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                    trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                    trySend(context.hasValidatedNetwork())
                 }
             }
-            manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
+            manager.registerDefaultNetworkCallback(callback)
+            trySend(context.hasValidatedNetwork())
             awaitClose { manager.unregisterNetworkCallback(callback) }
         }.collect { value = it }
     }
@@ -72,7 +67,7 @@ fun OfflineDataBanner(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Text(
-            "Offline · showing saved information",
+            "Offline · displayed information may be out of date",
             Modifier.padding(start = 8.dp),
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             fontWeight = FontWeight.SemiBold,
@@ -83,50 +78,35 @@ fun OfflineDataBanner(modifier: Modifier = Modifier) {
 
 @Composable
 fun PendingSyncBanner(modifier: Modifier = Modifier) {
-    val items by produceState(initialValue = PendingActionQueue.syncItems()) {
+    val pending by produceState(initialValue = PendingActionQueue.pendingCount()) {
         while (true) {
-            value = PendingActionQueue.syncItems()
+            value = PendingActionQueue.pendingCount()
             delay(2_000)
         }
     }
-    val pending = items.count { !it.failed }
-    val failed = items.count { it.failed }
-    var showSync by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf<String?>(null) }
-    if (items.isEmpty() && !showSync) return
+    val review by produceState(initialValue = PendingActionQueue.reviewCount()) {
+        while (true) { value = PendingActionQueue.reviewCount(); delay(2_000) }
+    }
+    var reviewOpen by remember { mutableStateOf(false) }
+    if (reviewOpen) OfflineReviewDialog(onDismiss = { reviewOpen = false })
+    if (pending <= 0 && review <= 0) return
+    val online by rememberIsOnline()
     Row(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 18.dp, vertical = 7.dp),
+        modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = 18.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        Text("$pending pending · $failed failed", Modifier.padding(start = 8.dp).weight(1f),
-            color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        TextButton(onClick = { showSync = true }) { Text("Sync centre") }
-    }
-    if (showSync) AlertDialog(
-        onDismissRequest = { showSync = false },
-        title = { Text("Sync centre") },
-        text = {
-            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
-                Text("Only changes belonging to your current school and account are shown. Rejected changes require review before retry.")
-                items.forEach { item ->
-                    Text(item.operation + if (item.failed) " · Needs review" else " · Waiting to sync", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
-                    if (item.failed) Row {
-                        TextButton(onClick = { PendingActionQueue.retryFailed(item.id) }) { Text("Retry") }
-                        TextButton(onClick = { discard = item.id }) { Text("Discard") }
-                    }
-                }
-                if (items.isEmpty()) Text("No changes awaiting sync.")
-            }
-        },
-        confirmButton = { TextButton(onClick = { PendingActionQueue.retryNow(); showSync = false }) { Text("Sync now") } },
-        dismissButton = { TextButton(onClick = { showSync = false }) { Text("Close") } },
-    )
-    discard?.let { id ->
-        AlertDialog(onDismissRequest = { discard = null }, title = { Text("Discard rejected change?") },
-            text = { Text("This removes the local queued change only. Verify the school record first.") },
-            confirmButton = { TextButton(onClick = { PendingActionQueue.discardFailed(id); discard = null }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { discard = null }) { Text("Keep") } })
+        Text(
+            listOfNotNull(if (pending > 0) "$pending waiting to sync" else null, if (review > 0) "$review need review" else null).joinToString(" · "),
+            Modifier.padding(start = 8.dp).weight(1f),
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+        )
+        if (pending > 0) TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online) { Text(if (online) "Retry" else "Offline", fontSize = 12.sp) }
+        if (review > 0) TextButton(onClick = { reviewOpen = true }) { Text("Review", fontSize = 12.sp) }
     }
 }
 
