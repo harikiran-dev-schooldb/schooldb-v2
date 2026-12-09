@@ -66,7 +66,7 @@ class AuthenticatedApiClient(
     suspend fun putOrQueue(path: String, body: JSONObject): Boolean = requestOrQueue("PUT", path, body)
 
     private suspend fun requestOrQueue(method: String, path: String, body: JSONObject): Boolean {
-        if (isContactAccessPath(path)) { request(method, path, body); return true }
+        if (isContactAccessPath(path) || path.trimStart('/').startsWith("api/v1/admissions/")) { request(method, path, body); return true }
         val userId = Clerk.activeUser?.id ?: throw ApiException("Your session expired. Please sign in again.", 401)
         val schoolSlug = SchoolContext.schoolSlug()
         return try {
@@ -207,7 +207,7 @@ internal fun isContactAccessPath(path: String): Boolean {
 
 internal fun isContactSensitivePath(path: String): Boolean {
     val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
-    return isContactAccessPath(path) || clean == "api/v1/mobile/admin/students" ||
+    return isContactAccessPath(path) || clean.startsWith("api/v1/admissions/") || clean == "api/v1/search" || clean == "api/v1/mobile/admin/students" ||
         clean.startsWith("api/v1/mobile/admin/students/") ||
         clean.startsWith("api/v1/mobile/teacher/students") ||
         clean == "api/v1/mobile/teacher/dashboard" ||

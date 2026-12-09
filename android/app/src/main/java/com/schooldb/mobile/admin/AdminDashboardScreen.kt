@@ -384,6 +384,8 @@ fun AdminDashboardScreen(
     var showAnnouncementComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showHomeworkComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
+    var showGlobalSearch by remember(school.schoolSlug) { mutableStateOf(false) }
+    var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
     BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
         when {
             showAnnouncementComposer -> showAnnouncementComposer = false
@@ -450,7 +452,15 @@ fun AdminDashboardScreen(
         }
         return
     }
+    if (selectedSection == "admissions" && "ADMISSIONS" in school.staffModules) {
+        MobileAdmissionsScreen(school, onBack = { selectedSection = null; admissionsQuery = "" }, initialQuery = admissionsQuery)
+        return
+    }
     selectedSection?.let { section ->
+        if (!adminToolAllowed(section, school.staffModules, isAdministrator)) {
+            Column(Modifier.padding(20.dp)) { Text("This module is unavailable for your account."); Button(onClick = { selectedSection = null }) { Text("Back") } }
+            return
+        }
         AdminSectionScreen(
             section,
             canUnlockAttendance = school.canUnlockAttendance,
@@ -508,6 +518,7 @@ fun AdminDashboardScreen(
                 },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (school.staffModules.any { it in setOf("STUDENTS","ADMISSIONS","SUPPORT") }) SchoolDbHeaderAction(onClick = { showGlobalSearch = true }) { Icon(Lucide.Search, contentDescription = "Search SchoolDB", modifier = Modifier.size(20.dp)) }
                     if (isAdministrator) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
                             val unread = state.dashboard?.unreadAnnouncements ?: 0
@@ -588,6 +599,14 @@ fun AdminDashboardScreen(
         }
     }
 
+    if (showGlobalSearch) AdminGlobalSearchDialog(onClose = { showGlobalSearch = false }) { type, resultId, label ->
+        showGlobalSearch = false
+        when (type) {
+            "Student" -> if ("STUDENTS" in school.staffModules && school.role != "ACCOUNTANT") selectedStudent = resultId.removePrefix("student-")
+            "Query" -> if ("SUPPORT" in school.staffModules) selectedTicket = resultId.removePrefix("query-")
+            "Admission" -> if ("ADMISSIONS" in school.staffModules) { admissionsQuery = label; selectedSection = "admissions" }
+        }
+    }
     if (showSignOutConfirmation) {
         AlertDialog(
             onDismissRequest = { showSignOutConfirmation = false },

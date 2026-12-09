@@ -2,6 +2,7 @@ import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireTenant, teacherClassScope } from "@/lib/auth";
 import { isRouteAllowed } from "@/lib/route-access";
+import { hasModuleAccess } from "@/lib/staff-permissions";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
@@ -24,7 +25,8 @@ export async function GET(request: Request) {
     const schoolSlug = membership.school.slug;
     const phoneDigits = query.replace(/\D/g, "");
     const phoneQuery = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
-    const phoneFilters = !contactAccessPreviewEnabled(schoolId) && phoneQuery.length >= 3
+    const mobileSearch = new URL(request.url).searchParams.get("mode") === "mobile";
+    const phoneFilters = !mobileSearch && !contactAccessPreviewEnabled(schoolId) && phoneQuery.length >= 3
       ? [
           { phone: { contains: phoneQuery, mode: "insensitive" as const } },
           { alternatePhone: { contains: phoneQuery, mode: "insensitive" as const } },
@@ -152,6 +154,7 @@ export async function GET(request: Request) {
         ? prisma.supportTicket.findMany({
             where: {
               schoolId,
+              ...(!hasModuleAccess(membership,"SUPPORT","MANAGE") && !["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role) ? { AND:[{OR:[{createdById:membership.userId},{assignedToId:membership.userId}]}] } : {}),
               OR: [
                 { ticketNo: { contains: query, mode: "insensitive" } },
                 { subject: { contains: query, mode: "insensitive" } },

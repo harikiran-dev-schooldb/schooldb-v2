@@ -12,6 +12,10 @@ class ApiResponseParserTest {
     }
 
     @Test
+    fun acceptsExplicitNullSuccessfulMutation() { assertEquals(0, ApiResponseParser.parse("""{"success":true,"data":null}""",200,"application/json").length()) }
+    @Test
+    fun wrapsArraySearchResponse() { assertEquals(1, ApiResponseParser.parse("""{"success":true,"data":[{"title":"Match"}]}""",200,"application/json").getJSONArray("items").length()) }
+    @Test
     fun acceptsEmptySuccessfulDeleteResponse() {
         assertEquals(0, ApiResponseParser.parse("", 204, null).length())
     }
