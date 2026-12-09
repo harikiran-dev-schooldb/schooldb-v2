@@ -72,6 +72,8 @@ jobs:
       - run: npm run db:migrate:deploy
       - name: Verify cross-school vault constraints
         run: node scripts/verify-vault-tenant-isolation.mjs
+      - name: Verify contact access database constraints
+        run: node scripts/verify-contact-access-foundation.mjs
       - name: Verify disposable database backup and restore
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
