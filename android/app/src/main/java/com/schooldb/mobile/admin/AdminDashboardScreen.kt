@@ -1485,6 +1485,7 @@ private fun MoreTab(
         item {
             SchoolCommandHero(school, dashboard, enabledTools.size)
         }
+        if (dashboard != null && school.staffModules.containsAll(listOf("CALENDAR", "SUPPORT", "COMMUNICATION"))) item { DecisionCommandPanel(dashboard, onSection) }
         item { OutlinedTextField(value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Find a school tool") }, leadingIcon = { Icon(Lucide.Search, contentDescription = null) }) }
         items(filteredTools, key = { it.destination }) { tool ->
             WideAdminTool(tool) { destination ->

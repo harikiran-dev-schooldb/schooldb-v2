@@ -1036,7 +1036,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                     },
                     onFiltersChange = { queue, priority, type, source ->
                         ticketViewModel.setInboxFilters(queue, priority, type, source)
-                        run { loadTickets(queue, ticketState.query, 1, priority, type, source) }
+                        run { loadTickets(queue, ticketViewModel.state.value.query, 1, priority, type, source) }
                     },
                     onBulkStatus = { ids, status -> run {
                         api.bulkUpdate(school, ids, status = status)
