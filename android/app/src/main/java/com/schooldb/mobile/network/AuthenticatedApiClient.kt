@@ -210,5 +210,6 @@ internal fun isContactSensitivePath(path: String): Boolean {
     return isContactAccessPath(path) || clean == "api/v1/mobile/admin/students" ||
         clean.startsWith("api/v1/mobile/admin/students/") ||
         clean.startsWith("api/v1/mobile/teacher/students") ||
+        clean == "api/v1/mobile/teacher/dashboard" ||
         clean.startsWith("api/v1/students/")
 }

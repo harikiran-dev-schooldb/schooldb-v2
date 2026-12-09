@@ -1,5 +1,7 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.privacy.ProtectedContactPanel
+
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.BorderStroke
@@ -492,7 +494,8 @@ private fun StudentDetailSheet(
             HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
             StudentDetailRow("Date of birth", student.dateOfBirth?.let(::formatBirthDate) ?: "Not available")
             HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            StudentDetailRow("Mobile number", student.mobileNumber ?: "Not available")
+            if (student.contactPrivacyPreview) ProtectedContactPanel(student.studentId, compact = true)
+            else StudentDetailRow("Mobile number", student.mobileNumber ?: "Not available")
             HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
             StudentDetailRow("Parent / guardian", student.parentName ?: "Not available")
             HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))

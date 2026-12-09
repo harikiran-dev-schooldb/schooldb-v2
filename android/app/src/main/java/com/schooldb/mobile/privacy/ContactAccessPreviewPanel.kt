@@ -1,0 +1,225 @@
+package com.schooldb.mobile.privacy
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.schooldb.mobile.network.AuthenticatedApiClient
+import com.schooldb.mobile.network.SchoolContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+
+private const val CONTACT_PATH = "api/v1/contact-access"
+private fun JSONObject.rows(key: String): List<JSONObject> {
+    val array = optJSONArray(key) ?: return emptyList()
+    return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+}
+
+@Composable
+internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
+    val school = SchoolContext.schoolSlug()
+    val api = remember(school) { AuthenticatedApiClient() }
+    val coroutine = rememberCoroutineScope()
+    var data by remember(school) { mutableStateOf<JSONObject?>(null) }
+    var error by remember(school) { mutableStateOf("") }
+    var purpose by remember(school) { mutableStateOf("") }
+    var busy by remember(school) { mutableStateOf(false) }
+    var revision by remember(school) { mutableStateOf(0) }
+    var scope by remember(school) { mutableStateOf("SELECTED") }
+    var classIds by remember(school) { mutableStateOf(setOf<String>()) }
+    var sectionIds by remember(school) { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(api, revision) {
+        try {
+            val value = withContext(Dispatchers.IO) { api.get(CONTACT_PATH, 0L, true, false) }
+            if (SchoolContext.schoolSlug() == school) data = value
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            data = null
+        }
+    }
+    val current = data ?: return
+    if (!current.optBoolean("enabled")) return
+    fun action(body: JSONObject) {
+        if (busy) return
+        busy = true
+        error = ""
+        coroutine.launch {
+            try {
+                withContext(Dispatchers.IO) { api.post(CONTACT_PATH, body) }
+                if (SchoolContext.schoolSlug() == school) revision++
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "Action unavailable. Check your permission and sign in again if needed."
+            } finally { busy = false }
+        }
+    }
+    val requests = current.rows("requests")
+    val grants = current.rows("grants")
+    val principal = current.optBoolean("isPrincipal")
+    val teacher = current.optString("role") == "TEACHER"
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)
+            Text("Development preview · Live only", style = MaterialTheme.typography.bodySmall)
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (!compact) OutlinedButton(onClick = { revision++ }) { Text("Refresh") }
+            if (principal) {
+                val pending = requests.filter { it.optString("status") == "PENDING" }
+                Text("${pending.size} pending · ${grants.count { it.optString("state") == "ACTIVE" }} active grants")
+                pending.forEach { request ->
+                    var hours by remember(request.optString("id")) { mutableStateOf(24L) }
+                    Text(request.optString("name") + " · " + request.optString("role"), style = MaterialTheme.typography.titleSmall)
+                    Text(request.optString("purpose"))
+                    Text(request.optString("scope") + " · " + request.optString("createdAt"))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(1L, 24L, 168L).forEach { h ->
+                            OutlinedButton(onClick = { hours = h }) { Text(if (hours == h) "✓ ${h}h" else "${h}h") }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(enabled = !busy, onClick = {
+                            val input = JSONObject().put("scope", request.optString("scope"))
+                                .put("classIds", request.optJSONArray("classIds") ?: JSONArray())
+                                .put("sectionIds", request.optJSONArray("sectionIds") ?: JSONArray())
+                                .put("expiresAt", Instant.now().plusSeconds(hours * 3600L).toString())
+                            action(JSONObject().put("action", "approve").put("id", request.optString("id")).put("input", input))
+                        }) { Text("Approve scope") }
+                        OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "reject").put("id", request.optString("id"))) }) { Text("Reject") }
+                    }
+                }
+                grants.take(20).forEach { grant ->
+                    Text(grant.optString("name") + " · " + grant.optString("state") + " · " + grant.optString("expiresAt"))
+                    if (grant.optString("state") == "ACTIVE") OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "revoke").put("id", grant.optString("id"))) }) { Text("Revoke") }
+                }
+                current.rows("alerts").take(10).forEach { alert -> Text(alert.optString("type") + " · " + alert.optString("actor") + " · " + alert.optInt("count"), color = MaterialTheme.colorScheme.error) }
+                Text("Recent contact activity", style = MaterialTheme.typography.titleSmall)
+                current.rows("events").take(10).forEach { event ->
+                    Text(event.optString("actorName") + " · " + event.optString("action") + " · " + event.optString("createdAt"), style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                requests.take(5).forEach { request -> Text(request.optString("status") + " · " + request.optString("scope")) }
+                grants.take(5).forEach { grant -> Text(grant.optString("state") + " · expires " + grant.optString("expiresAt")) }
+                if (requests.none { it.optString("status") == "PENDING" } && grants.none { it.optString("state") == "ACTIVE" }) {
+                    OutlinedTextField(value = purpose, onValueChange = { purpose = it.take(500) }, label = { Text("Request reason") }, modifier = Modifier.fillMaxWidth())
+                    if (!teacher) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { scope = "SELECTED" }) { Text(if (scope == "SELECTED") "✓ Selected" else "Selected") }
+                            OutlinedButton(onClick = { scope = "SCHOOL_WIDE" }) { Text(if (scope == "SCHOOL_WIDE") "✓ School-wide" else "School-wide") }
+                        }
+                        if (scope == "SELECTED") current.rows("classes").forEach { c ->
+                            val id = c.optString("id")
+                            OutlinedButton(onClick = { classIds = if (id in classIds) classIds - id else classIds + id }) { Text((if (id in classIds) "✓ " else "") + c.optString("name")) }
+                            c.rows("sections").forEach { s ->
+                                val sid = s.optString("id")
+                                OutlinedButton(onClick = { sectionIds = if (sid in sectionIds) sectionIds - sid else sectionIds + sid }) { Text((if (sid in sectionIds) "✓ " else "") + c.optString("name") + " / " + s.optString("name")) }
+                            }
+                        }
+                    }
+                    Button(enabled = !busy && purpose.trim().length >= 3 && (teacher || scope == "SCHOOL_WIDE" || classIds.isNotEmpty() || sectionIds.isNotEmpty()), onClick = {
+                        val selected = !teacher && scope == "SELECTED"
+                        val input = JSONObject().put("purpose", purpose.trim()).put("scope", if (teacher) "ASSIGNED_CLASSES" else scope)
+                            .put("classIds", JSONArray(if (selected) classIds.toList() else emptyList<String>()))
+                            .put("sectionIds", JSONArray(if (selected) sectionIds.toList() else emptyList<String>()))
+                        action(JSONObject().put("action", "request").put("input", input))
+                    }) { Text("Request Principal approval") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) {
+    val school = SchoolContext.schoolSlug()
+    val api = remember(school) { AuthenticatedApiClient() }
+    val coroutine = rememberCoroutineScope()
+    var field by remember(studentId, school) { mutableStateOf("phone") }
+    var reason by remember(studentId, school) { mutableStateOf("") }
+    var phone by remember(studentId, school) { mutableStateOf("") }
+    var busy by remember(studentId, school) { mutableStateOf(false) }
+    var error by remember(studentId, school) { mutableStateOf("") }
+    var work by remember(studentId, school) { mutableStateOf<Job?>(null) }
+    val lifecycle = (LocalContext.current as? LifecycleOwner)?.lifecycle
+    fun hide() {
+        work?.cancel()
+        work = null
+        phone = ""
+        busy = false
+    }
+    DisposableEffect(studentId, school, lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) hide() }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer); work?.cancel() }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Protected contacts", style = MaterialTheme.typography.titleMedium)
+            Text(phone.ifEmpty { "•••• ••••••" }, style = MaterialTheme.typography.titleLarge)
+            if (!compact) {
+                listOf("phone" to "Primary", "alternatePhone" to "Alternate", "fatherPhone" to "Father", "motherPhone" to "Mother", "guardianPhone" to "Guardian").forEach { (key, label) ->
+                    OutlinedButton(onClick = { hide(); field = key }) { Text(if (field == key) "✓ $label" else label) }
+                }
+            }
+            Text("Viewing reason", style = MaterialTheme.typography.labelMedium)
+            listOf("ATTENDANCE" to "Attendance", "EMERGENCY" to "Emergency", "PARENT_MEETING" to "Parent meeting", "OTHER" to "Other").forEach { (key, label) ->
+                OutlinedButton(onClick = { hide(); reason = key }) { Text(if (reason == key) "✓ $label" else label) }
+            }
+            Button(enabled = !busy && reason.isNotBlank(), onClick = {
+                if (phone.isNotEmpty()) hide() else {
+                    busy = true
+                    error = ""
+                    work = coroutine.launch {
+                        try {
+                            val payload = JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)
+                            val result = withContext(Dispatchers.IO) { api.post(CONTACT_PATH, JSONObject().put("action", "reveal").put("input", payload)) }
+                            if (SchoolContext.schoolSlug() == school) {
+                                phone = result.optString("phone").takeUnless { it == "null" }.orEmpty()
+                                busy = false
+                                delay(30_000L)
+                                phone = ""
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            phone = ""
+                            error = "Contact unavailable. Request permission or use the authorized Principal Vault."
+                        } finally { busy = false }
+                    }
+                }
+            }) { Text(if (phone.isEmpty()) "Reveal contact" else "Hide contact") }
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            Text("Live only · Automatically hidden after 30 seconds", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (!compact) ContactAccessPreviewPanel(compact = true)
+}
