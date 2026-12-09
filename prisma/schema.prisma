@@ -64,6 +64,8 @@ model AcademicPeriod {
 }
 
 model School {
+  governancePolicies GovernancePolicy[]
+  governanceRequests GovernanceRequest[]
   businessSubscription BusinessSubscription?
   accountProvisionJobs          AccountProvisionJob[]
   administrationProfile         SchoolAdministrationProfile?
@@ -3888,4 +3890,48 @@ model ContactAccessEvent {
   createdAt            DateTime            @default(now())
   @@index([schoolId, createdAt])
   @@index([schoolId, actorMembershipId, createdAt])
+}
+
+
+model GovernancePolicy {
+  id            String   @id @default(cuid())
+  schoolId      String
+  kind          String
+  enabled       Boolean  @default(false)
+  checkerUserId String?
+  dueHours      Int      @default(24)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, kind])
+}
+
+model GovernanceRequest {
+  id              String   @id @default(cuid())
+  schoolId        String
+  kind            String
+  entityId        String
+  entityLabel     String
+  entityRevision  DateTime
+  makerUserId     String
+  makerName       String
+  checkerUserId   String?
+  requestNote     String?
+  status          String   @default("PENDING")
+  pendingKey      String?
+  decisionUserId  String?
+  decisionName    String?
+  decisionNote    String?
+  decidedAt       DateTime?
+  dueAt           DateTime
+  escalatedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  school          School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, pendingKey])
+  @@index([schoolId, status, dueAt])
+  @@index([status, dueAt])
+  @@index([schoolId, makerUserId, createdAt])
 }

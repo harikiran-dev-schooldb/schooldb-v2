@@ -1,3 +1,8 @@
+import { writeAuditLog, type AuditActor } from "@/lib/audit";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
+import { ADMISSION_APPROVAL, approvalDueAt, approvalPendingKey, canDecideApproval, sameApprovalRevision } from "@/features/governance/policy";
 import { finalApprovalError } from "./approval-policy";
 import { notifyAdmissionEvent } from "@/features/admissions/event-alerts";
 import { randomBytes } from "node:crypto";
@@ -145,24 +150,56 @@ export async function changeAdmissionStatus(input: {
   status: AdmissionApplicationStatus;
   note: string | null;
   changedBy: string;
-  actorRole?: string;
+  actor: AuditActor;
+  approvalRequestId?: string;
+  decisionNote?: string;
 }) {
-  const application = await prisma.$transaction(async tx=>{
-  const current = await tx.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, academicYearId:true, applyingClassId:true, entranceStage: true, interviewStage: true, updatedAt: true, documentReviewRequired:true, documents:{select:{reviewStatus:true}} } });
+  if(input.actor.schoolId!==input.schoolId)throw new ApiError(403,"School scope mismatch.");
+  if(input.approvalRequestId && (input.status!=="APPROVED" || !input.decisionNote?.trim()))throw new ApiError(400,"A decision reason is required.");
+  const application = await runSerializableTransaction(async tx=>{
+  const member=await tx.membership.findFirst({where:{schoolId:input.schoolId,userId:input.actor.userId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST"]}},include:{school:true}});
+  if(!member||!hasModuleAccess(member,"ADMISSIONS","MANAGE")||!isRouteAllowed(member.school,"admissions"))throw new ApiError(403,"Admissions management access required.");
+  const current = await tx.admissionApplication.findFirst({ where: { id: input.id, schoolId: input.schoolId }, select: { status: true, academicYearId:true, applyingClassId:true, entranceStage: true, interviewStage: true, updatedAt: true, ageUndertaking:true, documentReviewRequired:true, documents:{where:{schoolId:input.schoolId},select:{reviewStatus:true}} } });
   if (!current) throw new ApiError(404, "Application not found.");
   if (!transitions[current.status].includes(input.status)) throw new ApiError(400, "This status change is not allowed.");
   if (input.status === "APPROVED" && !stagesReady(current.entranceStage, current.interviewStage)) throw new ApiError(400, "Complete or waive required entrance and interview stages before approval.");
   if (input.status === "APPROVED" && !documentsReady(current.documentReviewRequired,current.documents)) throw new ApiError(400,"Complete required document verification before approval.");
+  const governance=input.status==="APPROVED"?await tx.governancePolicy.findUnique({where:{schoolId_kind:{schoolId:input.schoolId,kind:ADMISSION_APPROVAL}}}):null;
+  const submitting=Boolean(governance?.enabled&&!input.approvalRequestId);
   if(input.status==="APPROVED"){
     const policy=await tx.schoolAdmissionSetting.findUnique({where:{schoolId:input.schoolId},select:{adminFinalApproval:true,reviewBeforeApproval:true}});
-    const approvalError=finalApprovalError(policy?.adminFinalApproval??false,policy?.reviewBeforeApproval??false,input.actorRole,current.status);
+    const approvalError=finalApprovalError(!submitting&&(policy?.adminFinalApproval??false),policy?.reviewBeforeApproval??false,member.role,current.status);
+    if(!submitting&&current.ageUndertaking!=null&&!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(member.role))throw new ApiError(403,"Administrator approval is required for an age-undertaking application.");
     if(approvalError)throw new ApiError(403,approvalError);
     const year=await tx.academicYear.findFirst({where:{id:current.academicYearId,schoolId:input.schoolId},select:{admissionPlanning:true,admissionsEnabled:true}});
     if(!year?.admissionsEnabled)throw new ApiError(400,"Admissions are not enabled for this academic year.");
     const plan=readPlanning(year.admissionPlanning)[current.applyingClassId];
     if(plan?.enforceCapacity){const scope={schoolId:input.schoolId,academicYearId:current.academicYearId,applyingClassId:current.applyingClassId};const occupied=await tx.admissionApplication.count({where:{...scope,status:{in:["APPROVED","CONVERTED"]}}});if(requiresSeatWaitlist(plan.seatCapacity,true,occupied,0))throw new ApiError(409,"Class admission limit reached. Move this application to the waitlist.");}
   }
-  return tx.admissionApplication.update({
+  if(input.status==="APPROVED"){
+    const pending=await tx.governanceRequest.findUnique({where:{schoolId_pendingKey:{schoolId:input.schoolId,pendingKey:approvalPendingKey(input.id)}}});
+    if(input.approvalRequestId){
+      if(!governance?.enabled||!pending||pending.id!==input.approvalRequestId||pending.entityId!==input.id||pending.kind!==ADMISSION_APPROVAL||!canDecideApproval({actorUserId:member.userId,actorRole:member.role,makerUserId:pending.makerUserId,checkerUserId:pending.checkerUserId,status:pending.status}))throw new ApiError(403,"A different authorized checker is required.");
+      if(!sameApprovalRevision(pending.entityRevision,current.updatedAt))throw new ApiError(409,"Application changed. Reject or cancel the request and resubmit.");
+      const claimed=await tx.governanceRequest.updateMany({where:{id:pending.id,schoolId:input.schoolId,status:"PENDING"},data:{status:"APPROVED",pendingKey:null,decisionUserId:member.userId,decisionName:input.changedBy,decisionNote:input.decisionNote!.trim(),decidedAt:new Date()}});
+      if(claimed.count!==1)throw new ApiError(409,"This request is no longer pending.");
+      await writeAuditLog(tx,{actor:input.actor,module:"ADMISSIONS",action:"UPDATE",entityType:"GOVERNANCE_REQUEST",entityId:pending.id,summary:"Independent admission approval recorded.",metadata:{applicationId:input.id,makerUserId:pending.makerUserId}});
+    }else if(governance?.enabled||pending){
+      if(!governance?.enabled)throw new ApiError(409,"Resolve the pending approval first.");
+      const target=await tx.admissionApplication.findFirstOrThrow({where:{id:input.id,schoolId:input.schoolId},select:{id:true,applicationNo:true,studentName:true,status:true,updatedAt:true}});
+      if(pending){
+        if(pending.makerUserId!==member.userId)throw new ApiError(409,"Approval already pending. Open the Approval Inbox.");
+        if(!sameApprovalRevision(pending.entityRevision,current.updatedAt))throw new ApiError(409,"Application changed. Cancel the stale request and resubmit.");
+        return {...target,approvalRequested:true};
+      }
+      const eligible=await tx.membership.count({where:{schoolId:input.schoolId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN"]},userId:governance.checkerUserId?{equals:governance.checkerUserId,not:member.userId}:{not:member.userId}}});
+      if(!eligible)throw new ApiError(409,"No independent active checker is available.");
+      const request=await tx.governanceRequest.create({data:{schoolId:input.schoolId,kind:ADMISSION_APPROVAL,entityId:input.id,entityLabel:target.applicationNo,entityRevision:current.updatedAt,makerUserId:member.userId,makerName:input.changedBy,checkerUserId:governance.checkerUserId,requestNote:input.note,pendingKey:approvalPendingKey(input.id),dueAt:approvalDueAt(new Date(),governance.dueHours)}});
+      await writeAuditLog(tx,{actor:input.actor,module:"ADMISSIONS",action:"CREATE",entityType:"GOVERNANCE_REQUEST",entityId:request.id,summary:"Submitted admission for independent approval.",metadata:{applicationId:input.id}});
+      return {...target,approvalRequested:true};
+    }
+  }
+  const updated=await tx.admissionApplication.update({
     where: { id: input.id, schoolId: input.schoolId, status: current.status, updatedAt: current.updatedAt },
     data: {
       status: input.status,
@@ -172,7 +209,10 @@ export async function changeAdmissionStatus(input: {
     },
     select: { id: true, applicationNo: true, studentName: true, status: true, updatedAt:true },
   });
-  },{isolationLevel:"Serializable"});
+  if(input.approvalRequestId)await writeAuditLog(tx,{actor:input.actor,module:"ADMISSIONS",action:"UPDATE",entityType:"ADMISSION_APPLICATION",entityId:updated.id,summary:"Approved admission through maker-checker workflow.",metadata:{before:current.status,after:updated.status,requestId:input.approvalRequestId}});
+  return {...updated,approvalRequested:false};
+  });
+  if(application.approvalRequested)return application;
   if (application.status !== "DRAFT") await notifyAdmissionEvent(input.schoolId,application.status,application.id,application.updatedAt.toISOString());
   const details = await prisma.admissionApplication.findUnique({ where: { id: application.id }, select: { fatherPhone: true, motherPhone: true, guardianPhone: true, whatsappOptIn: true, school: { select: { name: true } } } });
   if (details?.whatsappOptIn) await queueAdmissionWhatsappUpdate({ schoolId: input.schoolId, applicationId: application.id, applicationNo: application.applicationNo, studentName: application.studentName, phone: details.fatherPhone || details.motherPhone || details.guardianPhone, status: application.status, schoolName: details.school.name });
