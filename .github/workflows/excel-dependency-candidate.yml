@@ -20,8 +20,7 @@ jobs:
           npm view archiver version engines dependencies --json
           npm view archiver-utils version engines dependencies --json
           npm view glob version engines --json
-          # Archiver 8 changed the CommonJS callable export expected by ExcelJS.
-          npm pkg set 'overrides.exceljs.archiver=7.0.1'
+          # Preserve ExcelJS's known-compatible archiver and stream implementation.
           npm pkg set 'overrides.archiver-utils.glob=15.0.3'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Validate reproducible install and Excel compatibility
