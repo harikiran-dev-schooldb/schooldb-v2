@@ -1,6 +1,8 @@
 package com.schooldb.mobile.teacher
 
 import com.schooldb.mobile.privacy.ProtectedContactPanel
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 import androidx.activity.compose.BackHandler
 
@@ -448,6 +450,7 @@ private fun StudentDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, bottom = 32.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

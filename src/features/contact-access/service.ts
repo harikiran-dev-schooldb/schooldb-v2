@@ -22,7 +22,7 @@ const requestSchema = z.object({ ...scopeInput, purpose: z.string().trim().min(3
 const approveSchema = z.object({ ...scopeInput, expiresAt: z.iso.datetime({ offset: true }) }).strict();
 const revealSchema = z.object({ studentId: id, field: z.enum(CONTACT_FIELDS), reason: z.enum(VIEW_REASONS) }).strict();
 type Tx = Prisma.TransactionClient;
-type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean };
+type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean; customPermissionsEnabled: boolean; permissions: string[] };
 type Context = { schoolId: string; membershipId: string; userId: string; clerkUserId: string; sessionFingerprint: string; deviceFingerprint: string | null };
 
 function digest(parts: readonly string[]) {
@@ -49,7 +49,7 @@ async function authenticatedContext(): Promise<Context> {
 async function freshMember(tx: Tx, context: Context): Promise<Member> {
   const member = await tx.membership.findFirst({
     where: { id: context.membershipId, schoolId: context.schoolId, userId: context.userId, isActive: true, user: { clerkUserId: context.clerkUserId } },
-    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true },
+    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true },
   });
   if (!member) throw new ApiError(403, "Active school membership required.");
   return member;
@@ -74,7 +74,7 @@ async function audit(tx: Tx, context: Context, member: Member, event: Omit<Prism
 }
 
 async function validateScope(tx: Tx, target: Member, selection: ScopeSelection) {
-  if (!validContactScope(target, selection)) throw new ApiError(400, "Invalid contact access scope for this staff member.");
+  if (!hasModuleAccess(target, "STUDENTS", "VIEW") || !validContactScope(target, selection)) throw new ApiError(400, "Invalid contact access scope for this staff member.");
   const classIds = [...new Set(selection.classIds)];
   const sectionIds = [...new Set(selection.sectionIds)];
   const [classes, sections] = await Promise.all([
@@ -92,7 +92,7 @@ export async function requestContactAccess(value: unknown) {
   if (!limit.allowed) throw new ApiError(429, "Too many contact access requests.");
   return prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
-    if (!isContactRequester(member)) throw new ApiError(403, "Contact access requests are for eligible school staff.");
+    if (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW")) throw new ApiError(403, "Contact access requests are for eligible school staff.");
     const scope = await validateScope(tx, member, input);
     const existing = await tx.contactAccessRequest.findFirst({ where: { schoolId: member.schoolId, membershipId: member.id, status: "PENDING" }, select: { id: true } });
     if (existing) throw new ApiError(409, "A contact access request is already pending.");
@@ -112,7 +112,7 @@ export async function approveContactAccess(requestId: string, value: unknown) {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({
       where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } },
-      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true } } },
+      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true } } },
     });
     if (!request) throw new ApiError(404, "Pending request not found.");
     const scope = await validateScope(tx, request.requester, input);
@@ -204,7 +204,7 @@ export async function revealLegacyContact(value: unknown) {
     ]) : [[], []];
     const currentEnrollments = student.enrollments.filter(e => e.section.classId === e.classId && student.status === "ACTIVE").map(e => ({ ...e, academicYearActive: true }));
     const teacherAssignments = [...allocations, ...assignments].filter(a => a.section.classId === a.classId);
-    const decision = contactAccessDecision({ actor: member, studentSchoolId: student.schoolId, enrollments: currentEnrollments, assignments: teacherAssignments, activeTeacher: teacher?.studentDetailsAccess === true, grant, privacyMode: privacy?.mode ?? "STANDARD", hasEncryptedContact: student.encryptedData.length > 0, now: new Date() });
+    const decision = !canApproveContactAccess(member) && !hasModuleAccess(member, "STUDENTS", "VIEW") ? "DENIED_MODULE_ACCESS" : contactAccessDecision({ actor: member, studentSchoolId: student.schoolId, enrollments: currentEnrollments, assignments: teacherAssignments, activeTeacher: teacher?.studentDetailsAccess === true, grant, privacyMode: privacy?.mode ?? "STANDARD", hasEncryptedContact: student.encryptedData.length > 0, now: new Date() });
     const enrollment = currentEnrollments.find(e => member.role === "TEACHER"
       ? teacherAssignments.some(a => a.academicYearId === e.academicYearId && a.classId === e.classId && a.sectionId === e.sectionId)
       : grant?.scope === "SELECTED" ? grant.classIds.includes(e.classId) || grant.sectionIds.includes(e.sectionId) : true);
@@ -233,7 +233,7 @@ export async function contactAccessWorkspace() {
   return prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
     const isPrincipal = canApproveContactAccess(member);
-    if (!isPrincipal && !isContactRequester(member)) throw new ApiError(403, "Contact access is unavailable.");
+    if (!isPrincipal && (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW"))) throw new ApiError(403, "Contact access is unavailable.");
     const now = new Date();
     const where = { schoolId: member.schoolId, ...(isPrincipal ? {} : { membershipId: member.id }) };
     const [requests, grants, classes, events, bulk, denied] = await Promise.all([

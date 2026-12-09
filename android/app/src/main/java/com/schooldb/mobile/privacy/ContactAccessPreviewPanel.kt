@@ -20,11 +20,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
+import com.clerk.api.Clerk
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.network.SchoolContext
 import kotlinx.coroutines.CancellationException
@@ -45,21 +52,22 @@ private fun JSONObject.rows(key: String): List<JSONObject> {
 
 @Composable
 internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
-    val school = SchoolContext.schoolSlug()
-    val api = remember(school) { AuthenticatedApiClient() }
+    val school = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return
+    val userId = Clerk.activeUser?.id ?: return
+    val api = remember(school, userId) { AuthenticatedApiClient() }
     val coroutine = rememberCoroutineScope()
-    var data by remember(school) { mutableStateOf<JSONObject?>(null) }
-    var error by remember(school) { mutableStateOf("") }
-    var purpose by remember(school) { mutableStateOf("") }
-    var busy by remember(school) { mutableStateOf(false) }
-    var revision by remember(school) { mutableStateOf(0) }
-    var scope by remember(school) { mutableStateOf("SELECTED") }
-    var classIds by remember(school) { mutableStateOf(setOf<String>()) }
-    var sectionIds by remember(school) { mutableStateOf(setOf<String>()) }
+    var data by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
+    var error by remember(school, userId) { mutableStateOf("") }
+    var purpose by remember(school, userId) { mutableStateOf("") }
+    var busy by remember(school, userId) { mutableStateOf(false) }
+    var revision by remember(school, userId) { mutableStateOf(0) }
+    var scope by remember(school, userId) { mutableStateOf("SELECTED") }
+    var classIds by remember(school, userId) { mutableStateOf(setOf<String>()) }
+    var sectionIds by remember(school, userId) { mutableStateOf(setOf<String>()) }
     LaunchedEffect(api, revision) {
         try {
             val value = withContext(Dispatchers.IO) { api.get(CONTACT_PATH, 0L, true, false) }
-            if (SchoolContext.schoolSlug() == school) data = value
+            if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) data = value
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -75,7 +83,7 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
         coroutine.launch {
             try {
                 withContext(Dispatchers.IO) { api.post(CONTACT_PATH, body) }
-                if (SchoolContext.schoolSlug() == school) revision++
+                if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) revision++
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -160,40 +168,34 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
 
 @Composable
 internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) {
-    val school = SchoolContext.schoolSlug()
-    val api = remember(school) { AuthenticatedApiClient() }
+    val school = runCatching { SchoolContext.schoolSlug() }.getOrNull() ?: return
+    val userId = Clerk.activeUser?.id ?: return
+    val api = remember(school, userId) { AuthenticatedApiClient() }
     val coroutine = rememberCoroutineScope()
-    var field by remember(studentId, school) { mutableStateOf("phone") }
-    var reason by remember(studentId, school) { mutableStateOf("") }
-    var phone by remember(studentId, school) { mutableStateOf("") }
-    var busy by remember(studentId, school) { mutableStateOf(false) }
-    var error by remember(studentId, school) { mutableStateOf("") }
-    var work by remember(studentId, school) { mutableStateOf<Job?>(null) }
-    val lifecycle = (LocalContext.current as? LifecycleOwner)?.lifecycle
+    var field by remember(studentId, school, userId) { mutableStateOf("phone") }
+    var reason by remember(studentId, school, userId) { mutableStateOf("") }
+    var phone by remember(studentId, school, userId) { mutableStateOf("") }
+    var busy by remember(studentId, school, userId) { mutableStateOf(false) }
+    var error by remember(studentId, school, userId) { mutableStateOf("") }
+    var work by remember(studentId, school, userId) { mutableStateOf<Job?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     fun hide() {
         work?.cancel()
         work = null
         phone = ""
         busy = false
     }
-    DisposableEffect(studentId, school, lifecycle) {
+    DisposableEffect(studentId, school, userId, lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) hide() }
-        lifecycle?.addObserver(observer)
-        onDispose { lifecycle?.removeObserver(observer); work?.cancel() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); work?.cancel() }
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Protected contacts", style = MaterialTheme.typography.titleMedium)
             Text(phone.ifEmpty { "•••• ••••••" }, style = MaterialTheme.typography.titleLarge)
-            if (!compact) {
-                listOf("phone" to "Primary", "alternatePhone" to "Alternate", "fatherPhone" to "Father", "motherPhone" to "Mother", "guardianPhone" to "Guardian").forEach { (key, label) ->
-                    OutlinedButton(onClick = { hide(); field = key }) { Text(if (field == key) "✓ $label" else label) }
-                }
-            }
-            Text("Viewing reason", style = MaterialTheme.typography.labelMedium)
-            listOf("ATTENDANCE" to "Attendance", "EMERGENCY" to "Emergency", "PARENT_MEETING" to "Parent meeting", "OTHER" to "Other").forEach { (key, label) ->
-                OutlinedButton(onClick = { hide(); reason = key }) { Text(if (reason == key) "✓ $label" else label) }
-            }
+            ContactChoice("Contact field", field, listOf("phone" to "Primary", "alternatePhone" to "Alternate", "fatherPhone" to "Father", "motherPhone" to "Mother", "guardianPhone" to "Guardian")) { hide(); field = it }
+            ContactChoice("Viewing reason", reason, listOf("ATTENDANCE" to "Attendance", "EMERGENCY" to "Emergency", "PARENT_MEETING" to "Parent meeting", "OTHER" to "Other")) { hide(); reason = it }
             Button(enabled = !busy && reason.isNotBlank(), onClick = {
                 if (phone.isNotEmpty()) hide() else {
                     busy = true
@@ -202,7 +204,7 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                         try {
                             val payload = JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)
                             val result = withContext(Dispatchers.IO) { api.post(CONTACT_PATH, JSONObject().put("action", "reveal").put("input", payload)) }
-                            if (SchoolContext.schoolSlug() == school) {
+                            if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) {
                                 phone = result.optString("phone").takeUnless { it == "null" }.orEmpty()
                                 busy = false
                                 delay(30_000L)
@@ -216,10 +218,21 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                         } finally { busy = false }
                     }
                 }
-            }) { Text(if (phone.isEmpty()) "Reveal contact" else "Hide contact") }
+            }) { Icon(if (phone.isEmpty()) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, contentDescription = null); Text(if (phone.isEmpty()) "Reveal contact" else "Hide contact", modifier = Modifier.padding(start = 6.dp)) }
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             Text("Live only · Automatically hidden after 30 seconds", style = MaterialTheme.typography.bodySmall)
         }
     }
-    if (!compact) ContactAccessPreviewPanel(compact = true)
+    ContactAccessPreviewPanel(compact = compact)
+}
+
+@Composable
+private fun ContactChoice(label: String, value: String, options: List<Pair<String, String>>, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }) { Text(options.find { it.first == value }?.second ?: label) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (key, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { open = false; onChange(key) }) }
+        }
+    }
 }
