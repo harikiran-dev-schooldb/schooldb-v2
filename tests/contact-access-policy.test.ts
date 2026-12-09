@@ -55,3 +55,12 @@ test("never-expiring grants remain scoped and revocable", () => {
   assert.equal(contactAccessDecision({...input, actor: office, grant: scoped}), "ALLOWED");
   assert.notEqual(contactAccessDecision({...input, actor: office, grant: {...scoped, sectionIds: ["other"]}}), "ALLOWED");
 });
+
+test("disabled staff cannot request, receive or use even never-expiring grants",()=>{
+  const disabled={...actor,contactAccessRequestsEnabled:false};
+  const permanent={...grant,expiresAt:null};
+  assert.equal(validContactScope(disabled,permanent),false);
+  assert.equal(contactAccessDecision({...base,actor:disabled,grant:permanent}),"DENIED_STAFF_DISABLED");
+  assert.equal(contactAccessDecision({...base,actor:{...disabled,role:"RECEPTIONIST"},grant:{...permanent,scope:"SCHOOL_WIDE"}}),"DENIED_STAFF_DISABLED");
+  assert.notEqual(contactAccessDecision({...base,actor:{...disabled,contactAccessRequestsEnabled:true},grant:{...permanent,revokedAt:now}}),"ALLOWED");
+});

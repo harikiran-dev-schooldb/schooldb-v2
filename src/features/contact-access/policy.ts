@@ -6,7 +6,7 @@ export const VIEW_REASONS = ["ATTENDANCE", "EMERGENCY", "PARENT_MEETING", "OTHER
 export type ContactField = typeof CONTACT_FIELDS[number];
 export type ViewReason = typeof VIEW_REASONS[number];
 export type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
-export type Actor = { id: string; schoolId: string; role: string; designation?: string | null; isActive: boolean };
+export type Actor = { id: string; schoolId: string; role: string; designation?: string | null; isActive: boolean; contactAccessRequestsEnabled?: boolean };
 export type Grant = { id: string; schoolId: string; membershipId: string; scope: Scope; classIds: readonly string[]; sectionIds: readonly string[]; approvedAt: Date; expiresAt: Date | null; revokedAt: Date | null };
 export type Assignment = { academicYearId: string; classId: string; sectionId: string };
 export type Enrollment = Assignment & { schoolId: string; active: boolean; academicYearActive: boolean };
@@ -19,7 +19,7 @@ export function isContactRequester(actor: Actor) {
   return actor.isActive && ["TEACHER", "RECEPTIONIST", "ACCOUNTANT", "SCHOOL_ADMIN"].includes(actor.role) && !canApproveContactAccess(actor);
 }
 export function validContactScope(actor: Actor, selection: ScopeSelection) {
-  if (!isContactRequester(actor)) return false;
+  if (!isContactRequester(actor) || actor.contactAccessRequestsEnabled === false) return false;
   const { scope, classIds, sectionIds } = selection;
   if (classIds.some(id => !id) || sectionIds.some(id => !id)) return false;
   if (actor.role === "TEACHER") return scope === "ASSIGNED_CLASSES" && !classIds.length && !sectionIds.length;
@@ -36,6 +36,7 @@ export function contactAccessDecision(input: {
   // Even retained legacy copies must never bypass an existing encrypted record.
   if (input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
   if (canApproveContactAccess(actor)) return "ALLOWED" as const;
+  if (actor.contactAccessRequestsEnabled === false) return "DENIED_STAFF_DISABLED" as const;
   if (!isContactRequester(actor) || !grant || grant.schoolId !== actor.schoolId || grant.membershipId !== actor.id || !validContactScope(actor, grant)) return "DENIED_GRANT" as const;
   if (grant.revokedAt || !Number.isFinite(now.getTime()) || !Number.isFinite(grant.approvedAt.getTime()) || grant.approvedAt > now || (grant.expiresAt !== null && (!Number.isFinite(grant.expiresAt.getTime()) || grant.expiresAt <= now))) return "DENIED_EXPIRED_OR_REVOKED" as const;
   const enrollments = input.enrollments.filter(e => e.schoolId === actor.schoolId && e.active && e.academicYearActive);

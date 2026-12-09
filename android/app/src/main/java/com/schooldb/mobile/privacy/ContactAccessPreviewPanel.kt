@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,6 +98,9 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     val grants = current.rows("grants")
     val principal = current.optBoolean("isPrincipal")
     val teacher = current.optString("role") == "TEACHER"
+    var staffSearch by remember(school, userId) { mutableStateOf("") }
+    var confirmDisable by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
+    confirmDisable?.let { staff -> AlertDialog(onDismissRequest={confirmDisable=null},title={Text("Turn off contact access?")},text={Text("Current grants will be revoked and pending requests rejected.")},confirmButton={TextButton(enabled=!busy,onClick={confirmDisable=null;action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",false)))}){Text("Turn off")}},dismissButton={TextButton(onClick={confirmDisable=null}){Text("Cancel")}}) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)
@@ -123,6 +128,13 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
                         OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "reject").put("id", request.optString("id"))) }) { Text("Reject") }
                     }
                 }
+                Text("Staff contact access", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(value=staffSearch,onValueChange={staffSearch=it.take(100)},label={Text("Find staff")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                current.rows("staff").filter { (it.optString("name")+" "+it.optString("role")).contains(staffSearch.trim(),ignoreCase=true) }.forEach { staff ->
+                    Text(staff.optString("name")+" · "+staff.optString("role"))
+                    val enabled=staff.optBoolean("enabled")
+                    OutlinedButton(enabled=!busy&&(enabled||staff.optBoolean("canRequest")),onClick={if(enabled)confirmDisable=staff else action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",true)))}) { Text(if(enabled) "Turn off" else "Allow new requests") }
+                }
                 grants.take(20).forEach { grant ->
                     Text(grant.optString("name") + " · " + grant.optString("state") + " · " + grant.expiryLabel())
                     if (grant.optString("state") == "ACTIVE") OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "revoke").put("id", grant.optString("id"))) }) { Text("Revoke") }
@@ -135,7 +147,8 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
             } else {
                 requests.take(5).forEach { request -> Text(request.optString("status") + " · " + request.optString("scope")) }
                 grants.take(5).forEach { grant -> Text(grant.optString("state") + " · " + grant.expiryLabel()) }
-                if (requests.none { it.optString("status") == "PENDING" } && grants.none { it.optString("state") == "ACTIVE" }) {
+                if (!current.optBoolean("requestsEnabled")) Text("The Principal has turned off contact access requests for this account.")
+                if (current.optBoolean("requestsEnabled") && requests.none { it.optString("status") == "PENDING" } && grants.none { it.optString("state") == "ACTIVE" }) {
                     OutlinedTextField(value = purpose, onValueChange = { purpose = it.take(500) }, label = { Text("Request reason") }, modifier = Modifier.fillMaxWidth())
                     if (!teacher) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

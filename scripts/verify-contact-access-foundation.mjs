@@ -29,6 +29,9 @@ try {
   await rejected(grantSql,[grant,b,staff,request,principal,"ASSIGNED_CLASSES",null],"23514");
   await rejected(grantSql,[grant,a,staff,request,principal,"SCHOOL_WIDE",null],"23514");
   await rejected(grantSql,[grant,a,staff,request,principal,"ASSIGNED_CLASSES",new Date(0)],"23514");
+  await client.query('UPDATE "Membership" SET "contactAccessRequestsEnabled"=false WHERE id=$1',[staff]);
+  await rejected(grantSql,[grant,a,staff,request,principal,"ASSIGNED_CLASSES",null],"23514");
+  await client.query('UPDATE "Membership" SET "contactAccessRequestsEnabled"=true WHERE id=$1',[staff]);
   await client.query(grantSql,[grant,a,staff,request,principal,"ASSIGNED_CLASSES",null]);
   const saved = await client.query('SELECT "expiresAt" FROM "ContactAccessGrant" WHERE id=$1',[grant]);
   assert.equal(saved.rows[0].expiresAt,null);

@@ -13,7 +13,7 @@ test("Android refuses contact cache and offline queue and clears v3",()=>{
   const client=source("android/app/src/main/java/com/schooldb/mobile/network/AuthenticatedApiClient.kt");
   const cache=source("android/app/src/main/java/com/schooldb/mobile/network/ApiResponseCache.kt");
   assert.match(client,/if \(isContactSensitivePath\(path\)/);
-  assert.match(client,/if \(isContactAccessPath\(path\)\)/);
+  assert.match(client,/if \(isContactAccessPath\(path\)\s*(?:\|\||\))/);
   assert.match(cache,/schooldb_api_cache_v3"\).deleteRecursively/);
   assert.match(cache,/containsContactValue\(payload\)/);
 });

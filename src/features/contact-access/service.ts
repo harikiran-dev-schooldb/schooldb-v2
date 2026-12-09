@@ -27,7 +27,7 @@ type Tx = Prisma.TransactionClient;
 function activeGrantWhere(now: Date): Prisma.ContactAccessGrantWhereInput {
   return { revokedAt: null, approvedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
 }
-type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean; customPermissionsEnabled: boolean; permissions: string[] };
+type Member = { id: string; schoolId: string; userId: string; role: Role; designation: string | null; isActive: boolean; customPermissionsEnabled: boolean; permissions: string[]; contactAccessRequestsEnabled: boolean };
 type Context = { schoolId: string; membershipId: string; userId: string; clerkUserId: string; sessionFingerprint: string; deviceFingerprint: string | null };
 
 function digest(parts: readonly string[]) {
@@ -54,7 +54,7 @@ async function authenticatedContext(): Promise<Context> {
 async function freshMember(tx: Tx, context: Context): Promise<Member> {
   const member = await tx.membership.findFirst({
     where: { id: context.membershipId, schoolId: context.schoolId, userId: context.userId, isActive: true, user: { clerkUserId: context.clerkUserId } },
-    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true },
+    select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
   });
   if (!member) throw new ApiError(403, "Active school membership required.");
   return member;
@@ -98,6 +98,7 @@ export async function requestContactAccess(value: unknown) {
   return prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
     if (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW")) throw new ApiError(403, "Contact access requests are for eligible school staff.");
+    if (!member.contactAccessRequestsEnabled) throw new ApiError(403, "The Principal has disabled contact access requests for this account.");
     const scope = await validateScope(tx, member, input);
     const existing = await tx.contactAccessRequest.findFirst({ where: { schoolId: member.schoolId, membershipId: member.id, status: "PENDING" }, select: { id: true } });
     if (existing) throw new ApiError(409, "A contact access request is already pending.");
@@ -117,7 +118,7 @@ export async function approveContactAccess(requestId: string, value: unknown) {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({
       where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } },
-      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true } } },
+      include: { requester: { select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true } } },
     });
     if (!request) throw new ApiError(404, "Pending request not found.");
     const scope = await validateScope(tx, request.requester, input);
@@ -171,6 +172,40 @@ export async function revokeContactAccess(grantId: string) {
     if (changed.count !== 1) throw new ApiError(409, "Grant changed. Refresh and retry.");
     await audit(tx, context, approver, { action: "REVOKED", decisionCode: "REVOKED", grantId: grant.id, requestId: grant.requestId, targetMembershipId: grant.membershipId });
     return { revoked: true };
+  }, { isolationLevel: "Serializable" });
+}
+
+// Switching off is a persistent deny plus revocation, never a reversible pause.
+export async function setStaffContactAccess(value: unknown) {
+  const input = z.object({ membershipId: id, enabled: z.boolean() }).strict().parse(value);
+  const context = await authenticatedContext();
+  return prisma.$transaction(async tx => {
+    const approver = await principal(tx, context);
+    const target = await tx.membership.findFirst({
+      where: { schoolId: approver.schoolId, id: { equals: input.membershipId, not: approver.id }, isActive: true },
+      select: { id: true, schoolId: true, userId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true },
+    });
+    if (!target || !isContactRequester(target)) throw new ApiError(404, "Eligible staff member not found.");
+    if (input.enabled && !hasModuleAccess(target, "STUDENTS", "VIEW")) throw new ApiError(403, "Student directory access is required.");
+    if (target.contactAccessRequestsEnabled === input.enabled) return { enabled: input.enabled };
+    const now = new Date();
+    const changed = await tx.membership.updateMany({ where: { id: target.id, schoolId: approver.schoolId, isActive: true, contactAccessRequestsEnabled: target.contactAccessRequestsEnabled }, data: { contactAccessRequestsEnabled: input.enabled } });
+    if (changed.count !== 1) throw new ApiError(409, "Staff access changed. Refresh and retry.");
+    if (!input.enabled) {
+      const grants = await tx.contactAccessGrant.findMany({ where: { schoolId: approver.schoolId, membershipId: target.id, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, select: { id: true, requestId: true } });
+      for (const grant of grants) {
+        await tx.contactAccessGrant.update({ where: { id: grant.id }, data: { revokedAt: now, revokedBy: approver.id } });
+        await audit(tx, context, approver, { action: "REVOKED", decisionCode: "STAFF_DISABLED", grantId: grant.id, requestId: grant.requestId, targetMembershipId: target.id });
+      }
+      const pending = await tx.contactAccessRequest.findMany({ where: { schoolId: approver.schoolId, membershipId: target.id, status: "PENDING" }, select: { id: true } });
+      for (const request of pending) {
+        const rejected = await tx.contactAccessRequest.updateMany({ where: { id: request.id, schoolId: approver.schoolId, status: "PENDING" }, data: { status: "REJECTED", resolvedAt: now, resolvedBy: approver.id } });
+        if (rejected.count !== 1) throw new ApiError(409, "Request changed. Refresh and retry.");
+        await audit(tx, context, approver, { action: "REJECTED", decisionCode: "STAFF_DISABLED", requestId: request.id, targetMembershipId: target.id });
+      }
+    }
+    await audit(tx, context, approver, { action: input.enabled ? "STAFF_ENABLED" : "STAFF_DISABLED", decisionCode: input.enabled ? "REQUESTS_ENABLED" : "REQUESTS_DISABLED", targetMembershipId: target.id });
+    return { enabled: input.enabled };
   }, { isolationLevel: "Serializable" });
 }
 
@@ -241,13 +276,14 @@ export async function contactAccessWorkspace() {
     if (!isPrincipal && (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW"))) throw new ApiError(403, "Contact access is unavailable.");
     const now = new Date();
     const where = { schoolId: member.schoolId, ...(isPrincipal ? {} : { membershipId: member.id }) };
-    const [requests, grants, classes, events, bulk, denied] = await Promise.all([
+    const [requests, grants, classes, events, bulk, denied, staffMembers] = await Promise.all([
       tx.contactAccessRequest.findMany({ where, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 50, select: { id: true, membershipId: true, purpose: true, scope: true, classIds: true, sectionIds: true, status: true, createdAt: true, requester: { select: { role: true, designation: true, user: { select: { firstName: true, lastName: true } } } } } }),
-      tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { isActive: true, role: true, designation: true, user: { select: { firstName: true, lastName: true } } } } } }),
+      tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { id: true, schoolId: true, isActive: true, role: true, designation: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } } } }),
       member.role === "TEACHER" ? Promise.resolve([]) : tx.class.findMany({ where: { schoolId: member.schoolId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, sections: { where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } } } }),
       isPrincipal ? tx.contactAccessEvent.findMany({ where: { schoolId: member.schoolId }, orderBy: { createdAt: "desc" }, take: 100 }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "REVEALED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "DENIED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
+      isPrincipal ? tx.membership.findMany({ where: { schoolId: member.schoolId, isActive: true, id: { not: member.id }, role: { in: ["TEACHER", "RECEPTIONIST", "ACCOUNTANT", "SCHOOL_ADMIN"] } }, orderBy: [{ role: "asc" }, { id: "asc" }], take: 200, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
     ]);
     const actorIds = [...new Set([...events.map(e => e.actorMembershipId), ...bulk.map(e => e.actorMembershipId), ...denied.map(e => e.actorMembershipId)])];
     const actors = isPrincipal ? await tx.membership.findMany({ where: { schoolId: member.schoolId, id: { in: actorIds } }, select: { id: true, designation: true, user: { select: { firstName: true, lastName: true } } } }) : [];
@@ -257,9 +293,10 @@ export async function contactAccessWorkspace() {
     const revealThreshold = threshold(process.env.CONTACT_ACCESS_PREVIEW_BULK_THRESHOLD, 30);
     const deniedThreshold = threshold(process.env.CONTACT_ACCESS_PREVIEW_DENIED_THRESHOLD, 5);
     return {
-      enabled: true as const, isPrincipal, role: member.role, schoolId: member.schoolId,
+      enabled: true as const, isPrincipal, role: member.role, schoolId: member.schoolId, requestsEnabled: member.contactAccessRequestsEnabled,
+      staff: staffMembers.filter(isContactRequester).map(staff => ({ id: staff.id, name: label(staff.user), role: staff.role, enabled: staff.contactAccessRequestsEnabled, canRequest: hasModuleAccess(staff, "STUDENTS", "VIEW") })),
       requests: requests.map(({ requester, ...request }) => ({ ...request, name: label(requester.user), role: requester.role, designation: requester.designation })),
-      grants: grants.map(({ member: staff, ...grant }) => ({ ...grant, name: label(staff.user), role: staff.role, state: grant.revokedAt ? "REVOKED" : !staff.isActive ? "DISABLED" : grant.expiresAt !== null && grant.expiresAt <= now ? "EXPIRED" : "ACTIVE" })),
+      grants: grants.map(({ member: staff, ...grant }) => ({ ...grant, name: label(staff.user), role: staff.role, state: grant.revokedAt ? "REVOKED" : (!staff.isActive || !staff.contactAccessRequestsEnabled || !isContactRequester(staff) || !hasModuleAccess(staff,"STUDENTS","VIEW") || !validContactScope(staff,grant)) ? "DISABLED" : grant.expiresAt !== null && grant.expiresAt <= now ? "EXPIRED" : "ACTIVE" })),
       classes,
       events: events.map(event => ({ ...event, actorName: actorName(event.actorMembershipId) })),
       alerts: [...bulk.filter(e => e._count._all >= revealThreshold).map(e => ({ actor: actorName(e.actorMembershipId), type: "BULK_REVEAL", count: e._count._all })), ...denied.filter(e => e._count._all >= deniedThreshold).map(e => ({ actor: actorName(e.actorMembershipId), type: "REPEATED_DENIAL", count: e._count._all }))],
