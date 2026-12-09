@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.privacy.ProtectedContactPanel
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -117,6 +119,7 @@ internal data class AdminStudent(
     val pendingInstallments: Int,
     val results: List<StudentResult>,
     val yearlyPerformance: AdminYearlyPerformance?,
+    val contactPrivacyPreview: Boolean = false,
 )
 internal data class AdminStudentState(
     val student: AdminStudent? = null,
@@ -157,6 +160,7 @@ internal class AdminStudentViewModel : ViewModel() {
                     .filter(String::isNotBlank).joinToString(" · ")
                 mutableState.value = AdminStudentState(
                     student = AdminStudent(
+                        contactPrivacyPreview = data.optBoolean("contactPrivacyPreview"),
                         name = profile.clean("fullName").ifBlank { profile.clean("admissionNo") },
                         admissionNo = profile.clean("admissionNo"),
                         imageUrl = profile.clean("imageUrl").takeIf(String::isNotBlank),
@@ -278,14 +282,14 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
                     Button(onClick = { viewModel.load(id, true) }) { Text("Try again") }
                 }
             } else {
-                StudentProfileContent(student)
+                StudentProfileContent(student, id)
             }
         }
     }
 }
 
 @Composable
-private fun StudentProfileContent(student: AdminStudent) {
+private fun StudentProfileContent(student: AdminStudent, studentId: String) {
     val currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
     var selectedTab by rememberSaveable(student.admissionNo) {
         mutableStateOf(AdminStudentTab.OVERVIEW)
@@ -388,6 +392,7 @@ private fun StudentProfileContent(student: AdminStudent) {
                 ))
             }
             AdminStudentTab.FAMILY -> {
+                if (student.contactPrivacyPreview) item { ProtectedContactPanel(studentId) }
                 if (student.parents.isEmpty()) item { EmptyStudentCard("No parent contact has been added.") }
                 items(student.parents) { parent ->
                     StudentInfoCard(parent.name, Lucide.Users, listOf(

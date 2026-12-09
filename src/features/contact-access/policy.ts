@@ -7,7 +7,7 @@ export type ContactField = typeof CONTACT_FIELDS[number];
 export type ViewReason = typeof VIEW_REASONS[number];
 export type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
 export type Actor = { id: string; schoolId: string; role: string; designation?: string | null; isActive: boolean };
-export type Grant = { id: string; schoolId: string; membershipId: string; scope: Scope; classIds: readonly string[]; sectionIds: readonly string[]; approvedAt: Date; expiresAt: Date; revokedAt: Date | null };
+export type Grant = { id: string; schoolId: string; membershipId: string; scope: Scope; classIds: readonly string[]; sectionIds: readonly string[]; approvedAt: Date; expiresAt: Date | null; revokedAt: Date | null };
 export type Assignment = { academicYearId: string; classId: string; sectionId: string };
 export type Enrollment = Assignment & { schoolId: string; active: boolean; academicYearActive: boolean };
 export type ScopeSelection = Pick<Grant, "scope" | "classIds" | "sectionIds">;
@@ -37,7 +37,7 @@ export function contactAccessDecision(input: {
   if (input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
   if (canApproveContactAccess(actor)) return "ALLOWED" as const;
   if (!isContactRequester(actor) || !grant || grant.schoolId !== actor.schoolId || grant.membershipId !== actor.id || !validContactScope(actor, grant)) return "DENIED_GRANT" as const;
-  if (grant.revokedAt || !Number.isFinite(now.getTime()) || !Number.isFinite(grant.approvedAt.getTime()) || !Number.isFinite(grant.expiresAt.getTime()) || grant.approvedAt > now || grant.expiresAt <= now) return "DENIED_EXPIRED_OR_REVOKED" as const;
+  if (grant.revokedAt || !Number.isFinite(now.getTime()) || !Number.isFinite(grant.approvedAt.getTime()) || grant.approvedAt > now || (grant.expiresAt !== null && (!Number.isFinite(grant.expiresAt.getTime()) || grant.expiresAt <= now))) return "DENIED_EXPIRED_OR_REVOKED" as const;
   const enrollments = input.enrollments.filter(e => e.schoolId === actor.schoolId && e.active && e.academicYearActive);
   if (actor.role === "TEACHER") {
     if (!input.activeTeacher) return "DENIED_TEACHER_SCOPE" as const;

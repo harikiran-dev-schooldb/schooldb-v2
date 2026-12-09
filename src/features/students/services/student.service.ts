@@ -8,6 +8,7 @@ import { safelyProvisionStudentLogin } from "@/features/auth/account-provisionin
 import { prisma } from "@/lib/prisma";
 import { syncStudentRteWaivers } from "@/features/student-fees/services/rte-waiver.service";
 import { ApiError } from "@/lib/errors";
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 
 type StudentCreateInput = Pick<
   StudentFormOutput,
@@ -96,6 +97,7 @@ export const studentService = {
               mode: "insensitive" as const,
             },
           },
+          ...(contactAccessPreviewEnabled(schoolId) ? [] : [
           {
             phone: {
               contains: query.search,
@@ -126,6 +128,7 @@ export const studentService = {
               mode: "insensitive" as const,
             },
           },
+          ]),
         ],
       }),
     };
@@ -144,7 +147,7 @@ export const studentService = {
         const enrollment = enrollments[0];
 
         return {
-          ...student,
+          ...(contactAccessPreviewEnabled(schoolId) ? redactContactPhones(student) : student),
           className: enrollment?.class.name ?? null,
           sectionName: enrollment?.section.name ?? null,
         };
@@ -309,10 +312,13 @@ export const studentService = {
     /* Update student                                                  */
     /* -------------------------------------------------------------- */
 
-    const { dob, joinedDate, whatsappOptIn, ...studentData } = input;
+    const { dob, joinedDate, whatsappOptIn, phone, alternatePhone, fatherPhone, motherPhone, guardianPhone, ...studentData } = input;
+    // A preview-masked edit form must never erase existing contact values.
+    const contactUpdates = contactAccessPreviewEnabled(schoolId) ? {} : { phone, alternatePhone, fatherPhone, motherPhone, guardianPhone };
 
     const updated = await studentRepository.update(id, schoolId, {
       ...studentData,
+      ...contactUpdates,
       whatsappOptIn,
       whatsappOptInAt:
         whatsappOptIn

@@ -11,6 +11,7 @@ data class TeacherStudent(
     val mobileNumber: String?,
     val dateOfBirth: String?,
     val parentName: String?,
+    val contactPrivacyPreview: Boolean = false,
 )
 
 data class TeacherStudentGroup(

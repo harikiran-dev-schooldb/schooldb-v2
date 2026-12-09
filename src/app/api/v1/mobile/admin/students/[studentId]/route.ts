@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -129,9 +130,11 @@ export async function GET(
     const payable = installments.reduce((sum, item) => sum + Number(item.payableAmount), 0);
     const paid = installments.reduce((sum, item) => sum + Number(item.paidAmount), 0);
 
+    const preview = contactAccessPreviewEnabled(membership.schoolId);
     return ApiResponse.success({
+      contactPrivacyPreview: preview,
       student: {
-        ...student,
+        ...(preview ? redactContactPhones(student) : student),
         enrollments: undefined,
         parentLinks: undefined,
         dob: student.dob.toISOString().slice(0, 10),
@@ -167,7 +170,7 @@ export async function GET(
           relationship: link.relationship || "Parent",
         })),
       ].filter((parent, index, rows) =>
-        rows.findIndex((item) => item.phone && item.phone === parent.phone) === index),
+        rows.findIndex((item) => item.phone ? item.phone === parent.phone : !parent.phone && item.name === parent.name && item.relationship === parent.relationship) === index).map(parent => preview ? redactContactPhones(parent) : parent),
       attendance: {
         total: totalAttendance,
         present: attendanceCounts.present ?? 0,
