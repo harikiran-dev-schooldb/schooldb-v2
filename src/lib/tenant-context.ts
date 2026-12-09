@@ -21,7 +21,8 @@ const RESERVED_PATH_SEGMENTS = new Set([
 const PUBLIC_PATH_PATTERNS = [
   /^\/$/,
   /^\/(?:account-deletion|about|contact|faq|privacy-policy|refund-policy|security|terms)\/?$/,
-  /^\/marketing(?:\/.*)?$/,
+  // Only the public brand landing and demo are anonymous; business pages require Clerk and the platform-owner guard.
+  /^\/marketing(?:\/demo)?\/?$/,
   /^\/choose-school\/?$/,
   /^\/login(?:\/.*)?$/,
   /^\/register(?:\/.*)?$/,

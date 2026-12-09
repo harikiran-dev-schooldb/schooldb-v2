@@ -45,4 +45,11 @@ test("public intake is narrowly allowed without exposing business console",()=>{
  assert.equal(isPublicPath("/marketing/business"),false);
  assert.equal(isPublicPath("/marketing/business/documents/private"),false);
  assert.equal(isPublicPath("/marketing/demo"),true);
+ assert.equal(isPublicPath("/marketing"),true);
+ assert.equal(isPublicPath("/marketing/"),true);
+ assert.equal(isPublicPath("/marketing/demo/"),true);
+ assert.equal(isPublicPath("/marketing/business/"),false);
+ assert.equal(isPublicPath("/marketing/business/documents/private/"),false);
+ assert.equal(isPublicPath("/marketing/demo/private"),false);
+ assert.equal(isPublicPath("/marketing/unknown"),false);
 });
