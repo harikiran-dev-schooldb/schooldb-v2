@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isRouteAllowed,usesStrictModuleAccess } from "@/lib/route-access";
 import { ApiError } from "@/lib/errors";
 import { sendSupportPush, supportAdminUserIds } from "@/lib/support-push";
+import { supportAutoAssignee } from "@/lib/support-automation";
 import { queueParentQueryWhatsappUpdate } from "@/features/whatsapp/service";
 
 export const parentCategories = ["STUDENT", "ACADEMIC", "FEES", "TRANSPORT", "GENERAL"] as const;
@@ -150,7 +151,9 @@ export async function submitParentSupport(input: {
         STUDENT: enrollment.student.fullName || "Student",
       }[input.complaintBy];
 
-  const ticket = await prisma.supportTicket.create({
+  const ticket = await prisma.$transaction(async tx=>{
+    const assignee=await supportAutoAssignee(tx,school.id,input.category);
+    return tx.supportTicket.create({
     data: {
       schoolId: school.id,
       ticketNo: `TCK-${randomUUID().slice(0, 12).toUpperCase()}`,
@@ -162,8 +165,10 @@ export async function submitParentSupport(input: {
       parentName: complaintByName,
       parentPhone: input.parentPhone || null,
       complaintBy: input.complaintBy,
+      ...(assignee?{assignedToId:assignee,status:"ASSIGNED" as const}:{}),
     },
     select: { id: true, ticketNo: true },
+  });
   });
 
   try {

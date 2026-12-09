@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { parseSupportAutomation } from "@/lib/support-automation";
 import { isRouteAllowed } from "@/lib/route-access";
 import { RESPONSE_HOURS, RESOLUTION_HOURS } from "@/lib/support-sla";
 import { sendSupportPush, supportAdminUserIds } from "@/lib/support-push";
@@ -18,11 +19,13 @@ export async function sendOverdueSupportEscalations(now = new Date()) {
     };
     const due = await prisma.supportTicket.findMany({
       where: criteria, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 25,
-      select: { id: true, ticketNo: true, schoolId: true, priority: true,
-        school: { select: { routeAccessRestricted: true, allowedRoutes: true, moduleAccessRestricted: true } } },
+      select: { id: true, ticketNo: true, schoolId: true, priority: true, createdAt:true,
+        school: { select: { routeAccessRestricted: true, allowedRoutes: true, moduleAccessRestricted: true, supportAutomation:true } } },
     });
     for (const ticket of due) {
       if (!isRouteAllowed(ticket.school, "queries")) continue;
+      const config=parseSupportAutomation(ticket.school.supportAutomation);
+      if(!config.escalationEnabled||ticket.createdAt.getTime()+(hours[ticket.priority]+config.escalationGraceHours)*3600000>=now.getTime())continue;
       const recipients = await supportAdminUserIds(ticket.schoolId);
       if (!recipients.length) continue;
       const claimed = await prisma.supportTicket.updateMany({

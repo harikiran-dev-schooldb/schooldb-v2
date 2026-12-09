@@ -149,6 +149,7 @@ model School {
   whatsappRecipients            WhatsappRecipient[]
   houses                        House[]
   studentHouses                 StudentHouse[]
+  supportAutomation             Json?
   supportReplyTemplate          SupportReplyTemplate?
   supportTickets                SupportTicket[]
   supportTicketMessages         SupportTicketMessage[]

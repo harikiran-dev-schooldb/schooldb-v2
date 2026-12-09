@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   markAllAnnouncementsRead,
+  markSupportConversationRead,
   markAnnouncement,
 } from "@/features/notifications/actions";
 import { notificationContext } from "@/features/notifications/service";
@@ -258,6 +259,7 @@ export default async function NotificationInboxPage({
                 </summary>
                 <div className="space-y-3 border-t border-border/60 bg-muted/30 p-3 sm:p-5">
                   {unreadOnly && <Link className="block text-xs font-semibold text-primary underline" href={`/${schoolSlug}/notification-inbox?announcementId=${encodeURIComponent(latest.id)}`}>View full conversation</Link>}
+                  {unread>0&&<form action={markSupportConversationRead.bind(null,schoolSlug,key.slice(7))}><Button size="sm" variant="outline">Mark conversation read</Button></form>}
                   {cards}
                 </div>
               </details>
