@@ -9,12 +9,12 @@ export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.Audi
   const actor = filters.actor?.trim().slice(0, 200);
   const from = auditDateBoundary(filters.from);
   const to = auditDateBoundary(filters.to, true);
-  const module = AUDIT_MODULES.find(value => value === filters.module);
+  const selectedModule = AUDIT_MODULES.find(value => value === filters.module);
   const action = AUDIT_ACTIONS.find(value => value === filters.action);
   const role = AUDIT_STAFF_ROLES.find(value => value === filters.role);
   return {
     schoolId,
-    ...(module ? { module } : {}),
+    ...(selectedModule ? { module: selectedModule } : {}),
     ...(role ? { actorRole: role } : {}),
     ...(filters.actorId ? { actorUserId: filters.actorId.slice(0, 128) } : {}),
     ...(actor ? { actorName: { contains: actor, mode: "insensitive" } } : {}),
