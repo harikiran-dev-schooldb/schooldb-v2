@@ -586,8 +586,8 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                         Text(if (showAdvancedFilters) "Hide filters" else if (hasAdvancedFilters) "Filters applied · Edit" else "More filters")
                         Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
                     }
-                    if (queueFilter != "ALL" || hasAdvancedFilters) {
-                        TextButton(onClick = { onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy && !ticketsLoading) { Text("Clear all") }
+                    if (queueFilter != "ALL" || hasAdvancedFilters || query.isNotBlank()) {
+                        TextButton(onClick = { onQueryChange(""); onFiltersChange("ALL", "ALL", "ALL", "ALL") }, enabled = !busy && !ticketsLoading) { Text("Clear all") }
                     }
                 }
             }

@@ -156,7 +156,7 @@ private fun StudentPremiumTopBar(
     SchoolDbRoleHeader(
         schoolName = schoolName,
         schoolLogoUrl = schoolLogoUrl,
-        title = if (isParent) "Parent Space" else "Student Space",
+        title = "My School",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SchoolDbHeaderAction(onClick = onNotifications) {
