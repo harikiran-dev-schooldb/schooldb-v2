@@ -45,6 +45,7 @@ import org.json.JSONObject
 import java.time.Instant
 
 private const val CONTACT_PATH = "api/v1/contact-access"
+private fun JSONObject.expiryLabel(): String = if (isNull("expiresAt")) "Never expires" else "Expires " + optString("expiresAt")
 private fun JSONObject.rows(key: String): List<JSONObject> {
     val array = optJSONArray(key) ?: return emptyList()
     return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
@@ -105,28 +106,25 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
                 val pending = requests.filter { it.optString("status") == "PENDING" }
                 Text("${pending.size} pending · ${grants.count { it.optString("state") == "ACTIVE" }} active grants")
                 pending.forEach { request ->
-                    var hours by remember(request.optString("id")) { mutableStateOf(24L) }
+                    var hours by remember(request.optString("id")) { mutableStateOf<Long?>(null) }
                     Text(request.optString("name") + " · " + request.optString("role"), style = MaterialTheme.typography.titleSmall)
                     Text(request.optString("purpose"))
                     Text(request.optString("scope") + " · " + request.optString("createdAt"))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(1L, 24L, 168L).forEach { h ->
-                            OutlinedButton(onClick = { hours = h }) { Text(if (hours == h) "✓ ${h}h" else "${h}h") }
-                        }
-                    }
+                    ContactChoice("Permission expiry", hours?.toString() ?: "never", listOf("never" to "Never expires (until revoked)", "1" to "1 hour", "24" to "1 day", "168" to "7 days")) { hours = it.toLongOrNull() }
+                    if (hours == null) Text("Active until revoked. Account and scope checks still apply.", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(enabled = !busy, onClick = {
                             val input = JSONObject().put("scope", request.optString("scope"))
                                 .put("classIds", request.optJSONArray("classIds") ?: JSONArray())
                                 .put("sectionIds", request.optJSONArray("sectionIds") ?: JSONArray())
-                                .put("expiresAt", Instant.now().plusSeconds(hours * 3600L).toString())
+                                .put("expiresAt", hours?.let { Instant.now().plusSeconds(it * 3600L).toString() } ?: JSONObject.NULL)
                             action(JSONObject().put("action", "approve").put("id", request.optString("id")).put("input", input))
                         }) { Text("Approve scope") }
                         OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "reject").put("id", request.optString("id"))) }) { Text("Reject") }
                     }
                 }
                 grants.take(20).forEach { grant ->
-                    Text(grant.optString("name") + " · " + grant.optString("state") + " · " + grant.optString("expiresAt"))
+                    Text(grant.optString("name") + " · " + grant.optString("state") + " · " + grant.expiryLabel())
                     if (grant.optString("state") == "ACTIVE") OutlinedButton(enabled = !busy, onClick = { action(JSONObject().put("action", "revoke").put("id", grant.optString("id"))) }) { Text("Revoke") }
                 }
                 current.rows("alerts").take(10).forEach { alert -> Text(alert.optString("type") + " · " + alert.optString("actor") + " · " + alert.optInt("count"), color = MaterialTheme.colorScheme.error) }
@@ -136,7 +134,7 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
                 }
             } else {
                 requests.take(5).forEach { request -> Text(request.optString("status") + " · " + request.optString("scope")) }
-                grants.take(5).forEach { grant -> Text(grant.optString("state") + " · expires " + grant.optString("expiresAt")) }
+                grants.take(5).forEach { grant -> Text(grant.optString("state") + " · " + grant.expiryLabel()) }
                 if (requests.none { it.optString("status") == "PENDING" } && grants.none { it.optString("state") == "ACTIVE" }) {
                     OutlinedTextField(value = purpose, onValueChange = { purpose = it.take(500) }, label = { Text("Request reason") }, modifier = Modifier.fillMaxWidth())
                     if (!teacher) {

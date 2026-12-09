@@ -3857,7 +3857,7 @@ model ContactAccessGrant {
   sectionIds           String[]           @default([])
   approvedBy           String
   approvedAt           DateTime           @default(now())
-  expiresAt            DateTime
+  expiresAt            DateTime?
   revokedAt            DateTime?
   revokedBy            String?
   member               Membership         @relation("ContactGrantMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)

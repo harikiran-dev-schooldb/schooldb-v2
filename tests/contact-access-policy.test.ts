@@ -19,7 +19,7 @@ test("no grant, disabled account, cross-tenant, another membership, expiry and r
   assert.notEqual(contactAccessDecision({...base,studentSchoolId:"school-b"}),"ALLOWED");
   assert.notEqual(contactAccessDecision({...base,grant:{...grant,schoolId:"school-b"}}),"ALLOWED");
   assert.notEqual(contactAccessDecision({...base,grant:{...grant,membershipId:"other"}}),"ALLOWED");
-  assert.notEqual(contactAccessDecision({...base,now:grant.expiresAt}),"ALLOWED");
+  assert.notEqual(contactAccessDecision({...base,now:grant.expiresAt!}),"ALLOWED");
   assert.notEqual(contactAccessDecision({...base,grant:{...grant,revokedAt:now}}),"ALLOWED");
 });
 test("office staff explicitly selected scope or school-wide, never implied by role",()=>{
@@ -37,4 +37,21 @@ test("only designated school Principal approves; encrypted copies remain outside
   assert.equal(canApproveContactAccess({...actor,role:"SCHOOL_ADMIN",designation:"Administrator"}),false);
   assert.notEqual(contactAccessDecision({...base,hasEncryptedContact:true}),"ALLOWED");
   assert.notEqual(contactAccessDecision({...base,privacyMode:"SCHOOL_ENCRYPTED"}),"ALLOWED");
+});
+
+test("never-expiring grants remain scoped and revocable", () => {
+  const permanent: Grant = {...grant, expiresAt: null};
+  const later = new Date("2090-01-01T00:00:00Z");
+  const input = {...base, grant: permanent, now: later};
+  assert.equal(contactAccessDecision(input), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, assignments: []}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, activeTeacher: false}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, actor: {...actor, isActive: false}}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, studentSchoolId: "another-school"}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, grant: {...permanent, revokedAt: later}}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, hasEncryptedContact: true}), "ALLOWED");
+  const office = {...actor, role: "RECEPTIONIST"};
+  const scoped: Grant = {...permanent, scope: "SELECTED", sectionIds: ["section-a"]};
+  assert.equal(contactAccessDecision({...input, actor: office, grant: scoped}), "ALLOWED");
+  assert.notEqual(contactAccessDecision({...input, actor: office, grant: {...scoped, sectionIds: ["other"]}}), "ALLOWED");
 });

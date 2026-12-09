@@ -10,11 +10,12 @@ type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
 type Selection = { scope: Scope; classIds: string[]; sectionIds: string[] };
 type ClassRow = { id: string; name: string; sections: { id: string; name: string }[] };
 type RequestRow = Selection & { id: string; name: string; role: string; designation: string | null; purpose: string; status: string; createdAt: string };
-type Grant = Selection & { id: string; name: string; role: string; state: string; expiresAt: string };
+type Grant = Selection & { id: string; name: string; role: string; state: string; expiresAt: string | null };
 type Event = { id: string; actorName: string; actorRole: string; studentId: string | null; classId: string | null; sectionId: string | null; field: string | null; reason: string | null; action: string; decisionCode: string; createdAt: string; sessionFingerprint: string | null; deviceFingerprint: string | null };
 type Workspace = { enabled: true; isPrincipal: boolean; role: string; schoolId: string; requests: RequestRow[]; grants: Grant[]; classes: ClassRow[]; events: Event[]; alerts: { actor: string; type: string; count: number }[]; refreshedAt: string };
 const control = "min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm";
 const formatTime = (value: string) => new Date(value).toLocaleString();
+const expiryLabel = (value: string | null) => value === null ? "Never expires" : "Expires " + formatTime(value);
 const scopeText = (scope: Scope) => scope === "ASSIGNED_CLASSES" ? "Current assigned classes" : scope === "SCHOOL_WIDE" ? "School-wide" : "Selected classes / sections";
 
 async function contactRequest<T>(schoolSlug: string, body?: unknown, signal?: AbortSignal): Promise<T | null> {
@@ -52,16 +53,17 @@ function ScopePicker({ teacher, selection, classes, onChange }: { teacher: boole
 
 function ApprovalRow({ request, classes, busy, onAction }: { request: RequestRow; classes: ClassRow[]; busy: boolean; onAction: (body: unknown) => Promise<void> }) {
   const [selection, setSelection] = useState<Selection>({ scope: request.scope, classIds: request.classIds, sectionIds: request.sectionIds });
-  const [duration, setDuration] = useState("24");
+  const [duration, setDuration] = useState("never");
   const [custom, setCustom] = useState("");
   const expires = () => duration === "custom" ? new Date(custom) : new Date(Date.now() + Number(duration) * 3600000);
-  const approve = () => { const date = expires(); if (Number.isFinite(date.getTime()) && date > new Date()) void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: date.toISOString() } }); };
+  const approve = () => { if (duration === "never") { void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: null } }); return; } const date = expires(); if (Number.isFinite(date.getTime()) && date > new Date()) void onAction({ action: "approve", id: request.id, input: { ...selection, expiresAt: date.toISOString() } }); };
   return <article className="space-y-3 rounded-xl border p-3">
     <div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{request.name}</p><p className="text-xs text-muted-foreground">{request.designation || request.role} · {formatTime(request.createdAt)}</p></div><span className="text-xs font-medium text-muted-foreground">{request.status}</span></div>
     <p className="whitespace-pre-wrap break-words text-sm">{request.purpose}</p>
     <p className="text-xs text-muted-foreground">Requested: {scopeText(request.scope)}</p>
     <ScopePicker teacher={request.role === "TEACHER"} classes={classes} selection={selection} onChange={setSelection}/>
-    <label className="block text-sm font-medium">Permission expiry<select className={control} value={duration} onChange={e => setDuration(e.target.value)}><option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option><option value="custom">Custom date/time</option></select></label>
+    <label className="block text-sm font-medium">Permission expiry<select className={control} value={duration} onChange={e => setDuration(e.target.value)}><option value="never">Never expires (until revoked)</option><option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option><option value="custom">Custom date/time</option></select></label>
+    {duration === "never" && <p className="text-xs text-muted-foreground">Permission remains active until revoked. Account, class scope and viewing-reason checks still apply.</p>}
     {duration === "custom" && <input aria-label="Custom expiry" type="datetime-local" className={control} value={custom} onChange={e => setCustom(e.target.value)}/>}
     <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || (selection.scope === "SELECTED" && !selection.classIds.length && !selection.sectionIds.length) || (duration === "custom" && (!custom || !(expires() > new Date())))} onClick={approve}>Approve</Button><Button variant="outline" size="sm" disabled={busy} onClick={() => void onAction({ action: "reject", id: request.id })}>Reject</Button></div>
   </article>;
@@ -100,14 +102,14 @@ export function ContactAccessWorkspace() {
       {data.isPrincipal ? <>
         <div className="flex flex-wrap gap-2">{(["inbox","grants","activity"] as const).map(t => <Button key={t} variant={tab===t?"default":"outline"} size="sm" onClick={() => setTab(t)}>{t==="inbox"?"Approval inbox":t==="grants"?"Staff permissions":"Contact activity"}</Button>)}</div>
         {tab === "inbox" && <div className="grid gap-3 lg:grid-cols-2">{pending.length ? pending.map(r => <ApprovalRow key={r.id} request={r} classes={data.classes} busy={busy} onAction={action}/>) : <p className="text-sm text-muted-foreground">No pending contact access requests.</p>}</div>}
-        {tab === "grants" && <div className="space-y-2">{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · Expires {formatTime(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
+        {tab === "grants" && <div className="space-y-2">{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · {expiryLabel(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
         {tab === "activity" && <div className="space-y-3">
           {data.alerts.map((a,i) => <p key={i} className="rounded-lg border border-amber-500/40 p-2 text-sm">{a.type.replaceAll("_"," ")} · {a.actor} · {a.count} in the past hour</p>)}
           {data.events.length ? data.events.map(e => <article key={e.id} className="space-y-1 rounded-lg border p-3 text-xs"><p className="font-semibold text-sm">{e.actorName} · {e.action}</p><p>{e.actorRole} · {formatTime(e.createdAt)} · {e.decisionCode}</p><p className="break-all text-muted-foreground">{e.studentId ? "Student: "+e.studentId : ""} {e.classId ? "Class: "+e.classId : ""} {e.sectionId ? "Section: "+e.sectionId : ""} {e.field || ""} {e.reason || ""}</p><p className="break-all text-muted-foreground">Session: {e.sessionFingerprint || "Unavailable"} · Device hint: {e.deviceFingerprint || "Unavailable"}</p></article>) : <p className="text-sm text-muted-foreground">No activity recorded.</p>}
         </div>}
       </> : <div className="space-y-3">
         {data.requests.map(r => <p key={r.id} className="text-sm">{r.status} · {scopeText(r.scope)} · {formatTime(r.createdAt)}</p>)}
-        {data.grants.map(g => <p key={g.id} className="text-sm">{g.state} · {scopeText(g.scope)} · expires {formatTime(g.expiresAt)}</p>)}
+        {data.grants.map(g => <p key={g.id} className="text-sm">{g.state} · {scopeText(g.scope)} · {expiryLabel(g.expiresAt)}</p>)}
         {!pending.length && !active.length && <><label className="block text-sm font-medium">Reason for requesting access<textarea className={control} maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Explain why contact access is needed."/></label><ScopePicker teacher={data.role==="TEACHER"} classes={data.classes} selection={selection} onChange={setSelection}/><Button disabled={busy || purpose.trim().length<3 || (selection.scope==="SELECTED"&&!selection.classIds.length&&!selection.sectionIds.length)} onClick={() => void action({ action:"request", input:{...selection,purpose:purpose.trim()} })}>Request Principal approval</Button></>}
       </div>}
     </CardContent>
