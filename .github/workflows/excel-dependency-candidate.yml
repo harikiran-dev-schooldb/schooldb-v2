@@ -1,0 +1,31 @@
+name: Excel dependency security candidate
+on:
+  push:
+    branches: [maintenance/excel-dependency-security]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: [self-hosted, Linux, ARM64, schooldb-web]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 22
+      - name: Resolve narrowly scoped unzipper patch
+        run: |
+          npm pkg set 'overrides.exceljs.unzipper=0.12.4'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Validate reproducible install and Excel compatibility
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls unzipper glob --omit=dev
+          node scripts/verify-excel-dependency-candidate.mjs
+      - name: Check production security audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Record generated manifest and lockfile diff
+        if: always()
+        run: git diff -- package.json package-lock.json
