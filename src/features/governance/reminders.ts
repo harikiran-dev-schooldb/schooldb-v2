@@ -17,6 +17,7 @@ export async function queueGovernanceEscalations(now = new Date()) {
     const result = await prisma.$transaction(async tx => {
       const pending = await tx.governanceRequest.findFirst({where:{id:request.id,schoolId:request.schoolId,status:"PENDING",escalatedAt:null,dueAt:{lte:now}},select:{id:true}});
       if (!pending) return false;
+      if(!await tx.governancePolicy.findFirst({where:{schoolId:request.schoolId,kind:ADMISSION_APPROVAL,enabled:true},select:{id:true}}))return false;
       const admin = await tx.membership.findFirst({where:{schoolId:request.schoolId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN"]}},select:{userId:true}});
       if (!admin) return false;
       const claim = await tx.governanceRequest.updateMany({where:{id:request.id,schoolId:request.schoolId,status:"PENDING",escalatedAt:null},data:{escalatedAt:now}});

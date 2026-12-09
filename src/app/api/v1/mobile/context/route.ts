@@ -1,3 +1,5 @@
+import { auth } from "@clerk/nextjs/server";
+import { observeStaffSession } from "@/lib/staff-session-audit";
 import { currentTeacherAccess, requireMembership } from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
@@ -12,6 +14,8 @@ import {
 export async function GET(request: Request) {
   return apiHandler(async () => {
     const membership = await requireMembership();
+    const { sessionId } = await auth();
+    await observeStaffSession(membership, sessionId, "MOBILE_CONTEXT");
     const fullName = [membership.user.firstName, membership.user.lastName]
       .filter(Boolean)
       .join(" ");

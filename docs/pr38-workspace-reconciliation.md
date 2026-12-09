@@ -1,0 +1,2 @@
+# PR #38 reconciliation
+Ported the module-aware admin tool directory, independent student and support navigation for schools without a dashboard module, permission-scoped reports, searchable tools, reduced unnecessary support analytics requests, and shared family title to the latest Android UI. Current contact privacy, support sync/cache, and student-versus-parent financial access boundaries are retained. Older full-screen replacements and broad student fee agenda changes are intentionally not applied. Build, performance and device verification remain pending.

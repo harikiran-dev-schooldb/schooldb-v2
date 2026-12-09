@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -52,57 +54,29 @@ internal fun AdminPremiumPageHeader(
     onAction: (() -> Unit)? = null,
 ) {
     AdminLightStatusBarEffect()
-    val shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-    Box(
-        modifier.fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = HeaderNavy.copy(alpha = .07f),
-                spotColor = HeaderNavy.copy(alpha = .10f))
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(
-                Color.White, Color(0xFFF7F8FF), Color(0xFFEEF2FF), Color(0xFFF7F3FF),
-            )))
-            .border(1.dp, HeaderBorder, shape)
-            .statusBarsPadding(),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(Modifier.size(172.dp).align(Alignment.TopEnd)
-            .background(Color(0xFF818CF8).copy(alpha = .075f), CircleShape))
-        Box(Modifier.size(104.dp).align(Alignment.BottomStart)
-            .background(Color(0xFFA78BFA).copy(alpha = .07f), CircleShape))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                AdminPremiumHeaderButton(
-                    onClick = onBack,
-                    enabled = backEnabled,
-                    contentDescription = "Back",
-                ) {
-                    Icon(Lucide.ArrowLeft, null, tint = HeaderIndigo, modifier = Modifier.size(20.dp))
-                }
-                if (actionIcon != null && onAction != null) {
-                    AdminPremiumHeaderButton(
-                        onClick = onAction,
-                        enabled = actionEnabled,
-                        contentDescription = actionDescription,
-                    ) {
-                        Icon(actionIcon, null, tint = HeaderIndigo, modifier = Modifier.size(20.dp))
-                    }
-                } else {
-                    Spacer(Modifier.size(42.dp))
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AdminPremiumHeaderButton(onClick = onBack, enabled = backEnabled, contentDescription = "Back") {
+                Icon(Lucide.ArrowLeft, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(eyebrow, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (actionIcon != null && onAction != null) {
+                AdminPremiumHeaderButton(onClick = onAction, enabled = actionEnabled, contentDescription = actionDescription) {
+                    Icon(actionIcon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
-            Spacer(Modifier.size(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(HeaderIndigo, CircleShape))
-                Text(eyebrow, Modifier.padding(start = 8.dp), color = HeaderIndigo, fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.25.sp)
-            }
-            Text(title, Modifier.padding(top = 4.dp), color = HeaderNavy, fontSize = 29.sp, lineHeight = 34.sp,
-                fontWeight = FontWeight.ExtraBold, letterSpacing = (-.4).sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, Modifier.padding(top = 4.dp), color = HeaderSlate,
-                fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.size(10.dp))
         }
     }
 }
@@ -117,12 +91,12 @@ internal fun AdminPremiumHeaderButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(42.dp).semantics { this.contentDescription = contentDescription },
-        shape = CircleShape,
-        color = if (enabled) Color.White.copy(alpha = .88f) else Color(0xFFF8FAFC),
-        contentColor = HeaderIndigo,
-        border = BorderStroke(1.dp, if (enabled) HeaderBorder else Color(0xFFE2E8F0)),
-        shadowElevation = if (enabled) 2.dp else 0.dp,
+        modifier = Modifier.size(48.dp).semantics { this.contentDescription = contentDescription },
+        shape = RoundedCornerShape(14.dp),
+        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
@@ -131,11 +105,12 @@ internal fun AdminPremiumHeaderButton(
 @Composable
 internal fun AdminLightStatusBarEffect() {
     val view = LocalView.current
-    DisposableEffect(view) {
+    val lightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    DisposableEffect(view, lightSurface) {
         val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val previous = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = true
+        controller?.isAppearanceLightStatusBars = lightSurface
         onDispose {
             if (previous != null) controller.isAppearanceLightStatusBars = previous
         }
@@ -148,7 +123,3 @@ internal val AdminWebSlate = Color(0xFF64748B)
 internal val AdminWebBorder = Color(0xFFE0E7FF)
 internal val AdminWebTint = Color(0xFFF1F3FF)
 
-private val HeaderIndigo = AdminWebIndigo
-private val HeaderNavy = AdminWebNavy
-private val HeaderSlate = AdminWebSlate
-private val HeaderBorder = AdminWebBorder

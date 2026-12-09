@@ -240,6 +240,11 @@ export function StudentActivityTab({ studentId }: Props) {
   const [error, setError] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const [activityFilter, setActivityFilter] = useState("ALL");
+  const [retryVersion, setRetryVersion] = useState(0);
+  const types = [...new Set(activities.map(item => item.type))];
+  const visibleActivities = activityFilter === "ALL" ? activities : activities.filter(item => item.type === activityFilter);
 
   useEffect(() => {
     let cancelled = false;
@@ -286,12 +291,13 @@ export function StudentActivityTab({ studentId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [studentId]);
+  }, [studentId, retryVersion]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
     try {
       setLoadingMore(true);
+      setMoreError(false);
       const response = await fetch(
         `/api/v1/students/${studentId}/activity?cursor=${encodeURIComponent(nextCursor)}`,
         { cache: "no-store" },
@@ -301,7 +307,8 @@ export function StudentActivityTab({ studentId }: Props) {
       setActivities((current) => [...current, ...usefulActivities(result.data?.items ?? [])]);
       setNextCursor(result.data?.nextCursor ?? null);
     } catch {
-      setError(true);
+      // Keep already loaded history visible when the next page fails.
+      setMoreError(true);
     } finally {
       setLoadingMore(false);
     }
@@ -342,6 +349,7 @@ export function StudentActivityTab({ studentId }: Props) {
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             Student activity could not be loaded.
           </p>
+          <Button type="button" variant="outline" className="mt-3" onClick={() => setRetryVersion(value => value + 1)}>Retry</Button>
         </CardContent>
       </Card>
     );
@@ -374,6 +382,7 @@ export function StudentActivityTab({ studentId }: Props) {
       <Card className="overflow-hidden rounded-2xl border shadow-sm">
         <CardHeader className="border-b bg-muted/20">
           <CardTitle className="text-base">Activity History</CardTitle>
+          <select aria-label="Filter activity type" value={activityFilter} onChange={event => setActivityFilter(event.target.value)} className="h-10 max-w-xs rounded-lg border border-input bg-card px-3 text-sm"><option value="ALL">All loaded activity</option>{types.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select>
 
           <p className="text-sm text-muted-foreground">
             {activities.length === 0
@@ -385,7 +394,7 @@ export function StudentActivityTab({ studentId }: Props) {
         </CardHeader>
 
         <CardContent className="p-0">
-          {activities.length === 0 ? (
+          {activities.length === 0 && !nextCursor ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center px-6 text-center">
               <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
                 <Activity className="size-7 text-muted-foreground" />
@@ -400,7 +409,8 @@ export function StudentActivityTab({ studentId }: Props) {
             </div>
           ) : (
             <div className="divide-y">
-              {activities.map((activity) => {
+              {visibleActivities.length === 0 && <p className="p-4 text-sm text-muted-foreground">No loaded activity matches this type. Load more to expand the history.</p>}
+              {visibleActivities.map((activity) => {
                 const config = getActivityConfig(activity.type);
                 const changedFields = changedFieldLabels(activity.metadata);
 
@@ -409,7 +419,7 @@ export function StudentActivityTab({ studentId }: Props) {
                 return (
                   <div
                     key={activity.id}
-                    className="flex gap-4 p-5 transition-colors hover:bg-muted/20 sm:p-6"
+                    className="flex gap-3 p-3 transition-colors hover:bg-muted/20 sm:p-4"
                   >
                     <div
                       className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${config.className}`}
@@ -477,6 +487,7 @@ export function StudentActivityTab({ studentId }: Props) {
                   </div>
                 );
               })}
+              {moreError && <p role="alert" className="p-3 text-sm text-destructive">Could not load the next page. Retry below.</p>}
               {nextCursor && (
                 <div className="flex justify-center p-4">
                   <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>

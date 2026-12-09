@@ -12,7 +12,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 
 private fun ConnectivityManager.online(): Boolean =
-    getNetworkCapabilities(activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    getNetworkCapabilities(activeNetwork)?.let { capabilities ->
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } == true
 
 @Composable
 internal fun rememberSupportOnline(): State<Boolean> {

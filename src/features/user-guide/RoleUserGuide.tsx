@@ -861,7 +861,7 @@ export function RoleUserGuide({
 
       <section className="grid gap-4 md:grid-cols-3">
         <SupportCard icon={CloudOff} title="Offline work" text="Sync while online first. Saved information and supported pending work remain available on this trusted device. Reconnect and confirm pending requests reach zero." />
-        <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, passkeys, payment details, student documents, or exported reports. Sign out after using a shared device." />
+        <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, payment details, student documents, or exported reports. Sign out after using a shared device." />
         <SupportCard icon={Search} title="Missing a menu?" text="Menus depend on school route access, your role, and individual permissions. Ask the Principal/Admin to review all three." />
       </section>
 

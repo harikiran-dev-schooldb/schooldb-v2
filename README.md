@@ -134,7 +134,7 @@ help prospective schools understand the platform before onboarding.
 | **Attendance** | Daily and subject attendance, staff attendance, leave workflows, and operational reporting |
 | **Fees & finance** | Fee structures, invoices, discounts, collections, receipts, refunds, reminders, and reconciliation |
 | **People & access** | Staff directories, role-based membership, onboarding, invitations, and user lifecycle management |
-| **Communication** | Notices, push notifications, WhatsApp messaging, alerts, and delivery tracking |
+| **Communication** | Notices, parent–teacher inbox, rule-based automations, push notifications, Resend email, WhatsApp alerts, approvals, retries, and delivery tracking |
 | **Transport & operations** | Routes, stops, vehicles, drivers, assignments, and operational records |
 | **Support & service desk** | Staff tickets, parent queries, assignment, reply templates, escalation and activity history |
 | **Library & school operations** | Library loans, inventory, visitors, health, authorized pickup and maintenance workflows |
@@ -277,10 +277,12 @@ Use `.env.example` as the source of truth. The main groups are:
 | Bootstrap | `SCHOOLDB_BOOTSTRAP_SECRET` |
 | Payments | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` |
 | WhatsApp | `META_PHONE_NUMBER_ID`, `META_WA_TOKEN`, `META_APP_SECRET`, `META_WABA_ID` |
-| Email OTP | `RESEND_API_KEY`, `AUTH_EMAIL_FROM` |
+| Email OTP | `SCHOOLDB_EMAIL_OTP_ENABLED`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM` |
 | Push | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, VAPID keys |
 | Storage | `SCHOOLDB_PRIVATE_STORAGE_DIR`, `BLOB_READ_WRITE_TOKEN` |
 | End-to-end tests | `E2E_BASE_URL`, `E2E_SCHOOL_SLUG`, `E2E_AUTH_STATE` |
+
+Passkeys use the existing Clerk integration and do not require another environment variable. Enable Passkeys for the Clerk production instance before rollout; Resend email OTP remains the recovery sign-in path.
 
 > [!CAUTION]
 > Never commit `.env.local`, API tokens, service-account JSON, payment secrets,

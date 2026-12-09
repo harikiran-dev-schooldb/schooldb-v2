@@ -19,7 +19,7 @@ export default async function PwaSettingsPage({ params }: { params: Promise<{ sc
       </div>
       <PageHeader
         title="App & notification settings"
-        description="Notifications, app updates, passkeys, sharing, and device diagnostics."
+        description="Notifications, app updates, sharing, and device diagnostics."
       />
       <PwaControlCenter
         schoolSlug={schoolSlug}

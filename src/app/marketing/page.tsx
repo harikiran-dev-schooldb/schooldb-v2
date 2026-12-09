@@ -325,6 +325,7 @@ export default function MarketingPage() {
               >
                 Find your solution
               </a>
+              <Link href="/marketing/demo" className="inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-white px-5 py-3.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50">Try interactive demo <ArrowRight className="ml-2 size-4" /></Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-500">
               {[

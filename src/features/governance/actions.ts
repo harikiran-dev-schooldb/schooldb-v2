@@ -29,7 +29,7 @@ function finish(schoolSlug: string, message: string, error = false): never {
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) return error.message;
   if (error instanceof z.ZodError) return "Check the form and try again.";
-  console.error("Governance action failed", error);
+  console.error("Governance action failed");
   return "Unable to complete the action. Refresh the inbox before retrying.";
 }
 
@@ -42,6 +42,8 @@ export async function saveGovernancePolicy(schoolSlug: string, form: FormData) {
     });
     const checkerUserId = input.checkerUserId || null;
     await runSerializableTransaction(async tx => {
+      const fresh=await tx.membership.findFirst({where:{schoolId:actor.schoolId,userId:actor.userId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN"]}},include:{school:true}});
+      if(!fresh||!isRouteAllowed(fresh.school,"admissions")||!hasModuleAccess(fresh,"ADMISSIONS","MANAGE"))throw new ApiError(403,"Administrator required.");
       const current = await tx.governancePolicy.findUnique({ where: { schoolId_kind: { schoolId: actor.schoolId, kind: ADMISSION_APPROVAL } } });
       if (await tx.governanceRequest.count({ where: { schoolId: actor.schoolId, kind: ADMISSION_APPROVAL, status: "PENDING" } })) throw new ApiError(409, "Resolve or cancel pending requests before changing the approval policy.");
       if (checkerUserId && !(await tx.membership.findFirst({ where: { schoolId: actor.schoolId, userId: checkerUserId, isActive: true, role: { in: ["SUPER_ADMIN", "SCHOOL_ADMIN"] } } }))) throw new ApiError(400, "Select an active school administrator.");
@@ -68,7 +70,7 @@ export async function decideGovernanceRequest(schoolSlug: string, form: FormData
         const current = await tx.governanceRequest.findFirst({ where: { schoolId: actor.schoolId, id: request.id, status: "PENDING", kind: ADMISSION_APPROVAL } });
         if (!current) throw new ApiError(409, "Request is no longer pending.");
         const membership = await tx.membership.findFirst({ where: { schoolId: actor.schoolId, userId: actor.userId, isActive: true } });
-        if (!membership) throw new ApiError(403, "Active school membership required.");
+        if (!membership || !hasModuleAccess(membership,"ADMISSIONS","MANAGE")) throw new ApiError(403, "Active admissions management membership required.");
         const allowed = input.decision === "CANCELLED"
           ? current.makerUserId === actor.userId || isGovernanceAdmin(membership.role)
           : canDecideApproval({ actorUserId: actor.userId, actorRole: membership.role, ...current });

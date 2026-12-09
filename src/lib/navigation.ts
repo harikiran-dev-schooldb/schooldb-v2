@@ -77,7 +77,8 @@ export const navigation: NavigationItem[] = [
     children: [
       { title: "Report Exports", href: "reports" },
       { title: "School Analytics", href: "management-analytics" },
-      { title: "Presentation Mode", href: "presentation" },
+      { title: "Compliance & Identity", href: "compliance" },
+      { title: "Presentation Mode", href: "presentation", roles: ["SUPER_ADMIN"] },
     ],
   },
   {
@@ -86,6 +87,7 @@ export const navigation: NavigationItem[] = [
     roles: STUDENT_DIRECTORY_ROLES,
     children: [
       { title: "Students", href: "students", roles: STUDENT_DIRECTORY_ROLES },
+      { title: "Alumni", href: "alumni", roles: ADMIN_ROLES },
       {
         title: "Class-wise Report",
         href: "students/class-report",
@@ -117,14 +119,11 @@ export const navigation: NavigationItem[] = [
       { title: "Smart Pipeline", href: "admissions/pipeline" },
       { title: "Approval Inbox", href: "admissions/governance" },
       { title: "Applications", href: "admissions", exact: true },
-      { title: "Enquiries", href: "admissions/intake" },
+      { title: "Enquiries & Follow-ups", href: "admissions/intake" },
       { title: "Fee Structure", href: "admissions/fees" },
       { title: "Entrance & Interviews", href: "admissions/reviews" },
-      { title: "Parent Follow-ups", href: "admissions/follow-ups" },
       { title: "Seat Capacity", href: "admissions/planning", roles: ADMIN_ROLES },
-      { title: "Parent Inbox", href: "admissions/parent-inbox", roles: ADMIN_ROLES },
       { title: "Analytics", href: "admissions/analytics", roles: ADMIN_ROLES },
-      { title: "Recovery", href: "admissions/recovery", roles: ADMIN_ROLES },
       { title: "Setup checklist", href: "admissions/setup", roles: ADMIN_ROLES },
       { title: "Settings", href: "admissions/settings", roles: ADMIN_ROLES },
     ],
@@ -197,7 +196,6 @@ export const navigation: NavigationItem[] = [
         href: "fees/upi-verification",
         roles: FEE_ROLES,
       },
-      { title: "Receipts", href: "fees/receipts", roles: FEE_ROLES },
       {
         title: "Expenses",
         href: "expenses",
@@ -233,6 +231,7 @@ export const navigation: NavigationItem[] = [
     icon: GraduationCap,
     roles: ADMIN_ROLES,
     children: [
+      { title: "Guided Setup", href: "setup", exact: true },
       { title: "Academic Years", href: "academic-year" },
       { title: "Syllabi & Branches", href: "setup/academic-structure" },
       { title: "Classes", href: "classes" },
@@ -305,6 +304,8 @@ export const navigation: NavigationItem[] = [
     children: [
       { title: "Create Announcements", href: "notifications", roles: TEACHING_ROLES },
       { title: "My Inbox", href: "notification-inbox", roles: STAFF_ROLES },
+      { title: "Parent–Teacher Inbox", href: "messages", roles: [...ADMIN_ROLES, "TEACHER"] },
+      { title: "Automation & Alerts", href: "automations", roles: ADMIN_ROLES },
       { title: "WhatsApp Messages", href: "whatsapp", roles: ADMIN_ROLES },
     ],
   },
@@ -326,7 +327,6 @@ export const navigation: NavigationItem[] = [
         roles: ADMIN_ROLES,
       },
       { title: "System Health", href: "system", roles: ADMIN_ROLES },
-      { title: "School Setup", href: "setup", exact: true },
     ],
   },
 ];

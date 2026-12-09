@@ -14,5 +14,5 @@ export function EarlyWarningScanButton({ schoolSlug }: { schoolSlug: string }) {
     if (state.success) toast.success(state.message || "Risk scan completed.");
     if (state.error) toast.error(state.error);
   }, [state]);
-  return <form action={action}><Button variant="outline" disabled={pending}><ScanSearch className="size-4" />{pending ? "Scanning…" : "Scan academic risk"}</Button></form>;
+  return <form action={action}><Button variant="outline" disabled={pending}><ScanSearch className="size-4" />{pending ? "Scanning…" : "Scan student support signals"}</Button></form>;
 }

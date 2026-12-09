@@ -14,13 +14,16 @@ export const PERMISSIONS = {
   FEE_READ: "fees:read",
   ATTENDANCE_READ: "attendance:read",
   STAFF_READ: "staff:read",
+  MANAGE_SCHOOL_PRIVACY: "school-privacy:manage",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
   SUPER_ADMIN: Object.values(PERMISSIONS),
-  SCHOOL_ADMIN: Object.values(PERMISSIONS),
+  SCHOOL_ADMIN: Object.values(PERMISSIONS).filter(
+    (permission) => permission !== PERMISSIONS.MANAGE_SCHOOL_PRIVACY,
+  ),
   TEACHER: [
     PERMISSIONS.STUDENT_DIRECTORY_READ,
     PERMISSIONS.ATTENDANCE_READ,

@@ -68,8 +68,8 @@ export const teacherRepository = {
     });
   },
 
-  create(data: Prisma.TeacherCreateInput) {
-    return prisma.teacher.create({
+  create(data: Prisma.TeacherCreateInput, db: Pick<Prisma.TransactionClient, "teacher"> = prisma) {
+    return db.teacher.create({
       data,
     });
   },

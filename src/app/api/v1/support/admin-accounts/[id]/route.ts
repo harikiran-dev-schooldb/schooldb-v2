@@ -15,6 +15,7 @@ export async function PATCH(request: Request, { params }: Context) {
       actor.userId,
       (await params).id,
       await request.json(),
+      actor,
     );
     await recordAuditLog({
       actor,
@@ -22,7 +23,7 @@ export async function PATCH(request: Request, { params }: Context) {
       action: "UPDATE",
       entityType: "MEMBERSHIP",
       entityId: account.id,
-      summary: "Updated an administrator WhatsApp login account.",
+      summary: "Updated an administrator login account.",
     });
     return ApiResponse.success(account, "Administrator account updated.");
   });

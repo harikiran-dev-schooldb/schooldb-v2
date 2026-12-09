@@ -12,9 +12,10 @@ import {
   resolveEmailOtpAccounts,
   resolveOtpAccounts,
 } from "@/features/auth/otp";
-import { playReviewOtpFor } from "@/features/auth/play-review-login";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, requestIp } from "@/lib/rate-limit";
+import { effectivePrivacyPolicy, isAuthenticationMethodAvailable } from "@/features/privacy/privacy-policy";
+import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
 
 export const runtime = "nodejs";
 
@@ -62,13 +63,13 @@ function isConnectionTimeout(error: unknown) {
 }
 
 function transportErrorDetails(error: unknown) {
-  if (!(error instanceof Error)) return { error: String(error) };
+  if (!(error instanceof Error)) return { category: "unknown" };
   const cause = error.cause;
   const causeCode =
     cause && typeof cause === "object" && "code" in cause
       ? String(cause.code)
       : undefined;
-  return { name: error.name, message: error.message, causeCode };
+  return { timeout: isConnectionTimeout(error), causeCode: causeCode && ["UND_ERR_CONNECT_TIMEOUT", "ETIMEDOUT", "ECONNRESET", "ECONNREFUSED"].includes(causeCode) ? causeCode : undefined };
 }
 
 function providerErrorDetails(payload: string) {
@@ -86,7 +87,7 @@ function providerErrorDetails(payload: string) {
       code: data.error?.code,
       subcode: data.error?.error_subcode,
       type: data.error?.type,
-      message: data.error?.message,
+
       traceId: data.error?.fbtrace_id,
     };
   } catch {
@@ -136,6 +137,8 @@ async function sendEmailOtp(input: {
   }
 
   const ip = requestIp(input.request);
+  const globalLimit = await consumeRateLimit("otp-send-global-email", email, 15, OTP_RATE_LIMIT_WINDOW_MS);
+  if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
   const [emailRateLimit, ipRateLimit] = await Promise.all([
     consumeRateLimit(
       `otp-send-email:${input.school.id}`,
@@ -214,6 +217,7 @@ async function sendEmailOtp(input: {
       consumedAt: null,
       attempts: 0,
       lastSentAt: new Date(),
+      method: "EMAIL_OTP",
     },
     create: {
       schoolId: input.school.id,
@@ -222,6 +226,7 @@ async function sendEmailOtp(input: {
       phoneHash: hashedEmail,
       codeHash,
       expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
+      method: "EMAIL_OTP",
     },
   });
 
@@ -256,7 +261,7 @@ async function sendEmailOtp(input: {
     });
     console.error("EMAIL OTP REQUEST FAILED", {
       requestId: input.request.headers.get("x-vercel-id"),
-      emailDomain: email.split("@")[1],
+
       ...transportErrorDetails(error),
     });
     return Response.json(
@@ -271,7 +276,7 @@ async function sendEmailOtp(input: {
     const payload = await response.text().catch(() => "");
     console.error("EMAIL OTP DELIVERY FAILED", {
       requestId: input.request.headers.get("x-vercel-id"),
-      emailDomain: email.split("@")[1],
+
       status: response.status,
       responseLength: payload.length,
     });
@@ -300,12 +305,27 @@ export async function POST(request: Request) {
 
     const school = await prisma.school.findUnique({
       where: { slug: parsed.data.schoolSlug },
-      select: { id: true, name: true },
+      select: { id: true, name: true, privacyPolicy: true },
     });
     if (!school)
       return Response.json({ error: "School not found." }, { status: 404 });
 
+    const privacyPolicy = effectivePrivacyPolicy(school.privacyPolicy);
+    const method = "email" in parsed.data ? "EMAIL_OTP" : "MOBILE_OTP";
+    if (!isAuthenticationMethodAvailable(privacyPolicy, method)) {
+      return Response.json(
+        { error: method === "EMAIL_OTP" ? "Email OTP is disabled for this school." : "Mobile OTP is disabled for this school." },
+        { status: 403 },
+      );
+    }
+
     if ("email" in parsed.data) {
+      if (!schoolDbEmailOtpEnabled(process.env)) {
+        return Response.json(
+          { error: "SchoolDB email OTP is not enabled." },
+          { status: 503 },
+        );
+      }
       return sendEmailOtp({
         request,
         school,
@@ -321,10 +341,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
 
-    const reviewOtp = playReviewOtpFor(parsed.data.schoolSlug, phone);
     const phoneNumberId = process.env.META_PHONE_NUMBER_ID;
     const accessToken = process.env.META_WA_TOKEN;
-    if (!reviewOtp && (!phoneNumberId || !accessToken)) {
+    if (!phoneNumberId || !accessToken) {
       return Response.json(
         { error: "WhatsApp login is not configured yet." },
         { status: 503 },
@@ -332,6 +351,8 @@ export async function POST(request: Request) {
     }
 
     const ip = requestIp(request);
+    const globalLimit = await consumeRateLimit("otp-send-global-phone", phone, 15, OTP_RATE_LIMIT_WINDOW_MS);
+    if (!globalLimit.allowed) return Response.json({ error: "Too many code requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSeconds) } });
     const [phoneRateLimit, ipRateLimit] = await Promise.all([
       consumeRateLimit(
         `otp-send-phone:${school.id}`,
@@ -385,7 +406,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const code = reviewOtp ?? generateOtp();
+    const code = generateOtp();
     const codeHash = otpHash(school.id, phone, code);
     await prisma.otpChallenge.upsert({
       where: {
@@ -400,6 +421,7 @@ export async function POST(request: Request) {
         consumedAt: null,
         attempts: 0,
         lastSentAt: new Date(),
+        method: "MOBILE_OTP",
       },
       create: {
         schoolId: school.id,
@@ -408,12 +430,9 @@ export async function POST(request: Request) {
         phoneHash: hashedPhone,
         codeHash,
         expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
+        method: "MOBILE_OTP",
       },
     });
-
-    // Google Play reviewers use the submitted fixed code for this isolated
-    // test tenant, so no WhatsApp message is sent for that single account.
-    if (reviewOtp) return Response.json(genericSuccess);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), WHATSAPP_TIMEOUT_MS);
@@ -459,7 +478,7 @@ export async function POST(request: Request) {
       });
       console.error("WHATSAPP OTP REQUEST FAILED", {
         requestId: request.headers.get("x-vercel-id"),
-        phoneEnding: phone.slice(-4),
+
         ...transportErrorDetails(error),
       });
       if (isConnectionTimeout(error)) {
@@ -490,7 +509,7 @@ export async function POST(request: Request) {
       });
       console.error("WHATSAPP OTP RESPONSE READ FAILED", {
         requestId: request.headers.get("x-vercel-id"),
-        phoneEnding: phone.slice(-4),
+
         status: whatsappResponse.status,
         ...transportErrorDetails(error),
       });
@@ -504,7 +523,7 @@ export async function POST(request: Request) {
       console.error("WHATSAPP OTP DELIVERY FAILED", {
         requestId: request.headers.get("x-vercel-id"),
         status: whatsappResponse.status,
-        phoneEnding: phone.slice(-4),
+
         ...providerErrorDetails(whatsappPayload),
       });
       await discardOtpChallenge({
@@ -520,7 +539,7 @@ export async function POST(request: Request) {
 
     return Response.json(genericSuccess);
   } catch (error) {
-    console.error("SEND OTP ERROR", error);
+    console.error("SEND OTP ERROR", transportErrorDetails(error));
     return Response.json(
       { error: "Unable to send the code right now." },
       { status: 500 },

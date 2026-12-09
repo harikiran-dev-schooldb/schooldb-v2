@@ -45,6 +45,7 @@ type Props = {
 
 type PaymentFilters = {
   search: string;
+  academicYearId: string;
   paymentMode: string;
   installmentName: string;
   fromDate: string;
@@ -53,6 +54,7 @@ type PaymentFilters = {
 
 const EMPTY_FILTERS: PaymentFilters = {
   search: "",
+  academicYearId: "",
   paymentMode: "",
   installmentName: "",
   fromDate: "",
@@ -118,6 +120,10 @@ export function PaymentHistoryContainer({ params }: Props) {
 
     if (currentFilters.search.trim()) {
       queryParams.set("search", currentFilters.search.trim());
+    }
+
+    if (currentFilters.academicYearId) {
+      queryParams.set("academicYearId", currentFilters.academicYearId);
     }
 
     if (currentFilters.paymentMode) {
@@ -365,6 +371,7 @@ export function PaymentHistoryContainer({ params }: Props) {
 
       <PaymentHistoryFilters
         search={filters.search}
+        academicYearId={filters.academicYearId}
         paymentMode={filters.paymentMode}
         installmentName={filters.installmentName}
         installmentOptions={installmentOptions}
@@ -372,6 +379,7 @@ export function PaymentHistoryContainer({ params }: Props) {
         toDate={filters.toDate}
         loading={loading}
         onSearchChange={(value) => updateFilter("search", value)}
+        onAcademicYearChange={(value) => updateFilter("academicYearId", value)}
         onPaymentModeChange={(value) => updateFilter("paymentMode", value)}
         onInstallmentNameChange={(value) => updateFilter("installmentName", value)}
         onFromDateChange={(value) => updateFilter("fromDate", value)}

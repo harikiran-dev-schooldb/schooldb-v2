@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { getAnalyticsSettings } from "@/features/reports/analytics-settings";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
+import { interventionSignal } from "./intervention-signal";
+
 import { z } from "zod";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -190,6 +196,17 @@ export async function generateEarlyWarnings(
 ): Promise<WorkflowActionState> {
   void _previous;
   const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) || !canCreateStrategicWorkflow(actor)) {
+    return { error: "You do not have permission to generate confidential interventions.", success: false };
+  }
+  const canRead = (route: string) =>
+    isRouteAllowed(actor.school, route) && isMemberRouteAllowed(actor, route);
+  const scanExams = canRead("exams");
+  const scanAttendance = canRead("attendance/reports/low");
+  if (!scanExams && !scanAttendance) {
+    return { error: "Enable examination or attendance reporting access before scanning.", success: false };
+  }
+
   const activeYear = await prisma.academicYear.findFirst({
     where: { schoolId: actor.schoolId, active: true },
     orderBy: { startDate: "desc" },
@@ -197,20 +214,29 @@ export async function generateEarlyWarnings(
   });
   if (!activeYear) return { error: "Create an active academic year before scanning risk.", success: false };
 
-  const failedMarks = await prisma.studentExamMark.findMany({
-    where: {
-      schoolId: actor.schoolId,
-      status: { in: ["PRESENT", "ABSENT"] },
-      studentEnrollment: { academicYearId: activeYear.id, active: true, student: { status: "ACTIVE" } },
-      examSchedule: { exam: { academicYearId: activeYear.id, status: { in: ["PUBLISHED", "COMPLETED"] } } },
-    },
-    select: {
-      status: true,
-      marksObtained: true,
-      studentEnrollmentId: true,
-      examSchedule: { select: { passMarks: true, assessmentType: true } },
-    },
-  });
+  const [failedMarks, attendance] = await Promise.all([
+    scanExams ? prisma.studentExamMark.findMany({
+      where: {
+        schoolId: actor.schoolId,
+        status: { in: ["PRESENT", "ABSENT"] },
+        studentEnrollment: { academicYearId: activeYear.id, active: true, student: { status: "ACTIVE" } },
+        examSchedule: { exam: { academicYearId: activeYear.id, status: { in: ["PUBLISHED", "COMPLETED"] } } },
+      },
+      select: {
+        status: true,
+        marksObtained: true,
+        studentEnrollmentId: true,
+        examSchedule: { select: { passMarks: true, assessmentType: true } },
+      },
+    }) : Promise.resolve([]),
+    scanAttendance ? getAnalyticsSettings(actor.schoolId).then(async (settings) => {
+      const report = await attendanceService.lowAttendanceReport(
+        actor.schoolId, activeYear.id, undefined, undefined, undefined, undefined, settings.lowAttendanceThreshold,
+      );
+      return { threshold: settings.lowAttendanceThreshold, students: report.students ?? [] };
+    }) : Promise.resolve({ threshold: 0, students: [] }),
+  ]);
+
   const failures = new Map<string, number>();
   for (const mark of failedMarks) {
     const failed = mark.status === "ABSENT" || (
@@ -221,61 +247,78 @@ export async function generateEarlyWarnings(
     );
     if (failed) failures.set(mark.studentEnrollmentId, (failures.get(mark.studentEnrollmentId) ?? 0) + 1);
   }
-  if (failures.size === 0) return { error: "", success: true, message: "No new academic-risk signals were found." };
+  const attendanceByStudent = new Map(attendance.students.map((student) => [
+    student.studentId, { percentage: student.attendancePercentage, sessions: student.total, threshold: attendance.threshold },
+  ]));
+  const lowAttendanceIds = [...attendanceByStudent].filter(([, signal]) => interventionSignal(0, signal)).map(([id]) => id);
+  if (!failures.size && !lowAttendanceIds.length) {
+    return { error: "", success: true, message: "No eligible intervention signals were found." };
+  }
 
   const enrollments = await prisma.studentEnrollment.findMany({
-    where: { id: { in: [...failures.keys()] }, schoolId: actor.schoolId, academicYearId: activeYear.id, active: true },
+    where: {
+      schoolId: actor.schoolId, academicYearId: activeYear.id, active: true, student: { status: "ACTIVE" },
+      OR: [{ id: { in: [...failures.keys()] } }, { studentId: { in: lowAttendanceIds } }],
+    },
     select: {
-      id: true,
+      id: true, studentId: true,
       student: { select: { fullName: true, admissionNo: true } },
       class: { select: { name: true } },
       section: { select: { name: true } },
     },
   });
-  const existing = await prisma.strategicWorkflow.findMany({
-    where: {
-      schoolId: actor.schoolId,
-      type: "EARLY_WARNING",
-      studentEnrollmentId: { in: enrollments.map(({ id }) => id) },
-      status: { notIn: ["COMPLETED", "CANCELLED"] },
-    },
-    select: { studentEnrollmentId: true },
-  });
-  const existingIds = new Set(existing.map(({ studentEnrollmentId }) => studentEnrollmentId));
-  const candidates = enrollments.filter(({ id }) => !existingIds.has(id)).slice(0, 200);
+  const signals = enrollments.flatMap((enrollment) => {
+    const signal = interventionSignal(failures.get(enrollment.id) ?? 0, attendanceByStudent.get(enrollment.studentId));
+    return signal ? [{ enrollment, signal }] : [];
+  }).sort((a, b) => Number(b.signal.priority === "HIGH") - Number(a.signal.priority === "HIGH") ||
+    b.signal.failedResults - a.signal.failedResults || a.enrollment.id.localeCompare(b.enrollment.id));
 
-  await prisma.$transaction(async (tx) => {
-    for (const enrollment of candidates) {
-      const failureCount = failures.get(enrollment.id) ?? 0;
-      await tx.strategicWorkflow.create({
-        data: {
-          schoolId: actor.schoolId,
-          type: "EARLY_WARNING",
-          title: `Academic risk · ${enrollment.student.fullName || enrollment.student.admissionNo}`,
-          description: `${failureCount} failed or absent subject result${failureCount === 1 ? "" : "s"} detected for ${enrollment.class.name}-${enrollment.section.name}. Review the subject pattern and agree an intervention with the family.`,
-          status: "OPEN",
-          priority: failureCount >= 3 ? "HIGH" : "NORMAL",
-          confidential: true,
-          ownerUserId: actor.userId,
-          createdByUserId: actor.userId,
-          studentEnrollmentId: enrollment.id,
-          dueAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          metadata: { source: "ACADEMIC_RISK_SCAN", academicYear: activeYear.name, failedSubjects: failureCount } satisfies Prisma.InputJsonValue,
-          events: { create: { schoolId: actor.schoolId, actorUserId: actor.userId, type: "CREATED", message: "Created by the academic-risk scan." } },
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.strategicWorkflow.findMany({
+        where: {
+          schoolId: actor.schoolId, type: "EARLY_WARNING",
+          studentEnrollmentId: { in: signals.map(({ enrollment }) => enrollment.id) },
+          status: { notIn: ["COMPLETED", "CANCELLED"] },
         },
+        select: { studentEnrollmentId: true },
       });
-    }
-    if (candidates.length > 0) {
-      await writeAuditLog(tx, {
-        actor,
-        module: "ACADEMICS",
-        action: "CREATE",
-        entityType: "EARLY_WARNING_BATCH",
-        summary: `Created ${candidates.length} early-warning workflow${candidates.length === 1 ? "" : "s"} from examination risk signals.`,
-        metadata: { academicYear: activeYear.name, created: candidates.length },
-      });
-    }
-  });
-  revalidatePath(workflowPath(schoolSlug));
-  return { error: "", success: true, message: candidates.length > 0 ? `Created ${candidates.length} early-warning workflows.` : "All detected risks already have an active workflow." };
+      const existingIds = new Set(existing.map(({ studentEnrollmentId }) => studentEnrollmentId));
+      const eligible = signals.filter(({ enrollment }) => !existingIds.has(enrollment.id));
+      const candidates = eligible.slice(0, 200);
+      for (const { enrollment, signal } of candidates) {
+        await tx.strategicWorkflow.create({
+          data: {
+            schoolId: actor.schoolId,
+            type: "EARLY_WARNING",
+            title: `Student support review · ${enrollment.student.fullName || enrollment.student.admissionNo}`,
+            description: `${signal.reasons.join("; ")}. Class ${enrollment.class.name}-${enrollment.section.name}. Verify the records and context before agreeing support with the family. These are observed signals, not a prediction.`,
+            status: "OPEN",
+            priority: signal.priority,
+            confidential: true,
+            ownerUserId: actor.userId,
+            createdByUserId: actor.userId,
+            studentEnrollmentId: enrollment.id,
+            dueAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            metadata: { source: "STUDENT_SUPPORT_SCAN", academicYear: activeYear.name, failedResults: signal.failedResults, lowAttendance: signal.lowAttendance, reasons: signal.reasons } satisfies Prisma.InputJsonValue,
+            events: { create: { schoolId: actor.schoolId, actorUserId: actor.userId, type: "CREATED", message: "Created for staff review from observed exam or attendance signals." } },
+          },
+        });
+      }
+      if (candidates.length) {
+        await writeAuditLog(tx, {
+          actor, module: "ACADEMICS", action: "CREATE", entityType: "EARLY_WARNING_BATCH",
+          summary: `Created ${candidates.length} confidential student support reviews.`,
+          metadata: { academicYear: activeYear.name, created: candidates.length, scanExams, scanAttendance },
+        });
+      }
+      return { created: candidates.length, remaining: eligible.length - candidates.length };
+    }, { isolationLevel: "Serializable", timeout: 30000 });
+    revalidatePath(workflowPath(schoolSlug));
+    return { error: "", success: true, message: result.created
+      ? `Created ${result.created} student support reviews.${result.remaining ? ` ${result.remaining} remain; run again to continue.` : ""}`
+      : "All detected signals already have an active review." };
+  } catch {
+    return { error: "Unable to complete the intervention scan. No partial batch was saved. Refresh and try again.", success: false };
+  }
 }

@@ -22,6 +22,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDate } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
+import { SupportAutomationPanel } from "./SupportAutomationPanel";
 
 type Params = Promise<{ schoolSlug: string }>;
 type Query = Promise<{ status?: string; q?: string; page?: string; priority?: string; source?: string; unread?: string }>;
@@ -124,6 +125,7 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
 
   return (
     <PageContainer>
+      {["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role)&&<SupportAutomationPanel schoolId={membership.schoolId} schoolSlug={schoolSlug}/>}
       <PageHeader
         title="Support & Parent Queries"
         description="Review every request from parents and the School Support app in one queue."

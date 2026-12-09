@@ -1,6 +1,8 @@
 import type { Prisma } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
 import { requireMembership, teacherClassScope } from "@/lib/auth";
 import { isSelfServiceRole } from "@/lib/access-control";
 import { listAccessibleStudents } from "@/lib/student-access";
@@ -11,6 +13,7 @@ export async function notificationContext(schoolSlug: string) {
 
   if (!isSelfServiceRole(membership.role)) {
     const audience: Prisma.AnnouncementWhereInput[] = [{ targetType: "SCHOOL" }];
+    if (process.env.ADMISSION_STAFF_REMINDERS_ENABLED === "true" && hasModuleAccess(membership,"ADMISSIONS","VIEW") && isRouteAllowed(membership.school,"admissions")) audience.push({targetType:"ADMISSION_STAFF",targetId:membership.id});
 
     if (["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)) {
       audience.push({ targetType: "ADMIN" });
