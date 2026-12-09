@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.privacy.ContactAccessPreviewPanel
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,6 +98,7 @@ internal fun PrincipalCommandCentre(
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(school.schoolName, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (selectedThread == null) item { ContactAccessPreviewPanel() }
         if (failed) {
             item {
                 Text("Unable to load live information. Check your connection and school permissions.",

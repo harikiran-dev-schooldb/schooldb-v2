@@ -19,6 +19,7 @@ import {
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { ProtectedStudentContacts } from "@/features/contact-access/ContactAccessWorkspace";
 import { StudentProfileHeader } from "./StudentProfileHeader";
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentEnrollmentTab } from "./StudentEnrollmentTab";
@@ -44,6 +45,7 @@ type Enrollment = {
 };
 
 export type StudentProfileData = {
+  contactPrivacyPreview?: boolean;
   id: string;
   admissionNo: string;
   fullName: string | null;
@@ -221,6 +223,7 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
     <div className="space-y-3 sm:space-y-4">
       <Button asChild variant="ghost" size="sm"><Link href={`/${school.slug}/students`}><ArrowLeft className="size-4" /> Student directory</Link></Button>
       <StudentProfileHeader student={student} />
+      {student.contactPrivacyPreview && <ProtectedStudentContacts studentId={studentId} />}
       {canExportCompleteReport ? <div className="flex flex-wrap items-center gap-2"><StudentOverallReport studentId={studentId} />
         {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/compliance?studentId=${encodeURIComponent(studentId)}`}>APAAR & compliance</Link></Button>}
         {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link></Button>}

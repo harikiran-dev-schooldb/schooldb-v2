@@ -344,6 +344,7 @@ const SELF_SERVICE_API_PREFIXES = [
 ] as const;
 
 const ROLE_ONLY_API_PREFIXES = [
+  "/api/v1/contact-access",
   "/api/v1/bulk-admin",
   "/api/v1/mobile/admin/command-centre",
   "/api/v1/analytics-settings",

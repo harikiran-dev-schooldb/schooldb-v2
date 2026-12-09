@@ -589,9 +589,10 @@ model Membership {
   school                   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  contactAccessRequests ContactAccessRequest[]
+  contactAccessRequests ContactAccessRequest[] @relation("ContactRequestMember")
+  contactAccessGrants ContactAccessGrant[] @relation("ContactGrantMember")
 
-  @@unique([schoolId, id], map: "Membership_schoolId_id_key")
+  @@unique([schoolId, id])
   @@unique([userId, schoolId])
   @@unique([schoolId, loginEmail])
   @@index([schoolId, isActive, role])
@@ -3798,64 +3799,92 @@ model BusinessRenewalAlert {
   @@index([acknowledgedAt,createdAt])
 }
 
-model ContactAccessRequest {
-  id                 String   @id @default(cuid())
-  schoolId           String
-  membershipId       String
-  requesterRole      String
-  purpose            String
-  requestedScope     Json
-  status             String   @default("PENDING")
-  resolvedBy         String?
-  resolvedAt         DateTime?
-  createdAt          DateTime @default(now())
-  membership         Membership @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade, map: "ContactAccessRequest_actor_fkey")
-  grant              ContactAccessGrant?
 
-  @@unique([schoolId, membershipId, id], map: "ContactAccessRequest_tenant_actor_id_key")
-  @@index([schoolId, status, createdAt], map: "ContactAccessRequest_inbox_idx")
-  @@index([schoolId, membershipId, createdAt], map: "ContactAccessRequest_actor_idx")
+enum ContactAccessScope {
+  ASSIGNED_CLASSES
+  SELECTED
+  SCHOOL_WIDE
+}
+
+enum ContactRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContactViewReason {
+  ATTENDANCE
+  EMERGENCY
+  PARENT_MEETING
+  OTHER
+}
+
+enum ContactAccessAction {
+  REQUESTED
+  APPROVED
+  REJECTED
+  REVOKED
+  REVEALED
+  DENIED
+}
+
+model ContactAccessRequest {
+  id                   String               @id @default(cuid())
+  schoolId             String
+  membershipId         String
+  purpose              String               @db.VarChar(500)
+  scope                ContactAccessScope
+  classIds             String[]             @default([])
+  sectionIds           String[]             @default([])
+  status               ContactRequestStatus @default(PENDING)
+  createdAt            DateTime             @default(now())
+  resolvedAt           DateTime?
+  resolvedBy           String?
+  requester            Membership           @relation("ContactRequestMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+  grant                ContactAccessGrant?
+  @@unique([schoolId, membershipId, id])
+  @@index([schoolId, status, createdAt])
+  @@index([schoolId, membershipId, createdAt])
 }
 
 model ContactAccessGrant {
-  id                 String   @id @default(cuid())
-  schoolId           String
-  membershipId       String
-  requestId          String
-  approvedRole       String
-  approvedBy         String
-  scope              Json
-  enabled            Boolean  @default(true)
-  expiresAt          DateTime
-  revokedAt          DateTime?
-  revokedBy          String?
-  createdAt          DateTime @default(now())
-  request            ContactAccessRequest @relation(fields: [schoolId, membershipId, requestId], references: [schoolId, membershipId, id], onDelete: Cascade, map: "ContactAccessGrant_request_fkey")
-
-  @@unique([schoolId, membershipId, requestId], map: "ContactAccessGrant_request_key")
-  @@index([schoolId, membershipId, enabled, expiresAt], map: "ContactAccessGrant_lookup_idx")
+  id                   String             @id @default(cuid())
+  schoolId             String
+  membershipId         String
+  requestId            String
+  scope                ContactAccessScope
+  classIds             String[]           @default([])
+  sectionIds           String[]           @default([])
+  approvedBy           String
+  approvedAt           DateTime           @default(now())
+  expiresAt            DateTime?
+  revokedAt            DateTime?
+  revokedBy            String?
+  member               Membership         @relation("ContactGrantMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+  request              ContactAccessRequest @relation(fields: [schoolId, membershipId, requestId], references: [schoolId, membershipId, id], onDelete: Cascade)
+  @@unique([schoolId, membershipId, requestId])
+  @@index([schoolId, membershipId, expiresAt])
+  @@index([schoolId, expiresAt])
 }
 
-// Historical identity snapshots intentionally have no cascading foreign keys.
-// No raw phone, recovery code, key, free-form metadata or session token columns.
 model ContactAccessEvent {
-  id                    String   @id @default(cuid())
-  schoolId              String
-  actorMembershipId     String
-  actorRole             String
-  studentId             String?
-  contactField          String?
-  classId               String?
-  sectionId             String?
-  reason                String?
-  action                String
-  outcome               String
-  grantId               String?
-  requestId             String?
-  sessionFingerprint    String?
-  deviceFingerprint     String?
-  createdAt             DateTime @default(now())
-
-  @@index([schoolId, createdAt], map: "ContactAccessEvent_timeline_idx")
-  @@index([schoolId, actorMembershipId, createdAt], map: "ContactAccessEvent_actor_idx")
+  id                   String              @id @default(cuid())
+  schoolId             String
+  actorMembershipId    String
+  actorRole            Role
+  targetMembershipId   String?
+  studentId            String?
+  classId              String?
+  sectionId            String?
+  requestId            String?
+  grantId              String?
+  field                String?             @db.VarChar(32)
+  reason               ContactViewReason?
+  action               ContactAccessAction
+  decisionCode         String              @db.VarChar(40)
+  sessionFingerprint   String?             @db.VarChar(64)
+  deviceFingerprint    String?             @db.VarChar(64)
+  createdAt            DateTime            @default(now())
+  @@index([schoolId, createdAt])
+  @@index([schoolId, actorMembershipId, createdAt])
 }

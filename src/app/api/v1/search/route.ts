@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireTenant, teacherClassScope } from "@/lib/auth";
 import { isRouteAllowed } from "@/lib/route-access";
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     const schoolSlug = membership.school.slug;
     const phoneDigits = query.replace(/\D/g, "");
     const phoneQuery = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
-    const phoneFilters = phoneQuery.length >= 3
+    const phoneFilters = !contactAccessPreviewEnabled(schoolId) && phoneQuery.length >= 3
       ? [
           { phone: { contains: phoneQuery, mode: "insensitive" as const } },
           { alternatePhone: { contains: phoneQuery, mode: "insensitive" as const } },
