@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // Reduce peak compiler memory without bypassing TypeScript or security checks.
+  experimental: {
+    webpackMemoryOptimizations: true,
+    webpackBuildWorker: true,
+    parallelServerCompiles: false,
+    parallelServerBuildTraces: false,
+  },
+  productionBrowserSourceMaps: false,
   allowedDevOrigins: ["*.trycloudflare.com"],
   async rewrites() {
     return [
