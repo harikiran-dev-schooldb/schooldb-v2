@@ -20,13 +20,14 @@ jobs:
           npm view archiver version engines dependencies --json
           npm view archiver-utils version engines dependencies --json
           npm view glob version engines --json
-          archive_version="$(npm view archiver version)"
-          npm pkg set "overrides.exceljs.archiver=$archive_version"
+          # Archiver 8 changed the CommonJS callable export expected by ExcelJS.
+          npm pkg set 'overrides.exceljs.archiver=7.0.1'
+          npm pkg set 'overrides.archiver-utils.glob=15.0.3'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Validate reproducible install and Excel compatibility
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npm ls unzipper glob --omit=dev
+          npm ls unzipper glob archiver archiver-utils --omit=dev
           node scripts/verify-excel-dependency-candidate.mjs
       - name: Check production security audit
         run: npm audit --omit=dev --audit-level=moderate
