@@ -268,7 +268,14 @@ export async function revealLegacyContact(value: unknown) {
   return result;
 }
 
-export async function contactAccessWorkspace() {
+const staffPageSize = 50;
+const staffQuerySchema = z.object({
+  page: z.coerce.number().int().min(0).max(10000).default(0),
+  search: z.string().trim().max(100).default(""),
+}).strict();
+
+export async function contactAccessWorkspace(query: unknown = {}) {
+  const staffQuery = staffQuerySchema.parse(query);
   const context = await authenticatedContext();
   return prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
@@ -276,6 +283,19 @@ export async function contactAccessWorkspace() {
     if (!isPrincipal && (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW"))) throw new ApiError(403, "Contact access is unavailable.");
     const now = new Date();
     const where = { schoolId: member.schoolId, ...(isPrincipal ? {} : { membershipId: member.id }) };
+    const terms = staffQuery.search.split(/\s+/).filter(Boolean);
+    const staffWhere: Prisma.MembershipWhereInput = {
+      schoolId: member.schoolId, isActive: true, id: { not: member.id },
+      role: { in: ["TEACHER", "RECEPTIONIST", "ACCOUNTANT", "SCHOOL_ADMIN"] },
+      AND: terms.map(term => ({
+        OR: [
+          { user: { firstName: { contains: term, mode: "insensitive" } } },
+          { user: { lastName: { contains: term, mode: "insensitive" } } },
+          { designation: { contains: term, mode: "insensitive" } },
+          ...(["TEACHER", "RECEPTIONIST", "ACCOUNTANT", "SCHOOL_ADMIN"].filter(role => role.includes(term.toUpperCase())).map(role => ({ role: role as Role }))),
+        ],
+      })),
+    };
     const [requests, grants, classes, events, bulk, denied, staffMembers] = await Promise.all([
       tx.contactAccessRequest.findMany({ where, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 50, select: { id: true, membershipId: true, purpose: true, scope: true, classIds: true, sectionIds: true, status: true, createdAt: true, requester: { select: { role: true, designation: true, user: { select: { firstName: true, lastName: true } } } } } }),
       tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { id: true, schoolId: true, isActive: true, role: true, designation: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } } } }),
@@ -283,7 +303,7 @@ export async function contactAccessWorkspace() {
       isPrincipal ? tx.contactAccessEvent.findMany({ where: { schoolId: member.schoolId }, orderBy: { createdAt: "desc" }, take: 100 }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "REVEALED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "DENIED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
-      isPrincipal ? tx.membership.findMany({ where: { schoolId: member.schoolId, isActive: true, id: { not: member.id }, role: { in: ["TEACHER", "RECEPTIONIST", "ACCOUNTANT", "SCHOOL_ADMIN"] } }, orderBy: [{ role: "asc" }, { id: "asc" }], take: 200, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
+      isPrincipal ? tx.membership.findMany({ where: staffWhere, orderBy: [{ role: "asc" }, { id: "asc" }], skip: staffQuery.page * staffPageSize, take: staffPageSize + 1, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
     ]);
     const actorIds = [...new Set([...events.map(e => e.actorMembershipId), ...bulk.map(e => e.actorMembershipId), ...denied.map(e => e.actorMembershipId)])];
     const actors = isPrincipal ? await tx.membership.findMany({ where: { schoolId: member.schoolId, id: { in: actorIds } }, select: { id: true, designation: true, user: { select: { firstName: true, lastName: true } } } }) : [];
@@ -294,7 +314,8 @@ export async function contactAccessWorkspace() {
     const deniedThreshold = threshold(process.env.CONTACT_ACCESS_PREVIEW_DENIED_THRESHOLD, 5);
     return {
       enabled: true as const, isPrincipal, role: member.role, schoolId: member.schoolId, requestsEnabled: member.contactAccessRequestsEnabled,
-      staff: staffMembers.filter(isContactRequester).map(staff => ({ id: staff.id, name: label(staff.user), role: staff.role, enabled: staff.contactAccessRequestsEnabled, canRequest: hasModuleAccess(staff, "STUDENTS", "VIEW") })),
+      staffPage: { page: staffQuery.page, search: staffQuery.search, hasMore: isPrincipal && staffMembers.length > staffPageSize },
+      staff: staffMembers.slice(0, staffPageSize).filter(isContactRequester).map(staff => ({ id: staff.id, name: label(staff.user), role: staff.role, enabled: staff.contactAccessRequestsEnabled, canRequest: hasModuleAccess(staff, "STUDENTS", "VIEW") })),
       requests: requests.map(({ requester, ...request }) => ({ ...request, name: label(requester.user), role: requester.role, designation: requester.designation })),
       grants: grants.map(({ member: staff, ...grant }) => ({ ...grant, name: label(staff.user), role: staff.role, state: grant.revokedAt ? "REVOKED" : (!staff.isActive || !staff.contactAccessRequestsEnabled || !isContactRequester(staff) || !hasModuleAccess(staff,"STUDENTS","VIEW") || !validContactScope(staff,grant)) ? "DISABLED" : grant.expiresAt !== null && grant.expiresAt <= now ? "EXPIRED" : "ACTIVE" })),
       classes,
