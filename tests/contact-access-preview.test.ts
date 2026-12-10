@@ -80,3 +80,21 @@ test("legacy reveal denies inactive students and bounds finite grant display tim
   assert.ok(code.includes("Math.min(30, Math.floor((grant.expiresAt.getTime() - Date.now()) / 1000))"));
   assert.ok(code.includes("if (hideAfterSeconds < 1)"));
 });
+
+test("both preview clients honor the server reveal interval and subtract elapsed request time", () => {
+  const web = source("src/features/contact-access/ContactAccessWorkspace.tsx");
+  const android = source("android/app/src/main/java/com/schooldb/mobile/privacy/ContactAccessPreviewPanel.kt");
+  assert.ok(web.includes("performance.now()-startedAt"));
+  assert.ok(web.includes("setTimeout(clear,remainingMs)"));
+  assert.ok(web.includes("remainingMs<=0||document.hidden||!document.hasFocus()"));
+  assert.ok(android.includes('optInt("hideAfterSeconds", 0)'));
+  assert.ok(android.includes("elapsedRealtime() - startedAt"));
+  assert.ok(android.includes("delay(remainingMs)"));
+  assert.ok(android.includes("Lifecycle.State.RESUMED"));
+});
+test("unreviewed historical audit summaries and exports are held in the preview", () => {
+  const page = source("src/app/[schoolSlug]/(app)/audit-logs/page.tsx");
+  const route = source("src/app/[schoolSlug]/(app)/audit-logs/export/route.ts");
+  assert.ok(page.indexOf("if (contactAccessPreviewEnabled(membership.schoolId))") < page.indexOf("prisma.auditLog.findMany"));
+  assert.ok(route.indexOf("if (contactAccessPreviewEnabled(actor.schoolId))") < route.indexOf("prisma.auditLog.findMany"));
+});

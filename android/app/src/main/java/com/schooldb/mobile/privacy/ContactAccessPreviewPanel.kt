@@ -227,11 +227,14 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                     work = coroutine.launch {
                         try {
                             val payload = JSONObject().put("studentId", studentId).put("field", field).put("reason", reason)
+                            val startedAt = android.os.SystemClock.elapsedRealtime()
                             val result = withContext(Dispatchers.IO) { api.post(CONTACT_PATH, JSONObject().put("action", "reveal").put("input", payload)) }
-                            if (Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) {
+                            val seconds = result.optInt("hideAfterSeconds", 0)
+                            val remainingMs = if (seconds in 1..30) seconds * 1000L - (android.os.SystemClock.elapsedRealtime() - startedAt) else 0L
+                            if (remainingMs > 0 && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && Clerk.activeUser?.id == userId && runCatching { SchoolContext.schoolSlug() }.getOrNull() == school) {
                                 phone = result.optString("phone").takeUnless { it == "null" }.orEmpty()
                                 busy = false
-                                delay(30_000L)
+                                delay(remainingMs)
                                 phone = ""
                             }
                         } catch (cancelled: CancellationException) {
@@ -244,7 +247,7 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
                 }
             }) { Icon(if (phone.isEmpty()) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, contentDescription = null); Text(if (phone.isEmpty()) "Reveal contact" else "Hide contact", modifier = Modifier.padding(start = 6.dp)) }
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-            Text("Live only · Automatically hidden after 30 seconds", style = MaterialTheme.typography.bodySmall)
+            Text("Live only · Hidden within 30 seconds or sooner when permission expires", style = MaterialTheme.typography.bodySmall)
         }
     }
     ContactAccessPreviewPanel(compact = compact)

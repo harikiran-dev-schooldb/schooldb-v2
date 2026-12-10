@@ -9,6 +9,7 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { ApiError } from "@/lib/errors";
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { auditWhere, auditQuery, AUDIT_STAFF_ROLES, type AuditFilters } from "@/lib/audit-filters";
 import { auditToday, auditDateBoundary, auditChange, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
 
@@ -63,6 +64,9 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
   );
   if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)) {
     throw new ApiError(403, "Administrator required.");
+  }
+  if (contactAccessPreviewEnabled(membership.schoolId)) {
+    return <PageContainer><PageHeader title="Staff Activity & Audit Centre" description="Historical audit details are temporarily unavailable during the contact privacy preview. All audit records are retained. The designated Principal can review contact-access events in the contact workspace." /></PageContainer>;
   }
   const q = filters.q?.trim();
   const actor = filters.actor?.trim();
