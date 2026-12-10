@@ -1,7 +1,7 @@
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { requireTenant } from "@/lib/auth";
+import { privacySafeStudentActivity } from "@/lib/privacy-safe-projection";
 
 import { studentActivityService } from "@/features/students/services/student-activity.service";
 
@@ -24,11 +24,6 @@ export async function GET(
       throw new Error("Unauthorized.");
     }
 
-    // Historical descriptions and metadata are not yet contact-safe.
-    if (contactAccessPreviewEnabled(tenant.schoolId)) {
-      return ApiResponse.error("Student activity history is unavailable during the contact privacy preview.", 403);
-    }
-
     const { searchParams } = new URL(req.url);
     const take = Math.min(100, Math.max(10, Number(searchParams.get("take")) || 50));
     const rows =
@@ -38,7 +33,7 @@ export async function GET(
         { cursor: searchParams.get("cursor") || undefined, take },
       );
     const hasMore = rows.length > take;
-    const activities = hasMore ? rows.slice(0, take) : rows;
+    const activities = (hasMore ? rows.slice(0, take) : rows).map(privacySafeStudentActivity);
 
     return ApiResponse.success({
       items: activities,

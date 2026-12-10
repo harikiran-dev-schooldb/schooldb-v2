@@ -92,18 +92,18 @@ test("both preview clients honor the server reveal interval and subtract elapsed
   assert.ok(android.includes("delay(remainingMs)"));
   assert.ok(android.includes("Lifecycle.State.RESUMED"));
 });
-test("unreviewed historical audit summaries and exports are held in the preview", () => {
+test("historical audit summaries and exports use privacy-safe projections", () => {
   const page = source("src/app/[schoolSlug]/(app)/audit-logs/page.tsx");
   const route = source("src/app/[schoolSlug]/(app)/audit-logs/export/route.ts");
-  assert.ok(page.indexOf("if (contactAccessPreviewEnabled(membership.schoolId))") < page.indexOf("prisma.auditLog.findMany"));
-  assert.ok(route.indexOf("if (contactAccessPreviewEnabled(actor.schoolId))") < route.indexOf("prisma.auditLog.findMany"));
+  assert.match(page, /logs\.map\(privacySafeAuditRow\)/);
+  assert.match(route, /rows\.map\(privacySafeAuditRow\)/);
+  assert.doesNotMatch(route, /rows: rows/);
 });
 
-test("student activity history is held before loading unreviewed free text in preview", () => {
+test("student activity history is restored through a privacy-safe projection", () => {
   const code = source("src/app/api/v1/students/[id]/activity/route.ts");
-  const guard = code.indexOf("if (contactAccessPreviewEnabled(tenant.schoolId))");
-  assert.ok(guard >= 0 && guard < code.indexOf("await studentActivityService.list"));
-  assert.match(code, /Student activity history is unavailable during the contact privacy preview.", 403/);
+  assert.match(code, /\.map\(privacySafeStudentActivity\)/);
+  assert.doesNotMatch(code, /metadata:/);
 });
 test("Android student detail masks before deduplication and avoids phone-only parent presence in preview", () => {
   const code = source("src/app/api/v1/mobile/admin/students/[studentId]/route.ts");
