@@ -100,7 +100,13 @@ Failed or skipped, and not claimed as passed:
 - Authenticated Principal, teacher, staff and parent browser suites were not run because synthetic Clerk storage states/credentials are unavailable locally.
 - Android emulator execution was intentionally skipped; APK compilation passed.
 - GitHub Actions hosted jobs did not start (runner ID 0, zero steps) because GitHub reports a failed account payment or spending-limit issue.
-- Provider PITR, real production credential rotation, Vercel deployment health and independent cryptographic review remain unverified external gates.
+- Provider PITR, real production credential rotation and independent cryptographic review remain unverified external gates.
+
+## Deployment status
+
+- SchoolDB 7.3 has no Vercel preview or production deployment and has not been promoted.
+- The existing SchoolDB 7.2 production deployment for `main` commit `54c700f1` reports `READY` in Vercel, and `https://schooldb.co.in/` redirected to `https://www.schooldb.co.in/` with HTTP 200 during a read-only health check on 11 December 2026.
+- This production health result does not validate the unmerged 7.3 branch.
 
 ## Rollback
 
