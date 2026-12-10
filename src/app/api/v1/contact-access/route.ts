@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiResponse } from "@/lib/response";
 import { ApiError } from "@/lib/errors";
-import { contactAccessWorkspace, requestContactAccess, approveContactAccess, rejectContactAccess, revokeContactAccess, setStaffContactAccess, revealLegacyContact } from "@/features/contact-access/service";
+import { contactAccessWorkspace, requestContactAccess, approveContactAccess, rejectContactAccess, revokeContactAccess, setStaffContactAccess, revealLegacyContact, updateContactAlertSettings } from "@/features/contact-access/service";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("revoke"), id: z.string().min(1).max(128) }).strict(),
   z.object({ action: z.literal("staff-access"), input: z.unknown() }).strict(),
   z.object({ action: z.literal("reveal"), input: z.unknown() }).strict(),
+  z.object({ action: z.literal("alert-settings"), input: z.unknown() }).strict(),
 ]);
 function failure(error: unknown) {
   // Never print arbitrary request payloads or database exceptions: they could
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
       case "revoke": return ApiResponse.success(await revokeContactAccess(body.id));
       case "staff-access": return ApiResponse.success(await setStaffContactAccess(body.input));
       case "reveal": return ApiResponse.success(await revealLegacyContact(body.input));
+      case "alert-settings": return ApiResponse.success(await updateContactAlertSettings(body.input));
     }
   } catch (error) { return failure(error); }
 }

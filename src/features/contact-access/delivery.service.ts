@@ -7,7 +7,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { requireMembership, requireTeacherFeatureAccess } from "@/lib/auth";
 import { canApproveContactAccess, contactScopeDecision, CONTACT_FIELDS, VIEW_REASONS } from "./policy";
-import { auditContactEvent, authenticatedContactContext, freshContactMember } from "./service";
+import { auditContactEvent, authenticatedContactContext, freshContactMember, maybeQueueContactAlert } from "./service";
 import { vaultDevicePublicJwkSchema } from "@/features/privacy/vault-device-enrollment-core";
 import { requireAuthorizedVaultDevice, validateDevicePublicKey } from "@/features/privacy/vault.service";
 import { canOwnSchoolVault, requireRecentAuthentication } from "@/features/privacy/privacy-policy";
@@ -116,7 +116,7 @@ export async function submitEncryptedContactDelivery(deviceId: string | null, va
 export async function consumeEncryptedContactDelivery(requestId: string) {
   const targetId = id.parse(requestId);
   const context = await authenticatedContactContext();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const member = await freshContactMember(tx, context);
     const request = await tx.contactRevealRequest.findFirst({ where: { id: targetId, schoolId: member.schoolId, membershipId: member.id, recipientSessionFingerprint: context.sessionFingerprint, status: "DELIVERED", consumedAt: null }, include: { delivery: true } });
     if (!request?.delivery || request.delivery.expiresAt <= new Date()) throw new ApiError(404, "Encrypted contact delivery is not available.");
@@ -127,4 +127,6 @@ export async function consumeEncryptedContactDelivery(requestId: string) {
     const binding: ContactDeliveryBinding = { requestId: request.id, recipientMembershipId: request.membershipId, recipientSessionFingerprint: request.recipientSessionFingerprint, schoolId: request.schoolId, studentId: request.studentId, field: request.field, keyVersion: request.delivery.keyVersion, expiresAt: request.delivery.expiresAt.toISOString() };
     return { binding, wrappedKey: request.delivery.wrappedKey, ciphertext: request.delivery.ciphertext, nonce: request.delivery.nonce, bindingDigest: request.delivery.bindingDigest };
   }, { isolationLevel: "Serializable" });
+  await maybeQueueContactAlert(context.schoolId, context.membershipId, "REVEALED");
+  return result;
 }

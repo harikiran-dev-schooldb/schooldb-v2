@@ -177,6 +177,7 @@ model School {
   privacyPolicy                 SchoolPrivacyPolicy?
   privacyRollout                SchoolPrivacyRollout?
   dataRetentionPolicy           SchoolDataRetentionPolicy?
+  privacyAlertSetting           SchoolPrivacyAlertSetting?
   privacyRolloutEvents          PrivacyRolloutEvent[]
   authenticationEvents          AuthenticationEvent[]
   attendanceComplianceCases     AttendanceComplianceCase[]
@@ -3555,6 +3556,18 @@ model SchoolDataRetentionPolicy {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
   school                   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model SchoolPrivacyAlertSetting {
+  schoolId                     String   @id
+  revealThresholdPerHour       Int      @default(30)
+  deniedThresholdPerHour       Int      @default(5)
+  notificationEnabled          Boolean  @default(true)
+  escalationMembershipId       String?
+  updatedByUserId              String?
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+  school                       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
 
 model PrivacyRolloutEvent {
