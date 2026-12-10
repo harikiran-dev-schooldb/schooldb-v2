@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSchool } from "@/contexts/school-context";
 import { contactDeliveryBindingDigest, decryptContactDelivery, exportContactRecipientPublicKey, generateContactRecipientKeyPair, type ContactDeliveryBinding } from "./delivery-crypto";
+import { ContactChangeRequestForm } from "./ContactChangeRequestForm";
 
 type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
 type Selection = { scope: Scope; classIds: string[]; sectionIds: string[] };
@@ -199,7 +200,7 @@ function RevealField({ studentId, field, label, claimReveal }: { studentId: stri
       setPhone(value);timer.current=setTimeout(clear,remainingMs);
     }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}
   }
-  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
+  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select><ContactChangeRequestForm studentId={studentId} field={field}/>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
 }
 export function ProtectedStudentContacts({ studentId }: { studentId: string }) {
   const {school,membership}=useSchool();

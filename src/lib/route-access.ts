@@ -262,6 +262,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  if(pathname==="/api/v1/mobile/admin/command-centre")return read&&["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("strategic-workflows","leave-requests","admissions","automations","messages");
  if(pathname==="/api/v1/contact-access")return enabled("students")&&(method==="GET"||method==="POST");
  if(pathname==="/api/v1/contact-delivery")return enabled("students","settings")&&(method==="GET"||method==="POST");
+ if(pathname==="/api/v1/contact-changes")return enabled("students","settings")&&(method==="GET"||method==="POST");
  if(matches("/api/v1/search"))return read&&enabled("admissions","students","teachers","fees/payments","queries");
  if(matches("/api/v1/admissions"))return enabled("admissions");
  if(matches("/api/v1/support/admin-accounts"))return role==="SUPER_ADMIN"&&enabled("users");

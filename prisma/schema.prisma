@@ -598,6 +598,7 @@ model Membership {
   contactAccessRequests ContactAccessRequest[] @relation("ContactRequestMember")
   contactAccessGrants ContactAccessGrant[] @relation("ContactGrantMember")
   contactRevealRequests ContactRevealRequest[]
+  contactChangeRequests ContactChangeRequest[] @relation("ContactChangeMaker")
 
   @@unique([schoolId, id])
   @@unique([userId, schoolId])
@@ -710,6 +711,7 @@ model Student {
   parentRegistrationRequests    ParentRegistrationRequest[]
   encryptedData                 EncryptedStudentData[]
   contactRevealRequests         ContactRevealRequest[]
+  contactChangeRequests         ContactChangeRequest[]
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
   complianceConsents            StudentComplianceConsent[]
@@ -824,6 +826,7 @@ model VaultDevice {
   user                 User                     @relation("VaultDeviceOwner", fields: [userId], references: [id], onDelete: Cascade)
   approvedBy           User?                    @relation("VaultDeviceApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   keyEnvelopes         VaultDeviceKeyEnvelope[]
+  contactChangeEnvelopes ContactChangeEnvelope[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, publicKeyFingerprint])
@@ -3967,6 +3970,60 @@ model ContactEncryptedDelivery {
   request       ContactRevealRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, expiresAt])
+}
+
+enum ContactChangeOperation {
+  ADD
+  CORRECT
+  REPLACE
+  REMOVE
+}
+
+enum ContactChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model ContactChangeRequest {
+  id                      String                  @id
+  schoolId                String
+  studentId               String
+  field                   String                  @db.VarChar(32)
+  operation               ContactChangeOperation
+  reason                  String                  @db.VarChar(1000)
+  expectedRecordUpdatedAt DateTime
+  makerMembershipId       String
+  status                  ContactChangeStatus     @default(PENDING)
+  checkerMembershipId     String?
+  decisionReason          String?                 @db.VarChar(1000)
+  decidedAt               DateTime?
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  maker                    Membership              @relation("ContactChangeMaker", fields: [schoolId, makerMembershipId], references: [schoolId, id], onDelete: Restrict)
+  student                  Student                 @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Restrict)
+  envelopes                ContactChangeEnvelope[]
+
+  @@index([schoolId, status, createdAt])
+  @@index([schoolId, makerMembershipId, createdAt(sort: Desc)])
+}
+
+model ContactChangeEnvelope {
+  id            String               @id @default(cuid())
+  schoolId      String
+  requestId     String
+  deviceId      String
+  wrappedKey    String               @db.Text
+  ciphertext    String               @db.Text
+  nonce         String               @db.VarChar(32)
+  bindingDigest String               @db.VarChar(64)
+  createdAt     DateTime             @default(now())
+  request       ContactChangeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  device        VaultDevice          @relation(fields: [schoolId, deviceId], references: [schoolId, id], onDelete: Restrict)
+
+  @@unique([schoolId, requestId, deviceId])
+  @@index([schoolId, deviceId, createdAt])
 }
 
 model ContactAccessEvent {

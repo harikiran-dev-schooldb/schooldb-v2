@@ -24,7 +24,7 @@ type Member = Awaited<ReturnType<typeof freshContactMember>>;
 
 const activeGrantWhere = (now: Date): Prisma.ContactAccessGrantWhereInput => ({ revokedAt: null, approvedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }], request: { status: "APPROVED" } });
 
-async function authorizedEncryptedStudent(tx: Tx, context: Context, member: Member, studentId: string) {
+export async function authorizedEncryptedStudent(tx: Tx, context: Context, member: Member, studentId: string) {
   const student = await tx.student.findFirst({ where: { id: studentId, schoolId: member.schoolId, status: "ACTIVE" }, select: {
     id: true, schoolId: true,
     enrollments: { where: { schoolId: member.schoolId, active: true, academicYear: { schoolId: member.schoolId, active: true }, class: { schoolId: member.schoolId, active: true }, section: { active: true, class: { schoolId: member.schoolId, active: true } } }, select: { schoolId: true, active: true, academicYearId: true, classId: true, sectionId: true, section: { select: { classId: true } } } },
