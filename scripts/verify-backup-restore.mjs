@@ -57,20 +57,20 @@ async function inspect(connectionString, label) {
   await client.connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const [identity, tables, migrations, counts] = await Promise.all([
-      client.query("SELECT current_database() AS database, current_timestamp AS checked_at"),
-      client.query(`
+    // A PostgreSQL client connection executes one query at a time. Keep these
+    // reads sequential so pg 9 does not reject concurrent client.query calls.
+    const identity = await client.query("SELECT current_database() AS database, current_timestamp AS checked_at");
+    const tables = await client.query(`
         SELECT COUNT(*)::int AS count
         FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-      `),
-      client.query(`
+      `);
+    const migrations = await client.query(`
         SELECT migration_name, finished_at, rolled_back_at, checksum
         FROM "_prisma_migrations"
         ORDER BY started_at DESC
-      `),
-      client.query(countSql),
-    ]);
+      `);
+    const counts = await client.query(countSql);
     await client.query("COMMIT");
     const latestMigration = migrations.rows.find((row) => !row.rolled_back_at);
     if (migrations.rows.some((row) => !row.finished_at && !row.rolled_back_at)) {
