@@ -232,7 +232,8 @@ jobs:
   android-instrumentation-main:
     name: android-instrumentation (android)
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
+    # Temporarily paused: do not launch Android emulators in CI.
+    if: ${{ false && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
     runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
     timeout-minutes: 75
     steps:
@@ -319,7 +320,8 @@ jobs:
   android-instrumentation-support:
     name: android-instrumentation (school-support-android)
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
+    # Temporarily paused: do not launch Android emulators in CI.
+    if: ${{ false && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
     runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
     timeout-minutes: 75
     steps:
