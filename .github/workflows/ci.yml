@@ -86,7 +86,7 @@ jobs:
           npm run db:restore:verify
           rm -f "$RUNNER_TEMP/schooldb-restore.dump"
       - run: node scripts/verify-excel-dependency-candidate.mjs
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run build
 
   public-e2e:
