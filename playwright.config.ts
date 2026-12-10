@@ -10,6 +10,9 @@ const useProductionServer = process.env.E2E_PRODUCTION_SERVER === "true";
 const localServerUrl = isLocalBaseUrl ? new URL(baseURL) : null;
 const localServerHostname = localServerUrl?.hostname === "[::1]" ? "::1" : localServerUrl?.hostname || "localhost";
 const localServerPort = localServerUrl?.port || "3000";
+// The bundled headless shell can crash on macOS desktop form interactions.
+// Use full bundled Chromium and serial workers for local Mac validation.
+const localMac = isLocalBaseUrl && process.platform === "darwin";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,7 +24,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : 1,
+  workers: localMac ? 1 : process.env.CI ? 2 : 1,
+  failOnFlakyTests: Boolean(process.env.CI),
   reporter: process.env.CI
     ? [["line"], ["html", { open: "never" }]]
     : [["list"], ["html", { open: "never" }]],
@@ -44,6 +48,7 @@ export default defineConfig({
       testMatch: /public-smoke\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
+        ...(localMac ? { channel: "chromium" as const } : {}),
         serviceWorkers: useProductionServer ? "allow" : "block",
       },
     },
