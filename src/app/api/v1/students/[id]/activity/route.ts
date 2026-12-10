@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { requireTenant } from "@/lib/auth";
@@ -21,6 +22,11 @@ export async function GET(
 
     if (!tenant) {
       throw new Error("Unauthorized.");
+    }
+
+    // Historical descriptions and metadata are not yet contact-safe.
+    if (contactAccessPreviewEnabled(tenant.schoolId)) {
+      return ApiResponse.error("Student activity history is unavailable during the contact privacy preview.", 403);
     }
 
     const { searchParams } = new URL(req.url);

@@ -98,3 +98,22 @@ test("unreviewed historical audit summaries and exports are held in the preview"
   assert.ok(page.indexOf("if (contactAccessPreviewEnabled(membership.schoolId))") < page.indexOf("prisma.auditLog.findMany"));
   assert.ok(route.indexOf("if (contactAccessPreviewEnabled(actor.schoolId))") < route.indexOf("prisma.auditLog.findMany"));
 });
+
+test("student activity history is held before loading unreviewed free text in preview", () => {
+  const code = source("src/app/api/v1/students/[id]/activity/route.ts");
+  const guard = code.indexOf("if (contactAccessPreviewEnabled(tenant.schoolId))");
+  assert.ok(guard >= 0 && guard < code.indexOf("await studentActivityService.list"));
+  assert.match(code, /Student activity history is unavailable during the contact privacy preview.", 403/);
+});
+test("Android student detail masks before deduplication and avoids phone-only parent presence in preview", () => {
+  const code = source("src/app/api/v1/mobile/admin/students/[studentId]/route.ts");
+  for (const field of ["fatherPhone", "motherPhone", "guardianPhone"]) {
+    assert.ok(code.includes("(!preview && student." + field + ")"));
+  }
+  assert.match(code, /\.map\(parent => preview \? redactContactPhones\(parent\) : parent\)\.filter\(/);
+});
+test("public school logo storage failures have a fixed non-cacheable response", () => {
+  const code = source("src/app/api/v1/public/schools/[schoolSlug]/logo/route.ts");
+  assert.match(code, /catch \{[\s\S]*?ApiResponse.error\("School logo temporarily unavailable.", 503\)/);
+  assert.match(source("src/lib/response.ts"), /"Cache-Control": "private, no-store"/);
+});

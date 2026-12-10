@@ -182,6 +182,7 @@ test("contact privacy preview blocks unmediated student exports and phone search
     `/api/v1/students/${encodeURIComponent(studentId)}/comprehensive-report`,
     `/api/v1/students/${encodeURIComponent(studentId)}/comprehensive-report?format=xlsx`,
     "/api/v1/system/export",
+    `/api/v1/students/${encodeURIComponent(studentId)}/activity`,
   ]) {
     const response = await page.request.get(path, { headers, maxRedirects: 0 });
     expect(response.status()).toBe(403);
