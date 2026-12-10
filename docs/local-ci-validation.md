@@ -1,6 +1,6 @@
 # Local CI validation notes
 
-Use the same API 35 Android emulator as the GitHub workflow for the baseline instrumentation run. Android 17 (API 37) can expose Espresso hidden API compatibility failures; keep API 37 testing as a separate compatibility check until verified. Do not disable screenshot protection or skip the existing UI assertions.
+Android emulator instrumentation is temporarily paused in GitHub CI for both apps, including manual dispatches. The two job definitions and UI assertions are retained; remove the `false &&` prefix from both instrumentation job conditions to resume. Ordinary Android unit tests, lint, debug/release assembly and instrumentation APK compilation remain enabled. In external local CI launchers, skip both `connectedDebugAndroidTest` stages explicitly rather than reporting them as passed. When instrumentation is resumed, use the API 35 Android emulator as the baseline. Android 17 (API 37) can expose Espresso hidden API compatibility failures; keep API 37 testing as a separate compatibility check until verified. Do not disable screenshot protection or skip the existing UI assertions.
 
 On macOS the local desktop Chromium project uses full bundled Chromium rather than the headless shell, with serial workers. CI treats flaky browser tests as failures. No browser assertions were removed.
 
