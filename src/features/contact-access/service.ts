@@ -80,6 +80,8 @@ async function audit(tx: Tx, context: Context, member: Member, event: Omit<Prism
   } });
 }
 
+export { authenticatedContext as authenticatedContactContext, freshMember as freshContactMember, audit as auditContactEvent };
+
 async function validateScope(tx: Tx, target: Member, selection: ScopeSelection) {
   if (!hasModuleAccess(target, "STUDENTS", "VIEW") || !validContactScope(target, selection)) throw new ApiError(400, "Invalid contact access scope for this staff member.");
   const classIds = [...new Set(selection.classIds)];

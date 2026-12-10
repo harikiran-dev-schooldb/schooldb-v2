@@ -21,6 +21,7 @@ import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurity
 import { PrivacyAssurancePanel } from "./PrivacyAssurancePanel";
 import { PrivacyRolloutPanel } from "./PrivacyRolloutPanel";
 import type { PrivacyReadiness, PrivacyRolloutState } from "./privacy-rollout-core";
+import { ContactDeliveryInbox } from "@/features/contact-access/ContactDeliveryInbox";
 
 type Policy = PrivacyPolicyRecord & { googleSignInAvailable: boolean; passkeyAvailable: boolean; emailOtpAvailable: boolean; mobileOtpAvailable: boolean; whatsappAvailable: boolean };
 type Readiness = { activeAccountCount: number; mobileOnlyAccountCount: number; readyToDisableMobileOtp: boolean; emailOtpConfigured: boolean; affectedAccounts: Array<{ membershipId: string; role: string; name: string; status: string }> };
@@ -119,6 +120,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       </section>
 
       <section className="space-y-4" aria-labelledby="vault-operations-heading"><SectionHeading icon={KeyRound} eyebrow="Key custody" title="Vault operations" description="Manage authorized browsers, offline recovery and key rotation. These operations never expose the raw school key to SchoolDB." />
+        {canRecordReview && vaultActive ? <ContactDeliveryInbox /> : null}
         <div id="vault-operations-heading" className="grid min-w-0 items-start gap-4 xl:grid-cols-2"><div className="min-w-0">{canRecordReview ? <VaultActivationPanel key={schoolSlug} schoolSlug={schoolSlug} initialSnapshot={initialVault} onSnapshotChange={setVaultSnapshot} /> : <Card className="border-border/70 shadow-sm"><CardHeader><CardTitle>Private Data Vault</CardTitle><CardDescription>Only the designated Principal can manage vault devices, recovery and key rotation.</CardDescription></CardHeader><CardContent><Badge variant={vaultActive ? "success" : "warning"}>{vaultSnapshot.vault?.status ?? "Not initialized"}</Badge></CardContent></Card>}</div>{canRecordReview && vaultActive ? <div className="grid min-w-0 content-start gap-4"><VaultKeyRotationPanel key={schoolSlug} schoolSlug={schoolSlug} approvedDeviceIds={vaultSnapshot.currentUserDeviceIds} />{migrationPreviewEnabled ? <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug} /> : null}</div> : null}</div>
       </section>
 

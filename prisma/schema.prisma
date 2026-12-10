@@ -597,6 +597,7 @@ model Membership {
 
   contactAccessRequests ContactAccessRequest[] @relation("ContactRequestMember")
   contactAccessGrants ContactAccessGrant[] @relation("ContactGrantMember")
+  contactRevealRequests ContactRevealRequest[]
 
   @@unique([schoolId, id])
   @@unique([userId, schoolId])
@@ -708,6 +709,7 @@ model Student {
   parentRegistrationInvitations ParentRegistrationInvitation[]
   parentRegistrationRequests    ParentRegistrationRequest[]
   encryptedData                 EncryptedStudentData[]
+  contactRevealRequests         ContactRevealRequest[]
   automationActions             AutomationAction[]
   parentTeacherThreads          ParentTeacherThread[]
   complianceConsents            StudentComplianceConsent[]
@@ -3879,6 +3881,9 @@ enum ContactAccessAction {
   REVOKED
   REVEALED
   DENIED
+  DELIVERY_REQUESTED
+  DELIVERED
+  CONSUMED
 }
 
 model ContactAccessRequest {
@@ -3915,8 +3920,52 @@ model ContactAccessGrant {
   revokedBy            String?
   member               Membership         @relation("ContactGrantMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
   request              ContactAccessRequest @relation(fields: [schoolId, membershipId, requestId], references: [schoolId, membershipId, id], onDelete: Cascade)
+  revealRequests       ContactRevealRequest[]
   @@unique([schoolId, membershipId, requestId])
+  @@unique([schoolId, id])
   @@index([schoolId, membershipId, expiresAt])
+  @@index([schoolId, expiresAt])
+}
+
+model ContactRevealRequest {
+  id                          String                 @id @default(cuid())
+  schoolId                    String
+  membershipId                String
+  grantId                     String
+  studentId                   String
+  field                       String                 @db.VarChar(32)
+  reason                      ContactViewReason
+  recipientSessionFingerprint String                 @db.VarChar(64)
+  recipientKeyFingerprint     String                 @db.VarChar(64)
+  recipientPublicKeyJwk       Json
+  status                      String                 @default("PENDING") @db.VarChar(16)
+  createdAt                   DateTime               @default(now())
+  expiresAt                   DateTime
+  deliveredAt                 DateTime?
+  consumedAt                  DateTime?
+  member                      Membership             @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+  grant                       ContactAccessGrant     @relation(fields: [schoolId, grantId], references: [schoolId, id], onDelete: Cascade)
+  student                     Student                @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  delivery                    ContactEncryptedDelivery?
+
+  @@index([schoolId, status, expiresAt])
+  @@index([schoolId, membershipId, createdAt(sort: Desc)])
+}
+
+model ContactEncryptedDelivery {
+  id            String               @id @default(cuid())
+  schoolId      String
+  requestId     String               @unique
+  keyVersion    Int
+  wrappedKey    String               @db.Text
+  ciphertext    String               @db.Text
+  nonce         String               @db.VarChar(32)
+  bindingDigest String               @db.VarChar(64)
+  expiresAt     DateTime
+  deliveredBy  String
+  createdAt     DateTime             @default(now())
+  request       ContactRevealRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
   @@index([schoolId, expiresAt])
 }
 
