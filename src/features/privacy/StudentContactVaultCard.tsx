@@ -74,18 +74,21 @@ function ScopedContactVault({ studentId }: { studentId: string }) {
     finally { setBusy(false); }
   }
   async function save() {
-    if (!key || !record) return;
+    if (!key || !record || busy || document.visibilityState !== "visible") return;
+    const generation = unlockGeneration.current;
     setBusy(true);
     try {
       const deviceId = localStorage.getItem(`schooldb-vault-device:${school.slug}`);
       if (!deviceId) throw new Error("Vault device session expired.");
       const encrypted = await encryptContactPayload({ key, schoolId: school.id, recordId: record.id, keyVersion: record.keyVersion, payload });
+      if (generation !== unlockGeneration.current || document.visibilityState !== "visible") return;
       const response = await fetch(`/api/v1/vault/students/${studentId}/contact`, { method: "PUT", headers: { "Content-Type": "application/json", "x-school-slug": school.slug, "x-vault-device-id": deviceId }, body: JSON.stringify({ ...encrypted, expectedUpdatedAt: record.updatedAt }) });
       const result = await response.json();
+      if (generation !== unlockGeneration.current || document.visibilityState !== "visible") return;
       if (!response.ok) throw new Error(result.message || "Could not save encrypted contact information.");
       setRecord(current => current?.id === record.id ? { ...current, updatedAt: result.data.updatedAt } : current);
       toast.success("Encrypted contact information saved.");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save encrypted contact information."); }
+    } catch (error) { if (generation === unlockGeneration.current && document.visibilityState === "visible") toast.error(error instanceof Error ? error.message : "Could not save encrypted contact information."); }
     finally { setBusy(false); }
   }
   return <Card className="overflow-hidden rounded-2xl border shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="flex items-center gap-2"><KeyRound className="size-5"/>Contact Vault</CardTitle><CardDescription>Encrypted copies are decrypted only in this authorized browser. Standard contact fields are separate and are not removed by saving here. The Vault locks after five minutes or when this tab is hidden.</CardDescription></CardHeader><CardContent className="p-5 sm:p-6">

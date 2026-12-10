@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contactAccessDecision, validContactScope, canApproveContactAccess, type Actor, type Grant } from "../src/features/contact-access/policy.ts";
+import { contactAccessDecision, contactScopeDecision, validContactScope, canApproveContactAccess, type Actor, type Grant } from "../src/features/contact-access/policy.ts";
 const now = new Date("2026-12-08T12:00:00Z");
 const actor: Actor = {id:"teacher",schoolId:"school-a",role:"TEACHER",isActive:true};
 const grant: Grant = {id:"g",membershipId:actor.id,schoolId:actor.schoolId,scope:"ASSIGNED_CLASSES",classIds:[],sectionIds:[],approvedAt:new Date(now.getTime()-1000),expiresAt:new Date(now.getTime()+1000),revokedAt:null};
@@ -63,4 +63,15 @@ test("disabled staff cannot request, receive or use even never-expiring grants",
   assert.equal(contactAccessDecision({...base,actor:disabled,grant:permanent}),"DENIED_STAFF_DISABLED");
   assert.equal(contactAccessDecision({...base,actor:{...disabled,role:"RECEPTIONIST"},grant:{...permanent,scope:"SCHOOL_WIDE"}}),"DENIED_STAFF_DISABLED");
   assert.notEqual(contactAccessDecision({...base,actor:{...disabled,contactAccessRequestsEnabled:true},grant:{...permanent,revokedAt:now}}),"ALLOWED");
+});
+
+test("encrypted mediation scope eligibility is not permission to reveal legacy plaintext", () => {
+  const encrypted = {...base, hasEncryptedContact: true};
+  assert.equal(contactScopeDecision(encrypted), "ALLOWED");
+  assert.equal(contactAccessDecision(encrypted), "DENIED_VAULT_MEDIATION_REQUIRED");
+  assert.equal(contactScopeDecision({...encrypted, grant: null}), "DENIED_GRANT");
+  assert.equal(contactScopeDecision({...encrypted, grant: {...grant, revokedAt: now}}), "DENIED_EXPIRED_OR_REVOKED");
+  assert.equal(contactScopeDecision({...encrypted, studentSchoolId: "other"}), "DENIED_TENANT_OR_ACCOUNT");
+  assert.equal(contactScopeDecision({...encrypted, assignments: []}), "DENIED_TEACHER_SCOPE");
+  assert.equal(contactAccessDecision({...encrypted, actor: {...actor, role: "SCHOOL_ADMIN", designation: "Principal"}}), "DENIED_VAULT_MEDIATION_REQUIRED");
 });
