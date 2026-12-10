@@ -13,6 +13,7 @@ export async function notificationContext(schoolSlug: string) {
 
   if (!isSelfServiceRole(membership.role)) {
     const audience: Prisma.AnnouncementWhereInput[] = [{ targetType: "SCHOOL" }];
+    audience.push({ targetType: "MEMBERSHIP", targetId: membership.id });
     if (process.env.ADMISSION_STAFF_REMINDERS_ENABLED === "true" && hasModuleAccess(membership,"ADMISSIONS","VIEW") && isRouteAllowed(membership.school,"admissions")) audience.push({targetType:"ADMISSION_STAFF",targetId:membership.id});
 
     if (["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)) {

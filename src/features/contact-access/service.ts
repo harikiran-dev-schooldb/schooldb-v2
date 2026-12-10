@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sensitiveSessionFingerprint } from "@/lib/sensitive-session";
+import { queuePrivacyEvent } from "@/features/notifications/privacy-events";
 import { CONTACT_FIELDS, VIEW_REASONS, canApproveContactAccess, contactAccessDecision, isContactRequester, validContactScope, type ScopeSelection } from "./policy";
 
 // Development-only preview. Production remains disabled until all exposure paths and checks are verified.
@@ -96,7 +97,7 @@ export async function requestContactAccess(value: unknown) {
   const context = await authenticatedContext();
   const limit = await consumeRateLimit("contact-access-request", context.membershipId, 5, 60 * 60_000);
   if (!limit.allowed) throw new ApiError(429, "Too many contact access requests.");
-  return prisma.$transaction(async tx => {
+  const request = await prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
     if (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW")) throw new ApiError(403, "Contact access requests are for eligible school staff.");
     if (!member.contactAccessRequestsEnabled) throw new ApiError(403, "The Principal has disabled contact access requests for this account.");
@@ -109,13 +110,16 @@ export async function requestContactAccess(value: unknown) {
     await audit(tx, context, member, { action: "REQUESTED", decisionCode: "PENDING", requestId: request.id, targetMembershipId: member.id });
     return request;
   }, { isolationLevel: "Serializable" });
+  const principal = await prisma.membership.findFirst({ where: { schoolId: context.schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } });
+  if (principal) await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: principal.id, kind: "CONTACT_ACCESS_REQUESTED", sourceId: request.id, eventKey: request.id });
+  return request;
 }
 
 export async function approveContactAccess(requestId: string, value: unknown) {
   const targetId = id.parse(requestId);
   const input = approveSchema.parse(value);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const grant = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({
       where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } },
@@ -146,34 +150,40 @@ export async function approveContactAccess(requestId: string, value: unknown) {
     await audit(tx, context, approver, { action: "APPROVED", decisionCode: expiresAt === null ? "APPROVED_NO_EXPIRY" : "APPROVED", requestId: request.id, grantId: grant.id, targetMembershipId: request.membershipId });
     return grant;
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: grant.membershipId, kind: "CONTACT_ACCESS_APPROVED", sourceId: grant.id, eventKey: grant.id });
+  return grant;
 }
 
 export async function rejectContactAccess(requestId: string) {
   const targetId = id.parse(requestId);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({ where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } }, select: { id: true, membershipId: true } });
     if (!request) throw new ApiError(404, "Pending request not found.");
     const changed = await tx.contactAccessRequest.updateMany({ where: { id: request.id, schoolId: approver.schoolId, status: "PENDING" }, data: { status: "REJECTED", resolvedAt: new Date(), resolvedBy: approver.id } });
     if (changed.count !== 1) throw new ApiError(409, "Request changed. Refresh and retry.");
     await audit(tx, context, approver, { action: "REJECTED", decisionCode: "REJECTED", requestId: request.id, targetMembershipId: request.membershipId });
-    return { status: "REJECTED" as const };
+    return { status: "REJECTED" as const, membershipId: request.membershipId, requestId: request.id };
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: result.membershipId, kind: "CONTACT_ACCESS_REJECTED", sourceId: result.requestId, eventKey: result.requestId });
+  return { status: result.status };
 }
 
 export async function revokeContactAccess(grantId: string) {
   const targetId = id.parse(grantId);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const grant = await tx.contactAccessGrant.findFirst({ where: { id: targetId, schoolId: approver.schoolId, revokedAt: null }, select: { id: true, requestId: true, membershipId: true } });
     if (!grant) throw new ApiError(404, "Active grant not found.");
     const changed = await tx.contactAccessGrant.updateMany({ where: { id: grant.id, schoolId: approver.schoolId, revokedAt: null }, data: { revokedAt: new Date(), revokedBy: approver.id } });
     if (changed.count !== 1) throw new ApiError(409, "Grant changed. Refresh and retry.");
     await audit(tx, context, approver, { action: "REVOKED", decisionCode: "REVOKED", grantId: grant.id, requestId: grant.requestId, targetMembershipId: grant.membershipId });
-    return { revoked: true };
+    return { revoked: true, membershipId: grant.membershipId, grantId: grant.id };
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: result.membershipId, kind: "CONTACT_ACCESS_REVOKED", sourceId: result.grantId, eventKey: result.grantId });
+  return { revoked: true };
 }
 
 // Switching off is a persistent deny plus revocation, never a reversible pause.

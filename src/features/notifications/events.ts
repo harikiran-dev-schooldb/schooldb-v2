@@ -3,7 +3,7 @@ import { findActiveBirthdayStudents } from "@/features/students/services/birthda
 import { deliverAnnouncementPushDurably } from "./push-queue";
 import { notificationDedupeKey } from "./dedupe";
 
-async function createEventNotification(input: {
+export async function createEventNotification(input: {
   schoolId: string;
   title: string;
   body: string;
@@ -16,18 +16,20 @@ async function createEventNotification(input: {
     | "SECTION"
     | "STUDENT"
     | "TEACHER"
-    | "ADMIN";
+    | "ADMIN"
+    | "MEMBERSHIP";
   targetId: string | null;
   targetLabel: string;
   sourceType?: string;
   sourceId?: string;
   dedupeKey?: string;
+  priority?: "NORMAL" | "URGENT";
 }) {
   try {
     const announcement = await prisma.announcement.create({
       data: {
         ...input,
-        priority: "NORMAL",
+        priority: input.priority ?? "NORMAL",
         createdBy: "SYSTEM",
         publishedAt: new Date(),
       },
