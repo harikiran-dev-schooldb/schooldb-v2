@@ -11,6 +11,9 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // Gradle-generated reports and build outputs are not application source.
+    "android/**/build/**",
+    "school-support-android/**/build/**",
     "**/dist/**",
     "principal-support-app-demo/**",
     "playwright-report/**",
