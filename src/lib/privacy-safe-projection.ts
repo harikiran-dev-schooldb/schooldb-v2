@@ -26,7 +26,7 @@ export function privacySafeAuditRow<T extends {
   entityId: string | null;
   metadata?: unknown;
 }>(row: T) {
-  const { summary, entityId, metadata: _metadata, ...safe } = row;
+  const { summary, entityId, ...safe } = row;
   return {
     ...safe,
     summary: privacySafeText(summary, "Security activity recorded"),
@@ -41,7 +41,7 @@ export function privacySafeStudentActivity<T extends {
   metadata?: unknown;
   sourceId: string | null;
 }>(row: T) {
-  const { title, description, sourceId, metadata: _metadata, ...safe } = row;
+  const { title, description, sourceId, ...safe } = row;
   return {
     ...safe,
     title: privacySafeText(title),

@@ -345,7 +345,11 @@ const SELF_SERVICE_API_PREFIXES = [
 ] as const;
 
 const ROLE_ONLY_API_PREFIXES = [
+  // Mixed Principal/staff actions enforce their own session, scope and role checks.
   "/api/v1/contact-access",
+  "/api/v1/contact-changes",
+  "/api/v1/contact-delivery",
+  "/api/v1/privacy-rollout",
   "/api/v1/bulk-admin",
   "/api/v1/mobile/admin/command-centre",
   "/api/v1/analytics-settings",

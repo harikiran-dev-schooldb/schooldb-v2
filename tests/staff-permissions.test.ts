@@ -165,6 +165,15 @@ test("every API route has an explicit access classification", () => {
 });
 
 
+test("sensitive contact and rollout APIs retain explicit role-only service authorization", () => {
+  for (const path of ["/api/v1/contact-access", "/api/v1/contact-changes", "/api/v1/contact-delivery", "/api/v1/privacy-rollout"]) {
+    assert.equal(classifyApiRequestPath(path), "ROLE_ONLY", path);
+    assert.equal(permissionPolicyForRequest(path, "demo", "GET"), null, path);
+    assert.equal(permissionPolicyForRequest(path, "demo", "POST"), null, path);
+    assert.equal(classifyApiRequestPath(path + "-unknown"), "UNCLASSIFIED", path);
+  }
+});
+
 test("support templates require SUPPORT view to read and manage to edit", () => {
   const path = "/api/v1/support/templates";
   assert.equal(classifyApiRequestPath(path), "DELEGATED");
