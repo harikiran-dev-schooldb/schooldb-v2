@@ -255,7 +255,7 @@ export async function revealLegacyContact(value: unknown) {
     }
     // Fixed allowlist; no arbitrary columns or whole-roster results. Read only
     // after policy success, and commit the event before returning any contact.
-    const row = await tx.student.findFirst({ where: { id: student.id, schoolId: member.schoolId }, select: { phone: true, alternatePhone: true, fatherPhone: true, motherPhone: true, guardianPhone: true } });
+    const row = await tx.student.findFirst({ where: { id: student.id, schoolId: member.schoolId }, select: { phone: input.field === "phone", alternatePhone: input.field === "alternatePhone", fatherPhone: input.field === "fatherPhone", motherPhone: input.field === "motherPhone", guardianPhone: input.field === "guardianPhone" } });
     const phone = row?.[input.field];
     if (!phone) {
       await audit(tx, context, member, { ...event, action: "DENIED", decisionCode: "DENIED_NO_CONTACT" });

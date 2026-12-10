@@ -25,3 +25,34 @@ test("staff directory paging is bounded and tenant scoped",()=>{
   assert.match(service,/isPrincipal \? tx.membership.findMany\(\{ where: staffWhere/);
   assert.match(service,/staffMembers.slice\(0, staffPageSize\).filter\(isContactRequester\)/);
 });
+
+test("unmediated bulk student contact exports are blocked before querying in preview", () => {
+  for (const [path, guard, query] of [
+    ["src/app/api/v1/reports/[schoolSlug]/students/route.ts", "contactAccessPreviewEnabled(tenant.schoolId)", "prisma.student.findMany"],
+    ["src/features/students/services/student-comprehensive-report.service.ts", "contactAccessPreviewEnabled(schoolId)", "prisma.student.findFirst"],
+    ["src/app/api/v1/system/export/route.ts", "contactAccessPreviewEnabled(schoolId)", "prisma.student.findMany"],
+  ]) {
+    const code = source(path);
+    assert.ok(code.includes(guard), path);
+    assert.ok(code.indexOf(guard) < code.indexOf(query), path);
+    assert.match(code, /unavailable during the contact privacy preview/);
+  }
+});
+test("support roster search excludes phone predicates in the preview tenant", () => {
+  const code = source("src/app/api/v1/support/students/route.ts");
+  assert.match(code, /contactAccessPreviewEnabled\(actor.schoolId\) \? \[\] : \[/);
+  const guarded = code.slice(code.indexOf("contactAccessPreviewEnabled(actor.schoolId) ? [] : ["));
+  for (const field of ["phone", "alternatePhone", "fatherPhone", "motherPhone", "guardianPhone"]) {
+    assert.ok(guarded.indexOf(field + ": { contains: q") >= 0);
+    assert.ok(guarded.indexOf(field + ": { contains: q") < guarded.indexOf("]),"));
+  }
+});
+test("legacy reveal selects only the authorized requested phone column", () => {
+  const code = source("src/features/contact-access/service.ts");
+  const start = code.indexOf("const row = await tx.student.findFirst");
+  assert.ok(start > code.indexOf('if (decision !== "ALLOWED")'));
+  const query = code.slice(start, code.indexOf("const phone = ", start));
+  for (const field of ["phone", "alternatePhone", "fatherPhone", "motherPhone", "guardianPhone"]) {
+    assert.ok(query.includes(field + ': input.field === "' + field + '"'));
+  }
+});

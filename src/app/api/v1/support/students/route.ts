@@ -1,3 +1,4 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
@@ -60,11 +61,13 @@ export async function GET(request: Request) {
         ...(q.length >= 2 ? { OR: [
           { admissionNo: { contains: q, mode: "insensitive" as const } },
           { fullName: { contains: q, mode: "insensitive" as const } },
-          { phone: { contains: q, mode: "insensitive" as const } },
-          { alternatePhone: { contains: q, mode: "insensitive" as const } },
-          { fatherPhone: { contains: q, mode: "insensitive" as const } },
-          { motherPhone: { contains: q, mode: "insensitive" as const } },
-          { guardianPhone: { contains: q, mode: "insensitive" as const } },
+          ...(contactAccessPreviewEnabled(actor.schoolId) ? [] : [
+            { phone: { contains: q, mode: "insensitive" as const } },
+            { alternatePhone: { contains: q, mode: "insensitive" as const } },
+            { fatherPhone: { contains: q, mode: "insensitive" as const } },
+            { motherPhone: { contains: q, mode: "insensitive" as const } },
+            { guardianPhone: { contains: q, mode: "insensitive" as const } },
+          ]),
         ] } : {}),
         ...(classId || sectionId ? { enrollments: { some: {
           academicYearId: activeAcademicYear.id,
