@@ -69,6 +69,8 @@ jobs:
           cache: npm
       - name: Reject unresolved merge conflicts
         run: npm run check:conflicts
+      - name: Reject committed credentials
+        run: npm run security:secrets
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
