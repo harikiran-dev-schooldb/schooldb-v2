@@ -8,6 +8,7 @@ const ready: PrivacyReadiness = {
   vaultActive: true, recoveryVerified: true, trustedDeviceReady: true,
   contactMigrationVerified: true, accountMigrationReady: true,
   noPendingKeyRotation: true, encryptedCopiesReconciled: true, exposureAuditComplete: true,
+  independentSecurityReviewVerified: true, backupRecoveryDrillVerified: true, productionSecretsRotated: true,
 };
 
 test("rollout advances one state at a time and never skips security gates", () => {
@@ -34,4 +35,7 @@ test("rollout events are append-only and production release remains closed", () 
   assert.match(migration, /BEFORE UPDATE OR DELETE ON "PrivacyRolloutEvent"/);
   assert.match(migration, /BEFORE TRUNCATE ON "PrivacyRolloutEvent"/);
   assert.match(core, /PRODUCTION_PRIVACY_RELEASE_ENABLED = false/);
+  for (const gate of ["independentSecurityReviewVerified", "backupRecoveryDrillVerified", "productionSecretsRotated"]) {
+    assert.match(core, new RegExp(gate));
+  }
 });

@@ -19,6 +19,9 @@ export type PrivacyReadiness = {
   noPendingKeyRotation: boolean;
   encryptedCopiesReconciled: boolean;
   exposureAuditComplete: boolean;
+  independentSecurityReviewVerified: boolean;
+  backupRecoveryDrillVerified: boolean;
+  productionSecretsRotated: boolean;
 };
 
 const order = PRIVACY_ROLLOUT_STATES.slice(0, 7);
@@ -51,6 +54,7 @@ export function privacyRolloutDecision(input: {
   return { allowed: blockers.length === 0, blockers: [...new Set(blockers)] };
 }
 
-// This stays false until the full 7.3 exposure audit, encrypted delivery and
-// authenticated role matrix have passed in production-like verification.
+// This stays false until the full 7.3 exposure audit, encrypted delivery,
+// authenticated role matrix, independent protocol review, provider PITR drill
+// and production credential rotation have passed with external evidence.
 export const PRODUCTION_PRIVACY_RELEASE_ENABLED = false;

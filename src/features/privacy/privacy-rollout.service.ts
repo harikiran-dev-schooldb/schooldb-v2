@@ -35,6 +35,9 @@ async function readiness(tx: Prisma.TransactionClient, schoolId: string): Promis
     noPendingKeyRotation: pendingRotations === 0,
     encryptedCopiesReconciled: unverifiedStudent === 0 && unverifiedModule === 0,
     exposureAuditComplete: false,
+    independentSecurityReviewVerified: false,
+    backupRecoveryDrillVerified: false,
+    productionSecretsRotated: false,
   };
 }
 

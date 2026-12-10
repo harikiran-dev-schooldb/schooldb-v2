@@ -71,6 +71,8 @@ jobs:
         run: npm run check:conflicts
       - name: Reject committed credentials
         run: npm run security:secrets
+      - name: Validate production credential rotation policy
+        run: npm run security:rotation:policy
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
