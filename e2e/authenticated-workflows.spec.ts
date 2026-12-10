@@ -155,3 +155,51 @@ test.describe("authenticated school workflows", () => {
     expect(process.env.E2E_ALLOW_ATTENDANCE_MUTATIONS).not.toBe("true");
   });
 });
+
+// Explicitly opt in with a disposable local school and synthetic contact values.
+// This test does not create grants, modify student data, or request Vault keys.
+test("contact privacy preview blocks unmediated student exports and phone search", async ({ page, baseURL }) => {
+  test.skip(process.env.E2E_CONTACT_PREVIEW !== "true", "Requires an explicitly enabled synthetic local preview.");
+  const target = new URL(baseURL ?? "");
+  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(target.hostname);
+  expect(process.env.E2E_PRODUCTION_SERVER).not.toBe("true");
+  const slug = process.env.E2E_SCHOOL_SLUG?.trim();
+  const studentId = process.env.E2E_CONTACT_PREVIEW_STUDENT_ID?.trim();
+  const phone = process.env.E2E_CONTACT_PREVIEW_PHONE?.trim();
+  const schoolId = process.env.CONTACT_ACCESS_PREVIEW_SCHOOL_ID?.trim();
+  if (!slug || !studentId || !phone || !schoolId) throw new Error("Configure the synthetic contact preview fixture and school.");
+  const headers = { "x-school-slug": slug };
+  await expectUsablePage(page, `/${slug}/dashboard`);
+  const workspace = await page.request.get("/api/v1/contact-access", { headers });
+  expect(workspace.status()).toBe(200);
+  expect((await workspace.json()).data).toMatchObject({ enabled: true, isPrincipal: true, schoolId });
+  expect(workspace.headers()["cache-control"]).toContain("no-store");
+  const profile = await page.request.get(`/api/v1/students/${encodeURIComponent(studentId)}/profile`, { headers });
+  expect(profile.status()).toBe(200);
+  expect((await profile.json()).data).toMatchObject({ contactPrivacyPreview: true, phone: null, fatherPhone: null, motherPhone: null, guardianPhone: null, alternatePhone: null });
+  for (const path of [
+    `/api/v1/reports/${encodeURIComponent(slug)}/students`,
+    `/api/v1/students/${encodeURIComponent(studentId)}/comprehensive-report`,
+    `/api/v1/students/${encodeURIComponent(studentId)}/comprehensive-report?format=xlsx`,
+    "/api/v1/system/export",
+    `/api/v1/students/${encodeURIComponent(studentId)}/activity`,
+  ]) {
+    const response = await page.request.get(path, { headers, maxRedirects: 0 });
+    expect(response.status()).toBe(403);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+  const compliance = await page.request.get("/api/v1/compliance", { headers });
+  expect(compliance.status()).toBe(200);
+  const complianceData = (await compliance.json()).data;
+  expect(complianceData.contactPrivacyPreview).toBe(true);
+  for (const row of complianceData.identityRows) {
+    expect(row.profile).toMatchObject({ fatherPhone: null, motherPhone: null, guardianPhone: null });
+  }
+  const query = encodeURIComponent(phone);
+  const directory = await page.request.get(`/api/v1/students?search=${query}`, { headers });
+  expect(directory.status()).toBe(200);
+  expect((await directory.json()).data.data.map((row: { id: string }) => row.id)).not.toContain(studentId);
+  const support = await page.request.get(`/api/v1/support/students?q=${query}`, { headers });
+  expect(support.status()).toBe(200);
+  expect((await support.json()).data.students.map((row: { id: string }) => row.id)).not.toContain(studentId);
+});

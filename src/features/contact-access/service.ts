@@ -229,7 +229,7 @@ export async function revealLegacyContact(value: unknown) {
         encryptedData: { where: { schoolId: member.schoolId, category: "CONTACT" }, select: { id: true }, take: 1 },
       },
     });
-    if (!student) {
+    if (!student || student.status !== "ACTIVE") {
       await audit(tx, context, member, { action: "DENIED", reason: input.reason, field: input.field, decisionCode: "DENIED_STUDENT" });
       return { ok: false as const, status: 403 };
     }
@@ -255,14 +255,21 @@ export async function revealLegacyContact(value: unknown) {
     }
     // Fixed allowlist; no arbitrary columns or whole-roster results. Read only
     // after policy success, and commit the event before returning any contact.
-    const row = await tx.student.findFirst({ where: { id: student.id, schoolId: member.schoolId }, select: { phone: true, alternatePhone: true, fatherPhone: true, motherPhone: true, guardianPhone: true } });
+    const row = await tx.student.findFirst({ where: { id: student.id, schoolId: member.schoolId }, select: { phone: input.field === "phone", alternatePhone: input.field === "alternatePhone", fatherPhone: input.field === "fatherPhone", motherPhone: input.field === "motherPhone", guardianPhone: input.field === "guardianPhone" } });
     const phone = row?.[input.field];
     if (!phone) {
       await audit(tx, context, member, { ...event, action: "DENIED", decisionCode: "DENIED_NO_CONTACT" });
       return { ok: false as const, status: 404 };
     }
+    // Round down to avoid extending a finite grant on integer-second clients.
+    const hideAfterSeconds = canApproveContactAccess(member) || !grant?.expiresAt
+      ? 30 : Math.min(30, Math.floor((grant.expiresAt.getTime() - Date.now()) / 1000));
+    if (hideAfterSeconds < 1) {
+      await audit(tx, context, member, { ...event, action: "DENIED", decisionCode: "DENIED_EXPIRED_OR_REVOKED" });
+      return { ok: false as const, status: 403 };
+    }
     await audit(tx, context, member, { ...event, action: "REVEALED", decisionCode: "ALLOWED" });
-    return { ok: true as const, field: input.field, phone, hideAfterSeconds: 30 };
+    return { ok: true as const, field: input.field, phone, hideAfterSeconds };
   }, { isolationLevel: "Serializable" });
   if (!result.ok) throw new ApiError(result.status, result.status === 429 ? "Too many contact access attempts." : "Contact unavailable or access denied.");
   return result;

@@ -1,3 +1,5 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { ApiResponse } from "@/lib/response";
 import { recordAuditLog } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +10,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
   const schoolId = membership.schoolId;
+  // Full snapshots include student, staff and arbitrary operational fields.
+  if (contactAccessPreviewEnabled(schoolId)) return ApiResponse.error("School snapshots are unavailable during the contact privacy preview.", 403);
   const [
     school,
     academicYears,

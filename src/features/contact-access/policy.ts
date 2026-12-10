@@ -26,15 +26,16 @@ export function validContactScope(actor: Actor, selection: ScopeSelection) {
   if (scope === "SCHOOL_WIDE") return !classIds.length && !sectionIds.length;
   return scope === "SELECTED" && classIds.length + sectionIds.length > 0;
 }
-export function contactAccessDecision(input: {
+type ContactScopeInput = {
   actor: Actor; studentSchoolId: string; enrollments: readonly Enrollment[];
-  assignments: readonly Assignment[]; activeTeacher: boolean; grant: Grant | null;
-  privacyMode: string; hasEncryptedContact: boolean; now: Date;
-}) {
+  assignments: readonly Assignment[]; activeTeacher: boolean; grant: Grant | null; now: Date;
+};
+
+// Scope eligibility is not a decryption authorization. Future mediation must
+// independently verify recipient session, field, record revision and key state.
+export function contactScopeDecision(input: ContactScopeInput) {
   const { actor, studentSchoolId, grant, now } = input;
   if (!actor.isActive || actor.schoolId !== studentSchoolId) return "DENIED_TENANT_OR_ACCOUNT" as const;
-  // Even retained legacy copies must never bypass an existing encrypted record.
-  if (input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
   if (canApproveContactAccess(actor)) return "ALLOWED" as const;
   if (actor.contactAccessRequestsEnabled === false) return "DENIED_STAFF_DISABLED" as const;
   if (!isContactRequester(actor) || !grant || grant.schoolId !== actor.schoolId || grant.membershipId !== actor.id || !validContactScope(actor, grant)) return "DENIED_GRANT" as const;
@@ -46,4 +47,12 @@ export function contactAccessDecision(input: {
   }
   if (grant.scope === "SCHOOL_WIDE") return "ALLOWED" as const;
   return enrollments.some(e => grant.classIds.includes(e.classId) || grant.sectionIds.includes(e.sectionId)) ? "ALLOWED" as const : "DENIED_OFFICE_SCOPE" as const;
+}
+
+export function contactAccessDecision(input: ContactScopeInput & { privacyMode: string; hasEncryptedContact: boolean }) {
+  const { actor, studentSchoolId } = input;
+  if (!actor.isActive || actor.schoolId !== studentSchoolId) return "DENIED_TENANT_OR_ACCOUNT" as const;
+  // Scope eligibility never authorizes legacy plaintext for encrypted records.
+  if (input.privacyMode !== "STANDARD" || input.hasEncryptedContact) return "DENIED_VAULT_MEDIATION_REQUIRED" as const;
+  return contactScopeDecision(input);
 }

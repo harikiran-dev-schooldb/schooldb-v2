@@ -65,6 +65,7 @@ type StudentProfile = {
 };
 
 type Overview = {
+  contactPrivacyPreview?: boolean;
   scope: {
     academicYear: { id: string; name: string } | null;
     udiseCode: string;
@@ -409,7 +410,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
       const response = await fetch(`/api/v1/compliance/students/${editingStudent.studentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(studentDraft),
+        body: JSON.stringify(Object.fromEntries(PROFILE_FIELDS.filter(field => !overview?.contactPrivacyPreview || !["fatherPhone", "motherPhone", "guardianPhone"].includes(field.key)).map(field => [field.key, studentDraft[field.key]]))),
       });
       const payload = await response.json();
       if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to update the student record.");
@@ -795,8 +796,9 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader><DialogTitle>Fix student compliance record</DialogTitle><DialogDescription>Update only the fields used for UDISE+, APAAR, PEN and parent-contact readiness. All changes are tenant-scoped and audited.</DialogDescription></DialogHeader>
           {editingStudent ? <div className="rounded-xl border bg-muted/30 p-3 text-sm"><p className="font-bold">{editingStudent.fullName}</p><p className="text-muted-foreground">Admission {editingStudent.admissionNo} · {editingStudent.className} {editingStudent.sectionName}</p></div> : null}
+          {overview?.contactPrivacyPreview && <p className="text-sm text-muted-foreground">Parent phone fields are protected. Existing numbers are retained and cannot be edited here.</p>}
           <div className="grid gap-4 sm:grid-cols-2">
-            {studentDraft ? PROFILE_FIELDS.map((field) => <div key={field.key} className={field.key === "address" ? "space-y-2 sm:col-span-2" : "space-y-2"}><label htmlFor={`profile-${field.key}`} className="text-sm font-semibold">{field.label}</label><Input id={`profile-${field.key}`} type={field.type || "text"} value={studentDraft[field.key] ?? ""} onChange={(event) => setStudentDraft((current) => current ? { ...current, [field.key]: event.target.value || null } : current)} /></div>) : null}
+            {studentDraft ? PROFILE_FIELDS.filter(field => !overview?.contactPrivacyPreview || !["fatherPhone", "motherPhone", "guardianPhone"].includes(field.key)).map((field) => <div key={field.key} className={field.key === "address" ? "space-y-2 sm:col-span-2" : "space-y-2"}><label htmlFor={`profile-${field.key}`} className="text-sm font-semibold">{field.label}</label><Input id={`profile-${field.key}`} type={field.type || "text"} value={studentDraft[field.key] ?? ""} onChange={(event) => setStudentDraft((current) => current ? { ...current, [field.key]: event.target.value || null } : current)} /></div>) : null}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => { setEditingStudent(null); setStudentDraft(null); }} disabled={saving}>Cancel</Button><Button onClick={() => void saveStudent()} disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Pencil className="size-4" />} Save corrections</Button></DialogFooter>
         </DialogContent>

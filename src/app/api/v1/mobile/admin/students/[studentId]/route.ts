@@ -153,13 +153,13 @@ export async function GET(
           }
         : null,
       parents: [
-        ...(student.fatherName || student.fatherPhone
+        ...(student.fatherName || (!preview && student.fatherPhone)
           ? [{ name: student.fatherName || "Father", phone: student.fatherPhone, relationship: "Father" }]
           : []),
-        ...(student.motherName || student.motherPhone
+        ...(student.motherName || (!preview && student.motherPhone)
           ? [{ name: student.motherName || "Mother", phone: student.motherPhone, relationship: "Mother" }]
           : []),
-        ...(student.guardianName || student.guardianPhone
+        ...(student.guardianName || (!preview && student.guardianPhone)
           ? [{ name: student.guardianName || "Guardian", phone: student.guardianPhone,
               relationship: student.guardianRelation || "Guardian" }]
           : []),
@@ -169,8 +169,8 @@ export async function GET(
           email: link.parentUser.email,
           relationship: link.relationship || "Parent",
         })),
-      ].filter((parent, index, rows) =>
-        rows.findIndex((item) => item.phone ? item.phone === parent.phone : !parent.phone && item.name === parent.name && item.relationship === parent.relationship) === index).map(parent => preview ? redactContactPhones(parent) : parent),
+      ].map(parent => preview ? redactContactPhones(parent) : parent).filter((parent, index, rows) =>
+        rows.findIndex((item) => item.phone ? item.phone === parent.phone : !parent.phone && item.name === parent.name && item.relationship === parent.relationship) === index),
       attendance: {
         total: totalAttendance,
         present: attendanceCounts.present ?? 0,

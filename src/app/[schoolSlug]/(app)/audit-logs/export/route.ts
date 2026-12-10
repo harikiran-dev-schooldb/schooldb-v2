@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { auditWhere, type AuditFilters } from "@/lib/audit-filters";
@@ -15,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
     const { schoolSlug } = await params;
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
     if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403, "Administrator required.");
+    if (contactAccessPreviewEnabled(actor.schoolId)) throw new ApiError(403, "Historical audit exports are unavailable during the contact privacy preview.");
     const query = new URL(request.url).searchParams;
     const filters: AuditFilters = {};
     for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive"] as const) {

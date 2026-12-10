@@ -1,3 +1,5 @@
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { ApiResponse } from "@/lib/response";
 import { NextRequest, NextResponse } from "next/server";
 
 import { StudentStatus } from "@/generated/prisma/client";
@@ -11,6 +13,8 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  // This bulk export contains unmediated student contact information.
+  if (contactAccessPreviewEnabled(tenant.schoolId)) return ApiResponse.error("Student master export is unavailable during the contact privacy preview.", 403);
   const q = request.nextUrl.searchParams;
   const search = q.get("search")?.trim() || undefined;
   const classId = q.get("classId") || undefined;
