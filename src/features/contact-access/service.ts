@@ -9,6 +9,7 @@ import { contactAccessPreviewEnabled } from "./preview";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { sensitiveSessionFingerprint } from "@/lib/sensitive-session";
 import { CONTACT_FIELDS, VIEW_REASONS, canApproveContactAccess, contactAccessDecision, isContactRequester, validContactScope, type ScopeSelection } from "./policy";
 
 // Development-only preview. Production remains disabled until all exposure paths and checks are verified.
@@ -45,7 +46,7 @@ async function authenticatedContext(): Promise<Context> {
   const agent = requestHeaders.get("user-agent");
   return {
     schoolId: membership.schoolId, membershipId: membership.id, userId: membership.userId, clerkUserId: identity.userId,
-    sessionFingerprint: digest(["contact-session-v1", membership.schoolId, identity.sessionId]),
+    sessionFingerprint: sensitiveSessionFingerprint(membership.schoolId, identity.sessionId),
     // Browser/device hint, not proof of device identity or vault authorization.
     deviceFingerprint: agent ? digest(["contact-device-hint-v1", membership.schoolId, agent]) : null,
   };
@@ -64,7 +65,7 @@ async function principal(tx: Tx, context: Context) {
   const member = await freshMember(tx, context);
   if (!canApproveContactAccess(member)) throw new ApiError(403, "Only the designated Principal may manage contact access.");
   const recent = await tx.authenticationEvent.findFirst({
-    where: { schoolId: member.schoolId, userId: member.userId, expiresAt: { gt: new Date() } },
+    where: { schoolId: member.schoolId, userId: member.userId, sessionFingerprint: context.sessionFingerprint, expiresAt: { gt: new Date() } },
     select: { id: true },
   });
   if (!recent) throw new ApiError(401, "Sign in again before managing contact access.");

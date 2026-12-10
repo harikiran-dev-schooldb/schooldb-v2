@@ -917,11 +917,13 @@ model AuthenticationEvent {
   method          AuthenticationMethod
   authenticatedAt DateTime             @default(now())
   expiresAt       DateTime
+  sessionFingerprint String?            @db.VarChar(64)
   createdAt       DateTime             @default(now())
   school          School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, userId, expiresAt(sort: Desc)])
+  @@index([schoolId, userId, sessionFingerprint, expiresAt(sort: Desc)])
   @@index([expiresAt])
 }
 

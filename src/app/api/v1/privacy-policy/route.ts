@@ -10,6 +10,7 @@ import {
   updateSchoolPrivacyPolicy,
 } from "@/features/privacy/privacy-policy";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
+import { requireSensitiveSession } from "@/lib/sensitive-session";
 
 export async function GET() {
   return apiHandler(async () => {
@@ -20,11 +21,7 @@ export async function GET() {
     const [policy, readiness, recentAuthentication, audit, vault] = await Promise.all([
       getSchoolPrivacyPolicy(actor.schoolId),
       accountMigrationReadiness(actor.schoolId),
-      prisma.authenticationEvent.findFirst({
-        where: { schoolId: actor.schoolId, userId: actor.userId, expiresAt: { gt: new Date() } },
-        orderBy: { authenticatedAt: "desc" },
-        select: { authenticatedAt: true, expiresAt: true, method: true },
-      }),
+      requireSensitiveSession(actor).catch(() => null),
       prisma.auditLog.findMany({
         where: { schoolId: actor.schoolId, entityType: "SCHOOL_PRIVACY_POLICY" },
         orderBy: { createdAt: "desc" },
