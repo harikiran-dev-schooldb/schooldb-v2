@@ -576,6 +576,7 @@ model SchoolCalendarEvent {
 }
 
 model Membership {
+  contactAccessRequestsEnabled Boolean @default(true)
   loginEmail               String?
   loginEmailManaged        Boolean   @default(false)
   loginEmailVerifiedAt     DateTime?
@@ -3823,6 +3824,8 @@ enum ContactViewReason {
 }
 
 enum ContactAccessAction {
+  STAFF_DISABLED
+  STAFF_ENABLED
   REQUESTED
   APPROVED
   REJECTED

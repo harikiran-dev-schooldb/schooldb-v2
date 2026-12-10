@@ -5,7 +5,7 @@ on:
   pull_request:
   merge_group:
   push:
-    branches: [main]
+    branches: [main, feature/contact-privacy-release-readiness, feature/contact-privacy-staff-pagination]
 
 permissions:
   contents: read
@@ -91,7 +91,9 @@ jobs:
 
   public-e2e:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    # Only explicitly trusted push refs use the private Linux runner. PR events
+    # and manual dispatches retain the hosted isolation boundary.
+    runs-on: ${{ fromJSON(github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/contact-privacy-release-readiness' || github.ref == 'refs/heads/feature/contact-privacy-staff-pagination') && '["self-hosted","Linux","ARM64","schooldb-web"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     services:
       postgres:

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiResponse } from "@/lib/response";
 import { ApiError } from "@/lib/errors";
-import { contactAccessWorkspace, requestContactAccess, approveContactAccess, rejectContactAccess, revokeContactAccess, revealLegacyContact } from "@/features/contact-access/service";
+import { contactAccessWorkspace, requestContactAccess, approveContactAccess, rejectContactAccess, revokeContactAccess, setStaffContactAccess, revealLegacyContact } from "@/features/contact-access/service";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), id: z.string().min(1).max(128), input: z.unknown() }).strict(),
   z.object({ action: z.literal("reject"), id: z.string().min(1).max(128) }).strict(),
   z.object({ action: z.literal("revoke"), id: z.string().min(1).max(128) }).strict(),
+  z.object({ action: z.literal("staff-access"), input: z.unknown() }).strict(),
   z.object({ action: z.literal("reveal"), input: z.unknown() }).strict(),
 ]);
 function failure(error: unknown) {
@@ -19,8 +20,9 @@ function failure(error: unknown) {
   if (error instanceof z.ZodError || error instanceof SyntaxError) return ApiResponse.error("Invalid contact access request.", 400);
   return ApiResponse.error("Contact access could not be completed.", 503);
 }
-export async function GET() {
-  try { return ApiResponse.success(await contactAccessWorkspace()); }
+export async function GET(request: Request) {
+  const query = new URL(request.url).searchParams;
+  try { return ApiResponse.success(await contactAccessWorkspace({ page: query.get("staffPage") ?? undefined, search: query.get("staffSearch") ?? undefined })); }
   catch (error) { return failure(error); }
 }
 export async function POST(request: Request) {
@@ -31,6 +33,7 @@ export async function POST(request: Request) {
       case "approve": return ApiResponse.success(await approveContactAccess(body.id, body.input));
       case "reject": return ApiResponse.success(await rejectContactAccess(body.id));
       case "revoke": return ApiResponse.success(await revokeContactAccess(body.id));
+      case "staff-access": return ApiResponse.success(await setStaffContactAccess(body.input));
       case "reveal": return ApiResponse.success(await revealLegacyContact(body.input));
     }
   } catch (error) { return failure(error); }
