@@ -85,7 +85,8 @@ jobs:
           docker exec -i "$POSTGRES_CONTAINER" pg_restore -U schooldb --exit-on-error -d schooldb_restore_verify < "$RUNNER_TEMP/schooldb-restore.dump"
           npm run db:restore:verify
           rm -f "$RUNNER_TEMP/schooldb-restore.dump"
-      - run: npm audit --omit=dev --audit-level=high
+      - run: node scripts/verify-excel-dependency-candidate.mjs
+      - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run build
 
   public-e2e:

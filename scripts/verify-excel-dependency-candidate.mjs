@@ -27,3 +27,37 @@ const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([buffer]), {
 for await (const worksheet of reader) for await (const row of worksheet) rows.push(row.values.slice(1));
 assert.deepEqual(rows, [values]);
 console.log("ExcelJS normal and streaming workbook round-trip passed");
+
+// Exercise the archive library's file and directory APIs as well as XLSX,
+// since a major glob override must not silently break file discovery.
+const { createRequire } = await import("node:module");
+const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+const { tmpdir } = await import("node:os");
+const { join } = await import("node:path");
+const require = createRequire(import.meta.url);
+const archiver = require("archiver");
+const unzipper = require("unzipper");
+const dir = await mkdtemp(join(tmpdir(), "schooldb-archive-test-"));
+try {
+  await writeFile(join(dir, "sample.txt"), "SchoolDB fixture");
+  const archive = archiver("zip");
+  const stream = new PassThrough();
+  const parts = [];
+  stream.on("data", chunk => parts.push(chunk));
+  archive.on("error", error => stream.destroy(error));
+  archive.pipe(stream);
+  archive.glob("*.txt", { cwd: dir }, { prefix: "glob" });
+  archive.directory(dir, "directory");
+  const completion = finished(stream);
+  await archive.finalize();
+  await completion;
+  const zip = await unzipper.Open.buffer(Buffer.concat(parts));
+  for (const name of ["glob/sample.txt", "directory/sample.txt"]) {
+    const entry = zip.files.find(file => file.path === name);
+    assert.ok(entry, name);
+    assert.equal((await entry.buffer()).toString(), "SchoolDB fixture");
+  }
+} finally {
+  await rm(dir, { recursive: true, force: true });
+}
+console.log("Archive file and directory discovery passed");
