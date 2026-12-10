@@ -21,6 +21,13 @@ try {
   await client.query(`INSERT INTO "Membership" (id,"userId","schoolId",role,designation,"updatedAt") VALUES ($1,$2,$3,'SCHOOL_ADMIN','Principal',now())`,[principal,principalUser,a]);
   const requestSql = `INSERT INTO "ContactAccessRequest" (id,"schoolId","membershipId",purpose,scope) VALUES ($1,$2,$3,'Synthetic attendance','ASSIGNED_CLASSES')`;
   await rejected(requestSql,[randomUUID(),b,staff],"23503");
+  // A disabled or inactive staff account must not create a request even
+  // if a future caller accidentally bypasses the service policy.
+  await client.query('UPDATE "Membership" SET "contactAccessRequestsEnabled"=false WHERE id=$1',[staff]);
+  await rejected(requestSql,[randomUUID(),a,staff],"23514");
+  await client.query('UPDATE "Membership" SET "contactAccessRequestsEnabled"=true,"isActive"=false WHERE id=$1',[staff]);
+  await rejected(requestSql,[randomUUID(),a,staff],"23514");
+  await client.query('UPDATE "Membership" SET "isActive"=true WHERE id=$1',[staff]);
   await client.query(requestSql,[request,a,staff]);
   const grantSql = `INSERT INTO "ContactAccessGrant" (id,"schoolId","membershipId","requestId","approvedBy",scope,"expiresAt") VALUES ($1,$2,$3,$4,$5,$6,$7)`;
   await rejected(grantSql,[grant,a,staff,request,principal,"ASSIGNED_CLASSES",null],"23514");
@@ -43,6 +50,9 @@ try {
   const eventSql = `INSERT INTO "ContactAccessEvent" (id,"schoolId","actorMembershipId","actorRole",field,reason,action,"decisionCode","grantId","sessionFingerprint") VALUES ($1,$2,$3,'TEACHER','fatherPhone','ATTENDANCE','REVEALED','ALLOWED',$4,$5)`;
   await rejected(eventSql,[event,a,staff,grant,"not-a-fingerprint"],"23514");
   await client.query(eventSql,[event,a,staff,grant,"a".repeat(64)]);
+  for (const [action,decision] of [["STAFF_DISABLED","REQUESTS_DISABLED"],["STAFF_ENABLED","REQUESTS_ENABLED"]]) {
+    await client.query(`INSERT INTO "ContactAccessEvent" (id,"schoolId","actorMembershipId","actorRole","targetMembershipId",action,"decisionCode","sessionFingerprint") VALUES ($1,$2,$3,'SCHOOL_ADMIN',$4,$5,$6,$7)`,[randomUUID(),a,principal,staff,action,decision,"b".repeat(64)]);
+  }
   await rejected('UPDATE "ContactAccessEvent" SET "decisionCode"=$1 WHERE id=$2',["DENIED",event],"42501");
   await rejected('DELETE FROM "ContactAccessEvent" WHERE id=$1',[event],"42501");
   await rejected('TRUNCATE "ContactAccessEvent"',[],"42501");
