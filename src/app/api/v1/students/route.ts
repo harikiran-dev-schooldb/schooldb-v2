@@ -1,4 +1,5 @@
-import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requirePermission, requireRole, requireTeacherFeatureAccess, teacherClassScope } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     });
 
     return ApiResponse.success(
-      contactAccessPreviewEnabled(tenant.schoolId) ? redactContactPhones(student) : student,
+      await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student,
       `Student created successfully. ${student.loginAccess.message}`,
       201,
     );

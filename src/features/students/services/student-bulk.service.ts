@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/errors";
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import type { Prisma } from "@/generated/prisma/client";
 
 import {
@@ -84,7 +84,7 @@ function normalizeUpdateValue(field: BulkStudentUpdateField, value: unknown) {
 
 export const studentBulkService = {
   async updateFields(schoolId: string, input: unknown, performedByUserId?: string) {
-    if (contactAccessPreviewEnabled(schoolId)) throw new ApiError(403, "Bulk student writes are unavailable during the contact privacy preview.");
+    if (await contactPrivacyEnforced(schoolId)) throw new ApiError(403, "Bulk student writes are unavailable while contact privacy is enforced.");
     const { fields, students } = bulkStudentUpdatesSchema.parse(input);
     const errors: Array<{ row: number; message: string }> = [];
     const seen = new Set<string>();
@@ -227,7 +227,7 @@ export const studentBulkService = {
   },
 
   async import(schoolId: string, input: unknown, performedByUserId?: string) {
-    if (contactAccessPreviewEnabled(schoolId)) throw new ApiError(403, "Bulk student writes are unavailable during the contact privacy preview.");
+    if (await contactPrivacyEnforced(schoolId)) throw new ApiError(403, "Bulk student writes are unavailable while contact privacy is enforced.");
     const parsed = bulkStudentsSchema.parse(input);
     const results: ImportResult[] = [];
     const seen = new Set<string>();

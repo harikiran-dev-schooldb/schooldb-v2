@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
@@ -10,6 +12,7 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
+  if (await contactPrivacyEnforced(tenant.schoolId)) return new NextResponse("Teacher master export is unavailable while contact privacy is enforced.", { status: 403 });
   const search = request.nextUrl.searchParams.get("search")?.trim() || undefined;
   const activeParam = request.nextUrl.searchParams.get("active");
   const active = activeParam === "false" ? false : activeParam === "all" ? undefined : true;

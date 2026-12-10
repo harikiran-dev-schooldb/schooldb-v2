@@ -1,4 +1,5 @@
-import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -130,7 +131,7 @@ export async function GET(
     const payable = installments.reduce((sum, item) => sum + Number(item.payableAmount), 0);
     const paid = installments.reduce((sum, item) => sum + Number(item.paidAmount), 0);
 
-    const preview = contactAccessPreviewEnabled(membership.schoolId);
+    const preview = await contactPrivacyEnforced(membership.schoolId);
     return ApiResponse.success({
       contactPrivacyPreview: preview,
       student: {

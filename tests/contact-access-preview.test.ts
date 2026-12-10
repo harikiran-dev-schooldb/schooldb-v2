@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { redactContactPhones } from "../src/features/contact-access/preview.ts";
+import { contactPrivacyBoundaryActive, redactContactPhones } from "../src/features/contact-access/preview.ts";
 import { readFileSync } from "node:fs";
 const source = (path: string) => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("contact masking never changes original phone values",()=>{
@@ -26,22 +26,22 @@ test("staff directory paging is bounded and tenant scoped",()=>{
   assert.match(service,/staffMembers.slice\(0, staffPageSize\).filter\(isContactRequester\)/);
 });
 
-test("unmediated bulk student contact exports are blocked before querying in preview", () => {
+test("unmediated bulk student contact exports are blocked by the school privacy boundary before querying", () => {
   for (const [path, guard, query] of [
-    ["src/app/api/v1/reports/[schoolSlug]/students/route.ts", "contactAccessPreviewEnabled(tenant.schoolId)", "prisma.student.findMany"],
-    ["src/features/students/services/student-comprehensive-report.service.ts", "contactAccessPreviewEnabled(schoolId)", "prisma.student.findFirst"],
-    ["src/app/api/v1/system/export/route.ts", "contactAccessPreviewEnabled(schoolId)", "prisma.student.findMany"],
+    ["src/app/api/v1/reports/[schoolSlug]/students/route.ts", "contactPrivacyEnforced(tenant.schoolId)", "prisma.student.findMany"],
+    ["src/features/students/services/student-comprehensive-report.service.ts", "contactPrivacyEnforced(schoolId)", "prisma.student.findFirst"],
+    ["src/app/api/v1/system/export/route.ts", "contactPrivacyEnforced(schoolId)", "prisma.student.findMany"],
   ]) {
     const code = source(path);
     assert.ok(code.includes(guard), path);
     assert.ok(code.indexOf(guard) < code.indexOf(query), path);
-    assert.match(code, /unavailable during the contact privacy preview/);
+    assert.match(code, /unavailable while contact privacy is enforced/);
   }
 });
-test("support roster search excludes phone predicates in the preview tenant", () => {
+test("support roster search excludes phone predicates behind the privacy boundary", () => {
   const code = source("src/app/api/v1/support/students/route.ts");
-  assert.match(code, /contactAccessPreviewEnabled\(actor.schoolId\) \? \[\] : \[/);
-  const guarded = code.slice(code.indexOf("contactAccessPreviewEnabled(actor.schoolId) ? [] : ["));
+  assert.match(code, /privacyEnforced \? \[\] : \[/);
+  const guarded = code.slice(code.indexOf("privacyEnforced ? [] : ["));
   for (const field of ["phone", "alternatePhone", "fatherPhone", "motherPhone", "guardianPhone"]) {
     assert.ok(guarded.indexOf(field + ": { contains: q") >= 0);
     assert.ok(guarded.indexOf(field + ": { contains: q") < guarded.indexOf("]),"));
@@ -57,22 +57,31 @@ test("legacy reveal selects only the authorized requested phone column", () => {
   }
 });
 
-test("compliance preview masks student phone responses and preserves masked update values", () => {
+test("compliance privacy boundary masks student phone responses and preserves masked update values", () => {
   const code = source("src/features/compliance/service.ts");
   assert.ok(code.includes("profile: contactPrivacyPreview ? redactContactPhones(enrollment.student) : enrollment.student"));
   assert.ok(code.includes("student: contactPrivacyPreview ? redactContactPhones(updated) : updated"));
   assert.ok(code.indexOf("delete profile[field]") < code.indexOf("const data: Prisma.StudentUpdateInput"));
   assert.ok(code.includes("...profile,"));
   assert.ok(code.includes('notice.channel === "WHATSAPP" ? null'));
-  assert.ok(code.includes('contactAccessPreviewEnabled(input.actor.schoolId) && input.channel === "WHATSAPP"'));
+  assert.ok(code.includes('await contactPrivacyEnforced(input.actor.schoolId) && input.channel === "WHATSAPP"'));
 });
-test("bulk student write paths fail closed in preview before parsing or reading data", () => {
+test("bulk student write paths fail closed behind the privacy boundary before parsing or reading data", () => {
   const code = source("src/features/students/services/student-bulk.service.ts");
   for (const method of ["updateFields", "import"]) {
     const start = code.indexOf("async " + method + "(");
     assert.ok(start >= 0);
-    assert.ok(code.slice(start, start + 500).includes("if (contactAccessPreviewEnabled(schoolId)) throw new ApiError(403"));
+    assert.ok(code.slice(start, start + 500).includes("if (await contactPrivacyEnforced(schoolId)) throw new ApiError(403"));
   }
+});
+
+test("production policy, activation and emergency hold each fail closed", () => {
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "STANDARD" }), false);
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: true, privacyMode: "STANDARD" }), true);
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "SCHOOL_ENCRYPTED" }), true);
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "NO_COLLECTION" }), true);
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "STANDARD", productionEnabled: true }), true);
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "STANDARD", rolloutState: "EMERGENCY_PROTECTION_HOLD" }), true);
 });
 test("legacy reveal denies inactive students and bounds finite grant display time", () => {
   const code = source("src/features/contact-access/service.ts");
