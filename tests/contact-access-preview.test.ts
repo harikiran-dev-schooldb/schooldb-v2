@@ -56,3 +56,27 @@ test("legacy reveal selects only the authorized requested phone column", () => {
     assert.ok(query.includes(field + ': input.field === "' + field + '"'));
   }
 });
+
+test("compliance preview masks student phone responses and preserves masked update values", () => {
+  const code = source("src/features/compliance/service.ts");
+  assert.ok(code.includes("profile: contactPrivacyPreview ? redactContactPhones(enrollment.student) : enrollment.student"));
+  assert.ok(code.includes("student: contactPrivacyPreview ? redactContactPhones(updated) : updated"));
+  assert.ok(code.indexOf("delete profile[field]") < code.indexOf("const data: Prisma.StudentUpdateInput"));
+  assert.ok(code.includes("...profile,"));
+  assert.ok(code.includes('notice.channel === "WHATSAPP" ? null'));
+  assert.ok(code.includes('contactAccessPreviewEnabled(input.actor.schoolId) && input.channel === "WHATSAPP"'));
+});
+test("bulk student write paths fail closed in preview before parsing or reading data", () => {
+  const code = source("src/features/students/services/student-bulk.service.ts");
+  for (const method of ["updateFields", "import"]) {
+    const start = code.indexOf("async " + method + "(");
+    assert.ok(start >= 0);
+    assert.ok(code.slice(start, start + 500).includes("if (contactAccessPreviewEnabled(schoolId)) throw new ApiError(403"));
+  }
+});
+test("legacy reveal denies inactive students and bounds finite grant display time", () => {
+  const code = source("src/features/contact-access/service.ts");
+  assert.ok(code.indexOf('if (!student || student.status !== "ACTIVE")') < code.indexOf("const row = await tx.student.findFirst"));
+  assert.ok(code.includes("Math.min(30, Math.floor((grant.expiresAt.getTime() - Date.now()) / 1000))"));
+  assert.ok(code.includes("if (hideAfterSeconds < 1)"));
+});

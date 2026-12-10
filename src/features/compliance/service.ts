@@ -11,6 +11,7 @@ import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
 
 import {
   READINESS_ISSUE_LABELS,
@@ -171,6 +172,7 @@ async function complianceScope(schoolId: string) {
 }
 
 export async function getComplianceOverview(schoolId: string) {
+  const contactPrivacyPreview = contactAccessPreviewEnabled(schoolId);
   const scope = await complianceScope(schoolId);
   if (!scope.academicYear) {
     return {
@@ -186,6 +188,7 @@ export async function getComplianceOverview(schoolId: string) {
         lowAttendance: 0,
         openCases: 0,
       },
+      contactPrivacyPreview,
       identityRows: [],
       attendanceRows: [],
       deadlines: [],
@@ -321,7 +324,7 @@ export async function getComplianceOverview(schoolId: string) {
       apaarReady: readiness.apaarReady,
       penReady: readiness.penReady,
       parentContactAvailable: readiness.parentContactAvailable,
-      profile: enrollment.student,
+      profile: contactPrivacyPreview ? redactContactPhones(enrollment.student) : enrollment.student,
       apaarConsent,
       apaarWorkflow,
       apaarStage,
@@ -349,6 +352,7 @@ export async function getComplianceOverview(schoolId: string) {
       complianceCase: complianceCase
         ? {
             ...complianceCase,
+            notices: contactPrivacyPreview ? complianceCase.notices.map(notice => ({ ...notice, recipientMasked: notice.channel === "WHATSAPP" ? null : notice.recipientMasked, deliveryError: notice.deliveryError ? "Delivery failed." : null })) : complianceCase.notices,
             threshold: Number(complianceCase.threshold),
             attendancePercentage: Number(complianceCase.attendancePercentage),
           }
@@ -375,6 +379,7 @@ export async function getComplianceOverview(schoolId: string) {
       lowAttendance: attendanceRows.length,
       openCases: cases.filter((item) => item.status !== "RESOLVED").length,
     },
+    contactPrivacyPreview,
     identityRows: identityRows
       .toSorted((left, right) => left.score - right.score || left.fullName.localeCompare(right.fullName))
       .slice(0, 250),
@@ -391,6 +396,9 @@ export async function recordComplianceNotice(input: {
   evidenceReference?: string;
   notes?: string;
 }) {
+  if (contactAccessPreviewEnabled(input.actor.schoolId) && input.channel === "WHATSAPP") {
+    throw new ApiError(403, "WhatsApp compliance notices are unavailable during the contact privacy preview.");
+  }
   const scope = await complianceScope(input.actor.schoolId);
   if (!scope.academicYear) throw new ApiError(409, "Activate an academic year first.");
 
@@ -609,6 +617,16 @@ export async function updateComplianceStudentProfile(input: {
   studentId: string;
   profile: ComplianceStudentProfileInput;
 }) {
+  const contactPrivacyPreview = contactAccessPreviewEnabled(input.actor.schoolId);
+  const profile = { ...input.profile };
+  if (contactPrivacyPreview) {
+    for (const field of ["fatherPhone", "motherPhone", "guardianPhone"] as const) {
+      if (profile[field]) throw new ApiError(403, "Phone edits are unavailable during the contact privacy preview.");
+      // Older masked forms may submit null. Never erase a retained contact.
+      delete profile[field];
+    }
+    if (!Object.keys(profile).length) throw new ApiError(400, "Submit a non-contact field to update.");
+  }
   const existing = await prisma.student.findFirst({
     where: { id: input.studentId, schoolId: input.actor.schoolId, status: "ACTIVE" },
     select: { id: true, admissionNo: true, fullName: true },
@@ -619,7 +637,7 @@ export async function updateComplianceStudentProfile(input: {
     "fatherPhone", "motherPhone", "guardianPhone", "fatherEmail", "motherEmail",
     "email", "address", "city", "state", "pincode",
   ] as const;
-  if (protectedFields.some((field) => input.profile[field])) {
+  if (protectedFields.some((field) => profile[field])) {
     const policy = await prisma.schoolPrivacyPolicy.findUnique({
       where: { schoolId: input.actor.schoolId },
       select: { mode: true },
@@ -632,10 +650,10 @@ export async function updateComplianceStudentProfile(input: {
   }
 
   const data: Prisma.StudentUpdateInput = {
-    ...input.profile,
-    joinedDate: input.profile.joinedDate
-      ? new Date(`${input.profile.joinedDate}T00:00:00`)
-      : input.profile.joinedDate === null ? null : undefined,
+    ...profile,
+    joinedDate: profile.joinedDate
+      ? new Date(`${profile.joinedDate}T00:00:00`)
+      : profile.joinedDate === null ? null : undefined,
   };
   const updated = await prisma.$transaction(async (tx) => {
     const student = await tx.student.update({
@@ -650,11 +668,11 @@ export async function updateComplianceStudentProfile(input: {
       entityType: "STUDENT_COMPLIANCE_PROFILE",
       entityId: existing.id,
       summary: `Updated compliance fields for ${student.fullName || existing.admissionNo}.`,
-      metadata: { fields: Object.keys(input.profile) },
+      metadata: { fields: Object.keys(profile) },
     });
     return student;
   });
-  return { student: updated, readiness: studentReadiness(updated) };
+  return { student: contactPrivacyPreview ? redactContactPhones(updated) : updated, readiness: studentReadiness(updated) };
 }
 
 export async function updateApaarConsent(input: {

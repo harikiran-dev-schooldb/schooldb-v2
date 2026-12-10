@@ -187,6 +187,13 @@ test("contact privacy preview blocks unmediated student exports and phone search
     expect(response.status()).toBe(403);
     expect(response.headers()["cache-control"]).toContain("no-store");
   }
+  const compliance = await page.request.get("/api/v1/compliance", { headers });
+  expect(compliance.status()).toBe(200);
+  const complianceData = (await compliance.json()).data;
+  expect(complianceData.contactPrivacyPreview).toBe(true);
+  for (const row of complianceData.identityRows) {
+    expect(row.profile).toMatchObject({ fatherPhone: null, motherPhone: null, guardianPhone: null });
+  }
   const query = encodeURIComponent(phone);
   const directory = await page.request.get(`/api/v1/students?search=${query}`, { headers });
   expect(directory.status()).toBe(200);
