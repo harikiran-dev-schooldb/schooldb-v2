@@ -175,6 +175,8 @@ model School {
   strategicWorkflows            StrategicWorkflow[]
   strategicWorkflowEvents       StrategicWorkflowEvent[]
   privacyPolicy                 SchoolPrivacyPolicy?
+  privacyRollout                SchoolPrivacyRollout?
+  privacyRolloutEvents          PrivacyRolloutEvent[]
   authenticationEvents          AuthenticationEvent[]
   attendanceComplianceCases     AttendanceComplianceCase[]
   attendanceComplianceNotices   AttendanceComplianceNotice[]
@@ -3506,6 +3508,49 @@ enum PrivacyMigrationStatus {
   IN_PROGRESS
   VERIFIED
   BLOCKED
+}
+
+enum SchoolPrivacyRolloutState {
+  STANDARD_MODE
+  PRIVACY_PREPARATION
+  SYNTHETIC_TESTING
+  MIGRATION_VERIFICATION
+  RESTRICTED_PILOT
+  PRODUCTION_READINESS
+  APPROVED_PRIVACY_ACTIVATION
+  EMERGENCY_PROTECTION_HOLD
+}
+
+model SchoolPrivacyRollout {
+  schoolId          String                    @id
+  state             SchoolPrivacyRolloutState @default(STANDARD_MODE)
+  version           Int                       @default(1)
+  productionEnabled Boolean                   @default(false)
+  lastReason        String?                   @db.VarChar(1000)
+  authorizedByUserId String?
+  authorizedAt      DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  school            School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([state, updatedAt])
+}
+
+model PrivacyRolloutEvent {
+  id                   String                    @id @default(cuid())
+  schoolId             String
+  actorMembershipId    String
+  fromState            SchoolPrivacyRolloutState
+  toState              SchoolPrivacyRolloutState
+  expectedVersion      Int
+  reason               String                    @db.VarChar(1000)
+  readinessSnapshot    Json
+  sessionFingerprint   String                    @db.VarChar(64)
+  createdAt            DateTime                  @default(now())
+  school               School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([schoolId, toState, createdAt(sort: Desc)])
 }
 
 enum AuthenticationMethod {

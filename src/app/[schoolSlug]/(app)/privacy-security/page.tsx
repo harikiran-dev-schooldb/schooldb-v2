@@ -12,6 +12,7 @@ import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
 import { contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
 import { establishSensitiveSession, requireSensitiveSession } from "@/lib/sensitive-session";
+import { privacyRolloutSnapshot } from "@/features/privacy/privacy-rollout.service";
 
 export default async function PrivacySecurityPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
@@ -20,7 +21,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     throw new ApiError(403, "Only the Principal can manage school privacy settings.");
   }
   await establishSensitiveSession(actor);
-  const [policy, readiness, recentAuthentication, audit, vault] = await Promise.all([
+  const [policy, readiness, recentAuthentication, audit, vault, rollout] = await Promise.all([
     getSchoolPrivacyPolicy(actor.schoolId),
     accountMigrationReadiness(actor.schoolId),
     requireSensitiveSession(actor).catch(() => null),
@@ -31,6 +32,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
       select: { id: true, actorName: true, summary: true, createdAt: true },
     }),
     vaultSnapshot(actor.schoolId, actor.userId),
+    privacyRolloutSnapshot(actor),
   ]);
   return <PrivacySecurityCenter
     schoolSlug={schoolSlug}
@@ -39,6 +41,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     recentlyAuthenticated={Boolean(recentAuthentication)}
     audit={audit.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() }))}
     initialVault={vault}
+    initialRollout={{ ...rollout, rollout: { ...rollout.rollout, updatedAt: rollout.rollout.updatedAt.toISOString() }, events: rollout.events.map(event => ({ ...event, createdAt: event.createdAt.toISOString() })) }}
     canRecordReview={canOwnSchoolVault(actor)}
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}

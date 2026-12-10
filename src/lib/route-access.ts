@@ -257,6 +257,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  // exact migration preview endpoint additionally enforces staging flags,
  // synthetic fixture allowlists, designated Principal and device checks.
  if(pathname==="/api/v1/vault/contact-migration")return role==="SCHOOL_ADMIN"&&enabled("settings")&&(method==="GET"||method==="POST");
+ if(pathname==="/api/v1/privacy-rollout")return role==="SCHOOL_ADMIN"&&enabled("settings")&&(method==="GET"||method==="POST");
 
  if(pathname==="/api/v1/mobile/admin/command-centre")return read&&["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("strategic-workflows","leave-requests","admissions","automations","messages");
  if(pathname==="/api/v1/contact-access")return enabled("students")&&(method==="GET"||method==="POST");
