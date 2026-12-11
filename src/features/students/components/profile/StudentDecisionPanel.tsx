@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { decisionScoreChange } from "@/features/reports/decision-metrics";
 import { calculateAttendance } from "@/features/attendance/services/attendance-calculator";
 
 type Props = { schoolId:string;schoolSlug:string;studentId:string;attendance:boolean;academics:boolean;followUps:boolean };
@@ -33,8 +34,7 @@ export async function StudentDecisionPanel(props:Props) {
       select:{id:true,source:true,status:true,dueDate:true},orderBy:[{dueDate:"asc"},{id:"asc"}],take:10
     }).catch(()=>null) : null,
   ]);
-  const complete=exams?.filter(exam=>exam.pending===0&&exam.score!==null)??[];
-  const delta=complete.length>1?complete[complete.length-1].score!-complete[0].score!:null;
+  const delta=decisionScoreChange(exams??[]);
   return <section aria-label="Student intervention evidence" className="mb-4 space-y-3 rounded-2xl border bg-card p-4 print:hidden">
     <header><p className="text-xs font-semibold uppercase tracking-wider text-primary">Student 360° · Decision intelligence</p><h2 className="text-lg font-bold">Learning and attendance evidence</h2><p className="text-xs text-muted-foreground">{enrollment.academicYear.name} · Current enrollment · Staff review only</p></header>
     <div className="grid gap-3 sm:grid-cols-2">
