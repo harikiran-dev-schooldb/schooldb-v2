@@ -1,10 +1,32 @@
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import { getDecisionEvidence, type DecisionScope } from "./decision-evidence";
 
 const percent = (passed: number, completed: number) => completed > 0 ? (passed * 100 / completed).toFixed(1) + "%" : "Not available";
 
 export async function DecisionIntelligencePanel(props: DecisionScope & { schoolSlug: string; canReviewFollowUps: boolean }) {
-  const evidence = await getDecisionEvidence(props).catch(() => null);
+  const [evidence, intervention] = await Promise.all([
+    getDecisionEvidence(props).catch(() => null),
+    props.canReviewFollowUps ? prisma.$queryRaw<{ openTasks: number; overdueTasks: number; academicStudents: number; attendanceStudents: number; bothStudents: number }[]>`
+      WITH tasks AS (
+        SELECT f."enrollmentId",f.source,f."dueDate" FROM "StudentFollowUp" f
+        JOIN "StudentEnrollment" en ON en.id=f."enrollmentId" AND en."schoolId"=f."schoolId"
+        JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
+        WHERE f."schoolId"=${props.schoolId} AND en."academicYearId"=${props.academicYearId}
+        AND en.active AND st.status='ACTIVE' AND f.status IN ('OPEN','IN_PROGRESS')
+        AND (${props.classId || null}::text IS NULL OR en."classId"=${props.classId || null})
+        AND (${props.sectionId || null}::text IS NULL OR en."sectionId"=${props.sectionId || null})
+        AND f.source IN ('EXAM_FAILURE','LOW_ATTENDANCE')
+      ), by_student AS (
+        SELECT "enrollmentId",bool_or(source='EXAM_FAILURE') AS academic,bool_or(source='LOW_ATTENDANCE') AS attendance FROM tasks GROUP BY 1
+      )
+      SELECT (SELECT count(*)::int FROM tasks) AS "openTasks",
+      (SELECT count(*)::int FROM tasks WHERE "dueDate"<(now() AT TIME ZONE 'Asia/Kolkata')::date) AS "overdueTasks",
+      count(*) FILTER(WHERE academic)::int AS "academicStudents",
+      count(*) FILTER(WHERE attendance)::int AS "attendanceStudents",
+      count(*) FILTER(WHERE academic AND attendance)::int AS "bothStudents" FROM by_student
+    `.then(rows => rows[0] ?? null).catch(() => null) : Promise.resolve(null),
+  ]);
   return (
     <section className="mt-4 space-y-4 rounded-2xl border bg-card p-4 sm:p-5 print:hidden" aria-label="Academic decision intelligence">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -15,6 +37,19 @@ export async function DecisionIntelligencePanel(props: DecisionScope & { schoolS
         </div>
         {props.canReviewFollowUps && <Link href={`/${props.schoolSlug}/student-follow-ups`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Review student follow-ups</Link>}
       </header>
+      {intervention && <div className="rounded-xl border bg-muted/20 p-3">
+        <h3 className="font-semibold">Current intervention queue</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Live open tasks in the selected year and class scope, independent of the historical report dates.</p>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {[
+            ["Open tasks",intervention.openTasks],
+            ["Overdue tasks",intervention.overdueTasks],
+            ["Academic support",intervention.academicStudents],
+            ["Attendance support",intervention.attendanceStudents],
+            ["Both signals",intervention.bothStudents],
+          ].map(([label,value]) => <div key={label}><p className="text-xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>)}
+        </div>
+      </div>}
       {!evidence ? <p role="status" className="text-sm text-muted-foreground">Decision evidence is temporarily unavailable. Refresh the page to retry.</p> : evidence.trend.length === 0 ? <p className="text-sm text-muted-foreground">No completed examinations in this reporting period.</p> : <>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
