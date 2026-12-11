@@ -8,11 +8,15 @@ import { contactAccessPreviewEnabled, contactPrivacyBoundaryActive } from "./pre
  * without waiting for an application cache to expire.
  */
 export async function contactPrivacyEnforced(schoolId: string) {
-  const [policy, rollout] = await Promise.all([
+  const [policy, rollout, emergencyHold] = await Promise.all([
     prisma.schoolPrivacyPolicy.findUnique({ where: { schoolId }, select: { mode: true } }),
     prisma.schoolPrivacyRollout.findUnique({
       where: { schoolId },
       select: { productionEnabled: true, state: true },
+    }),
+    prisma.privacyRolloutEvent.findFirst({
+      where: { schoolId, toState: "EMERGENCY_PROTECTION_HOLD" },
+      select: { id: true },
     }),
   ]);
   return contactPrivacyBoundaryActive({
@@ -20,5 +24,6 @@ export async function contactPrivacyEnforced(schoolId: string) {
     privacyMode: policy?.mode,
     productionEnabled: rollout?.productionEnabled,
     rolloutState: rollout?.state,
+    emergencyHoldRecorded: emergencyHold !== null,
   });
 }

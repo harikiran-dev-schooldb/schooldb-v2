@@ -39,3 +39,12 @@ test("rollout events are append-only and production release remains closed", () 
     assert.match(core, new RegExp(gate));
   }
 });
+
+
+test("production readiness denies omitted gates instead of trusting supplied keys", () => {
+  const { productionSecretsRotated: omitted, ...incomplete } = ready;
+  assert.equal(omitted, true);
+  for (const target of ["PRODUCTION_READINESS", "APPROVED_PRIVACY_ACTIVATION"] as const) {
+    assert.deepEqual(rolloutBlockers(target, incomplete as PrivacyReadiness), ["productionSecretsRotated"]);
+  }
+});

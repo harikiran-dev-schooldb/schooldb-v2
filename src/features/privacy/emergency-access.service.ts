@@ -20,6 +20,11 @@ export async function emergencyRevokeStaffAccess(value: unknown) {
   await requireSensitiveSession(actor);
   const now = new Date();
   const target = await prisma.$transaction(async (tx) => {
+    const principal = await tx.membership.findFirst({
+      where: { id: actor.id, schoolId: actor.schoolId, userId: actor.userId, isActive: true },
+      select: { role: true, designation: true },
+    });
+    if (!principal || !canOwnSchoolVault(principal)) throw new ApiError(403, "Principal authorization changed.");
     const member = await tx.membership.findFirst({
       where: { id: input.membershipId, schoolId: actor.schoolId, isActive: true },
       select: {
@@ -49,8 +54,12 @@ export async function emergencyRevokeStaffAccess(value: unknown) {
         data: { status: "REJECTED", resolvedAt: now, resolvedBy: actor.id },
       }),
       tx.contactRevealRequest.updateMany({
-        where: { schoolId: actor.schoolId, membershipId: member.id, status: "PENDING" },
-        data: { status: "REVOKED", expiresAt: now },
+        where: { schoolId: actor.schoolId, membershipId: member.id, status: { in: ["PENDING", "DELIVERED"] } },
+        data: { status: "REVOKED" },
+      }),
+      tx.contactChangeRequest.updateMany({
+        where: { schoolId: actor.schoolId, makerMembershipId: member.id, status: "PENDING" },
+        data: { status: "CANCELLED", checkerMembershipId: actor.id, decisionReason: input.reason, decidedAt: now },
       }),
       tx.authenticationEvent.updateMany({
         where: { schoolId: actor.schoolId, userId: member.userId, expiresAt: { gt: now } },

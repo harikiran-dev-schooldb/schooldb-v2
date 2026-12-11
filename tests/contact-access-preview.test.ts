@@ -126,3 +126,14 @@ test("public school logo storage failures have a fixed non-cacheable response", 
   assert.match(code, /catch \{[\s\S]*?ApiResponse.error\("School logo temporarily unavailable.", 503\)/);
   assert.match(source("src/lib/response.ts"), /"Cache-Control": "private, no-store"/);
 });
+
+
+test("emergency hold history keeps legacy contacts masked during recovery", () => {
+  for (const rolloutState of ["PRIVACY_PREPARATION", "SYNTHETIC_TESTING", "MIGRATION_VERIFICATION", "RESTRICTED_PILOT", "PRODUCTION_READINESS"]) {
+    assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "STANDARD", productionEnabled: false, rolloutState, emergencyHoldRecorded: true }), true);
+  }
+  assert.equal(contactPrivacyBoundaryActive({ previewEnabled: false, privacyMode: "STANDARD", rolloutState: "PRIVACY_PREPARATION", emergencyHoldRecorded: false }), false);
+  const code = source("src/features/contact-access/enforcement.ts");
+  assert.match(code, /where: \{ schoolId, toState: "EMERGENCY_PROTECTION_HOLD" \}/);
+  assert.match(code, /emergencyHoldRecorded: emergencyHold !== null/);
+});

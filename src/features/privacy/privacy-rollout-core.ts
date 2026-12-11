@@ -25,6 +25,12 @@ export type PrivacyReadiness = {
 };
 
 const order = PRIVACY_ROLLOUT_STATES.slice(0, 7);
+const productionReadinessKeys = [
+  "vaultActive", "recoveryVerified", "trustedDeviceReady", "contactMigrationVerified",
+  "accountMigrationReady", "noPendingKeyRotation", "encryptedCopiesReconciled",
+  "exposureAuditComplete", "independentSecurityReviewVerified",
+  "backupRecoveryDrillVerified", "productionSecretsRotated",
+] satisfies Array<keyof PrivacyReadiness>;
 
 export function rolloutBlockers(target: PrivacyRolloutState, readiness: PrivacyReadiness) {
   const required: Array<keyof PrivacyReadiness> = target === "PRIVACY_PREPARATION" ? []
@@ -32,9 +38,9 @@ export function rolloutBlockers(target: PrivacyRolloutState, readiness: PrivacyR
       : target === "MIGRATION_VERIFICATION" ? ["vaultActive", "recoveryVerified", "trustedDeviceReady", "noPendingKeyRotation"]
         : target === "RESTRICTED_PILOT" ? ["vaultActive", "recoveryVerified", "trustedDeviceReady", "contactMigrationVerified", "encryptedCopiesReconciled"]
           : target === "PRODUCTION_READINESS" || target === "APPROVED_PRIVACY_ACTIVATION"
-            ? Object.keys(readiness) as Array<keyof PrivacyReadiness>
+            ? productionReadinessKeys
             : [];
-  return required.filter(key => !readiness[key]);
+  return required.filter(key => readiness[key] !== true);
 }
 
 export function privacyRolloutDecision(input: {

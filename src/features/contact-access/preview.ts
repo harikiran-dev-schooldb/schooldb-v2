@@ -9,12 +9,15 @@ export function contactPrivacyBoundaryActive(input: {
   privacyMode?: "STANDARD" | "SCHOOL_ENCRYPTED" | "NO_COLLECTION" | null;
   productionEnabled?: boolean | null;
   rolloutState?: string | null;
+  emergencyHoldRecorded?: boolean;
 }) {
   return input.previewEnabled
     || input.privacyMode === "SCHOOL_ENCRYPTED"
     || input.privacyMode === "NO_COLLECTION"
     || input.productionEnabled === true
-    || input.rolloutState === "EMERGENCY_PROTECTION_HOLD";
+    || input.rolloutState === "EMERGENCY_PROTECTION_HOLD"
+    // A recovery transition must not restore access to legacy plaintext.
+    || input.emergencyHoldRecorded === true;
 }
 
 export const CONTACT_PHONE_FIELDS = ["phone","alternatePhone","fatherPhone","motherPhone","guardianPhone"] as const;

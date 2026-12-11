@@ -19,3 +19,16 @@ test("emergency staff revocation refuses implicit Principal succession", () => {
   assert.match(source, /Use the Principal succession workflow/);
   assert.ok(source.indexOf("canOwnSchoolVault(member)") < source.indexOf("tx.membership.updateMany"));
 });
+
+
+test("emergency revocation is compatible with database constraints and cancels outstanding changes", () => {
+  const migration = readFileSync(new URL("../prisma/migrations/20261211130000_contact_reveal_revocation_status/migration.sql", import.meta.url), "utf8");
+  assert.match(migration, /CHECK \("status" IN \('PENDING','DELIVERED','CONSUMED','EXPIRED','REVOKED'\)\)/);
+  assert.match(source, /status: \{ in: \["PENDING", "DELIVERED"\] \}/);
+  assert.match(source, /data: \{ status: "REVOKED" \}/);
+  assert.doesNotMatch(source, /status: "REVOKED", expiresAt:/);
+  assert.match(source, /tx\.contactChangeRequest\.updateMany/);
+  assert.match(source, /makerMembershipId: member\.id, status: "PENDING"/);
+  assert.match(source, /status: "CANCELLED", checkerMembershipId: actor\.id/);
+  assert.ok(source.indexOf("canOwnSchoolVault(principal)") < source.indexOf("tx.membership.updateMany"));
+});
