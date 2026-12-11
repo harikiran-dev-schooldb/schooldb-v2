@@ -580,6 +580,12 @@ export default function DashboardPage() {
 
   const quickActions = [
     {
+      label: "Daily decision brief",
+      href: `/${school.slug}/management-analytics`,
+      icon: Activity,
+      visible: isAdministrator && hasModuleAccess(membership, "REPORTS"),
+    },
+    {
       label: "Students",
       href: `/${school.slug}/students`,
       icon: GraduationCap,

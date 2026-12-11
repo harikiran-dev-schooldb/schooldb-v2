@@ -185,6 +185,7 @@ internal data class AdminDashboard(
 
 internal data class ReportBar(val name: String, val value: Int)
 internal data class ReportDay(val date: String, val absent: Int)
+internal data class DecisionMetric(val label: String, val value: String)
 internal data class AdminReport(
     val available: Boolean,
     val academicYear: String = "",
@@ -207,6 +208,8 @@ internal data class AdminReport(
     val subjects: List<Pair<String, Double>> = emptyList(),
     val overdueLoans: Int = 0,
     val transportAssignments: Int = 0,
+    val decisionDate: String? = null,
+    val decisionMetrics: List<DecisionMetric> = emptyList(),
 )
 
 internal data class AdminUiState(
@@ -318,6 +321,31 @@ internal class AdminDashboardViewModel : ViewModel() {
                     val classes = students.getJSONArray("classes")
                     val days = attendance.getJSONArray("daily")
                     val subjects = academics.getJSONArray("subjects")
+                    val decision = data.optJSONObject("decisionIntelligence")
+                    val evidence = data.optJSONObject("decisionEvidence")
+                    val decisionMetrics = buildList {
+                        decision?.optJSONObject("daily")?.let {
+                            add(DecisionMetric("Overdue interventions", it.optInt("overdue").toString()))
+                            add(DecisionMetric("Due today", it.optInt("dueToday").toString()))
+                            add(DecisionMetric("Due next 7 days", it.optInt("dueNext7").toString()))
+                        }
+                        decision?.optJSONObject("finance")?.let {
+                            add(DecisionMetric("Overdue fees", formatMoney(it.optDouble("overdue", 0.0))))
+                            add(DecisionMetric("Fees due through next 7 days", formatMoney(it.optDouble("dueNext7", 0.0))))
+                        }
+                        decision?.optJSONObject("admissions")?.let {
+                            add(DecisionMetric("Applications awaiting review", it.optInt("pendingReview").toString()))
+                            add(DecisionMetric("Applications converted", "${it.optInt("converted")} / ${it.optInt("applications")}"))
+                        }
+                        decision?.optJSONObject("staff")?.let {
+                            add(DecisionMetric("Teachers without timetable", it.optInt("withoutTimetable").toString()))
+                            add(DecisionMetric("Average weekly slots", formatNumber(it.optDouble("averageSlots", 0.0))))
+                        }
+                        evidence?.let {
+                            add(DecisionMetric("Improving students (5+ points)", it.optInt("improving").toString()))
+                            add(DecisionMetric("Declining students (5+ points)", it.optInt("declining").toString()))
+                        }
+                    }
                     AdminReport(
                         available = true,
                         academicYear = scope.optString("academicYearName"),
@@ -346,6 +374,8 @@ internal class AdminDashboardViewModel : ViewModel() {
                         },
                         overdueLoans = operations.optInt("overdueLoans"),
                         transportAssignments = operations.optInt("transportAssignments"),
+                        decisionDate = decision?.optString("asOf")?.takeIf { it.isNotBlank() },
+                        decisionMetrics = decisionMetrics,
                     )
                 }
                 mutableState.value = mutableState.value.copy(report = report, reportLoading = false, reportError = null)
@@ -1318,6 +1348,19 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> U
                 }
             }
         }
+        if (report.decisionMetrics.isNotEmpty()) item {
+            ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    report.decisionMetrics.forEach { metric ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(metric.value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         item { SectionHeading("Key indicators") }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReportMetric("Students", report.students.toString(), Modifier.weight(1f))
@@ -1337,7 +1380,7 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> U
                     suffix = "")
                 Spacer(Modifier.height(8.dp))
                 Text("${report.attendanceSessions} sessions · ${report.attendanceRecords} records · " +
-                    "${report.lowAttendanceCount} below 75%",
+                    "${report.lowAttendanceCount} below school threshold",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

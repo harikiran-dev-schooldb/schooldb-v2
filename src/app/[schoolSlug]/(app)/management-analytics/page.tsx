@@ -31,6 +31,7 @@ import {
   getCachedSchoolReport,
 } from "@/features/reports/analytics-cache";
 import { requireRole } from "@/lib/auth";
+import { OperationalIntelligencePanel } from "@/features/reports/OperationalIntelligencePanel";
 import { DecisionIntelligencePanel } from "@/features/reports/DecisionIntelligencePanel";
 
 type Props = {
@@ -81,6 +82,9 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
   const canUseAssistant = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role) &&
     hasModuleAccess(membership, "REPORTS", "VIEW") && isRouteAllowed(membership.school, "management-analytics") &&
     isMemberRouteAllowed(membership, "management-analytics") && assistantTopics.length > 0;
+  const canRead = (route: string, module: StaffPermissionModule) =>
+    isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route) && hasModuleAccess(membership,module,"VIEW");
+  const canReadBrief = ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role) && canRead("management-analytics","REPORTS");
   const assistantAiAvailable = process.env.SCHOOL_ASSISTANT_AI_ENABLED === "true" &&
     Boolean(process.env.OPENAI_API_KEY && process.env.SCHOOL_ASSISTANT_AI_MODEL);
   const reportId = randomUUID();
@@ -196,6 +200,10 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         }}
       />
 
+      {canReadBrief && <OperationalIntelligencePanel schoolId={membership.schoolId} schoolSlug={schoolSlug}
+        academicYearId={report.scope.academicYearId} classId={report.scope.classId} sectionId={report.scope.sectionId}
+        from={report.scope.from} to={report.scope.to}
+        permissions={{ finance:canRead("fees/outstanding","FEES"), admissions:canRead("admissions/reviews","ADMISSIONS") && canRead("admissions","ADMISSIONS"), staff:canRead("timetable/teacher","TIMETABLE") && canRead("teacher-allocations","ACADEMICS"), daily:canRead("student-follow-ups","LEARNING") }} />}
       {assistantTopics.includes("academics") && canUseAssistant && (
         <DecisionIntelligencePanel schoolId={membership.schoolId} schoolSlug={schoolSlug}
           academicYearId={report.scope.academicYearId} classId={report.scope.classId}

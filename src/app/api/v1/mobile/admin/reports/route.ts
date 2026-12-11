@@ -2,6 +2,11 @@ import { getCachedSchoolReport } from "@/features/reports/analytics-cache";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
+import { getOperationalIntelligence } from "@/features/reports/operational-intelligence";
+import { getDecisionEvidence } from "@/features/reports/decision-evidence";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
+import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
 
 export async function GET() {
   return apiHandler(async () => {
@@ -10,8 +15,18 @@ export async function GET() {
 
     if (!report) return ApiResponse.success({ available: false });
 
+    const canRead = (route:string,module:StaffPermissionModule) =>
+      isRouteAllowed(membership.school,route) && isMemberRouteAllowed(membership,route) && hasModuleAccess(membership,module,"VIEW");
+    const canReadDecision = ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role) && canRead("reports","REPORTS") && canRead("management-analytics","REPORTS");
+    const scope={schoolId:membership.schoolId,...report.scope};
+    const [operationsIntelligence,decisionEvidence] = canReadDecision ? await Promise.all([
+      getOperationalIntelligence(scope,{finance:canRead("fees/outstanding","FEES"),admissions:canRead("admissions","ADMISSIONS")&&canRead("admissions/reviews","ADMISSIONS"),staff:canRead("timetable/teacher","TIMETABLE")&&canRead("teacher-allocations","ACADEMICS"),daily:canRead("student-follow-ups","LEARNING")}),
+      canRead("exams","LEARNING")?getDecisionEvidence(scope).catch(()=>null):null,
+    ]) : [null,null];
     return ApiResponse.success({
       available: true,
+      decisionIntelligence:operationsIntelligence,
+      decisionEvidence,
       scope: report.scope,
       students: {
         total: report.students.total,
@@ -21,7 +36,7 @@ export async function GET() {
         percentage: report.attendance.percentage,
         sessions: report.attendance.sessions,
         total: report.attendance.total,
-        lowCount: report.attendance.low.length,
+        lowCount: report.attendance.lowCount,
         daily: report.attendance.daily.map((day) => ({ date: day.date, absent: day.absent })),
       },
       fees: {

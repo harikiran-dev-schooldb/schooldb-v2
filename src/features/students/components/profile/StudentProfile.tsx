@@ -169,7 +169,7 @@ function StudentProfileNotFound({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function StudentProfile({ studentId, initialTab }: Props & { initialTab?: string }) {
+export function StudentProfile({ studentId, initialTab, decisionEvidence }: Props & { initialTab?: string; decisionEvidence?: React.ReactNode }) {
   const { role, teacherAccess, school, membership } = useSchool();
   const [student, setStudent] = useState<StudentProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -249,7 +249,7 @@ export function StudentProfile({ studentId, initialTab }: Props & { initialTab?:
           </div>
         </div>
 
-        <TabsContent value="overview" className="mt-3"><StudentOverviewTab student={student} /></TabsContent>
+        <TabsContent value="overview" className="mt-3">{decisionEvidence}<StudentOverviewTab student={student} /></TabsContent>
         <TabsContent value="details" className="mt-3"><StudentDetailsTab student={student} /></TabsContent>
         <TabsContent value="enrollment" className="mt-3"><StudentEnrollmentTab student={student} /></TabsContent>
         {visibleTabs.some((tab) => tab.value === "attendance") ? <TabsContent value="attendance" className="mt-3"><StudentAttendanceTab studentId={studentId} /></TabsContent> : null}
