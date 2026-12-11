@@ -13,6 +13,9 @@ export const AUDIT_MODULES = [
   "HOMEWORK",
   "COMMUNICATION",
   "SYSTEM",
+  "OPERATIONS",
+  "GOVERNANCE",
+  "SUPPORT",
 ] as const;
 
 export const AUDIT_ACTIONS = [
@@ -35,6 +38,9 @@ export const AUDIT_ACTIONS = [
   "SESSION_OBSERVED",
   "SIGN_OUT_REQUESTED",
   "OTP_VERIFICATION_FAILED",
+  "DB_INSERT",
+  "DB_UPDATE",
+  "DB_DELETE",
 ] as const;
 
 export type AuditModule = (typeof AUDIT_MODULES)[number];
