@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getOperationalIntelligence, type OperationsPermissions } from "./operational-intelligence";
 import type { DecisionScope } from "./decision-evidence";
+import { decisionRate as rate } from "./decision-metrics";
 
 const inr = (n:number) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
-const rate = (n:number,d:number) => d>0 ? (n/d*100).toFixed(1)+"%" : "N/A";
 
 function Metrics({rows}:{rows:[string,string|number][]}) {
   return <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{rows.map(([label,value])=><div key={label} className="rounded-lg bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd></div>)}</dl>;
