@@ -1,9 +1,9 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import type { DecisionScope } from "./decision-evidence";
+import { decisionSchoolDate } from "./decision-metrics";
 
 export type OperationsPermissions = { finance:boolean; admissions:boolean; staff:boolean; daily:boolean };
-export function schoolDate(now = new Date()) { return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(now); }
 
 async function finance(scope:DecisionScope, asOf:string) {
   
@@ -64,7 +64,7 @@ async function daily(scope:DecisionScope, asOf:string) {
 }
 
 export async function getOperationalIntelligence(scope:DecisionScope, permissions:OperationsPermissions) {
-  const asOf=schoolDate();
+  const asOf=decisionSchoolDate();
   // Each module is independently authorized before a query is executed. Errors are not zero values.
   const [financeData, admissionsData, staffData, dailyData] = await Promise.all([
     permissions.finance ? finance(scope,asOf).catch(()=>null) : null,
