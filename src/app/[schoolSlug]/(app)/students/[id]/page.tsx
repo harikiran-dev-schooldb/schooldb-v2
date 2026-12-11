@@ -11,10 +11,8 @@ export default async function StudentProfilePage({params,searchParams}:Props) {
   const [{id,schoolSlug},{tab}]=await Promise.all([params,searchParams]);
   const member=await requireTenant(schoolSlug);
   const canRead=(route:string,module:StaffPermissionModule)=>isRouteAllowed(member.school,route)&&isMemberRouteAllowed(member,route)&&hasModuleAccess(member,module,"VIEW");
-  const showEvidence=["SUPER_ADMIN","SCHOOL_ADMIN"].includes(member.role)&&canRead("students","STUDENTS")&&(!tab||tab==="overview");
-  return <>
-    {showEvidence && <StudentDecisionPanel schoolId={member.schoolId} schoolSlug={schoolSlug} studentId={id}
-      attendance={canRead("attendance/reports/student","ATTENDANCE")} academics={canRead("exams","LEARNING")} followUps={canRead("student-follow-ups","LEARNING")}/>}
-    <StudentProfile key={`${id}:${tab ?? "overview"}`} studentId={id} initialTab={tab}/>
-  </>;
+  const showEvidence=["SUPER_ADMIN","SCHOOL_ADMIN"].includes(member.role)&&canRead("students","STUDENTS");
+  const decisionEvidence=showEvidence ? <StudentDecisionPanel schoolId={member.schoolId} schoolSlug={schoolSlug} studentId={id}
+      attendance={canRead("attendance/reports/student","ATTENDANCE")} academics={canRead("exams","LEARNING")} followUps={canRead("student-follow-ups","LEARNING")}/> : null;
+  return <StudentProfile key={`${id}:${tab ?? "overview"}`} studentId={id} initialTab={tab} decisionEvidence={decisionEvidence}/>;
 }
