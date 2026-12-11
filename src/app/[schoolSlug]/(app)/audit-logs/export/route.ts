@@ -1,11 +1,11 @@
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { auditWhere, type AuditFilters } from "@/lib/audit-filters";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 import { auditChange } from "@/lib/audit-review";
+import { privacySafeAuditRow } from "@/lib/privacy-safe-projection";
 import { createSchoolReportWorkbook, reportDateRange } from "@/lib/reports/excel";
 
 export const runtime = "nodejs";
@@ -16,7 +16,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
     const { schoolSlug } = await params;
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
     if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403, "Administrator required.");
-    if (contactAccessPreviewEnabled(actor.schoolId)) throw new ApiError(403, "Historical audit exports are unavailable during the contact privacy preview.");
     const query = new URL(request.url).searchParams;
     const filters: AuditFilters = {};
     for (const key of ["q", "actor", "actorId", "role", "module", "action", "from", "to", "sensitive"] as const) {
@@ -29,11 +28,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
       select: { actorName: true, actorRole: true, module: true, action: true, summary: true, entityType: true, entityId: true, metadata: true, createdAt: true },
     });
     if (rows.length > 5000) throw new ApiError(400, "Narrow the date range or staff filters to export at most 5,000 records.");
+    const safeRows = rows.map(privacySafeAuditRow);
     const workbook = await createSchoolReportWorkbook({
       schoolName: actor.school.name,
       reportName: "Staff activity and audit",
       periodLabel: reportDateRange(filters.from, filters.to) + " · IST",
-      sheetName: "Audit history", rows, auditActor: actor,
+      sheetName: "Audit history", rows: safeRows, auditActor: actor,
       columns: [
         { header: "Date / time (IST)", key: "date", width: 26, value: row => formatSchoolDateTimeMedium(row.createdAt) },
         { header: "Actor", key: "actor", width: 28, value: row => row.actorName },

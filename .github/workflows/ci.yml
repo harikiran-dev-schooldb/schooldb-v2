@@ -2,6 +2,12 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      run_android_emulators:
+        description: Run optional Android emulator instrumentation tests
+        required: false
+        type: boolean
+        default: false
   pull_request:
   merge_group:
   push:
@@ -63,6 +69,10 @@ jobs:
           cache: npm
       - name: Reject unresolved merge conflicts
         run: npm run check:conflicts
+      - name: Reject committed credentials
+        run: npm run security:secrets
+      - name: Validate production credential rotation policy
+        run: npm run security:rotation:policy
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
@@ -232,8 +242,8 @@ jobs:
   android-instrumentation-main:
     name: android-instrumentation (android)
     needs: changes
-    # Temporarily paused: do not launch Android emulators in CI.
-    if: ${{ false && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
+    # Explicitly opt-in only. Routine PR, merge queue and push CI never launches an emulator.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_android_emulators && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.main != 'false') }}
     runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
     timeout-minutes: 75
     steps:
@@ -320,8 +330,8 @@ jobs:
   android-instrumentation-support:
     name: android-instrumentation (school-support-android)
     needs: changes
-    # Temporarily paused: do not launch Android emulators in CI.
-    if: ${{ false && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
+    # Explicitly opt-in only. Routine PR, merge queue and push CI never launches an emulator.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_android_emulators && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.support != 'false') }}
     runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","schooldb-android"]') }}
     timeout-minutes: 75
     steps:
@@ -432,3 +442,18 @@ jobs:
         env:
           E2E_AUTH_STATE: playwright/.auth/admin.json
         run: npm run test:e2e -- --project=authenticated-admin --project=authenticated-iphone-16
+
+  ci-summary:
+    name: CI stage summary
+    if: always()
+    needs: [changes, verify, public-e2e, android-main, android-support, android-instrumentation-main, android-instrumentation-support, authenticated-e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Report passed, failed and skipped stages
+        env:
+          CI_STAGE_RESULTS: ${{ toJSON(needs) }}
+          EMULATORS_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.run_android_emulators }}
+        run: node scripts/ci-stage-summary.mjs

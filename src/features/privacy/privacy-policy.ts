@@ -5,6 +5,7 @@ import type { AuthenticationMethod, Prisma } from "@/generated/prisma/client";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { requireSensitiveSession } from "@/lib/sensitive-session";
 import {
   canManageSchoolPrivacy,
   effectivePrivacyPolicy,
@@ -60,20 +61,8 @@ export async function recordAuthenticationEvent(input: {
   });
 }
 
-export async function requireRecentAuthentication(actor: { schoolId: string; userId: string }) {
-  const event = await prisma.authenticationEvent.findFirst({
-    where: {
-      schoolId: actor.schoolId,
-      userId: actor.userId,
-      expiresAt: { gt: new Date() },
-    },
-    orderBy: { authenticatedAt: "desc" },
-    select: { authenticatedAt: true, method: true, expiresAt: true },
-  });
-  if (!event) {
-    throw new ApiError(401, "Sign out and sign in again before changing privacy settings.");
-  }
-  return event;
+export async function requireRecentAuthentication(actor: AuditActor) {
+  return requireSensitiveSession(actor);
 }
 
 export async function accountMigrationReadiness(schoolId: string, db: Pick<Prisma.TransactionClient, "membership"> = prisma) {

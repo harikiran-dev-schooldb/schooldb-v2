@@ -9,6 +9,8 @@ import { contactAccessPreviewEnabled } from "./preview";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { sensitiveSessionFingerprint } from "@/lib/sensitive-session";
+import { queuePrivacyEvent } from "@/features/notifications/privacy-events";
 import { CONTACT_FIELDS, VIEW_REASONS, canApproveContactAccess, contactAccessDecision, isContactRequester, validContactScope, type ScopeSelection } from "./policy";
 
 // Development-only preview. Production remains disabled until all exposure paths and checks are verified.
@@ -21,6 +23,7 @@ const scopeInput = {
 const requestSchema = z.object({ ...scopeInput, purpose: z.string().trim().min(3).max(500) }).strict();
 const approveSchema = z.object({ ...scopeInput, expiresAt: z.iso.datetime({ offset: true }).nullable().default(null) }).strict();
 const revealSchema = z.object({ studentId: id, field: z.enum(CONTACT_FIELDS), reason: z.enum(VIEW_REASONS) }).strict();
+const alertSettingsSchema = z.object({ revealThresholdPerHour: z.number().int().min(1).max(1000), deniedThresholdPerHour: z.number().int().min(1).max(1000), notificationEnabled: z.boolean(), escalationMembershipId: id.nullable() }).strict();
 type Tx = Prisma.TransactionClient;
 
 // Central predicate for active grants, including Principal-approved indefinite access.
@@ -45,7 +48,7 @@ async function authenticatedContext(): Promise<Context> {
   const agent = requestHeaders.get("user-agent");
   return {
     schoolId: membership.schoolId, membershipId: membership.id, userId: membership.userId, clerkUserId: identity.userId,
-    sessionFingerprint: digest(["contact-session-v1", membership.schoolId, identity.sessionId]),
+    sessionFingerprint: sensitiveSessionFingerprint(membership.schoolId, identity.sessionId),
     // Browser/device hint, not proof of device identity or vault authorization.
     deviceFingerprint: agent ? digest(["contact-device-hint-v1", membership.schoolId, agent]) : null,
   };
@@ -64,7 +67,7 @@ async function principal(tx: Tx, context: Context) {
   const member = await freshMember(tx, context);
   if (!canApproveContactAccess(member)) throw new ApiError(403, "Only the designated Principal may manage contact access.");
   const recent = await tx.authenticationEvent.findFirst({
-    where: { schoolId: member.schoolId, userId: member.userId, expiresAt: { gt: new Date() } },
+    where: { schoolId: member.schoolId, userId: member.userId, sessionFingerprint: context.sessionFingerprint, expiresAt: { gt: new Date() } },
     select: { id: true },
   });
   if (!recent) throw new ApiError(401, "Sign in again before managing contact access.");
@@ -77,6 +80,8 @@ async function audit(tx: Tx, context: Context, member: Member, event: Omit<Prism
     sessionFingerprint: context.sessionFingerprint, deviceFingerprint: context.deviceFingerprint,
   } });
 }
+
+export { authenticatedContext as authenticatedContactContext, freshMember as freshContactMember, audit as auditContactEvent };
 
 async function validateScope(tx: Tx, target: Member, selection: ScopeSelection) {
   if (!hasModuleAccess(target, "STUDENTS", "VIEW") || !validContactScope(target, selection)) throw new ApiError(400, "Invalid contact access scope for this staff member.");
@@ -95,7 +100,7 @@ export async function requestContactAccess(value: unknown) {
   const context = await authenticatedContext();
   const limit = await consumeRateLimit("contact-access-request", context.membershipId, 5, 60 * 60_000);
   if (!limit.allowed) throw new ApiError(429, "Too many contact access requests.");
-  return prisma.$transaction(async tx => {
+  const request = await prisma.$transaction(async tx => {
     const member = await freshMember(tx, context);
     if (!isContactRequester(member) || !hasModuleAccess(member, "STUDENTS", "VIEW")) throw new ApiError(403, "Contact access requests are for eligible school staff.");
     if (!member.contactAccessRequestsEnabled) throw new ApiError(403, "The Principal has disabled contact access requests for this account.");
@@ -108,13 +113,16 @@ export async function requestContactAccess(value: unknown) {
     await audit(tx, context, member, { action: "REQUESTED", decisionCode: "PENDING", requestId: request.id, targetMembershipId: member.id });
     return request;
   }, { isolationLevel: "Serializable" });
+  const principal = await prisma.membership.findFirst({ where: { schoolId: context.schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } });
+  if (principal) await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: principal.id, kind: "CONTACT_ACCESS_REQUESTED", sourceId: request.id, eventKey: request.id });
+  return request;
 }
 
 export async function approveContactAccess(requestId: string, value: unknown) {
   const targetId = id.parse(requestId);
   const input = approveSchema.parse(value);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const grant = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({
       where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } },
@@ -145,34 +153,40 @@ export async function approveContactAccess(requestId: string, value: unknown) {
     await audit(tx, context, approver, { action: "APPROVED", decisionCode: expiresAt === null ? "APPROVED_NO_EXPIRY" : "APPROVED", requestId: request.id, grantId: grant.id, targetMembershipId: request.membershipId });
     return grant;
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: grant.membershipId, kind: "CONTACT_ACCESS_APPROVED", sourceId: grant.id, eventKey: grant.id });
+  return grant;
 }
 
 export async function rejectContactAccess(requestId: string) {
   const targetId = id.parse(requestId);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const request = await tx.contactAccessRequest.findFirst({ where: { id: targetId, schoolId: approver.schoolId, status: "PENDING", membershipId: { not: approver.id } }, select: { id: true, membershipId: true } });
     if (!request) throw new ApiError(404, "Pending request not found.");
     const changed = await tx.contactAccessRequest.updateMany({ where: { id: request.id, schoolId: approver.schoolId, status: "PENDING" }, data: { status: "REJECTED", resolvedAt: new Date(), resolvedBy: approver.id } });
     if (changed.count !== 1) throw new ApiError(409, "Request changed. Refresh and retry.");
     await audit(tx, context, approver, { action: "REJECTED", decisionCode: "REJECTED", requestId: request.id, targetMembershipId: request.membershipId });
-    return { status: "REJECTED" as const };
+    return { status: "REJECTED" as const, membershipId: request.membershipId, requestId: request.id };
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: result.membershipId, kind: "CONTACT_ACCESS_REJECTED", sourceId: result.requestId, eventKey: result.requestId });
+  return { status: result.status };
 }
 
 export async function revokeContactAccess(grantId: string) {
   const targetId = id.parse(grantId);
   const context = await authenticatedContext();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const approver = await principal(tx, context);
     const grant = await tx.contactAccessGrant.findFirst({ where: { id: targetId, schoolId: approver.schoolId, revokedAt: null }, select: { id: true, requestId: true, membershipId: true } });
     if (!grant) throw new ApiError(404, "Active grant not found.");
     const changed = await tx.contactAccessGrant.updateMany({ where: { id: grant.id, schoolId: approver.schoolId, revokedAt: null }, data: { revokedAt: new Date(), revokedBy: approver.id } });
     if (changed.count !== 1) throw new ApiError(409, "Grant changed. Refresh and retry.");
     await audit(tx, context, approver, { action: "REVOKED", decisionCode: "REVOKED", grantId: grant.id, requestId: grant.requestId, targetMembershipId: grant.membershipId });
-    return { revoked: true };
+    return { revoked: true, membershipId: grant.membershipId, grantId: grant.id };
   }, { isolationLevel: "Serializable" });
+  await queuePrivacyEvent({ schoolId: context.schoolId, membershipId: result.membershipId, kind: "CONTACT_ACCESS_REVOKED", sourceId: result.grantId, eventKey: result.grantId });
+  return { revoked: true };
 }
 
 // Switching off is a persistent deny plus revocation, never a reversible pause.
@@ -271,8 +285,38 @@ export async function revealLegacyContact(value: unknown) {
     await audit(tx, context, member, { ...event, action: "REVEALED", decisionCode: "ALLOWED" });
     return { ok: true as const, field: input.field, phone, hideAfterSeconds };
   }, { isolationLevel: "Serializable" });
+  await maybeQueueContactAlert(context.schoolId, context.membershipId, result.ok ? "REVEALED" : "DENIED");
   if (!result.ok) throw new ApiError(result.status, result.status === 429 ? "Too many contact access attempts." : "Contact unavailable or access denied.");
   return result;
+}
+
+export async function maybeQueueContactAlert(schoolId: string, membershipId: string, action: "REVEALED" | "DENIED") {
+  const setting = await prisma.schoolPrivacyAlertSetting.findUnique({ where: { schoolId } });
+  if (setting?.notificationEnabled === false) return;
+  const threshold = action === "REVEALED" ? setting?.revealThresholdPerHour ?? 30 : setting?.deniedThresholdPerHour ?? 5;
+  const count = await prisma.contactAccessEvent.count({ where: { schoolId, actorMembershipId: membershipId, action: action === "REVEALED" ? { in: ["REVEALED", "CONSUMED"] } : "DENIED", createdAt: { gte: new Date(Date.now() - 60 * 60_000) } } });
+  if (count < threshold) return;
+  const recipient = setting?.escalationMembershipId
+    ? await prisma.membership.findFirst({ where: { id: setting.escalationMembershipId, schoolId, isActive: true }, select: { id: true } })
+    : await prisma.membership.findFirst({ where: { schoolId, isActive: true, role: "SCHOOL_ADMIN", designation: { equals: "Principal", mode: "insensitive" } }, select: { id: true } });
+  if (!recipient) return;
+  const bucket = Math.floor(Date.now() / (60 * 60_000));
+  await queuePrivacyEvent({ schoolId, membershipId: recipient.id, kind: action === "REVEALED" ? "UNUSUAL_REVEAL_ACTIVITY" : "SUSPICIOUS_ACCESS", sourceId: membershipId, eventKey: `${membershipId}:${bucket}` });
+}
+
+export async function updateContactAlertSettings(value: unknown) {
+  const input = alertSettingsSchema.parse(value);
+  const context = await authenticatedContext();
+  return prisma.$transaction(async tx => {
+    const approver = await principal(tx, context);
+    if (input.escalationMembershipId) {
+      const valid = await tx.membership.count({ where: { id: input.escalationMembershipId, schoolId: approver.schoolId, isActive: true, role: "SCHOOL_ADMIN" } });
+      if (valid !== 1) throw new ApiError(400, "Escalation recipient must be an active school administrator.");
+    }
+    const setting = await tx.schoolPrivacyAlertSetting.upsert({ where: { schoolId: approver.schoolId }, create: { schoolId: approver.schoolId, ...input, updatedByUserId: approver.userId }, update: { ...input, updatedByUserId: approver.userId } });
+    await audit(tx, context, approver, { action: "APPROVED", decisionCode: "ALERT_POLICY_UPDATED" });
+    return setting;
+  });
 }
 
 const staffPageSize = 50;
@@ -303,22 +347,22 @@ export async function contactAccessWorkspace(query: unknown = {}) {
         ],
       })),
     };
-    const [requests, grants, classes, events, bulk, denied, staffMembers] = await Promise.all([
+    const [requests, grants, classes, events, bulk, denied, staffMembers, alertSetting] = await Promise.all([
       tx.contactAccessRequest.findMany({ where, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 50, select: { id: true, membershipId: true, purpose: true, scope: true, classIds: true, sectionIds: true, status: true, createdAt: true, requester: { select: { role: true, designation: true, user: { select: { firstName: true, lastName: true } } } } } }),
       tx.contactAccessGrant.findMany({ where, orderBy: { approvedAt: "desc" }, take: 100, select: { id: true, membershipId: true, scope: true, classIds: true, sectionIds: true, expiresAt: true, revokedAt: true, member: { select: { id: true, schoolId: true, isActive: true, role: true, designation: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } } } }),
       member.role === "TEACHER" ? Promise.resolve([]) : tx.class.findMany({ where: { schoolId: member.schoolId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, sections: { where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } } } }),
       isPrincipal ? tx.contactAccessEvent.findMany({ where: { schoolId: member.schoolId }, orderBy: { createdAt: "desc" }, take: 100 }) : Promise.resolve([]),
-      isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "REVEALED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
+      isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: { in: ["REVEALED", "CONSUMED"] }, createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
       isPrincipal ? tx.contactAccessEvent.groupBy({ by: ["actorMembershipId"], where: { schoolId: member.schoolId, action: "DENIED", createdAt: { gte: new Date(now.getTime() - 3600000) } }, _count: { _all: true } }) : Promise.resolve([]),
       isPrincipal ? tx.membership.findMany({ where: staffWhere, orderBy: [{ role: "asc" }, { id: "asc" }], skip: staffQuery.page * staffPageSize, take: staffPageSize + 1, select: { id: true, schoolId: true, role: true, designation: true, isActive: true, customPermissionsEnabled: true, permissions: true, contactAccessRequestsEnabled: true, user: { select: { firstName: true, lastName: true } } } }) : Promise.resolve([]),
+      isPrincipal ? tx.schoolPrivacyAlertSetting.findUnique({ where: { schoolId: member.schoolId } }) : Promise.resolve(null),
     ]);
     const actorIds = [...new Set([...events.map(e => e.actorMembershipId), ...bulk.map(e => e.actorMembershipId), ...denied.map(e => e.actorMembershipId)])];
     const actors = isPrincipal ? await tx.membership.findMany({ where: { schoolId: member.schoolId, id: { in: actorIds } }, select: { id: true, designation: true, user: { select: { firstName: true, lastName: true } } } }) : [];
     const label = (u: { firstName: string | null; lastName: string | null }) => [u.firstName, u.lastName].filter(Boolean).join(" ") || "School staff";
     const actorName = (id: string) => { const actor = actors.find(a => a.id === id); return actor ? label(actor.user) : id; };
-    const threshold = (value: string | undefined, fallback: number) => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : fallback; };
-    const revealThreshold = threshold(process.env.CONTACT_ACCESS_PREVIEW_BULK_THRESHOLD, 30);
-    const deniedThreshold = threshold(process.env.CONTACT_ACCESS_PREVIEW_DENIED_THRESHOLD, 5);
+    const revealThreshold = alertSetting?.revealThresholdPerHour ?? 30;
+    const deniedThreshold = alertSetting?.deniedThresholdPerHour ?? 5;
     return {
       enabled: true as const, isPrincipal, role: member.role, schoolId: member.schoolId, requestsEnabled: member.contactAccessRequestsEnabled,
       staffPage: { page: staffQuery.page, search: staffQuery.search, hasMore: isPrincipal && staffMembers.length > staffPageSize },
@@ -328,6 +372,7 @@ export async function contactAccessWorkspace(query: unknown = {}) {
       classes,
       events: events.map(event => ({ ...event, actorName: actorName(event.actorMembershipId) })),
       alerts: [...bulk.filter(e => e._count._all >= revealThreshold).map(e => ({ actor: actorName(e.actorMembershipId), type: "BULK_REVEAL", count: e._count._all })), ...denied.filter(e => e._count._all >= deniedThreshold).map(e => ({ actor: actorName(e.actorMembershipId), type: "REPEATED_DENIAL", count: e._count._all }))],
+      alertSetting: alertSetting ?? { revealThresholdPerHour: 30, deniedThresholdPerHour: 5, notificationEnabled: true, escalationMembershipId: null },
       refreshedAt: now,
     };
   }, { isolationLevel: "RepeatableRead" });

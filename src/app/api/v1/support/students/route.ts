@@ -1,4 +1,4 @@
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
@@ -7,6 +7,7 @@ import { supportActor } from "@/lib/support-tickets";
 export async function GET(request: Request) {
   return apiHandler(async () => {
     const actor = await supportActor();
+    const privacyEnforced = await contactPrivacyEnforced(actor.schoolId);
     const searchParams = new URL(request.url).searchParams;
     const q = searchParams.get("q")?.trim().slice(0, 100) ?? "";
     const classId = searchParams.get("classId")?.trim() ?? "";
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
         ...(q.length >= 2 ? { OR: [
           { admissionNo: { contains: q, mode: "insensitive" as const } },
           { fullName: { contains: q, mode: "insensitive" as const } },
-          ...(contactAccessPreviewEnabled(actor.schoolId) ? [] : [
+          ...(privacyEnforced ? [] : [
             { phone: { contains: q, mode: "insensitive" as const } },
             { alternatePhone: { contains: q, mode: "insensitive" as const } },
             { fatherPhone: { contains: q, mode: "insensitive" as const } },

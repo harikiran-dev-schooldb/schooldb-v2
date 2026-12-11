@@ -75,6 +75,11 @@ export async function recordPushDeliveryReport(input: PushDeliveryReportInput) {
 }
 
 async function audienceUserIds(announcement: PushAnnouncement) {
+  if (announcement.targetType === "MEMBERSHIP") {
+    if (!announcement.targetId) return [];
+    const membership = await prisma.membership.findFirst({ where: { id: announcement.targetId, schoolId: announcement.schoolId, isActive: true }, select: { userId: true } });
+    return membership ? [membership.userId] : [];
+  }
   if (announcement.targetType === "ADMISSION_STAFF") {
     if (!announcement.targetId || process.env.ADMISSION_STAFF_REMINDERS_ENABLED !== "true") return [];
     const member=await prisma.membership.findFirst({where:{id:announcement.targetId,schoolId:announcement.schoolId,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST","TEACHER"]}},select:{userId:true,role:true,customPermissionsEnabled:true,permissions:true,school:{select:{routeAccessRestricted:true,allowedRoutes:true}}}});

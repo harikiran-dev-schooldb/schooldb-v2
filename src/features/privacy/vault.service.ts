@@ -37,7 +37,7 @@ export async function vaultSnapshot(schoolId: string, userId: string) {
   };
 }
 
-function validateDevicePublicKey(publicKeyJwk: JsonWebKey, fingerprint: string) {
+export function validateDevicePublicKey(publicKeyJwk: JsonWebKey, fingerprint: string) {
   try {
     const key = createPublicKey({ key: publicKeyJwk as NodeJsonWebKey, format: "jwk" });
     if (key.asymmetricKeyDetails?.modulusLength !== 3072) throw new Error("Invalid modulus");

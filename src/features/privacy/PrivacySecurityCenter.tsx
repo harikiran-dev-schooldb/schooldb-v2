@@ -19,6 +19,11 @@ import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
 import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurityPanel";
 import { PrivacyAssurancePanel } from "./PrivacyAssurancePanel";
+import { PrivacyRolloutPanel } from "./PrivacyRolloutPanel";
+import type { PrivacyReadiness, PrivacyRolloutState } from "./privacy-rollout-core";
+import { ContactDeliveryInbox } from "@/features/contact-access/ContactDeliveryInbox";
+import { ContactChangeInbox } from "@/features/contact-access/ContactChangeInbox";
+import { DataRetentionPanel } from "./DataRetentionPanel";
 
 type Policy = PrivacyPolicyRecord & { googleSignInAvailable: boolean; passkeyAvailable: boolean; emailOtpAvailable: boolean; mobileOtpAvailable: boolean; whatsappAvailable: boolean };
 type Readiness = { activeAccountCount: number; mobileOnlyAccountCount: number; readyToDisableMobileOtp: boolean; emailOtpConfigured: boolean; affectedAccounts: Array<{ membershipId: string; role: string; name: string; status: string }> };
@@ -51,9 +56,10 @@ function PrivacyMode({ title, description, selected, disabled, badge, onSelect }
   </label>;
 }
 
-export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, migrationPreviewEnabled, modulePreviewEnabled, canRecordReview }: {
+export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, recentlyAuthenticated, audit, initialVault, initialRollout, migrationPreviewEnabled, modulePreviewEnabled, canRecordReview }: {
   schoolSlug: string; migrationPreviewEnabled: boolean; modulePreviewEnabled: boolean; canRecordReview: boolean; initialPolicy: Policy; readiness: Readiness; recentlyAuthenticated: boolean;
   audit: Array<{ id: string; actorName: string; summary: string; createdAt: string }>; initialVault: VaultSnapshot;
+  initialRollout: { rollout: { state: PrivacyRolloutState; version: number; productionEnabled: boolean; lastReason: string | null; updatedAt: string }; readiness: PrivacyReadiness; events: Array<{ id: string; fromState: PrivacyRolloutState; toState: PrivacyRolloutState; reason: string; createdAt: string }>; productionReleaseEnabled: boolean };
 }) {
   const [policy, setPolicy] = useState(initialPolicy);
   const [vaultSnapshot, setVaultSnapshot] = useState<VaultSnapshot>(initialVault);
@@ -116,10 +122,14 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
       </section>
 
       <section className="space-y-4" aria-labelledby="vault-operations-heading"><SectionHeading icon={KeyRound} eyebrow="Key custody" title="Vault operations" description="Manage authorized browsers, offline recovery and key rotation. These operations never expose the raw school key to SchoolDB." />
+        {canRecordReview && vaultActive ? <ContactDeliveryInbox /> : null}
+        {canRecordReview && vaultActive ? <ContactChangeInbox /> : null}
         <div id="vault-operations-heading" className="grid min-w-0 items-start gap-4 xl:grid-cols-2"><div className="min-w-0">{canRecordReview ? <VaultActivationPanel key={schoolSlug} schoolSlug={schoolSlug} initialSnapshot={initialVault} onSnapshotChange={setVaultSnapshot} /> : <Card className="border-border/70 shadow-sm"><CardHeader><CardTitle>Private Data Vault</CardTitle><CardDescription>Only the designated Principal can manage vault devices, recovery and key rotation.</CardDescription></CardHeader><CardContent><Badge variant={vaultActive ? "success" : "warning"}>{vaultSnapshot.vault?.status ?? "Not initialized"}</Badge></CardContent></Card>}</div>{canRecordReview && vaultActive ? <div className="grid min-w-0 content-start gap-4"><VaultKeyRotationPanel key={schoolSlug} schoolSlug={schoolSlug} approvedDeviceIds={vaultSnapshot.currentUserDeviceIds} />{migrationPreviewEnabled ? <ContactMigrationPanel key={schoolSlug} schoolSlug={schoolSlug} /> : null}</div> : null}</div>
       </section>
 
       <section className="space-y-4" aria-labelledby="privacy-audit-heading"><SectionHeading icon={History} eyebrow="Evidence" title="Privacy audit" description="A school-scoped history of policy, vault, migration and recovery activity. Protected values and raw keys are never included." />
+        <DataRetentionPanel schoolSlug={schoolSlug} />
+        <PrivacyRolloutPanel schoolSlug={schoolSlug} initialSnapshot={initialRollout} />
         <Card className="border-border/70 shadow-sm"><CardHeader className="flex flex-row items-center justify-between gap-3"><div><CardTitle id="privacy-audit-heading">Recent events</CardTitle><CardDescription>Showing the latest {audit.length} privacy and vault events.</CardDescription></div><Badge variant="outline">{audit.length} events</Badge></CardHeader><CardContent>{audit.length === 0 ? <div className="rounded-2xl border border-dashed p-8 text-center"><History className="mx-auto size-7 text-muted-foreground" /><p className="mt-3 text-sm font-semibold">No privacy events yet</p><p className="mt-1 text-xs text-muted-foreground">Policy and vault activity will appear here.</p></div> : <ol className="relative ml-2 border-l border-border pl-5">{audit.map((event) => <li key={event.id} className="relative pb-5 last:pb-0"><span className="absolute -left-[25px] top-1.5 size-2 rounded-full bg-primary ring-4 ring-background" /><p className="text-sm font-semibold leading-5">{event.summary}</p><p className="mt-1 text-xs text-muted-foreground">{event.actorName} · {new Date(event.createdAt).toLocaleString("en-IN")}</p></li>)}</ol>}</CardContent></Card>
       </section>
     </div>

@@ -1,4 +1,5 @@
-import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhones } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import { requirePermission, requireTeacherFeatureAccess, requireTeacherStudent, requireTenant } from "@/lib/auth";
@@ -40,6 +41,6 @@ export async function GET(
       }
     }
 
-    return ApiResponse.success(contactAccessPreviewEnabled(tenant.schoolId) ? { ...redactContactPhones(student), contactPrivacyPreview: true } : student);
+    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? { ...redactContactPhones(student), contactPrivacyPreview: true } : student);
   });
 }

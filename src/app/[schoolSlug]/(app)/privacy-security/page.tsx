@@ -11,6 +11,8 @@ import { prisma } from "@/lib/prisma";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
 import { contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
+import { establishSensitiveSession, requireSensitiveSession } from "@/lib/sensitive-session";
+import { privacyRolloutSnapshot } from "@/features/privacy/privacy-rollout.service";
 
 export default async function PrivacySecurityPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
@@ -18,13 +20,11 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
   if (!canManageSchoolPrivacy(actor)) {
     throw new ApiError(403, "Only the Principal can manage school privacy settings.");
   }
-  const [policy, readiness, recentAuthentication, audit, vault] = await Promise.all([
+  await establishSensitiveSession(actor);
+  const [policy, readiness, recentAuthentication, audit, vault, rollout] = await Promise.all([
     getSchoolPrivacyPolicy(actor.schoolId),
     accountMigrationReadiness(actor.schoolId),
-    prisma.authenticationEvent.findFirst({
-      where: { schoolId: actor.schoolId, userId: actor.userId, expiresAt: { gt: new Date() } },
-      select: { id: true },
-    }),
+    requireSensitiveSession(actor).catch(() => null),
     prisma.auditLog.findMany({
       where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "VAULT_KEY_ROTATION", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY", "CONTACT_MIGRATION_REVIEW", "MODULE_CONTACT_COPY", "MODULE_CONTACT_REVIEW", "CONTACT_MIGRATION_PREFLIGHT", "AUTHENTICATION_ATTEMPT"] } },
       orderBy: { createdAt: "desc" },
@@ -32,6 +32,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
       select: { id: true, actorName: true, summary: true, createdAt: true },
     }),
     vaultSnapshot(actor.schoolId, actor.userId),
+    privacyRolloutSnapshot(actor),
   ]);
   return <PrivacySecurityCenter
     schoolSlug={schoolSlug}
@@ -40,6 +41,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     recentlyAuthenticated={Boolean(recentAuthentication)}
     audit={audit.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() }))}
     initialVault={vault}
+    initialRollout={{ ...rollout, rollout: { ...rollout.rollout, updatedAt: rollout.rollout.updatedAt.toISOString() }, events: rollout.events.map(event => ({ ...event, createdAt: event.createdAt.toISOString() })) }}
     canRecordReview={canOwnSchoolVault(actor)}
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}

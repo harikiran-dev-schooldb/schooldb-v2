@@ -5,6 +5,8 @@ import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSchool } from "@/contexts/school-context";
+import { contactDeliveryBindingDigest, decryptContactDelivery, exportContactRecipientPublicKey, generateContactRecipientKeyPair, type ContactDeliveryBinding } from "./delivery-crypto";
+import { ContactChangeRequestForm } from "./ContactChangeRequestForm";
 
 type Scope = "ASSIGNED_CLASSES" | "SELECTED" | "SCHOOL_WIDE";
 type Selection = { scope: Scope; classIds: string[]; sectionIds: string[] };
@@ -165,8 +167,40 @@ function RevealField({ studentId, field, label, claimReveal }: { studentId: stri
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const clear=useCallback(() => {controller.current?.abort();controller.current=null;if(timer.current)clearTimeout(timer.current);timer.current=null;setPhone("");setBusy(false);},[]);
   useEffect(() => { const visibility=()=>{if(document.hidden)clear();};window.addEventListener("blur",clear);window.addEventListener("pagehide",clear);document.addEventListener("visibilitychange",visibility);return()=>{controller.current?.abort();if(timer.current)clearTimeout(timer.current);window.removeEventListener("blur",clear);window.removeEventListener("pagehide",clear);document.removeEventListener("visibilitychange",visibility);};},[clear]);
-  async function reveal() { claimReveal(clear); const abort=new AbortController();controller.current=abort;setBusy(true);setError("");const startedAt=performance.now();try{const data=await contactRequest<{phone:string;hideAfterSeconds:number}>(school.slug,{action:"reveal",input:{studentId,field,reason}},abort.signal);if(!abort.signal.aborted&&data){const remainingMs=Number.isInteger(data.hideAfterSeconds)&&data.hideAfterSeconds>0?Math.min(30,data.hideAfterSeconds)*1000-(performance.now()-startedAt):0;if(remainingMs<=0||document.hidden||!document.hasFocus()){clear();return;}setPhone(data.phone);timer.current=setTimeout(clear,remainingMs);}}catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}}
-  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
+  async function reveal() {
+    claimReveal(clear); const abort=new AbortController(); controller.current=abort; setBusy(true); setError(""); const startedAt=performance.now();
+    try {
+      const pair=await generateContactRecipientKeyPair();
+      const identity=await exportContactRecipientPublicKey(pair.publicKey);
+      const requestResponse=await fetch("/api/v1/contact-delivery",{method:"POST",cache:"no-store",signal:abort.signal,headers:{"Content-Type":"application/json","x-school-slug":school.slug},body:JSON.stringify({action:"request",input:{studentId,field,reason,publicKeyJwk:identity.jwk,publicKeyFingerprint:identity.fingerprint}})});
+      if(requestResponse.status===404){
+        const data=await contactRequest<{phone:string;hideAfterSeconds:number}>(school.slug,{action:"reveal",input:{studentId,field,reason}},abort.signal);
+        if(!abort.signal.aborted&&data){const remainingMs=Number.isInteger(data.hideAfterSeconds)&&data.hideAfterSeconds>0?Math.min(30,data.hideAfterSeconds)*1000-(performance.now()-startedAt):0;if(remainingMs<=0||document.hidden||!document.hasFocus()){clear();return;}setPhone(data.phone);timer.current=setTimeout(clear,remainingMs);}
+        return;
+      }
+      const requested=await requestResponse.json();
+      if(!requestResponse.ok)throw new Error(requested.message||"Encrypted contact request failed.");
+      const requestId=requested.data.requestId as string;
+      const requestExpiresAt=new Date(requested.data.expiresAt).getTime();
+      let delivery:{binding:ContactDeliveryBinding;wrappedKey:string;ciphertext:string;nonce:string;bindingDigest:string}|null=null;
+      while(!abort.signal.aborted&&Date.now()<requestExpiresAt){
+        await new Promise<void>((resolve,reject)=>{const handle=setTimeout(resolve,1000);abort.signal.addEventListener("abort",()=>{clearTimeout(handle);reject(new DOMException("Aborted","AbortError"));},{once:true});});
+        const response=await fetch(`/api/v1/contact-delivery?id=${encodeURIComponent(requestId)}`,{cache:"no-store",signal:abort.signal,headers:{"x-school-slug":school.slug}});
+        if(response.status===404)continue;
+        const body=await response.json();
+        if(!response.ok)throw new Error(body.message||"Encrypted contact delivery failed.");
+        delivery=body.data;break;
+      }
+      if(!delivery)throw new Error("The Principal did not deliver this field before the request expired.");
+      if(delivery.binding.schoolId!==school.id||delivery.binding.studentId!==studentId||delivery.binding.field!==field||delivery.binding.requestId!==requestId)throw new Error("Encrypted contact delivery binding mismatch.");
+      if(await contactDeliveryBindingDigest(delivery.binding)!==delivery.bindingDigest)throw new Error("Encrypted contact delivery binding mismatch.");
+      const value=await decryptContactDelivery({privateKey:pair.privateKey,binding:delivery.binding,wrappedKey:delivery.wrappedKey,ciphertext:delivery.ciphertext,nonce:delivery.nonce});
+      const remainingMs=Math.min(30_000,new Date(delivery.binding.expiresAt).getTime()-Date.now());
+      if(remainingMs<=0||document.hidden||!document.hasFocus()){clear();return;}
+      setPhone(value);timer.current=setTimeout(clear,remainingMs);
+    }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}
+  }
+  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select><ContactChangeRequestForm studentId={studentId} field={field}/>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
 }
 export function ProtectedStudentContacts({ studentId }: { studentId: string }) {
   const {school,membership}=useSchool();

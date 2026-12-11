@@ -1,4 +1,4 @@
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { ApiResponse } from "@/lib/response";
 import { recordAuditLog } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
@@ -11,7 +11,7 @@ export async function GET() {
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
   const schoolId = membership.schoolId;
   // Full snapshots include student, staff and arbitrary operational fields.
-  if (contactAccessPreviewEnabled(schoolId)) return ApiResponse.error("School snapshots are unavailable during the contact privacy preview.", 403);
+  if (await contactPrivacyEnforced(schoolId)) return ApiResponse.error("School snapshots are unavailable while contact privacy is enforced.", 403);
   const [
     school,
     academicYears,

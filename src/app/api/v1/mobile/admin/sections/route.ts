@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 
 const PAGE_SIZE = 20;
 const VALID_SECTIONS = new Set([
@@ -87,6 +88,7 @@ export async function GET(request: Request) {
     const text = query ? { contains: query, mode: "insensitive" as const } : undefined;
     const skip = (page - 1) * PAGE_SIZE;
     const schoolId = membership.schoolId;
+    const privacyEnforced = await contactPrivacyEnforced(schoolId);
 
     if (section === "workflows") {
       const canSeeConfidential = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
@@ -178,7 +180,7 @@ export async function GET(request: Request) {
 
     if (section === "visitors") {
       const where = { schoolId, ...(text ? { OR: [
-        { visitorName: text }, { phone: text }, { purpose: text }, { personToMeet: text },
+        { visitorName: text }, ...(!privacyEnforced ? [{ phone: text }] : []), { purpose: text }, { personToMeet: text },
         { gatePassCode: text },
       ] } : {}) };
       const [total, visitors] = await Promise.all([
@@ -187,7 +189,7 @@ export async function GET(request: Request) {
       ]);
       return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
         rows: visitors.map((visitor) => ({ id: visitor.id, title: visitor.visitorName,
-          subtitle: `${visitor.gatePassCode} · ${visitor.phone}`,
+          subtitle: privacyEnforced ? visitor.gatePassCode : `${visitor.gatePassCode} · ${visitor.phone}`,
           detail: `${visitor.purpose}${visitor.personToMeet ? ` · Meeting ${visitor.personToMeet}` : ""}`,
           status: visitor.status })) });
     }
@@ -219,7 +221,9 @@ export async function GET(request: Request) {
         rows: authorizations.map((authorization) => ({ id: authorization.id,
           title: authorization.student.fullName,
           subtitle: `${authorization.student.admissionNo} · ${authorization.authorizedName}`,
-          detail: `${authorization.relationship} · ${authorization.phone} · Code ${authorization.pickupCode}`,
+          detail: privacyEnforced
+            ? `${authorization.relationship} · Contact protected · Code ${authorization.pickupCode}`
+            : `${authorization.relationship} · ${authorization.phone} · Code ${authorization.pickupCode}`,
           status: authorization.status })) });
     }
 
@@ -244,9 +248,10 @@ export async function GET(request: Request) {
           ? { gender: gender as "MALE" | "FEMALE" | "OTHER" } : {}),
         ...(isRte !== undefined ? { isRte } : {}),
         ...(text ? { OR: [
-          { fullName: text }, { admissionNo: text }, { phone: text },
-          { alternatePhone: text }, { fatherPhone: text }, { motherPhone: text },
+          { fullName: text }, { admissionNo: text }, ...(!privacyEnforced ? [
+          { phone: text }, { alternatePhone: text }, { fatherPhone: text }, { motherPhone: text },
           { guardianPhone: text },
+          ] : []),
         ] } : {}),
         ...(classId || sectionId ? { enrollments: { some: {
           active: true,

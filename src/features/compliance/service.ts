@@ -11,7 +11,8 @@ import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { writeAuditLog, type AuditActor } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import { contactAccessPreviewEnabled, redactContactPhones } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhones } from "@/features/contact-access/preview";
 
 import {
   READINESS_ISSUE_LABELS,
@@ -172,7 +173,7 @@ async function complianceScope(schoolId: string) {
 }
 
 export async function getComplianceOverview(schoolId: string) {
-  const contactPrivacyPreview = contactAccessPreviewEnabled(schoolId);
+  const contactPrivacyPreview = await contactPrivacyEnforced(schoolId);
   const scope = await complianceScope(schoolId);
   if (!scope.academicYear) {
     return {
@@ -396,8 +397,8 @@ export async function recordComplianceNotice(input: {
   evidenceReference?: string;
   notes?: string;
 }) {
-  if (contactAccessPreviewEnabled(input.actor.schoolId) && input.channel === "WHATSAPP") {
-    throw new ApiError(403, "WhatsApp compliance notices are unavailable during the contact privacy preview.");
+  if (await contactPrivacyEnforced(input.actor.schoolId) && input.channel === "WHATSAPP") {
+    throw new ApiError(403, "WhatsApp compliance notices are unavailable while contact privacy is enforced.");
   }
   const scope = await complianceScope(input.actor.schoolId);
   if (!scope.academicYear) throw new ApiError(409, "Activate an academic year first.");
@@ -617,7 +618,7 @@ export async function updateComplianceStudentProfile(input: {
   studentId: string;
   profile: ComplianceStudentProfileInput;
 }) {
-  const contactPrivacyPreview = contactAccessPreviewEnabled(input.actor.schoolId);
+  const contactPrivacyPreview = await contactPrivacyEnforced(input.actor.schoolId);
   const profile = { ...input.profile };
   if (contactPrivacyPreview) {
     for (const field of ["fatherPhone", "motherPhone", "guardianPhone"] as const) {

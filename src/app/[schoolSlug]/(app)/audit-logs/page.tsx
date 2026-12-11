@@ -9,9 +9,9 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { ApiError } from "@/lib/errors";
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { auditWhere, auditQuery, AUDIT_STAFF_ROLES, type AuditFilters } from "@/lib/audit-filters";
 import { auditToday, auditDateBoundary, auditChange, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
+import { privacySafeAuditRow } from "@/lib/privacy-safe-projection";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
@@ -64,9 +64,6 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
   );
   if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)) {
     throw new ApiError(403, "Administrator required.");
-  }
-  if (contactAccessPreviewEnabled(membership.schoolId)) {
-    return <PageContainer><PageHeader title="Staff Activity & Audit Centre" description="Historical audit details are temporarily unavailable during the contact privacy preview. All audit records are retained. The designated Principal can review contact-access events in the contact workspace." /></PageContainer>;
   }
   const q = filters.q?.trim();
   const actor = filters.actor?.trim();
@@ -123,6 +120,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
       }) : Promise.resolve(null),
     ]);
 
+  const safeLogs = logs.map(privacySafeAuditRow);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const preserved = filters;
 
@@ -261,7 +259,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
           </div>
         </div>
 
-        {logs.length === 0 ? (
+        {safeLogs.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Activity className="size-6" />
@@ -274,7 +272,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
           </div>
         ) : (
           <div className="divide-y">
-            {logs.map((log) => {
+            {safeLogs.map((log) => {
               const change = auditChange(log.entityType, log.metadata);
               return (
               <article

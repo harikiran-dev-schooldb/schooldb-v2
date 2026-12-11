@@ -1,4 +1,4 @@
-import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/errors";
 
@@ -45,7 +45,7 @@ export async function getStudentComprehensiveReport(
   schoolId: string,
 ) {
   // Both JSON and Excel reports share this producer; block before reading contacts.
-  if (contactAccessPreviewEnabled(schoolId)) throw new ApiError(403, "Complete student reports are unavailable during the contact privacy preview.");
+  if (await contactPrivacyEnforced(schoolId)) throw new ApiError(403, "Complete student reports are unavailable while contact privacy is enforced.");
   const student = await prisma.student.findFirst({
     where: { id: studentId, schoolId },
     include: {

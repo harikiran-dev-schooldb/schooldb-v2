@@ -1,0 +1,21 @@
+CREATE TABLE "SchoolDataRetentionPolicy" (
+  "schoolId" TEXT NOT NULL,
+  "studentRecordDays" INTEGER NOT NULL DEFAULT 3650,
+  "supportTicketDays" INTEGER NOT NULL DEFAULT 1095,
+  "notificationDays" INTEGER NOT NULL DEFAULT 365,
+  "operationalLogDays" INTEGER NOT NULL DEFAULT 365,
+  "securityAuditDays" INTEGER NOT NULL DEFAULT 2555,
+  "legalHoldEnabled" BOOLEAN NOT NULL DEFAULT true,
+  "automaticDeletionEnabled" BOOLEAN NOT NULL DEFAULT false,
+  "updatedByUserId" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "SchoolDataRetentionPolicy_pkey" PRIMARY KEY ("schoolId"),
+  CONSTRAINT "SchoolDataRetentionPolicy_schoolId_fkey" FOREIGN KEY ("schoolId") REFERENCES "School"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "SchoolDataRetentionPolicy_student_days_check" CHECK ("studentRecordDays" BETWEEN 365 AND 36500),
+  CONSTRAINT "SchoolDataRetentionPolicy_support_days_check" CHECK ("supportTicketDays" BETWEEN 90 AND 36500),
+  CONSTRAINT "SchoolDataRetentionPolicy_notification_days_check" CHECK ("notificationDays" BETWEEN 30 AND 3650),
+  CONSTRAINT "SchoolDataRetentionPolicy_operational_days_check" CHECK ("operationalLogDays" BETWEEN 30 AND 3650),
+  CONSTRAINT "SchoolDataRetentionPolicy_security_days_check" CHECK ("securityAuditDays" BETWEEN 365 AND 36500),
+  CONSTRAINT "SchoolDataRetentionPolicy_no_automatic_deletion_check" CHECK ("automaticDeletionEnabled" = false)
+);
