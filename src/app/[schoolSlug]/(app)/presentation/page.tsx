@@ -27,6 +27,9 @@ import {
 } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
+import { hasModuleAccess } from "@/lib/staff-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +83,7 @@ export default async function PresentationModePage({
     schoolSlug,
   );
   const schoolId = membership.schoolId;
+  const demoTour = schoolSlug === "demo" && membership.school.slug === "demo";
   const academicYear = await prisma.academicYear.findFirst({
     where: { schoolId, active: true },
     orderBy: { startDate: "desc" },
@@ -329,6 +333,24 @@ export default async function PresentationModePage({
           </div>
         </section>
 
+        {demoTour && (
+          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7" aria-label="Smart Demo guided tour">
+            <p className="text-xs font-black uppercase tracking-wider text-teal-700">Smart Demo 3.0 · Guided walkthrough</p>
+            <h2 className="mt-1 text-2xl font-black">Tell a decision-making story</h2>
+            <p className="mt-2 text-sm text-slate-600">Use these talking points with synthetic records. This tour itself is read-only and never sends messages or initiates payments.</p>
+            <div className="mt-5 grid gap-3 md:grid-cols-2">
+              <DemoStep number="01" title="Principal" text="Compare examination pass rates, attendance trends and open interventions. Review evidence before assigning support." />
+              <DemoStep number="02" title="Teacher" text="Explain subject results and assigned follow-ups; agree a measurable revision goal. Avoid ranking teachers solely by results." />
+              <DemoStep number="03" title="Accountant" text="Explain installments, overdue balances and RTE waivers. Demonstrate receipt reconciliation without collecting any payment." />
+              <DemoStep number="04" title="Receptionist" text="Trace an enquiry through application and enrollment; explain document readiness without revealing identity details." />
+              <DemoStep number="05" title="School owner" text="Discuss aggregate outcomes, outstanding actions and operational coverage before agreeing the pilot scope." />
+              <DemoStep number="06" title="Privacy & safety" text="Show aggregate evidence only. Do not use real contact details, send messages, collect payments or reset live records." />
+            </div>
+            {isRouteAllowed(membership.school, "management-analytics") && isMemberRouteAllowed(membership, "management-analytics") && hasModuleAccess(membership, "REPORTS", "VIEW") && (
+              <p className="mt-5 text-sm text-slate-600">After ending screen sharing, authorized staff can open <Link href={`/${schoolSlug}/management-analytics`} className="font-semibold text-teal-800 underline">School Decision Intelligence</Link> for internal review. That workspace is not presentation-only.</p>
+            )}
+          </section>
+        )}
         <section className="mt-8 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
           <Card className="border-0 bg-teal-700 text-white shadow-xl shadow-teal-950/15">
             <CardHeader>
