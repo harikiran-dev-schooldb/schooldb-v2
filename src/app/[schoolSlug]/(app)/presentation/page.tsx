@@ -30,6 +30,7 @@ import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { hasModuleAccess } from "@/lib/staff-permissions";
+import { getDecisionEvidence } from "@/features/reports/decision-evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,8 @@ export default async function PresentationModePage({
     select: { id: true, name: true },
   });
   const academicYearId = academicYear?.id;
+  const canReadDecisionEvidence = demoTour && ["management-analytics", "exams"].every(route => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route)) && hasModuleAccess(membership, "REPORTS", "VIEW") && hasModuleAccess(membership, "LEARNING", "VIEW");
+  const demoEvidence = canReadDecisionEvidence && academicYearId ? await getDecisionEvidence({schoolId, academicYearId, from: "2026-06-12", to: "2026-12-11"}).catch(() => null) : null;
 
   const [
     activeStudents,
@@ -338,6 +341,20 @@ export default async function PresentationModePage({
             <p className="text-xs font-black uppercase tracking-wider text-teal-700">Smart Demo 3.0 · Guided walkthrough</p>
             <h2 className="mt-1 text-2xl font-black">Tell a decision-making story</h2>
             <p className="mt-2 text-sm text-slate-600">Use these talking points with synthetic records. This tour itself is read-only and never sends messages or initiates payments.</p>
+            {demoEvidence && demoEvidence.trend.length > 0 && (
+              <div className="mt-5 rounded-2xl border border-slate-200 p-4">
+                <h3 className="font-bold">Live synthetic academic evidence</h3>
+                <p className="mt-1 text-xs text-slate-600">Demo dataset · 12 June to 11 December 2026 · completed student results only</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{demoEvidence.trend.map(exam => (
+                  <div key={exam.id} className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-sm font-semibold">{exam.name}</p>
+                    <p className="mt-2 text-2xl font-black tabular-nums">{exam.completed > 0 ? (100*exam.passed/exam.completed).toFixed(1)+"%" : "N/A"}</p>
+                    <p className="text-xs text-slate-600">{exam.passed} passed · {exam.completed-exam.passed} failed · {exam.pending} pending</p>
+                  </div>
+                ))}</div>
+                <p className="mt-3 text-xs text-slate-600">Synthetic trends demonstrate a review workflow, not causal evidence of intervention effectiveness.</p>
+              </div>
+            )}
             <div className="mt-5 grid gap-3 md:grid-cols-2">
               <DemoStep number="01" title="Principal" text="Compare examination pass rates, attendance trends and open interventions. Review evidence before assigning support." />
               <DemoStep number="02" title="Teacher" text="Explain subject results and assigned follow-ups; agree a measurable revision goal. Avoid ranking teachers solely by results." />
