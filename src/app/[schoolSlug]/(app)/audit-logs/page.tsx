@@ -10,7 +10,7 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { ApiError } from "@/lib/errors";
-import { auditWhere, auditQuery, AUDIT_STAFF_ROLES, type AuditFilters } from "@/lib/audit-filters";
+import { auditWhere, auditQuery, AUDIT_STAFF_ROLES, AUDIT_ACTOR_ROLES, type AuditFilters } from "@/lib/audit-filters";
 import { auditToday, auditDateBoundary, auditChange, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
 import { privacySafeAuditRow } from "@/lib/privacy-safe-projection";
 
@@ -130,7 +130,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
     <PageContainer>
       <PageHeader
         title="Staff Activity & Audit Centre"
-        description="Review staff actions, sensitive changes and authenticated sessions in this school. Times shown in IST."
+        description="Review staff actions, authenticated sessions and database changes in this school. Times shown in IST."
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -187,10 +187,10 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             </select>
           </label>
           <label className="space-y-1.5 text-sm font-medium">
-            Staff role
+            Actor role
             <select name="role" defaultValue={filters.role || ""} className="h-10 w-full rounded-xl border bg-background px-3 text-sm">
               <option value="">All roles</option>
-              {AUDIT_STAFF_ROLES.map(role => <option key={role} value={role}>{humanize(role)}</option>)}
+              {AUDIT_ACTOR_ROLES.map(role => <option key={role} value={role}>{humanize(role)}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-2 text-sm font-medium">
@@ -300,6 +300,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
                     {log.summary}
                   </p>
                   {change && <p className="mt-1 text-xs text-muted-foreground">Before: {change.before} → After: {change.after}</p>}
+                  {log.action.startsWith("DB_") && <p className="mt-1 text-xs text-muted-foreground">Database-level evidence; no human actor is attributed. A separate application event may describe the same operation.</p>}
                   {log.action === "SESSION_OBSERVED" && <p className="mt-1 text-xs text-muted-foreground">Authenticated workspace access, not a new password or OTP verification.</p>}
                   <p className="mt-1 truncate text-xs text-muted-foreground">
                     {humanize(log.entityType)}
