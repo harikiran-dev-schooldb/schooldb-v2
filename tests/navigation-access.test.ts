@@ -95,3 +95,12 @@ test("compliance hub participates in restricted school route access", () => {
     false,
   );
 });
+
+test("the Contact Vault guide inherits school settings access and tenant scope", () => {
+  const enabled = { routeAccessRestricted: true, allowedRoutes: ["settings"] };
+  const disabled = { routeAccessRestricted: true, allowedRoutes: ["dashboard"] };
+  const path = "/demo/privacy-security/vault-guide";
+  assert.equal(isMemberSchoolPathAllowed(enabled, schoolAdmin, path, "demo"), true);
+  assert.equal(isMemberSchoolPathAllowed(disabled, schoolAdmin, path, "demo"), false);
+  assert.equal(isMemberSchoolPathAllowed(enabled, schoolAdmin, path, "other"), false);
+});

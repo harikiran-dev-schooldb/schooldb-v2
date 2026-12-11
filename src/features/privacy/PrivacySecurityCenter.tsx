@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, History, KeyRound, Laptop, LockKeyhole, MailCheck, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { toast } from "sonner";
 
@@ -92,6 +93,7 @@ export function PrivacySecurityCenter({ schoolSlug, initialPolicy, readiness, re
         <p>2. Open Students, choose a student, and open Details → Contact Vault. Unlock using an approved browser, save encrypted contacts and lock when finished.</p>
         <p>3. Use Contact Inventory and Migration Readiness to review remaining plaintext dependencies. Keep existing login methods available until migration is verified.</p>
         <p className="text-muted-foreground">Never share recovery codes or clear the last authorized browser. Identity, medical and document records are not covered by this Contact Vault.</p>
+        <div className="pt-2"><Button asChild variant="outline"><Link href={`/${schoolSlug}/privacy-security/vault-guide`}>Open Contact Vault guide</Link></Button></div>
       </CardContent>
     </Card>
 
