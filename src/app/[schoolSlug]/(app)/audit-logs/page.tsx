@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuditRefresh } from "./audit-refresh";
 import { PrintAuditPage } from "./print-button";
 import {
   Activity,
@@ -22,6 +23,7 @@ import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
 type Props = {
@@ -253,6 +255,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <AuditRefresh />
             <PrintAuditPage />
             <Badge variant="outline">Newest first</Badge>
             <Button asChild variant="outline" size="sm"><a href={`/${schoolSlug}/audit-logs/export?${auditQuery(filters)}`}>Export Excel</a></Button>
@@ -266,8 +269,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
             </div>
             <h3 className="mt-4 font-bold">No activity found</h3>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Important changes will appear here automatically. Try clearing the
-              current filters.
+              Only recorded audit events appear here. Direct database changes and actions without audit instrumentation may be absent. Try clearing the current filters.
             </p>
           </div>
         ) : (
