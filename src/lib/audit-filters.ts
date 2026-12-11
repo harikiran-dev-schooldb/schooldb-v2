@@ -3,6 +3,7 @@ import { AUDIT_ACTIONS, AUDIT_MODULES } from "@/lib/audit";
 import { auditDateBoundary, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
 
 export const AUDIT_STAFF_ROLES = ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"] as const;
+export const AUDIT_ACTOR_ROLES = [...AUDIT_STAFF_ROLES, "SYSTEM"] as const;
 export type AuditFilters = { q?: string; actor?: string; actorId?: string; role?: string; module?: string; action?: string; from?: string; to?: string; sensitive?: string; page?: string };
 export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.AuditLogWhereInput {
   const q = filters.q?.trim().slice(0, 200);
@@ -11,7 +12,7 @@ export function auditWhere(schoolId: string, filters: AuditFilters): Prisma.Audi
   const to = auditDateBoundary(filters.to, true);
   const selectedModule = AUDIT_MODULES.find(value => value === filters.module);
   const action = AUDIT_ACTIONS.find(value => value === filters.action);
-  const role = AUDIT_STAFF_ROLES.find(value => value === filters.role);
+  const role = AUDIT_ACTOR_ROLES.find(value => value === filters.role);
   return {
     schoolId,
     ...(selectedModule ? { module: selectedModule } : {}),
