@@ -1,3 +1,4 @@
+import { getUnifiedOperations } from "@/features/unified-operations/service";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
@@ -55,7 +56,8 @@ export async function GET(request: Request) {
         select: { id: true, subject: true, status: true, lastMessageAt: true },
       }) : [],
     ]);
-    return ApiResponse.success({ schoolSlug, generatedAt: now.toISOString(), permissions,
+    const unified = await getUnifiedOperations(actor).catch(()=>null);
+    return ApiResponse.success({ schoolSlug, generatedAt: now.toISOString(), permissions, unified,
       counts: { workflows, overdue, interventions, leave, admissions, automation, messages },
       threads: threads.map(t => ({ ...t, lastMessageAt: t.lastMessageAt.toISOString() })),
     });
