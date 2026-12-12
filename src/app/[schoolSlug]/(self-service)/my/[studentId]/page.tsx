@@ -27,6 +27,8 @@ import { studentFeeLedgerService } from "@/features/student-fees/services/studen
 import { studentFeeService } from "@/features/student-fees/services/student-fee.service";
 import { formatCurrency } from "@/lib/self-service-format";
 import { requireStudentAccess } from "@/lib/student-access";
+import { buildFamilyAgenda } from "@/features/unified-operations/family-agenda";
+import { dateWindow } from "@/features/unified-operations/core";
 
 const modules = [
   { href: "attendance", title: "Attendance", description: "Daily record and percentage", icon: CalendarCheck2, iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
@@ -74,8 +76,7 @@ export default async function StudentOverviewPage({
   const base = `/${schoolSlug}/my/${studentId}`;
   if (student.status === "ALUMNI") redirect(`${base}/alumni`);
   const firstName = (student.fullName || "Student").split(" ")[0];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = dateWindow().date;
 
   const feeSummaryPromise = (async () => {
     const assignments = await studentFeeService.list(membership.schoolId, studentId);
@@ -87,13 +88,14 @@ export default async function StudentOverviewPage({
       )
     ).filter((ledger) => ledger !== null);
 
-    return ledgers.reduce(
+    const totals = ledgers.reduce(
       (summary, ledger) => ({
         outstanding: summary.outstanding + ledger.summary.outstanding,
         paid: summary.paid + ledger.summary.paid,
       }),
       { outstanding: 0, paid: 0 },
     );
+    return {...totals, installments:ledgers.flatMap(ledger=>ledger.installments.filter(item=>item.outstanding>0))};
   })();
 
   const [attendance, homework, exams, events, feeSummary] = await Promise.all([
@@ -106,7 +108,7 @@ export default async function StudentOverviewPage({
       : null,
     enrollment ? homeworkService.studentList(membership.schoolId, enrollment) : [],
     enrollment ? studentExamService.listSchedule(membership.schoolId, enrollment) : [],
-    listVisibleCalendarEvents(schoolSlug),
+    listVisibleCalendarEvents(schoolSlug,studentId),
     feeSummaryPromise,
   ]);
 
@@ -114,13 +116,20 @@ export default async function StudentOverviewPage({
     .filter((item) => !item.dueDate || item.dueDate >= today)
     .sort((a, b) => (a.dueDate?.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.dueDate?.getTime() ?? Number.MAX_SAFE_INTEGER));
   const upcomingExams = exams
-    .filter((exam) => exam.examDate >= today)
+    .filter((exam) => exam.exam.status==="PUBLISHED" && exam.examDate >= today)
     .sort((a, b) => a.examDate.getTime() - b.examDate.getTime());
   const upcomingEvents = events
     .filter((event) => event.endDate >= today)
     .sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
   const attendancePercentage = attendance?.summary.attendancePercentage ?? 0;
   const nextExam = upcomingExams[0];
+  const agenda=buildFamilyAgenda([
+    ...homework.map(item=>({id:item.id,title:item.title,date:item.dueDate,kind:"HOMEWORK" as const})),
+    ...upcomingExams.map(item=>({id:item.id,title:`${item.exam.name}: ${item.subject.name}`,date:item.examDate,kind:"EXAM" as const})),
+    ...events.map(item=>({id:item.id,title:item.title,date:item.startDate,kind:"EVENT" as const})),
+    ...feeSummary.installments.map(item=>({id:item.id,title:item.name,date:item.dueDate,kind:"FEE" as const})),
+  ],membership.role==="PARENT");
+  const agendaRoutes={HOMEWORK:`${base}/homework`,EXAM:`${base}/exams`,EVENT:`/${schoolSlug}/my/calendar`,FEE:`${base}/fees`};
 
   return (
     <div className="space-y-6">
@@ -180,6 +189,11 @@ export default async function StudentOverviewPage({
         <SummaryCard label="Next exam" value={nextExam ? dateLabel(nextExam.examDate) : "None"} note={nextExam?.subject.name || "no exam scheduled"} icon={ClipboardList} className="text-amber-600 dark:text-amber-400" />
       </section>
 
+      <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3" aria-label="Seven day school agenda">
+        <header><h2 className="text-xl font-bold">Next 7 days</h2><p className="text-xs text-muted-foreground">{agenda.asOf} – {agenda.through} (IST) · Published exams, homework deadlines and school events{membership.role==="PARENT"?", plus outstanding fee installments":""}. Homework due dates are not completion status.</p></header>
+        {agenda.total===0?<p className="text-sm text-muted-foreground">No dated items in this window.</p>:<div className="grid gap-2 sm:grid-cols-2">{agenda.items.map(item=><Link key={item.id} href={agendaRoutes[item.kind]} className="rounded-xl border p-3 hover:bg-muted/40"><p className="text-xs font-semibold text-muted-foreground">{item.date} · {item.kind}</p><p className="text-sm font-medium break-words">{item.title}</p></Link>)}</div>}
+        {agenda.total>agenda.items.length&&<p className="text-xs text-muted-foreground">Showing {agenda.items.length} of {agenda.total} items. Open each workspace for all records.</p>}
+      </section>
       <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
         <section className="rounded-[28px] border border-border/60 bg-card/90 p-5 shadow-[0_18px_55px_rgba(15,23,42,0.06)] sm:p-6">
           <div className="flex items-center justify-between gap-4">

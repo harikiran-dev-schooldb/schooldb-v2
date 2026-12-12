@@ -102,6 +102,28 @@ internal fun FamilyTodayPanel(
                 val items = familyTimeline(details, state.notifications, today, isParent).take(8)
                 if (items.isEmpty()) Text("Nothing scheduled yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 items.forEachIndexed { index, item -> TimelineRow(item, index == items.lastIndex) { onOpen(item.destination) } }
+                details.agenda?.let { agenda ->
+                    val localSchoolDay = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString()
+                    HorizontalDivider()
+                    Text("Next 7 days",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                    Text("${agenda.asOf} – ${agenda.through} IST · Published schedule, not completion status",style=MaterialTheme.typography.bodySmall)
+                    if(agenda.asOf!=localSchoolDay) {
+                        Text("Agenda date has changed. Refresh for the current week.",style=MaterialTheme.typography.bodySmall)
+                        TextButton(onClick=onRefresh) { Text("Refresh agenda") }
+                    } else {
+                        val visible=agenda.items.filter { isParent || it.kind!="FEE" }
+                        if(visible.isEmpty()) Text("No dated items in this window.",style=MaterialTheme.typography.bodySmall)
+                        visible.take(6).forEachIndexed { index, entry ->
+                            val destination=when(entry.kind) {
+                                "HOMEWORK" -> FamilyTimelineDestination.HOMEWORK
+                                "FEE" -> FamilyTimelineDestination.FEES
+                                else -> FamilyTimelineDestination.CALENDAR
+                            }
+                            TimelineRow(FamilyTimelineItem(entry.date,entry.title,entry.kind,destination),index==minOf(visible.size,6)-1) { onOpen(destination) }
+                        }
+                        if(agenda.total>6) TextButton(onClick={onOpen(FamilyTimelineDestination.CALENDAR)}) { Text("View full calendar") }
+                    }
+                }
             }
         }
     }

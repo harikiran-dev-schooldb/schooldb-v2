@@ -522,7 +522,7 @@ private fun StudentHome(
     onOpenCalendar: () -> Unit,
     modifier: Modifier,
 ) {
-    val today = LocalDate.now()
+    val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
     val upcomingEvents = state.details?.calendarEvents
         ?.filter { it.endDate.take(10) >= today.toString() }
         ?.sortedBy { it.startDate }
@@ -883,7 +883,7 @@ private fun HomeworkTab(
     var homeworkSearch by rememberSaveable(student.id) { mutableStateOf("") }
     var subjectFilter by rememberSaveable(student.id) { mutableStateOf("ALL") }
     DetailList(modifier, dashboard, student, "Homework", state, onSelect, onRefresh) { details ->
-        val today = LocalDate.now()
+        val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
         val subjects = details.homework.map { it.subjectName }.distinct().sorted()
         val visible = details.homework.filter { item ->
             val due = item.dueDate?.let(::calendarDate)
@@ -951,7 +951,7 @@ private fun StudentHomeworkFilters(
 
 @Composable
 private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
-    val today = LocalDate.now()
+    val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
     val dueSoon = homework.count { item ->
         calendarDate(item.dueDate.orEmpty())?.let { due ->
             !due.isBefore(today) && due.isBefore(today.plusDays(8))
@@ -980,7 +980,7 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
 @Composable
 private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
     var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
-    val today = LocalDate.now()
+    val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
     val due = item.dueDate?.let(::calendarDate)
     val daysUntilDue = due?.let { ChronoUnit.DAYS.between(today, it) }
     val status = when {
@@ -1733,7 +1733,7 @@ private fun TimetableTab(
     modifier: Modifier,
 ) {
     val schoolDays = listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY")
-    val today = LocalDate.now().dayOfWeek.name
+    val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).dayOfWeek.name
     val initialDay = today.takeIf { it in schoolDays } ?: "MONDAY"
     var selectedDay by rememberSaveable(student.id) { mutableStateOf(initialDay) }
 
@@ -2050,7 +2050,7 @@ private fun CalendarTab(
             }
         }
 
-        val today = LocalDate.now()
+        val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
         val visibleEvents = if (mode == "MONTH") {
             val month = YearMonth.parse(monthValue)
             val monthStart = month.atDay(1)
@@ -2644,7 +2644,7 @@ private fun InstallmentCard(
     onSelectionChange: ((Boolean) -> Unit)? = null,
 ) {
     val dueDay = runCatching { LocalDate.parse(item.dueDate.take(10)) }.getOrNull()
-    val daysUntilDue = dueDay?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }
+    val daysUntilDue = dueDay?.let { ChronoUnit.DAYS.between(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")), it) }
     val reminder = when {
         item.outstanding <= 0 -> "Paid"
         daysUntilDue == null -> "Upcoming"
