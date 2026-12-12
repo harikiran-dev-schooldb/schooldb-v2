@@ -727,7 +727,7 @@ private fun AdminStudentsTab(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = AdminWebIndigo,
                             unfocusedBorderColor = AdminWebBorder,
@@ -767,7 +767,7 @@ private fun AdminStudentsTab(
                         color = Color.White,
                         shadowElevation = 1.dp,
                         border = BorderStroke(1.dp, AdminWebBorder),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.large,
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(17.dp),
@@ -979,14 +979,14 @@ private fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            val heroShape = RoundedCornerShape(20.dp)
+            val heroShape = MaterialTheme.shapes.large
             Box(
                 Modifier.fillMaxWidth()
                     .clip(heroShape)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, heroShape)
                     .background(Brush.linearGradient(heroColors)),
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         GlossyLucideIcon(Lucide.Activity,
@@ -1041,7 +1041,7 @@ private fun AdminHomeTab(
                     else if (hasLeave) onSection("leave")
                     else if (school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")) onAnnouncements()
                 },
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
                     containerColor = if (hasUrgent) urgentCardColor
                     else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
@@ -1141,7 +1141,7 @@ private fun AdminHomeTab(
             EmptyHomeCard("No active announcements", "New school updates will appear here.")
         }
         if ("COMMUNICATION" in school.staffModules) items(dashboard.announcements.take(3), key = { "announcement-${it.id}" }) { announcement ->
-            Card(onClick = onAnnouncements, shape = RoundedCornerShape(20.dp),
+            Card(onClick = onAnnouncements, shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
                     containerColor = if (announcement.read) MaterialTheme.colorScheme.surface
                     else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))) {
@@ -1180,7 +1180,7 @@ private fun AdminHomeTab(
             EmptyHomeCard("Nothing scheduled", "Upcoming events and holidays will appear here.")
         }
         if ("CALENDAR" in school.staffModules) items(dashboard.upcomingEvents.take(3), key = { "event-${it.id}" }) { event ->
-            Card(shape = RoundedCornerShape(18.dp),
+            Card(shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1210,7 +1210,7 @@ private fun AdminHomeTab(
             EmptyHomeCard("No recent activity", "Support and parent query updates will appear here.")
         }
         if ("SUPPORT" in school.staffModules) items(dashboard.recentTickets.take(3), key = { "activity-${it.id}" }) { ticket ->
-            Card(onClick = { onTicket(ticket.id) }, shape = RoundedCornerShape(18.dp),
+            Card(onClick = { onTicket(ticket.id) }, shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -1242,7 +1242,7 @@ private fun SectionTitle(title: String, action: String? = null, onAction: (() ->
 
 @Composable
 private fun AdminCompactMetric(label: String, value: Int) {
-    Card(modifier = Modifier.width(124.dp), shape = RoundedCornerShape(18.dp),
+    Card(modifier = Modifier.width(124.dp), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 14.dp)) {
             Text(value.toString(), style = MaterialTheme.typography.titleLarge,
@@ -1255,7 +1255,7 @@ private fun AdminCompactMetric(label: String, value: Int) {
 
 @Composable
 private fun EmptyHomeCard(title: String, message: String) {
-    Card(shape = RoundedCornerShape(18.dp),
+    Card(shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold)
@@ -1469,7 +1469,7 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
         } }
         item { SectionHeading("Latest tickets") }
         if (dashboard.recentTickets.isEmpty()) item {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White,
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = Color.White,
                 border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
                 Text("No tickets yet", Modifier.padding(18.dp), color = Color(0xFF64748B))
             }
@@ -1682,7 +1682,7 @@ private fun AdminAccountAction(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = Color.Transparent,
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
@@ -1713,7 +1713,7 @@ private data class AdminTool(
 private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?, toolCount: Int) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -1814,7 +1814,7 @@ private fun DecisionSignal(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (darkTheme) Color.White.copy(alpha = .055f) else Color.White.copy(alpha = .72f),
         border = BorderStroke(1.dp, if (darkTheme) Color.White.copy(alpha = .075f)
             else Color(0xFFD8E0ED)),
@@ -2013,7 +2013,7 @@ private fun ReportMetric(label: String, value: String, modifier: Modifier = Modi
 @Composable
 private fun ReportPanel(title: String, subtitle: String, content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
+        shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall,

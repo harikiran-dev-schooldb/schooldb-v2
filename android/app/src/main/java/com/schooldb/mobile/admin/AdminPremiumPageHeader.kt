@@ -117,9 +117,9 @@ internal fun AdminLightStatusBarEffect() {
     }
 }
 
-internal val AdminWebIndigo = Color(0xFF4F46E5)
+internal val AdminWebIndigo = Color(0xFF4338CA)
 internal val AdminWebNavy = Color(0xFF0F172A)
-internal val AdminWebSlate = Color(0xFF64748B)
-internal val AdminWebBorder = Color(0xFFE0E7FF)
-internal val AdminWebTint = Color(0xFFF1F3FF)
+internal val AdminWebSlate = Color(0xFF475569)
+internal val AdminWebBorder = Color(0xFFE2E8F0)
+internal val AdminWebTint = Color(0xFFEEF2FF)
 
