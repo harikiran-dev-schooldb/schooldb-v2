@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import {
   ArrowLeft,
   BarChart3,
@@ -21,6 +21,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SectionSelect } from "@/components/common/select";
 import { refreshTable } from "@/lib/table-event";
+import { editHistory, type EditHistory, type EditAction, type PasteMode, type MarkChange } from "@/lib/spreadsheet-marks";
+import { MarksPasteDialog } from "./MarksPasteDialog";
 import { marksFingerprint, invalidMark } from "@/lib/premium-interactions";
 import { EXAM_GRADES } from "@/features/exams/assessment";
 
@@ -105,7 +107,10 @@ export function MarksEntryPage({
 
   const [sectionId, setSectionId] = useState(initialSectionId);
   const [data, setData] = useState<MarksData | null>(null);
-  const [students, setStudents] = useState<StudentRow[]>([]);
+  const [history,dispatchHistory]=useReducer((state:EditHistory<StudentRow[]>,action:EditAction<StudentRow[]>)=>editHistory(state,action),{past:[],present:[],future:[]} as EditHistory<StudentRow[]>);
+  const students=history.present;
+  const setStudents=(update:(current:StudentRow[])=>StudentRow[])=>dispatchHistory({type:"edit",update});
+  const [paste,setPaste]=useState<{text:string;start:number;mode:PasteMode}|null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -129,13 +134,28 @@ export function MarksEntryPage({
   },[dirty,saving]);
   function canDiscard(){return !saving&&(!dirty||window.confirm("Discard unsaved examination entries?"));}
   function moveMarkFocus(event:React.KeyboardEvent<HTMLInputElement>){
-    if(event.key!=="Enter"||event.nativeEvent.isComposing)return;
+    if(event.nativeEvent.isComposing||saving)return;
+    if((event.ctrlKey||event.metaKey)&&["z","y"].includes(event.key.toLowerCase())){event.preventDefault();dispatchHistory({type:event.key.toLowerCase()==="y"||event.shiftKey?"redo":"undo"});return;}
+    if(event.key!=="Enter")return;
     const table=event.currentTarget.closest("table");
     if(!table)return;
     event.preventDefault();
     const fields=Array.from(table.querySelectorAll<HTMLInputElement>("input[data-mark-entry]:not(:disabled)"));
     const next=fields[fields.indexOf(event.currentTarget)+(event.shiftKey?-1:1)];
     next?.focus();
+  }
+
+  function handleMarksPaste(event:React.ClipboardEvent<HTMLInputElement>,index:number){
+    if(saving)return;
+    const text=event.clipboardData.getData("text/plain");
+    if(!/[\n\r\t]/.test(text.trimEnd()))return;
+    event.preventDefault();setPaste({text,start:index,mode:text.includes("\t")?"admission":"position"});
+  }
+  function applyPaste(changes:MarkChange[]){
+    if(saving||data?.schedule.assessmentType!=="MARKS")return;
+    const byId=new Map(changes.map(change=>[change.id,change.after]));
+    setStudents(current=>current.map(row=>row.mark.status==="PRESENT"&&byId.has(row.studentEnrollmentId)?{...row,mark:{...row.mark,marksObtained:byId.get(row.studentEnrollmentId)!}}:row));
+    setPaste(null);toast.success("Marks applied to the form. Review and save to commit them.");
   }
 
   /* ---------------------------------------------------------------------- */
@@ -166,7 +186,7 @@ export function MarksEntryPage({
       setData(result.data);
 
       const loaded:StudentRow[]=Array.isArray(result.data.students)?result.data.students:[];
-      setStudents(loaded);setBaseline(marksFingerprint(loaded));
+      dispatchHistory({type:"reset",value:loaded});setBaseline(marksFingerprint(loaded));
     } catch (error) {
       if (signal?.aborted) return;
       console.error("Failed to load marks:", error);
@@ -194,7 +214,8 @@ export function MarksEntryPage({
     if (sectionId === value || !canDiscard()) return;
     setBaseline("[]");
     setData(null);
-    setStudents([]);
+    dispatchHistory({type:"reset",value:[]});
+    setPaste(null);
     setLoading(Boolean(value));
     setSectionId(value);
   }
@@ -395,6 +416,7 @@ export function MarksEntryPage({
       }
 
       setBaseline(fingerprint);
+      dispatchHistory({type:"reset",value:students});
       toast.success(`Student ${data.schedule.assessmentType === "GRADE" ? "grades" : "marks"} saved successfully.`);
       refreshTable("exams");
 
@@ -689,6 +711,7 @@ export function MarksEntryPage({
           </div>}
         </div>
 
+        {students.length>0&&<div className="flex flex-wrap items-center gap-2 border-b bg-muted/20 p-3"><Button type="button" size="sm" variant="outline" disabled={saving||history.past.length===0} onClick={()=>dispatchHistory({type:"undo"})}>Undo</Button><Button type="button" size="sm" variant="outline" disabled={saving||history.future.length===0} onClick={()=>dispatchHistory({type:"redo"})}>Redo</Button>{schedule.assessmentType==="MARKS"&&<Button type="button" size="sm" disabled={saving} onClick={()=>setPaste({text:"",start:0,mode:"admission"})}>Paste from Excel</Button>}<span className="text-xs text-muted-foreground">Changes stay in this form until saved.</span></div>}
         {students.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
             <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
@@ -772,6 +795,7 @@ export function MarksEntryPage({
                             aria-label={`Marks for ${student.student.fullName||student.student.admissionNo}`}
                             aria-invalid={!nonPresent&&invalidMark(student.mark.marksObtained,Number(schedule.maxMarks))}
                             onKeyDown={moveMarkFocus}
+                            onPaste={event=>handleMarksPaste(event,index)}
                             min="0"
                             max={Number(schedule.maxMarks)}
                             step="0.01"
@@ -877,6 +901,7 @@ export function MarksEntryPage({
                             aria-label={`Marks for ${student.student.fullName||student.student.admissionNo}`}
                             aria-invalid={!nonPresent&&invalidMark(student.mark.marksObtained,Number(schedule.maxMarks))}
                             onKeyDown={moveMarkFocus}
+                            onPaste={event=>handleMarksPaste(event,index)}
                           min="0"
                           max={Number(schedule.maxMarks)}
                           step="0.01"
@@ -932,6 +957,7 @@ export function MarksEntryPage({
       {/* Bottom save action                                                 */}
       {/* ------------------------------------------------------------------ */}
 
+      {paste&&schedule.assessmentType==="MARKS"&&!saving&&<MarksPasteDialog targets={students.map(row=>({id:row.studentEnrollmentId,admissionNo:row.student.admissionNo,name:row.student.fullName||"Unnamed student",status:row.mark.status,value:row.mark.marksObtained}))} max={Number(schedule.maxMarks)} initialText={paste.text} initialStart={paste.start} initialMode={paste.mode} onClose={()=>setPaste(null)} onApply={applyPaste}/>}
       {students.length > 0 && (
         <div className="sticky bottom-4 z-20">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-2xl border border-border/70 bg-background/95 p-3 shadow-[0_12px_40px_rgb(15_23_42_/_0.14)] backdrop-blur-xl">
