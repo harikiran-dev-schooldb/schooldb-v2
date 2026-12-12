@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ internal fun PrincipalCommandCentre(
 ) {
     val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
     var selectedThread by remember(school.schoolSlug, school.userName) { mutableStateOf<String?>(null) }
+    var priorityOnly by remember(school.schoolSlug,school.userName) { mutableStateOf(false) }
     var revision by remember(school.schoolSlug, school.userName) { mutableStateOf(0) }
     var response by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf<JSONObject?>(null) }
     var failed by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf(false) }
@@ -81,7 +83,7 @@ internal fun PrincipalCommandCentre(
     val data = response
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -153,7 +155,11 @@ internal fun PrincipalCommandCentre(
                         }
                     }
                 } }
-                items(unified.rows("signals"),key={it.optString("key")}) { signal ->
+                val signals=unified.rows("signals")
+                val visibleSignals=signals.filter { !priorityOnly || it.optString("severity")=="urgent" }
+                item { FilterChip(selected=priorityOnly,onClick={priorityOnly=!priorityOnly},label={Text(if(priorityOnly) "Priority only" else "All review signals")}) }
+                if(visibleSignals.isEmpty())item { Text("No accessible signals in this view.",style=MaterialTheme.typography.bodySmall) }
+                items(visibleSignals,key={it.optString("key")}) { signal ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text(signal.optString("label"),fontWeight=FontWeight.SemiBold)

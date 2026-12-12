@@ -21,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SectionSelect } from "@/components/common/select";
 import { refreshTable } from "@/lib/table-event";
+import { marksFingerprint, invalidMark } from "@/lib/premium-interactions";
 import { EXAM_GRADES } from "@/features/exams/assessment";
 
 type StudentExamStatus = "PRESENT" | "ABSENT" | "EXEMPTED";
@@ -108,6 +109,34 @@ export function MarksEntryPage({
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [baseline,setBaseline]=useState("[]");
+  const fingerprint=useMemo(()=>marksFingerprint(students),[students]);
+  const dirty=fingerprint!==baseline;
+  useEffect(()=>{
+    if(!dirty)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    function guardLink(event:MouseEvent){
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      const anchor=event.target instanceof Element?event.target.closest("a[href]"):null;
+      if(!(anchor instanceof HTMLAnchorElement)||anchor.target&&anchor.target!=="_self"||anchor.hasAttribute("download"))return;
+      const target=new URL(anchor.href,window.location.href);
+      if(target.origin!==window.location.origin||target.pathname===window.location.pathname&&target.search===window.location.search)return;
+      if(saving||!window.confirm("Discard unsaved examination entries?")){event.preventDefault();event.stopPropagation();}
+    }
+    window.addEventListener("beforeunload",warn);
+    document.addEventListener("click",guardLink,true);
+    return()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",guardLink,true);};
+  },[dirty,saving]);
+  function canDiscard(){return !saving&&(!dirty||window.confirm("Discard unsaved examination entries?"));}
+  function moveMarkFocus(event:React.KeyboardEvent<HTMLInputElement>){
+    if(event.key!=="Enter"||event.nativeEvent.isComposing)return;
+    const table=event.currentTarget.closest("table");
+    if(!table)return;
+    event.preventDefault();
+    const fields=Array.from(table.querySelectorAll<HTMLInputElement>("input[data-mark-entry]:not(:disabled)"));
+    const next=fields[fields.indexOf(event.currentTarget)+(event.shiftKey?-1:1)];
+    next?.focus();
+  }
 
   /* ---------------------------------------------------------------------- */
   /* LOAD DATA                                                              */
@@ -136,9 +165,8 @@ export function MarksEntryPage({
 
       setData(result.data);
 
-      setStudents(
-        Array.isArray(result.data.students) ? result.data.students : [],
-      );
+      const loaded:StudentRow[]=Array.isArray(result.data.students)?result.data.students:[];
+      setStudents(loaded);setBaseline(marksFingerprint(loaded));
     } catch (error) {
       if (signal?.aborted) return;
       console.error("Failed to load marks:", error);
@@ -163,7 +191,8 @@ export function MarksEntryPage({
   }, [loadData, sectionId]);
 
   function changeSection(value: string) {
-    if (sectionId === value) return;
+    if (sectionId === value || !canDiscard()) return;
+    setBaseline("[]");
     setData(null);
     setStudents([]);
     setLoading(Boolean(value));
@@ -286,7 +315,7 @@ export function MarksEntryPage({
   /* ---------------------------------------------------------------------- */
 
   async function saveMarks() {
-    if (!data) return;
+    if (!data || saving) return;
 
     const maxMarks = Number(data.schedule.maxMarks);
 
@@ -365,6 +394,7 @@ export function MarksEntryPage({
         return;
       }
 
+      setBaseline(fingerprint);
       toast.success(`Student ${data.schedule.assessmentType === "GRADE" ? "grades" : "marks"} saved successfully.`);
       refreshTable("exams");
 
@@ -443,7 +473,7 @@ export function MarksEntryPage({
           <Button
             variant="outline"
             className="mt-5 rounded-xl"
-            onClick={() => router.push(`/${schoolSlug}/exams/${examId}`)}
+            onClick={() => {if(canDiscard())router.push(`/${schoolSlug}/exams/${examId}`);}}
           >
             <ArrowLeft className="mr-2 size-4" />
             Back to Exam
@@ -468,7 +498,7 @@ export function MarksEntryPage({
       <div className="space-y-4">
         <button
           type="button"
-          onClick={() => router.push(`/${schoolSlug}/exams/${examId}`)}
+          onClick={() => {if(canDiscard())router.push(`/${schoolSlug}/exams/${examId}`);}}
           className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
@@ -505,7 +535,7 @@ export function MarksEntryPage({
               variant="outline"
               className="rounded-xl"
               disabled={saving}
-              onClick={() => void loadData()}
+              onClick={() => {if(canDiscard())void loadData();}}
             >
               <RefreshCw className="mr-2 size-4" />
               Refresh
@@ -674,9 +704,9 @@ export function MarksEntryPage({
         ) : (
           <>
             {/* Desktop */}
-            <div className="hidden overflow-x-auto lg:block">
+            <div className="hidden max-h-[65dvh] overflow-auto lg:block">
               <table className="w-full text-sm">
-                <thead>
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr className="border-b border-border/60 bg-muted/[0.3]">
                     <th className="w-14 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       #
@@ -738,6 +768,10 @@ export function MarksEntryPage({
                             </select>
                           ) : <Input
                             type="number"
+                            data-mark-entry
+                            aria-label={`Marks for ${student.student.fullName||student.student.admissionNo}`}
+                            aria-invalid={!nonPresent&&invalidMark(student.mark.marksObtained,Number(schedule.maxMarks))}
+                            onKeyDown={moveMarkFocus}
                             min="0"
                             max={Number(schedule.maxMarks)}
                             step="0.01"
@@ -839,6 +873,10 @@ export function MarksEntryPage({
                           </select>
                         ) : <Input
                           type="number"
+                            data-mark-entry
+                            aria-label={`Marks for ${student.student.fullName||student.student.admissionNo}`}
+                            aria-invalid={!nonPresent&&invalidMark(student.mark.marksObtained,Number(schedule.maxMarks))}
+                            onKeyDown={moveMarkFocus}
                           min="0"
                           max={Number(schedule.maxMarks)}
                           step="0.01"
@@ -899,7 +937,7 @@ export function MarksEntryPage({
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-2xl border border-border/70 bg-background/95 p-3 shadow-[0_12px_40px_rgb(15_23_42_/_0.14)] backdrop-blur-xl">
             <div className="hidden min-w-0 sm:block">
               <p className="text-sm font-semibold">
-                {accountedCount} of {students.length} entries complete
+                {accountedCount} of {students.length} entries complete {dirty?" · Unsaved changes":""}
               </p>
 
               <p className="text-xs text-muted-foreground">
@@ -915,7 +953,7 @@ export function MarksEntryPage({
                 variant="outline"
                 className="rounded-xl"
                 disabled={saving}
-                onClick={() => void loadData()}
+                onClick={() => {if(canDiscard())void loadData();}}
               >
                 <RefreshCw className="size-4 sm:mr-2" />
                 <span className="hidden sm:inline">Refresh</span>
@@ -927,7 +965,7 @@ export function MarksEntryPage({
                 onClick={() => void saveMarks()}
               >
                 <Save className="size-4 sm:mr-2" />
-                {saving ? "Saving..." : "Save Marks"}
+                {saving ? "Saving..." : dirty ? "Save changes" : "Save Marks"}
               </Button>
             </div>
           </div>

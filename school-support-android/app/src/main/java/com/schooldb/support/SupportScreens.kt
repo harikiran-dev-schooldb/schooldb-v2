@@ -1318,20 +1318,21 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
             }
             if (ticket.messages.isEmpty()) SupportEmptyState("No replies yet", "Use the reply box to start the conversation.")
             val matchingMessages = ticket.messages.filter { messageSearch.isBlank() || it.body.contains(messageSearch.trim(), ignoreCase = true) || it.author.contains(messageSearch.trim(), ignoreCase = true) }
+            if (messageSearch.isNotBlank()) Text("${matchingMessages.size} matching replies",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             if (messageSearch.isNotBlank() && matchingMessages.isEmpty()) SupportEmptyState("No matching replies", "Try another search.")
             matchingMessages.sortedBy { it.createdAt }.forEach { message ->
                 val mine = message.authorId.isNotBlank() && message.authorId == ticket.currentUserId
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(.86f),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = if (message.isInternal) MaterialTheme.colorScheme.tertiaryContainer else if (mine) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(if (mine) "You" else message.author, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                            if (message.isInternal) Text("Internal note · staff only", color = Color(0xFF92400E), style = MaterialTheme.typography.labelSmall)
-                            else if (ticket.source == "PARENT_QR") Text("Parent-visible", color = SchoolGreen, style = MaterialTheme.typography.labelSmall)
+                            if (message.isInternal) Text("Internal note · staff only", color = MaterialTheme.colorScheme.onTertiaryContainer, style = MaterialTheme.typography.labelSmall)
+                            else if (ticket.source == "PARENT_QR") Text("Parent-visible", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                             message.replyToId?.let { reference -> ticket.messages.firstOrNull { it.id == reference && (!it.isInternal || message.isInternal) }?.let { quoted -> Text("Reply to " + quoted.author + ": " + quoted.body.take(100), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) } }
                             Text(message.body, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                             Row(

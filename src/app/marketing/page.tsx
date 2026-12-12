@@ -297,13 +297,13 @@ export default function MarketingPage() {
         </div>
       </header>
 
-      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-[#fdfdff]">
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
+      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-white">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
           <div>
             <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
               <Sparkles className="size-3.5" /> Built for Indian schools
             </div>
-            <h1 className="mt-6 max-w-2xl text-5xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-[68px]">
+            <h1 className="mt-6 max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl lg:text-[64px]">
               Your school,
               <span className="block text-[#4338ca]">
                 made simpler.
@@ -465,7 +465,7 @@ export default function MarketingPage() {
               title="The school day in every family’s reach."
               text="SchoolDB gives students and families a calm, focused Android experience for the information they need—without exposing the complexity of the administrative workspace."
             />
-            <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/65 to-violet-50/70 p-5 shadow-[0_18px_50px_rgba(79,70,229,0.08)] sm:p-6">
+            <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-5 shadow-[0_18px_50px_rgba(79,70,229,0.08)] sm:p-6">
               <div className="flex items-center gap-3">
                 <Image
                   src="/schooldb-app-logo.png"
@@ -584,7 +584,7 @@ export default function MarketingPage() {
         id="trust"
         className="scroll-mt-24 px-5 py-16 sm:px-8 lg:py-20"
       >
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/55 to-violet-50/70 px-6 py-10 shadow-[0_18px_55px_rgba(79,70,229,0.09)] sm:px-10 lg:px-14 lg:py-14">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-6 py-10 shadow-[0_18px_55px_rgba(79,70,229,0.09)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-indigo-200/35 blur-3xl" />
           <div className="grid gap-10 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
             <div className="relative">
@@ -728,7 +728,7 @@ export default function MarketingPage() {
       </section>
 
       <section id="demo" className="scroll-mt-24 px-5 pb-16 sm:px-8 lg:pb-20">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/80 px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
           <div className="relative grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
             <div>
