@@ -42,7 +42,7 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
         hasMore = false
         try {
             // No offline cache for student intervention data.
-            val data = api.get("api/v1/student-follow-ups?page=$page")
+            val data = api.get("api/v1/student-follow-ups?source=EXAM_FAILURE&page=$page")
             summary = data.optJSONObject("improvement")
             val items = data.getJSONArray("followUps")
             rows = buildList {

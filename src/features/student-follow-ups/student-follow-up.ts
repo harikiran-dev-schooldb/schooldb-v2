@@ -40,6 +40,7 @@ export const updateFollowUpSchema = z.strictObject({
 export const listFollowUpsSchema = z.object({
   status: z.enum(FOLLOW_UP_STATUSES).optional(),
   scope: z.literal("week").optional(),
+  source: z.enum(FOLLOW_UP_SOURCES).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
 

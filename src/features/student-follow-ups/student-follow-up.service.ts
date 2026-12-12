@@ -4,6 +4,7 @@ import { requireCurrentTeacher, requireTenant } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
+import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { withTransactionRetry } from "@/lib/transaction-retry";
 import { z } from "zod";
 import { getImprovementEvidence } from "./improvement-evidence";
@@ -65,7 +66,7 @@ function formatFollowUp({ enrollment, dueDate, parentContactedAt, ...followUp }:
 
 export async function requireStudentFollowUpAccess() {
   const tenant = await requireTenant();
-  if (!isRouteAllowed(tenant.school, "student-follow-ups")) {
+  if (!isRouteAllowed(tenant.school, "student-follow-ups") || !isMemberRouteAllowed(tenant, "student-follow-ups")) {
     throw new ApiError(403, "Student Follow-Ups is disabled for this school.");
   }
 
@@ -101,9 +102,22 @@ async function teacherPlacements(db: FollowUpDb, schoolId: string, teacherId: st
 async function visibleFollowUps(db: FollowUpDb, access: FollowUpAccess): Promise<Prisma.StudentFollowUpWhereInput> {
   const { teacherId, tenant, sources } = access;
   const { schoolId } = tenant;
+  // A subject-specific plan must not remain visible after a teacher loses the
+  // relevant subject or class assignment. Ordinary follow-ups keep their scope.
+  const planScope: Prisma.StudentFollowUpWhereInput[] = [{improvementScheduleId: null}];
+  if (teacherId) {
+    const where = {schoolId, teacherId, active: true};
+    const [subjects, classes] = await Promise.all([
+      db.teacherAllocation.findMany({where, select: {academicYearId: true, classId: true, sectionId: true, subjectId: true}}),
+      db.classTeacherAssignment.findMany({where, select: {academicYearId: true, classId: true, sectionId: true}}),
+    ]);
+    for (const {subjectId, ...placement} of subjects) planScope.push({enrollment: placement, improvementSchedule: {schoolId, subjectId}});
+    for (const placement of classes) planScope.push({enrollment: placement, improvementSchedule: {schoolId}});
+  }
   return {
     schoolId,
     teacher: { schoolId },
+    ...(teacherId ? {AND: [{OR: planScope}]} : {}),
     ...(teacherId ? { teacherId, source: { in: sources } } : {}),
     enrollment: {
       schoolId,
@@ -214,9 +228,11 @@ function enrollmentPlacement(enrollment: Placement): Placement {
 }
 
 export async function listFollowUps(access: FollowUpAccess, input: z.infer<typeof listFollowUpsSchema>) {
+  if (input.source && !access.sources.includes(input.source)) throw new ApiError(403, "Follow-up source not available.");
   const size = 25;
   const where: Prisma.StudentFollowUpWhereInput = {
     ...await visibleFollowUps(prisma, access),
+    ...(input.source ? {source: input.source} : {}),
     ...(input.scope === "week"
       ? { dueDate: schoolWeek(), status: { not: "COMPLETED" } }
       : { status: input.status }),
@@ -344,6 +360,7 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
         teacherId: true,
         improvementScheduleId: true,
         improvementTarget: true,
+        parentContactedAt: true,
         enrollment: { select: { academicYearId: true, classId: true, sectionId: true } },
       },
     });
@@ -363,7 +380,10 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
     }
 
     const scheduleId = input.improvementPlan?.scheduleId ?? current.improvementScheduleId;
-    if (input.improvementPlan || (scheduleId && (input.teacherId || access.teacherId))) {
+    const planChanged = input.improvementPlan &&
+      (input.improvementPlan.scheduleId !== current.improvementScheduleId || input.improvementPlan.target !== current.improvementTarget);
+    if (planChanged && (input.status ?? current.status) === "COMPLETED") throw new ApiError(400, "Reopen the follow-up before changing a learning plan.");
+    if (planChanged || (scheduleId && input.teacherId)) {
       if (current.source !== "EXAM_FAILURE" || !current.examId || !scheduleId) throw new ApiError(400, "Learning plans require an exam failure.");
       const schedule = await tx.examSchedule.findFirst({
         where: {...applicableSchedule(schoolId, current.examId, current.enrollment), id: scheduleId,
@@ -375,9 +395,9 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
       if (!schedule) throw new ApiError(400, "Choose an eligible baseline assessment.");
       const mark = schedule.marks[0]?.marksObtained;
       const baseline = comparablePercentage(mark == null ? null : Number(mark), Number(schedule.maxMarks));
-      if (baseline === null || schedule.passMarks === null || Number(mark) >= Number(schedule.passMarks))
+      if (planChanged && (baseline === null || schedule.passMarks === null || Number(mark) >= Number(schedule.passMarks)))
         throw new ApiError(400, "A learning plan requires a recorded failed numeric assessment.");
-      if (input.improvementPlan && input.improvementPlan.target <= baseline)
+      if (planChanged && input.improvementPlan && baseline !== null && input.improvementPlan.target <= baseline)
         throw new ApiError(400, "Target must exceed the baseline percentage.");
       const teacher = await tx.teacher.findFirst({
         where: {id: input.teacherId ?? current.teacherId, schoolId, active: true, resultAccess: true,
@@ -387,9 +407,6 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
       });
       if (!teacher) throw new ApiError(403, "Assign a teacher responsible for the baseline subject or class.");
     }
-    const planChanged = input.improvementPlan &&
-      (input.improvementPlan.scheduleId !== current.improvementScheduleId || input.improvementPlan.target !== current.improvementTarget);
-
     return tx.studentFollowUp.update({
       where: { id, schoolId },
       data: {
@@ -397,7 +414,7 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
         nextAction: input.nextAction,
         teacherId: input.teacherId,
         dueDate: input.dueDate ? followUpDate(input.dueDate) : undefined,
-        parentContactedAt: input.parentContacted === undefined ? undefined : input.parentContacted ? new Date() : null,
+        parentContactedAt: input.parentContacted === undefined ? undefined : input.parentContacted ? current.parentContactedAt ?? new Date() : null,
         closureNotes: input.closureNotes,
         outcome: input.outcome,
         escalationLevel: input.escalationLevel,
