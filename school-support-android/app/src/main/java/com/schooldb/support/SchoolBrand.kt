@@ -12,7 +12,7 @@ internal object SchoolBrand {
     @DrawableRes
     val logoRes: Int = R.drawable.schooldb_logo
 
-    val primary = Color(0xFF4F46E5)
+    val primary = Color(0xFF4338CA)
     val secondary = Color(0xFF7C3AED)
     val accent = Color(0xFFE0A62B)
     val danger = Color(0xFFC7352E)

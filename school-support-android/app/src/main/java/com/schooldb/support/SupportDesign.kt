@@ -28,50 +28,63 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal val Ink = Color(0xFF0F172A)
-internal val Muted = Color(0xFF64748B)
-internal val Canvas = Color(0xFFF4F6FA)
+internal val Muted = Color(0xFF475569)
+internal val Canvas = Color(0xFFF5F7FA)
 internal val Indigo = SchoolBrand.primary
-internal val Line = Color(0xFFE1E6EF)
+internal val Line = Color(0xFFE2E8F0)
 internal val Navy = Color(0xFF172554)
 internal val Violet = SchoolBrand.secondary
 internal val SchoolGreen = Color(0xFF008B83)
 internal val SchoolGold = SchoolBrand.accent
 internal val SchoolRed = SchoolBrand.danger
 
+private val UnifiedRoyalBlue = Color(0xFF4338CA)
+private val UnifiedViolet = Color(0xFF7C3AED)
+private val UnifiedInk = Color(0xFF0F172A)
+private val UnifiedMist = Color(0xFFF5F7FA)
+private val UnifiedIce = Color(0xFFEEF2FF)
+
 private val SupportLightColors = lightColorScheme(
-    primary = Indigo,
+    primary = UnifiedRoyalBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEEF2FF),
-    secondary = Violet,
+    primaryContainer = UnifiedIce,
+    onPrimaryContainer = Color(0xFF172D84),
+    secondary = UnifiedViolet,
+    onSecondary = Color.White,
     secondaryContainer = Color(0xFFEDE8FF),
-    tertiary = SchoolGreen,
-    background = Canvas,
-    onBackground = Ink,
+    onSecondaryContainer = Color(0xFF34216E),
+    tertiary = Color(0xFF008B83),
+    background = UnifiedMist,
+    onBackground = UnifiedInk,
     surface = Color.White,
-    onSurface = Ink,
+    onSurface = UnifiedInk,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color(0xFFFBFCFF),
     surfaceContainer = Color(0xFFF8FAFF),
     surfaceContainerHigh = Color.White,
     surfaceContainerHighest = Color(0xFFF1F4FA),
-    surfaceVariant = Color(0xFFF0F3F7),
-    onSurfaceVariant = Muted,
-    outline = Line,
-    outlineVariant = Color(0xFFE3E8F1),
-    error = Color(0xFFC33D47),
+    surfaceVariant = Color(0xFFF0F3FA),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFCBD2E1),
+    outlineVariant = Color(0xFFE2E8F0),
+    error = Color(0xFFCF2D3A),
 )
 
 private val SupportDarkColors = darkColorScheme(
     primary = Color(0xFFA9B4FF),
     onPrimary = Color(0xFF17205F),
     primaryContainer = Color(0xFF27336F),
+    onPrimaryContainer = Color(0xFFE0E5FF),
     secondary = Color(0xFFD4BBFF),
+    onSecondary = Color(0xFF38205F),
     secondaryContainer = Color(0xFF4A2D78),
+    onSecondaryContainer = Color(0xFFF0E5FF),
     tertiary = Color(0xFF6EDBD1),
     background = Color(0xFF070B14),
     onBackground = Color(0xFFE7EBF5),
@@ -90,17 +103,30 @@ private val SupportDarkColors = darkColorScheme(
 )
 
 private val SupportTypography = Typography(
-    headlineLarge = TextStyle(fontSize = 31.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
-    headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.35.sp),
+    displaySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+        fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp),
+    headlineLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+        fontSize = 31.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+        fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.25).sp),
+    headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+        fontSize = 23.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp, lineHeight = 27.sp),
+    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp, lineHeight = 23.sp, letterSpacing = 0.sp),
+    titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
+        fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
+        fontSize = 14.sp, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
+        fontSize = 12.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.15.sp),
 )
 
 private val SupportShapes = Shapes(
@@ -146,7 +172,7 @@ internal fun BrandMark(modifier: Modifier = Modifier) {
 internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
-        Column(Modifier.padding(14.dp), content = content)
+        Column(Modifier.padding(12.dp), content = content)
     }
 }
 

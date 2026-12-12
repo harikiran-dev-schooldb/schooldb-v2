@@ -27,9 +27,9 @@ import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
 // One selection treatment for all workspace navigation, including standalone links.
-const ACTIVE_NAV_CLASS = "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300";
-const ACTIVE_NAV_ICON_CLASS = "text-indigo-600 dark:text-indigo-300";
-const ACTIVE_NAV_INDICATOR_CLASS = "bg-indigo-500";
+const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground";
+const ACTIVE_NAV_ICON_CLASS = "text-sidebar-primary";
+const ACTIVE_NAV_INDICATOR_CLASS = "bg-sidebar-primary";
 
 /* ==========================================================================
    SIDEBAR PERSISTENCE
@@ -252,7 +252,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
         "transition-[width] duration-300 ease-out",
         mobile
           ? "w-full p-0 [padding-top:env(safe-area-inset-top)] [padding-bottom:env(safe-area-inset-bottom)]"
-          : ["sticky top-0 p-3", collapsed ? "w-[82px]" : "w-[286px]"],
+          : ["sticky top-0 p-3", collapsed ? "w-[82px]" : "w-[254px]"],
       )}
     >
       <div
@@ -260,8 +260,8 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
           "flex h-full flex-col overflow-hidden",
           mobile ? "rounded-none" : "rounded-[20px]",
           "border border-sidebar-border",
-          "bg-gradient-to-b from-sidebar via-sidebar to-muted/30",
-          "shadow-[0_18px_50px_rgba(15,23,42,0.09)]",
+          "bg-sidebar",
+          "shadow-sm",
         )}
       >
         {/* ==================================================================
@@ -279,7 +279,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/65 shadow-[0_9px_24px_rgba(79,70,229,.09)] transition hover:border-indigo-200 hover:shadow-[0_12px_30px_rgba(79,70,229,.13)] dark:border-indigo-500/20 dark:from-slate-950 dark:via-indigo-950/45 dark:to-violet-950/35 dark:hover:border-indigo-400/35",
+              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/40 transition-colors hover:bg-sidebar-accent",
               collapsed ? "justify-center p-2" : "gap-3 p-3",
             )}
           >

@@ -65,50 +65,50 @@
    ========================================================================== */
 
 :root {
-  --radius: 0.9rem;
+  --radius: 0.75rem;
 
   /* ------------------------------------------------------------------------
      Application
      ------------------------------------------------------------------------ */
 
-  --background: oklch(0.975 0.006 255);
-  --foreground: oklch(0.19 0.025 255);
+  --background: #F5F7FA;
+  --foreground: #0F172A;
 
   /* ------------------------------------------------------------------------
      Surfaces
      ------------------------------------------------------------------------ */
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.025 255);
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.025 255);
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
 
   /* ------------------------------------------------------------------------
      Brand
      ------------------------------------------------------------------------ */
 
-  --primary: oklch(0.55 0.20 274);
-  --primary-foreground: oklch(0.99 0.003 255);
+  --primary: #4338CA;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: oklch(0.955 0.025 274);
-  --secondary-foreground: oklch(0.34 0.12 274);
+  --secondary: #EEF2FF;
+  --secondary-foreground: #172D84;
 
-  --muted: oklch(0.955 0.008 255);
-  --muted-foreground: oklch(0.49 0.025 255);
+  --muted: #F0F3FA;
+  --muted-foreground: #475569;
 
-  --accent: oklch(0.955 0.035 292);
-  --accent-foreground: oklch(0.34 0.11 292);
+  --accent: #E0F3F1;
+  --accent-foreground: #075E59;
 
-  --destructive: oklch(0.58 0.22 25);
+  --destructive: #CF2D3A;
 
   /* ------------------------------------------------------------------------
      Borders / Inputs
      ------------------------------------------------------------------------ */
 
-  --border: oklch(0.90 0.012 255);
-  --input: oklch(0.90 0.012 255);
-  --ring: oklch(0.58 0.19 274);
+  --border: #E2E8F0;
+  --input: #CBD2E1;
+  --ring: #4338CA;
 
   /* ------------------------------------------------------------------------
      Charts
@@ -124,17 +124,17 @@
      LIGHT SIDEBAR
      ------------------------------------------------------------------------ */
 
-  --sidebar: oklch(0.995 0.002 255);
-  --sidebar-foreground: oklch(0.25 0.025 255);
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
 
-  --sidebar-primary: oklch(0.55 0.20 274);
-  --sidebar-primary-foreground: oklch(0.99 0.003 255);
+  --sidebar-primary: #4338CA;
+  --sidebar-primary-foreground: #FFFFFF;
 
-  --sidebar-accent: oklch(0.955 0.025 274);
-  --sidebar-accent-foreground: oklch(0.35 0.12 274);
+  --sidebar-accent: #EEF2FF;
+  --sidebar-accent-foreground: #172D84;
 
-  --sidebar-border: oklch(0.90 0.012 255);
-  --sidebar-ring: oklch(0.58 0.19 274);
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #4338CA;
 }
 
 /* ==========================================================================
@@ -143,32 +143,32 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.125 0.018 255);
-  --foreground: oklch(0.965 0.006 255);
+  --background: #070B14;
+  --foreground: #E7EBF5;
 
-  --card: oklch(0.165 0.022 255);
-  --card-foreground: oklch(0.965 0.006 255);
+  --card: #0D1420;
+  --card-foreground: #E7EBF5;
 
-  --popover: oklch(0.17 0.024 255);
-  --popover-foreground: oklch(0.965 0.006 255);
+  --popover: #172231;
+  --popover-foreground: #E7EBF5;
 
-  --primary: oklch(0.68 0.20 274);
-  --primary-foreground: oklch(0.14 0.025 265);
+  --primary: #A9B4FF;
+  --primary-foreground: #17205F;
 
-  --secondary: oklch(0.225 0.035 265);
-  --secondary-foreground: oklch(0.96 0.006 255);
+  --secondary: #27336F;
+  --secondary-foreground: #E0E5FF;
 
-  --muted: oklch(0.225 0.025 255);
-  --muted-foreground: oklch(0.70 0.015 255);
+  --muted: #172231;
+  --muted-foreground: #A8B4C7;
 
-  --accent: oklch(0.235 0.045 290);
-  --accent-foreground: oklch(0.97 0.005 255);
+  --accent: #163B40;
+  --accent-foreground: #6EDBD1;
 
-  --destructive: oklch(0.68 0.19 22);
+  --destructive: #FFB4AB;
 
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.68 0.20 274);
+  --border: #273349;
+  --input: #536078;
+  --ring: #A9B4FF;
 
   --chart-1: oklch(0.68 0.20 274);
   --chart-2: oklch(0.70 0.18 303);
@@ -176,17 +176,17 @@
   --chart-4: oklch(0.72 0.16 155);
   --chart-5: oklch(0.75 0.17 65);
 
-  --sidebar: oklch(0.105 0.018 265);
-  --sidebar-foreground: oklch(0.94 0.008 255);
+  --sidebar: #0D1420;
+  --sidebar-foreground: #E7EBF5;
 
-  --sidebar-primary: oklch(0.68 0.20 274);
-  --sidebar-primary-foreground: oklch(0.98 0.004 255);
+  --sidebar-primary: #A9B4FF;
+  --sidebar-primary-foreground: #17205F;
 
-  --sidebar-accent: oklch(0.19 0.032 270);
-  --sidebar-accent-foreground: oklch(0.98 0.004 255);
+  --sidebar-accent: #27336F;
+  --sidebar-accent-foreground: #E0E5FF;
 
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.68 0.20 274);
+  --sidebar-border: #273349;
+  --sidebar-ring: #A9B4FF;
 }
 
 /* ==========================================================================
@@ -381,7 +381,7 @@
   .premium-card {
     @apply rounded-2xl border border-border/70 bg-card;
     box-shadow:
-      0 8px 30px rgb(15 23 42 / 0.045),
+      0 3px 12px rgb(15 23 42 / 0.045),
       0 1px 2px rgb(15 23 42 / 0.025);
   }
 
@@ -390,7 +390,7 @@
   }
 
   .premium-card-hover:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow:
       0 18px 45px rgb(15 23 42 / 0.08),
       0 3px 8px rgb(15 23 42 / 0.035);
@@ -1821,4 +1821,15 @@
   .print\:hidden {
     display: none !important;
   }
+}
+
+/* Unified workspace: keep print styles and existing school identity intact. */
+@media screen {
+  .schooldb-theme-scope :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .dark .premium-card { box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premium-card-hover { transition: none; }
+  .premium-card-hover:hover { transform: none; }
+  html { scroll-behavior: auto; }
 }
