@@ -283,7 +283,8 @@ private fun TeacherShell(
         if (
             (moreScreen == "TIMETABLE" && !access.timetable) ||
             (moreScreen == "STUDENTS" && !access.students) ||
-            (moreScreen == "RESULTS" && !canUseResults)
+            (moreScreen == "RESULTS" && !canUseResults) ||
+            (moreScreen == "IMPROVEMENT" && !access.results)
         ) {
             moreScreen = "MENU"
         }
@@ -292,6 +293,7 @@ private fun TeacherShell(
         moreScreen == "TIMETABLE" && !access.timetable -> "MENU"
         moreScreen == "STUDENTS" && !access.students -> "MENU"
         moreScreen == "RESULTS" && !canUseResults -> "MENU"
+        moreScreen == "IMPROVEMENT" && !access.results -> "MENU"
         else -> moreScreen
     }
 
@@ -428,6 +430,10 @@ private fun TeacherShell(
                             )
                         }
 
+                        "IMPROVEMENT" -> {
+                            TeacherImprovementScreen(schoolSlug = state.context?.schoolSlug.orEmpty(), onBack = { moreScreen = "MENU" })
+                        }
+
                         "PROFILE" -> {
                             ProfileScreen(
                                 onBack = { moreScreen = "MENU" },
@@ -447,6 +453,7 @@ private fun TeacherShell(
                                 onOpenTimetable = { moreScreen = "TIMETABLE" },
                                 onOpenStudents = { moreScreen = "STUDENTS" },
                                 onOpenResults = { moreScreen = "RESULTS" },
+                                onOpenImprovement = { moreScreen = "IMPROVEMENT" },
                                 onOpenProfile = { moreScreen = "PROFILE" },
                                 onOpenSettings = { moreScreen = "SETTINGS" },
                                 onSwitchAccount = onSwitchAccount,
@@ -500,6 +507,7 @@ private fun TeacherMoreScreen(
     onOpenTimetable: () -> Unit,
     onOpenStudents: () -> Unit,
     onOpenResults: () -> Unit,
+    onOpenImprovement: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchAccount: () -> Unit,
@@ -576,7 +584,11 @@ private fun TeacherMoreScreen(
                             onClick = onOpenResults,
                         )
                     }
-                    if (!access.timetable && !access.students && !canUseResults) {
+                    if (access.results) {
+                        SchoolDbMenuDivider()
+                        MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Academic improvement", subtitle = "Assigned learning plans and parent contact", onClick = onOpenImprovement)
+                    }
+                    if (!access.timetable && !access.students && !canUseResults && !access.results) {
                         Text(
                             text = "No additional teaching tools are enabled for this account.",
                             modifier = Modifier.fillMaxWidth().padding(18.dp),
