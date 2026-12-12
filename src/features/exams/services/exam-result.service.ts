@@ -2,6 +2,7 @@ import type { ExamSchedule, StudentExamMark } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isAssessmentEntryMissing } from "../assessment";
+import { rankPassingStudents } from "../exam-ranking";
 import {
   assignedExamScheduleFilter,
   canViewExamSchedule,
@@ -171,30 +172,21 @@ export const examResultService = {
       let failedSubjects = 0;
 
       for (const schedule of applicableSchedules) {
-        if (schedule.assessmentType === "GRADE") continue;
         const mark = marksBySchedule.get(schedule.id);
-
-        if (!mark) {
+        const subjectStatus = getSubjectResultStatus(schedule, mark);
+        if (subjectStatus === "PENDING") {
           pending = true;
           continue;
         }
-
-        if (mark.status === "EXEMPTED") {
-          continue;
-        }
-
-        totalMaxMarks += Number(schedule.maxMarks);
-
-        if (mark.status === "ABSENT") {
+        if (subjectStatus === "EXEMPTED") continue;
+        if (subjectStatus === "ABSENT" || subjectStatus === "FAIL") {
           failedSubjects += 1;
-          continue;
         }
-
-        const obtained = Number(mark.marksObtained ?? 0);
-        totalObtained += obtained;
-
-        if (schedule.passMarks !== null && obtained < Number(schedule.passMarks)) {
-          failedSubjects += 1;
+        if (schedule.assessmentType === "MARKS") {
+          totalMaxMarks += Number(schedule.maxMarks);
+          if (subjectStatus !== "ABSENT") {
+            totalObtained += Number(mark?.marksObtained ?? 0);
+          }
         }
       }
 
@@ -214,57 +206,32 @@ export const examResultService = {
         totalObtained,
         totalMaxMarks,
         percentage,
-        status: failedSubjects === 0 ? ("PASS" as const) : ("FAIL" as const),
+        status: pending ? ("PENDING" as const) : failedSubjects === 0 ? ("PASS" as const) : ("FAIL" as const),
         pending,
       };
     });
 
-    const completed = calculated
-      .filter((student) => !student.pending && student.subjects > 0)
-      .sort((a, b) => {
-        if (b.percentage !== a.percentage) return b.percentage - a.percentage;
-        if (b.totalObtained !== a.totalObtained) {
-          return b.totalObtained - a.totalObtained;
-        }
-        return a.fullName.localeCompare(b.fullName);
-      });
-
-    let previousPercentage: number | null = null;
-    let previousMarks: number | null = null;
-    let currentRank = 0;
-
-    const ranked = completed.map((student, index) => {
-      if (
-        student.percentage !== previousPercentage ||
-        student.totalObtained !== previousMarks
-      ) {
-        currentRank = index + 1;
-        previousPercentage = student.percentage;
-        previousMarks = student.totalObtained;
-      }
-
-      return {
-        studentId: student.studentId,
-        admissionNo: student.admissionNo,
-        fullName: student.fullName,
-        imageUrl: student.imageUrl,
-        rollNo: student.rollNo,
-        section: student.section,
-        subjects: student.subjects,
-        totalObtained: student.totalObtained,
-        totalMaxMarks: student.totalMaxMarks,
-        percentage: student.percentage,
-        status: student.status,
-        rank: currentRank,
-      };
-    });
+    const ranked = rankPassingStudents(calculated).map((student) => ({
+      studentId: student.studentId,
+      admissionNo: student.admissionNo,
+      fullName: student.fullName,
+      imageUrl: student.imageUrl,
+      rollNo: student.rollNo,
+      section: student.section,
+      subjects: student.subjects,
+      totalObtained: student.totalObtained,
+      totalMaxMarks: student.totalMaxMarks,
+      percentage: student.percentage,
+      status: student.status,
+      rank: student.rank,
+    }));
 
     return {
       exam,
       scope: { class: classRecord, section: sectionRecord },
       requestedLimit: safeLimit,
-      eligibleStudents: completed.length,
-      pendingStudents: calculated.length - completed.length,
+      eligibleStudents: ranked.length,
+      pendingStudents: calculated.filter((student) => student.pending).length,
       toppers: ranked.filter((student) => student.rank <= safeLimit),
     };
   },
@@ -888,87 +855,11 @@ export const examResultService = {
       },
     );
 
-    /*
-     * ----------------------------------------------------------------------
-     * RANK
-     * ----------------------------------------------------------------------
-     *
-     * Only completed results participate.
-     *
-     * Students with PENDING results are not ranked.
-     */
-
-    const rankedResults = [...results]
-      .filter(
-        (student) =>
-          student.status !== "PENDING",
-      )
-      .sort((a, b) => {
-        if (
-          b.percentage !==
-          a.percentage
-        ) {
-          return (
-            b.percentage -
-            a.percentage
-          );
-        }
-
-        return (
-          b.totalObtained -
-          a.totalObtained
-        );
-      });
-
-    /*
-     * Competition ranking:
-     *
-     * 1
-     * 2
-     * 2
-     * 4
-     *
-     * Students with the same percentage and marks
-     * receive the same rank.
-     */
-
-    const rankMap = new Map<
-      string,
-      number
-    >();
-
-    let previousPercentage:
-      | number
-      | null = null;
-
-    let previousMarks:
-      | number
-      | null = null;
-
-    let currentRank = 0;
-
-    rankedResults.forEach(
-      (student, index) => {
-        if (
-          previousPercentage !==
-            student.percentage ||
-          previousMarks !==
-            student.totalObtained
-        ) {
-          currentRank = index + 1;
-
-          previousPercentage =
-            student.percentage;
-
-          previousMarks =
-            student.totalObtained;
-        }
-
-        rankMap.set(
-          student.studentId,
-          currentRank,
-        );
-      },
+    // Rank only completed passing students with scored subjects. When no class
+    // is selected, each class has its own ranking; a section filter narrows it.
+    const rankMap = new Map(
+      rankPassingStudents(results, (student) => student.classId)
+        .map((student) => [student.studentId, student.rank]),
     );
 
     /*

@@ -48,9 +48,9 @@ type Result = {
 
   percentage: number;
 
-  status: "PASS" | "FAIL";
+  status: "PASS" | "FAIL" | "PENDING";
 
-  rank: number;
+  rank: number | null;
 };
 
 type ExamResultData = {
@@ -463,7 +463,7 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                   <table className="w-full min-w-[1100px] text-sm">
                     <thead className="bg-muted/30">
                       <tr className="border-b">
-                        <th className="sticky left-0 z-10 bg-muted/30 px-4 py-3 text-left font-semibold">
+                        <th className="bg-muted px-4 py-3 text-left font-semibold sm:sticky sm:left-0 sm:z-10">
                           Rank
                         </th>
 
@@ -515,8 +515,8 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                           key={student.studentId}
                           className="group border-b last:border-0 transition-colors hover:bg-muted/30"
                         >
-                          <td className="sticky left-0 z-10 bg-background px-4 py-3 group-hover:bg-muted/30">
-                            <RankBadge rank={student.rank} />
+                          <td className="bg-background px-4 py-3 sm:sticky sm:left-0 sm:z-10">
+                            <RankBadge rank={student.status === "PASS" ? student.rank : null} />
                           </td>
 
                           <td className="px-4 py-3 text-muted-foreground">
@@ -642,7 +642,8 @@ function StatCard({
 /* RANK BADGE                                                                 */
 /* -------------------------------------------------------------------------- */
 
-function RankBadge({ rank }: { rank: number }) {
+function RankBadge({ rank }: { rank: number | null }) {
+  if (rank == null) return <span className="text-muted-foreground" aria-label="Not ranked">—</span>;
   if (rank === 1) {
     return (
       <div className="flex items-center gap-2 font-bold">
@@ -662,13 +663,15 @@ function RankBadge({ rank }: { rank: number }) {
 /* RESULT BADGE                                                               */
 /* -------------------------------------------------------------------------- */
 
-function ResultBadge({ status }: { status: "PASS" | "FAIL" }) {
+function ResultBadge({ status }: { status: Result["status"] }) {
   return (
     <span
       className={
         status === "PASS"
           ? "inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600"
-          : "inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive"
+          : status === "PENDING"
+            ? "inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
+            : "inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive"
       }
     >
       {status}

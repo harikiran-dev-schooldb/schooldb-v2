@@ -55,7 +55,7 @@ type Topper = {
   totalObtained: number;
   totalMaxMarks: number;
   percentage: number;
-  status: "PASS" | "FAIL";
+  status: "PASS";
   rank: number;
 };
 
@@ -217,7 +217,7 @@ export function ToppersPage({ schoolSlug }: Props) {
                 Recognise academic excellence
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Compare the whole class or rank one section independently. Students with incomplete marks stay outside the ranking.
+                Compare the whole class or rank one section independently. Only students who passed all required assessments and have scored subjects are ranked.
               </p>
             </div>
           </div>
@@ -289,7 +289,7 @@ export function ToppersPage({ schoolSlug }: Props) {
       )}
 
       {ready && !loading && data && data.toppers.length === 0 && (
-        <EmptyState icon={Award} title="No completed results yet" description="Enter marks for every scheduled subject. Students with pending marks are intentionally not ranked." />
+        <EmptyState icon={Award} title="No eligible toppers yet" description="Only completed passing results with scored subjects receive ranks. Failed and pending results are not ranked." />
       )}
 
       {ready && !loading && data && data.toppers.length > 0 && (
