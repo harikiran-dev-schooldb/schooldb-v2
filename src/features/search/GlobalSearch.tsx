@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { ArrowRight, LoaderCircle, Search, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { nextResultIndex } from "@/lib/premium-interactions";
 import { useSchool } from "@/contexts/school-context";
 import { workspacePages } from "@/lib/workspace-navigation";
 import { EMPTY_WORKSPACE_PREFERENCES, parseWorkspacePreferences, updateWorkspacePreferences, workspacePreferenceKey, sanitizeWorkspacePreferences, type WorkspacePreferences } from "@/lib/workspace-preferences";
@@ -36,6 +37,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const listId=useId();
+  const [activeIndex,setActiveIndex]=useState(-1);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -129,6 +132,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   }
 
   function updateQuery(value: string) {
+    setActiveIndex(-1);
     setQuery(value);
     setResults([]);
     setLoading(value.trim().length >= 2 && kind !== "Page");
@@ -138,6 +142,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   function updateOpen(nextOpen: boolean) {
     setOpen(nextOpen);
     if (!nextOpen) {
+      setActiveIndex(-1);
       setQuery("");
       setKind("All");
       setResults([]);
@@ -175,7 +180,17 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && matches[0] && !loading) { event.preventDefault(); openResult(matches[0]); } }}
+              onKeyDown={(event) => {
+                if(event.nativeEvent.isComposing)return;
+                if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+                  event.preventDefault();
+                  const next=nextResultIndex(activeIndex,matches.length,event.key==="ArrowDown"?1:-1);
+                  setActiveIndex(next);
+                  if(next>=0)document.getElementById(listId+"-"+next)?.scrollIntoView({block:"nearest"});
+                } else if(event.key==="Enter"&&!loading&&matches.length){
+                  event.preventDefault();openResult(matches[activeIndex]??matches[0]);
+                }
+              }}
               placeholder="Search pages, names, admission numbers or tickets..."
               aria-label="Search SchoolDB records"
               className="pl-10 pr-10"
@@ -186,9 +201,10 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Search category">
-            {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setKind(type); setResults([]); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
+            {(["All", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setActiveIndex(-1); setKind(type); setResults([]); setLoading(type !== "Page" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type}</Button>)}
           </div>
           {query.trim().length < 2 && (kind === "All" || kind === "Page") && <p className="text-xs font-medium text-muted-foreground">Pinned and recent pages · select a star to personalize</p>}
+          <p className="sr-only" aria-live="polite">{activeIndex>=0&&matches[activeIndex]?matches[activeIndex].title+" selected":""}</p>
           <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card" aria-busy={loading}>
             {error && matches.length === 0 ? (
               <p className="p-5 text-sm text-destructive" role="alert">{error}</p>
@@ -198,8 +214,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               <p className="p-5 text-sm text-muted-foreground">No accessible records match this search.</p>
             ) : (
               <div className="divide-y">
-                {matches.map((result) => (
-                  <div key={result.id} className="flex items-center">
+                {matches.map((result,index) => (
+                  <div key={result.id} id={listId+"-"+index} className={activeIndex===index?"flex items-center bg-secondary":"flex items-center"}>
                   <button
                     type="button"
                     className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
@@ -226,7 +242,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Press Enter to open the first result. Search: <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> or <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">Ctrl K</kbd> anywhere.
+            Use ↑ / ↓ to highlight a result, Enter to open it. Search: <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> or <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">Ctrl K</kbd> anywhere.
           </p>
         </DialogContent>
       </Dialog>

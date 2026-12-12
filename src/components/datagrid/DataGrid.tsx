@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Columns3 } from "lucide-react";
+import { parseDisplayView } from "@/lib/premium-interactions";
 
 import { DataGridEmpty } from "./DataGridEmpty";
 import { DataGridPagination } from "./DataGridPagination";
@@ -44,6 +45,7 @@ export function DataGrid<TData>({
 }: DataGridProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [compact, setCompact] = useState(true);
+  const [pinFirst,setPinFirst]=useState(false);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [viewMessage, setViewMessage] = useState("");
 
@@ -67,25 +69,26 @@ export function DataGrid<TData>({
   const visibleColumns = table.getVisibleLeafColumns();
   const configurableColumns = columnControls ? table.getAllLeafColumns().filter(column => column.columnDef.enableHiding === true && column.getCanHide() && typeof column.columnDef.header === "string" && column.columnDef.header.trim()) : [];
 
-  function saveView() {
+  const flatHeaders=table.getHeaderGroups().length===1;
+  const pinnedId=pinFirst&&flatHeaders?visibleColumns[0]?.id:undefined;
+  const pinClass="sticky left-0 bg-card shadow-[1px_0_0_var(--border)] print:static";
+  function saveView(slot=1) {
     if (!viewStorageKey) return;
     try {
-      window.localStorage.setItem(viewStorageKey, JSON.stringify({ compact, hidden: configurableColumns.filter(column => !column.getIsVisible()).map(column => column.id) }));
-      setViewMessage("Display view saved on this device.");
+      window.localStorage.setItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot, JSON.stringify({ compact, pinFirst, hidden: configurableColumns.filter(column => !column.getIsVisible()).map(column => column.id) }));
+      setViewMessage("Display view "+slot+" saved on this device.");
     } catch { setViewMessage("Browser storage unavailable."); }
   }
 
-  function restoreView() {
+  function restoreView(slot=1) {
     if (!viewStorageKey) return;
     try {
-      const raw = window.localStorage.getItem(viewStorageKey);
-      if (!raw) { setViewMessage("No saved display view."); return; }
-      const saved: unknown = JSON.parse(raw);
-      if (!saved || typeof saved !== "object" || !("compact" in saved) || !("hidden" in saved) || typeof saved.compact !== "boolean" || !Array.isArray(saved.hidden)) { setViewMessage("Saved view is invalid."); return; }
-      const hidden: unknown[] = saved.hidden;
+      const saved=parseDisplayView(window.localStorage.getItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot),configurableColumns.map(c=>c.id),table.getAllLeafColumns().map(c=>c.id));
+      if(!saved){setViewMessage("No valid saved display view "+slot+".");return;}
       setCompact(saved.compact);
-      setColumnVisibility(Object.fromEntries(configurableColumns.filter(column => hidden.includes(column.id)).map(column => [column.id, false])));
-      setViewMessage("Saved display view restored.");
+      setPinFirst(saved.pinFirst);
+      setColumnVisibility(Object.fromEntries(saved.hidden.map(id=>[id,false])));
+      setViewMessage("Display view "+slot+" restored.");
     } catch { setViewMessage("Unable to restore display view."); }
   }
 
@@ -101,7 +104,8 @@ export function DataGrid<TData>({
         <div role="group" aria-label="Table display" className="flex flex-wrap gap-1">
           <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
           <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
-          {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={saveView}>Save current display</DropdownMenuItem><DropdownMenuItem onSelect={restoreView}>Restore saved display</DropdownMenuItem><DropdownMenuItem onSelect={() => { setCompact(true); setColumnVisibility({}); try { window.localStorage.removeItem(viewStorageKey); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+          {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>saveView(1)}>Save view 1</DropdownMenuItem><DropdownMenuItem onSelect={()=>restoreView(1)}>Restore view 1</DropdownMenuItem>{[2,3].map(slot=><DropdownMenuItem key={"save"+slot} onSelect={()=>saveView(slot)}>Save view {slot}</DropdownMenuItem>)}{[2,3].map(slot=><DropdownMenuItem key={"restore"+slot} onSelect={()=>restoreView(slot)}>Restore view {slot}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => { setCompact(true); setPinFirst(false); setColumnVisibility({}); try { for(const slot of [1,2,3])window.localStorage.removeItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+          {columnControls&&flatHeaders&&<Button type="button" size="sm" variant={pinFirst?"secondary":"outline"} aria-pressed={pinFirst} onClick={()=>setPinFirst(v=>!v)}>Pin first column</Button>}
           {configurableColumns.length > 0 && <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Columns3 className="size-4" /> Columns</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -134,7 +138,7 @@ export function DataGrid<TData>({
                     key={header.id}
                     colSpan={header.colSpan}
                     aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
-                    className="h-11 whitespace-nowrap px-3 text-xs font-semibold text-muted-foreground sm:h-10 sm:px-4 md:px-5"
+                    className={`h-11 whitespace-nowrap px-3 text-xs font-semibold text-muted-foreground sm:h-10 sm:px-4 md:px-5 ${header.column.id===pinnedId?pinClass+" z-20":""}`}
                   >
                     {header.isPlaceholder
                       ? null
@@ -174,7 +178,7 @@ export function DataGrid<TData>({
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={`whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 md:px-5 ${compact ? "sm:py-2" : "sm:py-3"}`}
+                      className={`whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 md:px-5 ${compact ? "sm:py-2" : "sm:py-3"} ${cell.column.id===pinnedId?pinClass+" z-[1]":""}`}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,
