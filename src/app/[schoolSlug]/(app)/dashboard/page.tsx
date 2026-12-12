@@ -19,6 +19,7 @@ import {
 
 import { UnifiedOperationsPanel } from "@/features/unified-operations/UnifiedOperationsPanel";
 import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessWorkspace";
+import { PersonalDashboardLayout } from "@/components/layout/PersonalDashboardLayout";
 import { PersonalWorkspaceShortcuts } from "@/components/layout/PersonalWorkspaceShortcuts";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -672,7 +673,8 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section className="relative overflow-hidden rounded-2xl border bg-card px-4 py-3 sm:px-5 sm:py-4">
+      <PersonalDashboardLayout key={dashboardCacheKey} storageKey={`schooldb:dashboard-layout:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`} widgets={[
+{id:"overview",title:"School overview",wide:true,content:(<section className="relative overflow-hidden rounded-2xl border bg-card px-4 py-3 sm:px-5 sm:py-4">
 
         <div className="relative z-10 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-start gap-3 sm:gap-4">
@@ -724,13 +726,8 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
-      </section>
-
-      <section
-        className={`grid gap-3 ${canReadAttendance ? "lg:grid-cols-[1.35fr_0.85fr]" : ""}`}
-      >
-        {canReadAttendance && (
-          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+      </section>)},
+...(canReadAttendance?[{id:"attendance",title:"Attendance",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -789,10 +786,8 @@ export default function DashboardPage() {
                 </div>
               ) : <EmptyState text="No class attendance is available for today." />}
             </CardContent>
-          </Card>
-        )}
-
-        <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+          </Card>)}]:[]),
+{id:"inbox",title:"Action inbox",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
           <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
             <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
             <div className="mt-1 flex items-center justify-between gap-3">
@@ -819,10 +814,8 @@ export default function DashboardPage() {
               </Link>
             ))}
           </CardContent>
-        </Card>
-      </section>
-
-      <section className="premium-card overflow-hidden rounded-2xl bg-card">
+        </Card>)},
+{id:"operations",title:"Quick operations",wide:true,content:(<section className="premium-card overflow-hidden rounded-2xl bg-card">
         <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between md:px-6">
           <div>
             <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Today&apos;s Operations</p>
@@ -845,11 +838,8 @@ export default function DashboardPage() {
           {canReadFees && <OperationMetric label="Outstanding items" value={data.outstandingCount.toLocaleString("en-IN")} hint={formatCurrency(totalOutstanding)} />}
           <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" />
         </div>
-      </section>
-
-      {canReadFees && (
-        <section className="grid gap-4 sm:gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+      </section>)},
+...(canReadFees?[{id:"collections",title:"Fee collections",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
               <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
                 Fee position
@@ -887,9 +877,7 @@ export default function DashboardPage() {
                 }
               />
             </CardContent>
-          </Card>
-
-          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+          </Card>)},{id:"receipts",title:"Recent fee receipts",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
               <div>
                 <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
@@ -936,15 +924,8 @@ export default function DashboardPage() {
                 <EmptyState text="No recent fee payments are available." />
               )}
             </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {isAdministrator &&
-        (data.birthdays.length > 0 || data.houses.length > 0) && (
-          <section className="grid gap-6 lg:grid-cols-2">
-            {data.birthdays.length > 0 && (
-              <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+          </Card>)}]:[]),
+...(isAdministrator?[{id:"birthdays",title:"Birthdays",wide:false,content:(data.birthdays.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
                 <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
                   <div>
                     <p className="text-[11px] font-bold tracking-[0.16em] text-violet-600 uppercase">
@@ -975,10 +956,7 @@ export default function DashboardPage() {
                     </Link>
                   ))}
                 </CardContent>
-              </Card>
-            )}
-            {data.houses.length > 0 && (
-              <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+              </Card>:<div className="rounded-xl border bg-card p-4 text-sm">No birthdays today.</div>)},{id:"houses",title:"House strength",wide:false,content:(data.houses.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
                 <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
                   <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
                     Student houses
@@ -1001,10 +979,8 @@ export default function DashboardPage() {
                     </Link>
                   ))}
                 </CardContent>
-              </Card>
-            )}
-          </section>
-        )}
+              </Card>:<div className="rounded-xl border bg-card p-4 text-sm">No houses available.</div>)}]:[])
+      ]} />
     </div>
   );
 }
