@@ -75,6 +75,7 @@ model School {
   createdAt                     DateTime                           @default(now())
   updatedAt                     DateTime                           @updatedAt
   logo                          String?
+  automationPaused              Boolean                            @default(false)
   directUpiEnabled              Boolean                            @default(false)
   directUpiId                   String?                            @db.VarChar(120)
   directUpiPayeeName            String?                            @db.VarChar(160)

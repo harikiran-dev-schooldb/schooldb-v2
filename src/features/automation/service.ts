@@ -4,13 +4,14 @@ import type { AutomationRule, AutomationTriggerType } from "@/generated/prisma/c
 import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { deliverAnnouncementPushDurably } from "@/features/notifications/push-queue";
 import { prisma } from "@/lib/prisma";
-import { automationDayKey, automationDedupeKey, automationHour, isAutomationQuietHour } from "./core";
+import { isRouteAllowed, isAdmissionsOnlySchool, type RouteAccessConfig } from "@/lib/route-access";
+import { automationClaimAvailable, automationDayKey, automationDedupeKey, automationDue, automationHour, isAutomationQuietHour } from "./core";
 
-export const automationRuleSchema = z.object({
+export const automationRuleSchema = z.strictObject({
   name: z.string().trim().min(3).max(160),
   trigger: z.enum(["ATTENDANCE_ABSENT", "FEE_OVERDUE", "ADMISSION_INCOMPLETE", "LEAVE_REQUEST_PENDING", "EXAM_RESULTS_PUBLISHED"]),
-  enabled: z.boolean().default(true),
-  requiresApproval: z.boolean().default(false),
+  enabled: z.boolean().default(false),
+  requiresApproval: z.boolean().default(true),
   channels: z.array(z.enum(["IN_APP", "PUSH", "EMAIL", "WHATSAPP"])).min(1).max(4),
   scheduleHour: z.number().int().min(0).max(23),
   quietHoursStart: z.number().int().min(0).max(23),
@@ -21,6 +22,16 @@ export const automationRuleSchema = z.object({
 });
 
 type Candidate = { entityId: string; studentId?: string; recipientUserId?: string; studentName?: string };
+
+const triggerRoutes: Record<AutomationTriggerType,string> = {
+  ATTENDANCE_ABSENT:"attendance",FEE_OVERDUE:"fees/outstanding",ADMISSION_INCOMPLETE:"admissions",
+  LEAVE_REQUEST_PENDING:"leave-requests",EXAM_RESULTS_PUBLISHED:"exams",
+};
+
+function enabledForSchool(rule: Pick<AutomationRule,"trigger"|"enabled">, school: RouteAccessConfig & {automationPaused: boolean}) {
+  return rule.enabled && !school.automationPaused && !isAdmissionsOnlySchool(school) &&
+    isRouteAllowed(school,"automations") && isRouteAllowed(school,triggerRoutes[rule.trigger]);
+}
 
 function inQuietHours(rule: Pick<AutomationRule, "quietHoursStart" | "quietHoursEnd">, date = new Date()) {
   return isAutomationQuietHour(rule.quietHoursStart, rule.quietHoursEnd, automationHour(date));
@@ -33,7 +44,7 @@ function render(template: string, candidate: Candidate) {
 async function recipientsForStudents(schoolId: string, studentIds: string[]) {
   if (!studentIds.length) return new Map<string, string[]>();
   const links = await prisma.parentStudentLink.findMany({
-    where: { schoolId, active: true, studentId: { in: studentIds } },
+    where: { schoolId, active: true, studentId: { in: studentIds }, student: {schoolId,status:"ACTIVE"} },
     select: { studentId: true, parentUserId: true },
   });
   const result = new Map<string, string[]>();
@@ -45,14 +56,14 @@ async function candidatesFor(rule: AutomationRule): Promise<Candidate[]> {
   const today = new Date(`${automationDayKey()}T00:00:00.000+05:30`);
   if (rule.trigger === "ATTENDANCE_ABSENT") {
     const rows = await prisma.attendance.findMany({
-      where: { schoolId: rule.schoolId, status: "ABSENT", session: { attendanceDate: today } },
+      where: { schoolId: rule.schoolId, status: "ABSENT", student: {schoolId:rule.schoolId,status:"ACTIVE"}, session: { schoolId:rule.schoolId, attendanceDate: today } },
       select: { id: true, studentId: true, student: { select: { fullName: true } } }, take: 1000,
     });
     return rows.map((row) => ({ entityId: row.id, studentId: row.studentId, studentName: row.student.fullName ?? "Student" }));
   }
   if (rule.trigger === "FEE_OVERDUE") {
     const rows = await prisma.studentFeeInstallment.findMany({
-      where: { dueDate: { lt: today }, status: { in: ["PENDING", "PARTIAL"] }, studentFeeItem: { studentFee: { schoolId: rule.schoolId, active: true } } },
+      where: { dueDate: { lt: today }, status: { in: ["PENDING", "PARTIAL"] }, studentFeeItem: { studentFee: { schoolId: rule.schoolId, active: true, studentEnrollment: {schoolId:rule.schoolId,active:true,student:{schoolId:rule.schoolId,status:"ACTIVE"}} } } },
       select: { id: true, studentFeeItem: { select: { studentFee: { select: { studentEnrollment: { select: { studentId: true, student: { select: { fullName: true } } } } } } } } }, take: 1000,
     });
     return rows.map((row) => ({ entityId: row.id, studentId: row.studentFeeItem.studentFee.studentEnrollment.studentId, studentName: row.studentFeeItem.studentFee.studentEnrollment.student.fullName ?? "Student" }));
@@ -71,9 +82,18 @@ async function candidatesFor(rule: AutomationRule): Promise<Candidate[]> {
   return exams.map((exam) => ({ entityId: exam.id, studentName: exam.name }));
 }
 
+export async function previewAutomationRule(schoolId: string, ruleId: string) {
+  const rule = await prisma.automationRule.findFirst({where:{id:ruleId,schoolId},include:{school:true}});
+  if (!rule || !isRouteAllowed(rule.school,triggerRoutes[rule.trigger])) return null;
+  const candidates = await candidatesFor(rule);
+  return { candidates: candidates.length, channels: rule.channels, enabled: rule.enabled,
+    paused: rule.school.automationPaused, requiresApproval: rule.requiresApproval,
+    note: "Candidate rows only; recipient preferences, deduplication and provider checks apply at delivery. Preview creates no records or messages." };
+}
+
 export async function evaluateAutomationRule(ruleId: string) {
-  const rule = await prisma.automationRule.findUnique({ where: { id: ruleId } });
-  if (!rule || !rule.enabled) return null;
+  const rule = await prisma.automationRule.findUnique({ where: { id: ruleId },include:{school:true} });
+  if (!rule || !enabledForSchool(rule,rule.school)) return null;
   const run = await prisma.automationRun.create({ data: { schoolId: rule.schoolId, ruleId: rule.id } });
   try {
     const baseCandidates = await candidatesFor(rule);
@@ -92,7 +112,7 @@ export async function evaluateAutomationRule(ruleId: string) {
       dedupeKey: automationDedupeKey({ ruleId: rule.id, date, entityId: candidate.entityId, channel, recipientId: recipientUserId }),
     })), skipDuplicates: true });
     await prisma.automationRule.update({ where: { id: rule.id }, data: { lastEvaluatedAt: new Date() } });
-    if (!rule.requiresApproval && !inQuietHours(rule)) await processAutomationActions(run.id);
+    // Evaluation queues only. A single worker processes eligible actions later.
     await prisma.automationRun.update({ where: { id: run.id }, data: { candidateCount: baseCandidates.length } });
     return refreshAutomationRun(run.id);
   } catch (error) {
@@ -114,9 +134,9 @@ async function refreshAutomationRun(runId: string) {
   } });
 }
 
-async function sendEmail(to: string, subject: string, text: string) {
+async function sendEmail(to: string, subject: string, text: string, key: string) {
   if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM) throw new Error("Resend email delivery is not configured.");
-  const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: process.env.AUTH_EMAIL_FROM, to: [to], subject, text }) });
+  const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ from: process.env.AUTH_EMAIL_FROM, to: [to], subject, text }) });
   if (!response.ok) throw new Error(`Resend rejected the message (${response.status}).`);
 }
 
@@ -136,16 +156,41 @@ function preferenceField(trigger: AutomationTriggerType): "attendance" | "fees" 
 }
 
 export async function processAutomationActions(runId?: string, limit = 100) {
-  const actions = await prisma.automationAction.findMany({ where: { ...(runId ? { runId } : {}), status: { in: ["QUEUED", "FAILED"] }, nextAttemptAt: { lte: new Date() } }, include: { rule: true, recipient: { select: { email: true } }, student: { select: { fullName: true } } }, orderBy: { createdAt: "asc" }, take: limit });
+  const actions = await prisma.automationAction.findMany({ where: { ...(runId ? { runId } : {}), status: { in: ["QUEUED", "FAILED"] }, nextAttemptAt: { lte: new Date() }, rule: {enabled:true,school:{automationPaused:false}} }, include: { rule: {include:{school:true}}, recipient: { select: { email: true } }, student: { select: { fullName: true, schoolId:true,status:true } } }, orderBy: { createdAt: "asc" }, take: limit });
   let delivered = 0;
   for (const action of actions) {
-    if (inQuietHours(action.rule)) continue;
-    const claimed = await prisma.automationAction.updateMany({ where: { id: action.id, status: { in: ["QUEUED", "FAILED"] }, attempts: { lt: action.rule.maxRetries } }, data: { attempts: { increment: 1 }, status: "QUEUED", error: null } });
+    const now = new Date();
+    if (action.schoolId !== action.rule.schoolId || !enabledForSchool(action.rule,action.rule.school) || inQuietHours(action.rule,now)) continue;
+    if (!automationClaimAvailable({enabled:action.rule.enabled,paused:action.rule.school.automationPaused,attempts:action.attempts,maxRetries:action.rule.maxRetries,nextAttemptAt:action.nextAttemptAt,status:action.status},now)) continue;
+    // Atomic attempt/lease comparison prevents overlapping workers claiming the same delivery.
+    const claimed = await prisma.automationAction.updateMany({ where: { id: action.id, schoolId:action.schoolId,
+      status: action.status, attempts: action.attempts, nextAttemptAt: { lte: now },
+      rule: {enabled:true,school:{automationPaused:false}} },
+      data: { attempts: { increment: 1 }, status: "QUEUED", nextAttemptAt: new Date(now.getTime()+5*60_000), error: null } });
     if (!claimed.count) continue;
     const candidate = { entityId: action.id, studentName: action.student?.fullName ?? undefined };
     const title = render(action.rule.templateTitle, candidate);
     const body = render(action.rule.templateBody, candidate);
     try {
+      const current = await prisma.automationRule.findFirst({where:{id:action.ruleId,schoolId:action.schoolId},include:{school:true}});
+      if (!current || !enabledForSchool(current,current.school)) {
+        await prisma.automationAction.updateMany({where:{id:action.id,schoolId:action.schoolId,attempts:action.attempts+1},data:{attempts:{decrement:1},nextAttemptAt:now}});
+        continue;
+      }
+      if (action.studentId && (!action.student || action.student.schoolId !== action.schoolId || action.student.status !== "ACTIVE")) {
+        await prisma.automationAction.update({where:{id:action.id},data:{status:"SKIPPED",error:"Student is no longer accessible."}});
+        continue;
+      }
+      if (action.recipientUserId) {
+        const member = await prisma.membership.findFirst({where:{schoolId:action.schoolId,userId:action.recipientUserId,isActive:true},select:{role:true}});
+        const staffAlert = action.rule.trigger === "ADMISSION_INCOMPLETE" || action.rule.trigger === "LEAVE_REQUEST_PENDING";
+        const authorized = staffAlert ? member && ["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST"].includes(member.role) :
+          member?.role === "PARENT" && !!action.studentId && !!await prisma.parentStudentLink.findFirst({where:{schoolId:action.schoolId,parentUserId:action.recipientUserId,studentId:action.studentId,active:true},select:{id:true}});
+        if (!authorized) {
+          await prisma.automationAction.update({where:{id:action.id},data:{status:"SKIPPED",error:"Recipient access is no longer valid."}});
+          continue;
+        }
+      }
       if (action.channel === "EMAIL") {
         if (!action.recipient?.email) throw new Error("Recipient has no email address.");
         const preferences = action.recipientUserId ? await prisma.notificationPreference.findUnique({ where: { schoolId_userId: { schoolId: action.schoolId, userId: action.recipientUserId } } }) : null;
@@ -153,7 +198,19 @@ export async function processAutomationActions(runId?: string, limit = 100) {
           await prisma.automationAction.update({ where: { id: action.id }, data: { status: "SKIPPED", error: "Recipient disabled this notification category." } });
           continue;
         }
-        await sendEmail(action.recipient.email, title, body);
+        // Email uses existing provider configuration. Do not use stored contact
+        // addresses for schools operating outside standard privacy mode.
+        const privacy = await prisma.schoolPrivacyPolicy.findUnique({where:{schoolId:action.schoolId},select:{mode:true}});
+        if (privacy && privacy.mode !== "STANDARD") {
+          await prisma.automationAction.update({where:{id:action.id},data:{status:"SKIPPED",error:"Email delivery requires the school's approved privacy workflow."}});
+          continue;
+        }
+        // Provider idempotency is time-limited. Never blindly retry old email attempts.
+        if (action.attempts > 0 && now.getTime()-action.createdAt.getTime() >= 23*3600000) {
+          await prisma.automationAction.update({where:{id:action.id},data:{status:"SKIPPED",error:"Previous email attempt requires manual review."}});
+          continue;
+        }
+        await sendEmail(action.recipient.email, title, body, action.dedupeKey);
       } else if (action.channel === "WHATSAPP") {
         const sourceType = whatsappSource(action.rule.trigger);
         if (!sourceType || !action.studentId) throw new Error("No approved WhatsApp template is available for this trigger.");
@@ -179,11 +236,11 @@ export async function processAutomationActions(runId?: string, limit = 100) {
 }
 
 export async function evaluateDueAutomationRules() {
-  const today = automationDayKey();
-  const rules = await prisma.automationRule.findMany({ where: { enabled: true }, take: 100 });
+  const now = new Date();
+  const rules = await prisma.automationRule.findMany({ where: { enabled: true,school:{automationPaused:false} }, orderBy:[{lastEvaluatedAt:{sort:"asc",nulls:"first"}},{id:"asc"}], take: 100 });
   let evaluated = 0;
   for (const rule of rules) {
-    if (rule.lastEvaluatedAt && automationDayKey(rule.lastEvaluatedAt) === today) continue;
+    if (!automationDue(rule.lastEvaluatedAt,rule.scheduleHour,now)) continue;
     await evaluateAutomationRule(rule.id);
     evaluated += 1;
   }

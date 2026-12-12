@@ -29,7 +29,8 @@ export async function GET(request: Request) {
   const result = await processPendingPushDeliveries();
   let automation: unknown;
   try {
-    const [evaluated, delivered] = await Promise.all([evaluateDueAutomationRules(), processAutomationActions()]);
+    const evaluated = await evaluateDueAutomationRules();
+    const delivered = await processAutomationActions();
     automation = { evaluated, delivered };
   } catch (error) {
     console.error("Automation processing failed", error);
