@@ -19,7 +19,7 @@ export function UnifiedOperationsPanel({schoolSlug}:{schoolSlug:string}) {
     }
     void load();return()=>controller.abort();
   },[revision,schoolSlug]);
-  const current=result?.revision===revision?result:null;
+  const current=result?.revision===revision&&(!result.data||result.data.schoolSlug===schoolSlug)?result:null;
   return <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5" aria-label="Unified operations review">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">SchoolDB 10 · Operations review</h2><p className="text-xs text-muted-foreground">Live review signals from enabled workspaces. No automatic changes or messages.</p></div><button className="rounded-lg border px-3 py-2 text-sm" type="button" onClick={()=>setRevision(r=>r+1)}>Refresh</button></header>
     {!current?<p role="status" className="text-sm text-muted-foreground">Loading current signals…</p>:!current.data?<p role="alert" className="text-sm text-muted-foreground">Review data unavailable. Retry or check permissions.</p>:<>
