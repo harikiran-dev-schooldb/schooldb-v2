@@ -672,14 +672,11 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 px-4 py-4 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:px-5 sm:py-5 md:px-7 dark:border-indigo-400/20 dark:from-indigo-500/10 dark:via-card dark:to-violet-500/10 dark:shadow-[0_18px_55px_rgba(0,0,0,0.22)]">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute right-1/4 top-1/2 size-40 -translate-y-1/2 rounded-full bg-indigo-400/5 blur-3xl" />
+      <section className="relative overflow-hidden rounded-2xl border bg-card px-4 py-3 sm:px-5 sm:py-4">
 
-        <div className="relative z-10 flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="relative z-10 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[0_10px_25px_rgba(79,70,229,0.20)] ring-1 ring-indigo-500/10">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl bg-secondary text-primary">
               <Activity className="size-5 sm:size-6" strokeWidth={2} />
             </div>
             <div className="min-w-0">
@@ -730,10 +727,10 @@ export default function DashboardPage() {
       </section>
 
       <section
-        className={`grid gap-5 ${canReadAttendance ? "lg:grid-cols-[1.35fr_0.85fr]" : ""}`}
+        className={`grid gap-3 ${canReadAttendance ? "lg:grid-cols-[1.35fr_0.85fr]" : ""}`}
       >
         {canReadAttendance && (
-          <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -795,7 +792,7 @@ export default function DashboardPage() {
           </Card>
         )}
 
-        <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+        <Card className="premium-card overflow-hidden rounded-2xl bg-card">
           <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
             <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
             <div className="mt-1 flex items-center justify-between gap-3">
@@ -825,7 +822,7 @@ export default function DashboardPage() {
         </Card>
       </section>
 
-      <section className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+      <section className="premium-card overflow-hidden rounded-2xl bg-card">
         <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between md:px-6">
           <div>
             <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Today&apos;s Operations</p>
@@ -852,7 +849,7 @@ export default function DashboardPage() {
 
       {canReadFees && (
         <section className="grid gap-4 sm:gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-          <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
               <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
                 Fee position
@@ -892,7 +889,7 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+          <Card className="premium-card overflow-hidden rounded-2xl bg-card">
             <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
               <div>
                 <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
@@ -947,7 +944,7 @@ export default function DashboardPage() {
         (data.birthdays.length > 0 || data.houses.length > 0) && (
           <section className="grid gap-6 lg:grid-cols-2">
             {data.birthdays.length > 0 && (
-              <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+              <Card className="premium-card overflow-hidden rounded-2xl bg-card">
                 <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
                   <div>
                     <p className="text-[11px] font-bold tracking-[0.16em] text-violet-600 uppercase">
@@ -981,7 +978,7 @@ export default function DashboardPage() {
               </Card>
             )}
             {data.houses.length > 0 && (
-              <Card className="premium-card overflow-hidden rounded-3xl border-0 bg-card">
+              <Card className="premium-card overflow-hidden rounded-2xl bg-card">
                 <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
                   <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
                     Student houses

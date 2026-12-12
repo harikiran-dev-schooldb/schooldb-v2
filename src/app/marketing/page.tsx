@@ -255,7 +255,7 @@ const solutions = [
 
 export default function MarketingPage() {
   return (
-    <main className="min-h-screen bg-[#f7f8fc] text-slate-950">
+    <main className="min-h-screen bg-[#f5f7fa] text-slate-950">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-indigo-700">Skip to content</a>
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-8">
@@ -289,7 +289,7 @@ export default function MarketingPage() {
             </Link>
             <a
               href="#demo"
-              className="hidden items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-[#4338ca] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700 sm:inline-flex"
             >
               Book a demo <ArrowRight className="size-4" />
             </a>
@@ -298,14 +298,14 @@ export default function MarketingPage() {
       </header>
 
       <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-[#fdfdff]">
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
           <div>
             <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
               <Sparkles className="size-3.5" /> Built for Indian schools
             </div>
-            <h1 className="mt-6 max-w-2xl text-5xl font-black leading-[1.02] tracking-[-0.052em] sm:text-6xl lg:text-[68px]">
+            <h1 className="mt-6 max-w-2xl text-5xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-[68px]">
               Your school,
-              <span className="block bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 bg-clip-text text-transparent">
+              <span className="block text-[#4338ca]">
                 made simpler.
               </span>
             </h1>
@@ -315,7 +315,7 @@ export default function MarketingPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#demo"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
               >
                 Request a school demo <ArrowRight className="size-4" />
               </a>
@@ -540,7 +540,7 @@ export default function MarketingPage() {
               <div className="mb-4 flex items-center gap-3"><div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Headphones className="size-6" /></div><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Separate Android app</p><h3 className="text-xl font-bold">SchoolDB Support</h3></div></div>
               <p className="max-w-2xl text-sm leading-6 text-slate-600">A focused workspace for school support teams: manage assigned tickets, reply to conversations, track follow-ups and review workload. The Support app remains separate from the main SchoolDB Android app.</p>
             </div>
-            <Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">Ask about app access <ArrowRight className="size-4" /></Link>
+            <Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">Ask about app access <ArrowRight className="size-4" /></Link>
           </article>
         </div>
       </section>
@@ -605,7 +605,7 @@ export default function MarketingPage() {
               </p>
               <Link
                 href="/security"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.20)] transition hover:bg-indigo-700"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.20)] transition hover:bg-indigo-700"
               >
                 Visit the Trust Center <ArrowRight className="size-4" />
               </Link>
@@ -669,7 +669,7 @@ export default function MarketingPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <a
                 href={quoteMailto}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
               >
                 Request a quotation <ArrowRight className="size-4" />
               </a>
@@ -713,7 +713,7 @@ export default function MarketingPage() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/faq"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
             >
               View all FAQs <ArrowRight className="size-4" />
             </Link>

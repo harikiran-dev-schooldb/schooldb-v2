@@ -134,7 +134,7 @@ export function DataGrid<TData>({
                     key={header.id}
                     colSpan={header.colSpan}
                     aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
-                    className="h-11 whitespace-nowrap px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:h-12 sm:px-4 md:px-6"
+                    className="h-11 whitespace-nowrap px-3 text-xs font-semibold text-muted-foreground sm:h-10 sm:px-4 md:px-5"
                   >
                     {header.isPlaceholder
                       ? null
@@ -174,7 +174,7 @@ export function DataGrid<TData>({
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={`whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 md:px-5 ${compact ? "sm:py-2" : "sm:py-4"}`}
+                      className={`whitespace-nowrap px-3 py-3 text-sm text-foreground sm:px-4 md:px-5 ${compact ? "sm:py-2" : "sm:py-3"}`}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,

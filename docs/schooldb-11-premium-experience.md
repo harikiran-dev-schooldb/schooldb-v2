@@ -1,0 +1,3 @@
+# SchoolDB 11.0 — unified premium experience
+
+The reference is the approved light workspace mockup (indigo selection, navy text, white surfaces, restrained teal accents). Existing brand assets, school branding, role permissions and database code are unchanged. Web semantic tokens are aligned with the main Android theme; Support Android adopts the same Material palette, typography and shapes. Existing platform-specific fonts and navigation patterns remain appropriate for their device. Shared controls, card spacing, tables and sidebar are refined without changing behavior. This is an incremental presentation-only release; screen-level visual verification is still required.

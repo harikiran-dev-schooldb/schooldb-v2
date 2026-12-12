@@ -135,17 +135,17 @@ function StudentProfileSkeleton() {
             </div>
           </div>
         </div>
-        <div className="grid animate-pulse border-t sm:grid-cols-3">
+        <div className="grid motion-safe:animate-pulse border-t sm:grid-cols-3">
           <div className="h-20 border-b bg-muted/30 p-4 sm:border-b-0 sm:border-r" />
           <div className="h-20 border-b bg-muted/20 p-4 sm:border-b-0 sm:border-r" />
           <div className="h-20 bg-muted/30 p-4" />
         </div>
       </div>
       <div className="space-y-4">
-        <div className="h-12 animate-pulse rounded-xl bg-muted" />
+        <div className="h-12 motion-safe:animate-pulse rounded-xl bg-muted" />
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-32 animate-pulse rounded-xl bg-muted" />
-          <div className="h-32 animate-pulse rounded-xl bg-muted" />
+          <div className="h-32 motion-safe:animate-pulse rounded-xl bg-muted" />
+          <div className="h-32 motion-safe:animate-pulse rounded-xl bg-muted" />
         </div>
       </div>
     </div>
@@ -229,16 +229,16 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
         {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link></Button>}
       </div> : null}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
-        <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="sticky top-0 z-10 -mx-1 bg-background px-1 pb-2">
           <div className="overflow-x-auto">
-            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1">
+            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-xl border bg-card p-1">
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="group relative min-h-10 shrink-0 gap-2 px-3"
+                    className="group relative min-h-11 shrink-0 gap-2 px-3 data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground sm:min-h-10"
                   >
                     <Icon className="size-4" />
                     <span>{tab.label}</span>

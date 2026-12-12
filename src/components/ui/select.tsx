@@ -98,7 +98,7 @@ function SelectContent({
         className={cn(
           "relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-xl",
           "border border-border/70 bg-popover text-popover-foreground",
-          "shadow-[0_20px_50px_rgb(15_23_42_/_0.16)] backdrop-blur-xl",
+          "shadow-lg",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -151,7 +151,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default select-none items-center gap-2 rounded-lg py-2 pr-8 pl-2.5",
+        "relative flex w-full cursor-default select-none items-center gap-2 rounded-lg py-2.5 pr-8 pl-2.5",
         "text-sm font-medium outline-none transition-colors",
         "focus:bg-primary/[0.08] focus:text-primary",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
