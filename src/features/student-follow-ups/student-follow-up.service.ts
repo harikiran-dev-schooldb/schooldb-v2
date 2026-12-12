@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
 import { withTransactionRetry } from "@/lib/transaction-retry";
 import { z } from "zod";
+import { getImprovementEvidence } from "./improvement-evidence";
+import { summarizeImprovement, comparablePercentage } from "./improvement-metrics";
 
 import {
   FOLLOW_UP_SOURCES,
@@ -33,6 +35,8 @@ const followUpSelect = {
   closureNotes: true,
   outcome: true,
   escalationLevel: true,
+  improvementScheduleId: true,
+  improvementTarget: true,
   enrollment: {
     select: {
       academicYearId: true,
@@ -227,8 +231,17 @@ export async function listFollowUps(access: FollowUpAccess, input: z.infer<typeo
     }),
     prisma.studentFollowUp.count({ where }),
   ]);
+  const evidence = access.sources.includes("EXAM_FAILURE")
+    ? await getImprovementEvidence({ schoolId: access.tenant.schoolId, teacherId: access.teacherId }) : [];
+  const byId = new Map(evidence.map(plan => [plan.id, plan]));
   return {
-    followUps: rows.map(formatFollowUp),
+    improvement: summarizeImprovement(evidence),
+    followUps: rows.map(row => ({
+      ...formatFollowUp(row),
+      improvementScheduleId: access.teacherId && !byId.has(row.id) ? null : row.improvementScheduleId,
+      improvementTarget: access.teacherId && !byId.has(row.id) ? null : row.improvementTarget,
+      improvement: byId.get(row.id) ?? null,
+    })),
     total,
     page: input.page,
     hasMore: input.page * size < total,
@@ -247,7 +260,27 @@ export async function getFollowUpOptions(access: FollowUpAccess, input: ContextI
     select: { id: true, fullName: true },
     orderBy: [{ fullName: "asc" }, { id: "asc" }],
   });
-  return { student: enrollment.student, teachers, exam };
+  const candidates = exam ? await prisma.examSchedule.findMany({
+    where: {...applicableSchedule(access.tenant.schoolId, exam.id, placement), assessmentType: "MARKS",
+      exam: {schoolId: access.tenant.schoolId, active: true, status: "COMPLETED"}, subject: {schoolId: access.tenant.schoolId}},
+    select: {id: true, subjectId: true, subject: {select: {name: true}}, maxMarks: true, passMarks: true,
+      marks: {where: {schoolId: access.tenant.schoolId, studentEnrollmentId: enrollment.id, status: "PRESENT"}, select: {marksObtained: true}}},
+  }) : [];
+  const eligible = access.teacherId ? await prisma.teacher.findFirst({
+    where: {id: access.teacherId, schoolId: access.tenant.schoolId, active: true, resultAccess: true},
+    select: {
+      allocations: {where: {schoolId: access.tenant.schoolId, active: true, ...placement}, select: {subjectId: true}},
+      classTeacherAssignments: {where: {schoolId: access.tenant.schoolId, active: true, ...placement}, select: {id: true}},
+    },
+  }) : null;
+  const subjects = candidates.flatMap(item => {
+    if (access.teacherId && !eligible?.classTeacherAssignments.length && !eligible?.allocations.some(a => a.subjectId === item.subjectId)) return [];
+    const mark = item.marks[0]?.marksObtained;
+    const score = comparablePercentage(mark == null ? null : Number(mark), Number(item.maxMarks));
+    if (score === null || item.passMarks === null || Number(mark) >= Number(item.passMarks)) return [];
+    return [{scheduleId: item.id, name: item.subject.name, baseline: score}];
+  });
+  return { student: enrollment.student, teachers, exam, subjects };
 }
 
 async function checkForOpenFollowUp(
@@ -308,6 +341,9 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
         examId: true,
         source: true,
         status: true,
+        teacherId: true,
+        improvementScheduleId: true,
+        improvementTarget: true,
         enrollment: { select: { academicYearId: true, classId: true, sectionId: true } },
       },
     });
@@ -326,6 +362,34 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
       if (!teacher) throw new ApiError(400, "Choose an active teacher assigned to this class and section with the relevant access.");
     }
 
+    const scheduleId = input.improvementPlan?.scheduleId ?? current.improvementScheduleId;
+    if (input.improvementPlan || (input.teacherId && scheduleId)) {
+      if (current.source !== "EXAM_FAILURE" || !current.examId || !scheduleId) throw new ApiError(400, "Learning plans require an exam failure.");
+      const schedule = await tx.examSchedule.findFirst({
+        where: {...applicableSchedule(schoolId, current.examId, current.enrollment), id: scheduleId,
+          assessmentType: "MARKS", exam: {schoolId, academicYearId: current.enrollment.academicYearId, active: true, status: "COMPLETED"},
+          subject: {schoolId}},
+        select: {subjectId: true, maxMarks: true, passMarks: true,
+          marks: {where: {schoolId, studentEnrollmentId: current.enrollmentId, status: "PRESENT"}, select: {marksObtained: true}}},
+      });
+      if (!schedule) throw new ApiError(400, "Choose an eligible baseline assessment.");
+      const mark = schedule.marks[0]?.marksObtained;
+      const baseline = comparablePercentage(mark == null ? null : Number(mark), Number(schedule.maxMarks));
+      if (baseline === null || schedule.passMarks === null || Number(mark) >= Number(schedule.passMarks))
+        throw new ApiError(400, "A learning plan requires a recorded failed numeric assessment.");
+      if (input.improvementPlan && input.improvementPlan.target <= baseline)
+        throw new ApiError(400, "Target must exceed the baseline percentage.");
+      const teacher = await tx.teacher.findFirst({
+        where: {id: input.teacherId ?? current.teacherId, schoolId, active: true, resultAccess: true,
+          OR: [{allocations: {some: {schoolId, active: true, ...current.enrollment, subjectId: schedule.subjectId}}},
+            {classTeacherAssignments: {some: {schoolId, active: true, ...current.enrollment}}}]},
+        select: {id: true},
+      });
+      if (!teacher) throw new ApiError(403, "Assign a teacher responsible for the baseline subject or class.");
+    }
+    const planChanged = input.improvementPlan &&
+      (input.improvementPlan.scheduleId !== current.improvementScheduleId || input.improvementPlan.target !== current.improvementTarget);
+
     return tx.studentFollowUp.update({
       where: { id, schoolId },
       data: {
@@ -337,6 +401,7 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
         closureNotes: input.closureNotes,
         outcome: input.outcome,
         escalationLevel: input.escalationLevel,
+        ...(planChanged && input.improvementPlan ? {improvementScheduleId: input.improvementPlan.scheduleId, improvementTarget: input.improvementPlan.target, improvementStartedAt: new Date()} : {}),
       },
       select: followUpSelect,
     });
@@ -349,7 +414,7 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
     entityType: "STUDENT_FOLLOW_UP",
     entityId: updated.id,
     summary: "Updated a student follow-up.",
-    metadata: { status: updated.status, teacherId: updated.teacher.id },
+    metadata: { status: updated.status, teacherId: updated.teacher.id, improvementPlanChanged: Boolean(input.improvementPlan) },
   });
   return formatFollowUp(updated);
 }

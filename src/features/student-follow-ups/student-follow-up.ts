@@ -34,6 +34,7 @@ export const updateFollowUpSchema = z.strictObject({
   closureNotes: z.string().trim().max(1000).optional(),
   outcome: z.enum(FOLLOW_UP_OUTCOMES).nullable().optional(),
   escalationLevel: z.number().int().min(0).max(3).optional(),
+  improvementPlan: z.strictObject({scheduleId: identifier, target: z.number().int().min(1).max(100)}).optional(),
 }).refine((value) => Object.keys(value).length > 0, "Enter a change to save.");
 
 export const listFollowUpsSchema = z.object({
