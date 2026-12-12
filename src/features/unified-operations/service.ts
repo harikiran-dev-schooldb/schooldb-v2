@@ -18,7 +18,7 @@ export async function getUnifiedOperations(actor:UnifiedActor) {
   const {academic,finance:financeAllowed}=permissions;
   const finance=financeAllowed?financialEvidence(query,schoolId,day).catch(()=>null):Promise.resolve(null);
   if(academic) {
-    signal("repeat","Repeated exam failures without open support","failures","attention","Latest two applicable completed exams failed; review before assigning a teacher.",()=>repeatedFailures(query,schoolId,day));
+    signal("repeat","Repeated exam failures without open support","exams","attention","Latest two applicable completed exams failed; review before assigning a teacher.",()=>repeatedFailures(query,schoolId,day));
     signal("overdue-learning","Overdue academic follow-ups","student-follow-ups","urgent","Open academic support beyond the review date.",()=>prisma.studentFollowUp.count({where:{schoolId,source:"EXAM_FAILURE",status:{in:["OPEN","IN_PROGRESS"]},dueDate:{lt:date},enrollment:{schoolId,active:true,academicYear:{schoolId,active:true},student:{schoolId,status:"ACTIVE"}},teacher:{schoolId}}}));
     signal("review-learning","Open measured plans awaiting reassessment","student-follow-ups","attention","Learning plans without a comparable later score; review dates and assessment evidence.",async()=>{
       const year=await prisma.academicYear.findFirst({where:{schoolId,active:true},orderBy:{startDate:"desc"},select:{id:true}});
