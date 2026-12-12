@@ -12,7 +12,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         "text-base text-foreground shadow-sm transition-colors duration-150 sm:text-sm",
         "placeholder:text-muted-foreground/70",
         "hover:border-primary/25",
-        "focus-visible:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/10",
+        "focus-visible:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/10 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/15",
         "outline-none",
         "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
         "file:border-0 file:bg-transparent file:text-sm file:font-medium",

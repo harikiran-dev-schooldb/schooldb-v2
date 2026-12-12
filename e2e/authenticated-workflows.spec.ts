@@ -53,6 +53,42 @@ test.describe("authenticated school workflows", () => {
     expect(typeof body.data.email).toBe("string");
   });
 
+  test("premium command search supports keyboard navigation", async ({page})=>{
+    await expectUsablePage(page,`/${schoolSlug}/dashboard`);
+    await page.getByRole("button",{name:"Search SchoolDB",exact:true}).click();
+    const dialog=page.getByRole("dialog");
+    const search=dialog.getByRole("textbox",{name:"Search SchoolDB records"});
+    await expect(search).toBeVisible();
+    await dialog.getByRole("button",{name:"Pages",exact:true}).click();
+    await search.fill("dashboard");
+    await search.press("ArrowDown");
+    await expect(dialog.locator("[aria-live=polite]")).toContainText("selected");
+    await search.press("ArrowUp");
+    await expect(dialog.locator("[aria-live=polite]")).toContainText("selected");
+    await search.press("Escape");
+    await expect(dialog).not.toBeVisible();
+  });
+
+  test("dashboard priority filters and details drawer use synthetic review evidence",async({page})=>{
+    // Fixture affects the browser response only; no server records are modified.
+    await page.route("**/api/v1/dashboard/unified",route=>route.fulfill({json:{success:true,data:{schoolSlug,asOf:"2026-12-12",financeAllowed:false,finance:null,signals:[{key:"fixture-urgent",label:"Synthetic priority review",route:"dashboard",count:2,severity:"urgent",description:"Synthetic test evidence"},{key:"fixture-routine",label:"Synthetic routine review",route:"dashboard",count:1,severity:"routine",description:"Synthetic test evidence"}]}}}));
+    await expectUsablePage(page,`/${schoolSlug}/dashboard`);
+    const region=page.getByRole("region",{name:"Unified operations review"});
+    await region.getByRole("button",{name:/All signals/}).click();
+    await expect(region.getByRole("button",{name:/Synthetic routine review/})).toBeVisible();
+    await region.getByRole("button",{name:/Priority only/}).click();
+    await expect(region.getByRole("button",{name:/Synthetic routine review/})).toHaveCount(0);
+    await region.getByRole("button",{name:/Synthetic priority review/}).click();
+    const drawer=page.getByRole("dialog");
+    await expect(drawer.getByRole("heading",{name:"Synthetic priority review"})).toBeVisible();
+    await expect(drawer.getByRole("link",{name:"Open workspace"})).toHaveAttribute("href",`/${schoolSlug}/dashboard`);
+    await drawer.getByRole("button",{name:"Close"}).click();
+    await expect(drawer).not.toBeVisible();
+    await page.reload();
+    await expect(region.getByRole("button",{name:/Priority only/})).toHaveAttribute("aria-pressed","true");
+    await region.getByRole("button",{name:/All signals/}).click();
+  });
+
   test("dashboard and attendance workspace load", async ({ page }) => {
     await expectUsablePage(page, `/${schoolSlug}/dashboard`);
     await expect(page).not.toHaveURL(/\/login/);

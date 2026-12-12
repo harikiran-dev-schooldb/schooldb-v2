@@ -115,14 +115,24 @@ export function MarksEntryPage({
   useEffect(()=>{
     if(!dirty)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
-    window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);
-  },[dirty]);
+    function guardLink(event:MouseEvent){
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      const anchor=event.target instanceof Element?event.target.closest("a[href]"):null;
+      if(!(anchor instanceof HTMLAnchorElement)||anchor.target&&anchor.target!=="_self"||anchor.hasAttribute("download"))return;
+      const target=new URL(anchor.href,window.location.href);
+      if(target.origin!==window.location.origin||target.pathname===window.location.pathname&&target.search===window.location.search)return;
+      if(saving||!window.confirm("Discard unsaved examination entries?")){event.preventDefault();event.stopPropagation();}
+    }
+    window.addEventListener("beforeunload",warn);
+    document.addEventListener("click",guardLink,true);
+    return()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",guardLink,true);};
+  },[dirty,saving]);
   function canDiscard(){return !saving&&(!dirty||window.confirm("Discard unsaved examination entries?"));}
   function moveMarkFocus(event:React.KeyboardEvent<HTMLInputElement>){
     if(event.key!=="Enter"||event.nativeEvent.isComposing)return;
-    event.preventDefault();
     const table=event.currentTarget.closest("table");
     if(!table)return;
+    event.preventDefault();
     const fields=Array.from(table.querySelectorAll<HTMLInputElement>("input[data-mark-entry]:not(:disabled)"));
     const next=fields[fields.indexOf(event.currentTarget)+(event.shiftKey?-1:1)];
     next?.focus();

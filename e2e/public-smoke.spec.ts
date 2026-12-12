@@ -7,6 +7,14 @@ test.describe("public and PWA smoke checks", () => {
     await expectUsablePage(page, "/", /Your school,/i);
   });
 
+  test("premium brand layout stays within viewport and captures review evidence", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", {level:1})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Try interactive demo"})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+    await testInfo.attach("brand-layout",{body:await page.screenshot({animations:"disabled"}),contentType:"image/png"});
+  });
+
   test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
     await page.goto("/");
     const solutions = page.locator("#solutions");
