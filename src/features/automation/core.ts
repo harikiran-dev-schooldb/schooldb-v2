@@ -27,3 +27,13 @@ export function automationClaimAvailable(state: {enabled: boolean; paused: boole
 export function automationDue(last: Date | null, hour: number, now: Date) {
   return (!last || automationDayKey(last) !== automationDayKey(now)) && automationHour(now) >= hour;
 }
+
+export function automationDateCutoff(now:Date, daysAgo:number) {
+  const day=new Date(automationDayKey(now)+"T00:00:00Z");
+  day.setUTCDate(day.getUTCDate()-daysAgo);
+  return day;
+}
+
+export function candidateThresholdMet(count:number, minimum:number) {
+  return Number.isSafeInteger(count)&&Number.isSafeInteger(minimum)&&minimum>0&&count>=minimum;
+}

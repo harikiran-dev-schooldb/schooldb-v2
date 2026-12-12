@@ -11,8 +11,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const actor = await requireAutomationAccess(true);
     const { id } = await params;
     const input = automationRuleSchema.partial().parse(await request.json());
-    const result = await prisma.automationRule.updateMany({ where: { id, schoolId: actor.schoolId }, data: input });
-    if (!result.count) throw new ApiError(404, "Automation rule not found.");
+    // Editing a reviewed template/trigger while queued work exists would invalidate approval.
+    const onlyEnable=Object.keys(input).every(key=>key==="enabled");
+    const result = await prisma.automationRule.updateMany({ where: { id, schoolId: actor.schoolId, ...(onlyEnable?{}:{actions:{none:{status:{in:["PENDING_APPROVAL","QUEUED","FAILED"]}}}}) }, data: input });
+    if (!result.count) throw new ApiError(409, "Rule not found or has outstanding delivery history. Disable it and create a new rule to change its configuration.");
     await recordAuditLog({ actor, module: "COMMUNICATION", action: "UPDATE", entityType: "AUTOMATION_RULE", entityId: id, summary: "Updated an automation rule." });
     return ApiResponse.success(await prisma.automationRule.findUniqueOrThrow({ where: { id } }), "Automation rule updated.");
   });

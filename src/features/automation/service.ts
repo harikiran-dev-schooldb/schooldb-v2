@@ -5,7 +5,7 @@ import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { deliverAnnouncementPushDurably } from "@/features/notifications/push-queue";
 import { prisma } from "@/lib/prisma";
 import { isRouteAllowed, isAdmissionsOnlySchool, type RouteAccessConfig } from "@/lib/route-access";
-import { automationClaimAvailable, automationDayKey, automationDedupeKey, automationDue, automationHour, isAutomationQuietHour } from "./core";
+import { automationDateCutoff, candidateThresholdMet, automationClaimAvailable, automationDayKey, automationDedupeKey, automationDue, automationHour, isAutomationQuietHour } from "./core";
 
 export const automationRuleSchema = z.strictObject({
   name: z.string().trim().min(3).max(160),
@@ -13,7 +13,9 @@ export const automationRuleSchema = z.strictObject({
   enabled: z.boolean().optional(),
   requiresApproval: z.boolean().optional(),
   channels: z.array(z.enum(["IN_APP", "PUSH", "EMAIL", "WHATSAPP"])).min(1).max(4),
-  scheduleHour: z.number().int().min(0).max(23),
+  scheduleHour: z.number().int().min(0).max(8),
+  minimumOverdueDays: z.number().int().min(1).max(365).optional(),
+  minimumCandidates: z.number().int().min(1).max(1000).optional(),
   quietHoursStart: z.number().int().min(0).max(23),
   quietHoursEnd: z.number().int().min(0).max(23),
   maxRetries: z.number().int().min(1).max(5),
@@ -53,7 +55,7 @@ async function recipientsForStudents(schoolId: string, studentIds: string[]) {
 }
 
 async function candidatesFor(rule: AutomationRule): Promise<Candidate[]> {
-  const today = new Date(`${automationDayKey()}T00:00:00.000+05:30`);
+  const today = automationDateCutoff(new Date(),0);
   if (rule.trigger === "ATTENDANCE_ABSENT") {
     const rows = await prisma.attendance.findMany({
       where: { schoolId: rule.schoolId, status: "ABSENT", student: {schoolId:rule.schoolId,status:"ACTIVE"}, session: { schoolId:rule.schoolId, attendanceDate: today } },
@@ -63,7 +65,7 @@ async function candidatesFor(rule: AutomationRule): Promise<Candidate[]> {
   }
   if (rule.trigger === "FEE_OVERDUE") {
     const rows = await prisma.studentFeeInstallment.findMany({
-      where: { dueDate: { lt: today }, status: { in: ["PENDING", "PARTIAL"] }, studentFeeItem: { studentFee: { schoolId: rule.schoolId, active: true, studentEnrollment: {schoolId:rule.schoolId,active:true,student:{schoolId:rule.schoolId,status:"ACTIVE"}} } } },
+      where: { dueDate: { lte: automationDateCutoff(new Date(),rule.minimumOverdueDays) }, status: { in: ["PENDING", "PARTIAL"] }, studentFeeItem: { studentFee: { schoolId: rule.schoolId, active: true, studentEnrollment: {schoolId:rule.schoolId,active:true,student:{schoolId:rule.schoolId,status:"ACTIVE"}} } } },
       select: { id: true, studentFeeItem: { select: { studentFee: { select: { studentEnrollment: { select: { studentId: true, student: { select: { fullName: true } } } } } } } } }, take: 1000,
     });
     return rows.map((row) => ({ entityId: row.id, studentId: row.studentFeeItem.studentFee.studentEnrollment.studentId, studentName: row.studentFeeItem.studentFee.studentEnrollment.student.fullName ?? "Student" }));
@@ -78,7 +80,7 @@ async function candidatesFor(rule: AutomationRule): Promise<Candidate[]> {
     const admins = await prisma.membership.findMany({ where: { schoolId: rule.schoolId, isActive: true, role: { in: ["SUPER_ADMIN", "SCHOOL_ADMIN"] } }, select: { userId: true } });
     return rows.flatMap((row) => admins.map((admin) => ({ entityId: row.id, studentId: row.studentId, recipientUserId: admin.userId, studentName: row.student.fullName ?? "Student" })));
   }
-  const exams = await prisma.exam.findMany({ where: { schoolId: rule.schoolId, status: "PUBLISHED", updatedAt: { gte: new Date(Date.now() - 7 * 86400000) } }, select: { id: true, name: true }, take: 50 });
+  const exams = await prisma.exam.findMany({ where: { schoolId: rule.schoolId, active:true, status: "COMPLETED", updatedAt: { gte: new Date(Date.now() - 7 * 86400000) } }, select: { id: true, name: true }, take: 50 });
   return exams.map((exam) => ({ entityId: exam.id, studentName: exam.name }));
 }
 
@@ -86,7 +88,7 @@ export async function previewAutomationRule(schoolId: string, ruleId: string) {
   const rule = await prisma.automationRule.findFirst({where:{id:ruleId,schoolId},include:{school:true}});
   if (!rule || !isRouteAllowed(rule.school,triggerRoutes[rule.trigger])) return null;
   const candidates = await candidatesFor(rule);
-  return { candidates: candidates.length, channels: rule.channels, enabled: rule.enabled,
+  return { candidates: candidates.length, meetsCondition:candidateThresholdMet(candidates.length,rule.minimumCandidates), minimumCandidates:rule.minimumCandidates, channels: rule.channels, enabled: rule.enabled,
     paused: rule.school.automationPaused, requiresApproval: rule.requiresApproval,
     note: "Candidate rows only; recipient preferences, deduplication and provider checks apply at delivery. Preview creates no records or messages." };
 }
@@ -97,6 +99,10 @@ export async function evaluateAutomationRule(ruleId: string) {
   const run = await prisma.automationRun.create({ data: { schoolId: rule.schoolId, ruleId: rule.id } });
   try {
     const baseCandidates = await candidatesFor(rule);
+    if (!candidateThresholdMet(baseCandidates.length,rule.minimumCandidates)) {
+      await prisma.automationRule.update({where:{id:rule.id},data:{lastEvaluatedAt:new Date()}});
+      return prisma.automationRun.update({where:{id:run.id},data:{candidateCount:baseCandidates.length,status:"COMPLETED",completedAt:new Date()}});
+    }
     const studentRecipients = await recipientsForStudents(rule.schoolId, baseCandidates.flatMap((item) => item.studentId ? [item.studentId] : []));
     const actions = baseCandidates.flatMap((candidate) => rule.channels.flatMap((channel) => {
       if (channel === "EMAIL" && candidate.studentId && !candidate.recipientUserId) {
@@ -155,8 +161,22 @@ function preferenceField(trigger: AutomationTriggerType): "attendance" | "fees" 
   return "announcements";
 }
 
+// Revalidate the source immediately before any delivery. A payment, correction,
+// cancellation or tenant/role revocation after evaluation must not send a stale alert.
+async function sourceStillValid(action: {schoolId:string;sourceEntityId:string;studentId:string|null;createdAt:Date;rule:AutomationRule}) {
+  const {schoolId,sourceEntityId,studentId,rule}=action;
+  if(rule.trigger==="ATTENDANCE_ABSENT") {
+    if(!studentId||automationDayKey(action.createdAt)!==automationDayKey())return false;
+    return !!await prisma.attendance.findFirst({where:{id:sourceEntityId,schoolId,studentId,status:"ABSENT",session:{schoolId,attendanceDate:automationDateCutoff(new Date(),0)},student:{schoolId,status:"ACTIVE"}},select:{id:true}});
+  }
+  if(rule.trigger==="FEE_OVERDUE") return !!studentId&&!!await prisma.studentFeeInstallment.findFirst({where:{id:sourceEntityId,dueDate:{lte:automationDateCutoff(new Date(),rule.minimumOverdueDays)},status:{in:["PENDING","PARTIAL"]},studentFeeItem:{studentFee:{schoolId,active:true,studentEnrollment:{schoolId,studentId,active:true,student:{schoolId,status:"ACTIVE"}}}}},select:{id:true}});
+  if(rule.trigger==="ADMISSION_INCOMPLETE") return !!await prisma.admissionApplication.findFirst({where:{id:sourceEntityId,schoolId,status:{in:["DRAFT","SUBMITTED"]}},select:{id:true}});
+  if(rule.trigger==="LEAVE_REQUEST_PENDING") return !!studentId&&!!await prisma.leaveRequest.findFirst({where:{id:sourceEntityId,schoolId,studentId,status:"PENDING",student:{schoolId,status:"ACTIVE"}},select:{id:true}});
+  return !!await prisma.exam.findFirst({where:{id:sourceEntityId,schoolId,active:true,status:"COMPLETED",updatedAt:{gte:new Date(Date.now()-7*86400000)}},select:{id:true}});
+}
+
 export async function processAutomationActions(runId?: string, limit = 100) {
-  const actions = await prisma.automationAction.findMany({ where: { ...(runId ? { runId } : {}), status: { in: ["QUEUED", "FAILED"] }, nextAttemptAt: { lte: new Date() }, rule: {enabled:true,school:{automationPaused:false}} }, include: { rule: {include:{school:true}}, recipient: { select: { email: true } }, student: { select: { fullName: true, schoolId:true,status:true } } }, orderBy: { createdAt: "asc" }, take: limit });
+  const actions = await prisma.automationAction.findMany({ where: { ...(runId ? { runId } : {}), status: { in: ["QUEUED", "FAILED"] }, nextAttemptAt: { lte: new Date() }, rule: {enabled:true,school:{automationPaused:false}}, OR:[1,2,3,4,5].map(maxRetries=>({attempts:{lt:maxRetries},rule:{maxRetries}})) }, include: { rule: {include:{school:true}}, recipient: { select: { email: true } }, student: { select: { fullName: true, schoolId:true,status:true } } }, orderBy: { createdAt: "asc" }, take: limit });
   let delivered = 0;
   for (const action of actions) {
     const now = new Date();
@@ -175,6 +195,10 @@ export async function processAutomationActions(runId?: string, limit = 100) {
       const current = await prisma.automationRule.findFirst({where:{id:action.ruleId,schoolId:action.schoolId},include:{school:true}});
       if (!current || !enabledForSchool(current,current.school)) {
         await prisma.automationAction.updateMany({where:{id:action.id,schoolId:action.schoolId,attempts:action.attempts+1},data:{attempts:{decrement:1},nextAttemptAt:now}});
+        continue;
+      }
+      if (!await sourceStillValid({...action,rule:current})) {
+        await prisma.automationAction.update({where:{id:action.id},data:{status:"SKIPPED",error:"Source is no longer eligible."}});
         continue;
       }
       if (action.studentId && (!action.student || action.student.schoolId !== action.schoolId || action.student.status !== "ACTIVE")) {
@@ -237,7 +261,7 @@ export async function processAutomationActions(runId?: string, limit = 100) {
 
 export async function evaluateDueAutomationRules() {
   const now = new Date();
-  const rules = await prisma.automationRule.findMany({ where: { enabled: true,school:{automationPaused:false} }, orderBy:[{lastEvaluatedAt:{sort:"asc",nulls:"first"}},{id:"asc"}], take: 100 });
+  const rules = await prisma.automationRule.findMany({ where: { enabled: true,school:{automationPaused:false},scheduleHour:{lte:automationHour(now)}, OR:[{lastEvaluatedAt:null},{lastEvaluatedAt:{lt:new Date(automationDayKey(now)+"T00:00:00+05:30")}}] }, orderBy:[{lastEvaluatedAt:{sort:"asc",nulls:"first"}},{id:"asc"}], take: 100 });
   let evaluated = 0;
   for (const rule of rules) {
     if (!automationDue(rule.lastEvaluatedAt,rule.scheduleHour,now)) continue;
