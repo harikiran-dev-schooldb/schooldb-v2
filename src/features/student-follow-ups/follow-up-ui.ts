@@ -1,3 +1,5 @@
+import type { ImprovementEvidence, summarizeImprovement } from "./improvement-metrics";
+
 export type FollowUpSource = "EXAM_FAILURE" | "LOW_ATTENDANCE";
 export type FollowUpStatus = "OPEN" | "IN_PROGRESS" | "COMPLETED";
 export type FollowUpOutcome = "IMPROVED" | "CONTINUE_SUPPORT" | "REFERRED" | "NO_RESPONSE";
@@ -29,6 +31,9 @@ export type FollowUp = {
   closureNotes: string | null;
   outcome: FollowUpOutcome | null;
   escalationLevel: number;
+  improvementScheduleId?: string | null;
+  improvementTarget?: number | null;
+  improvement?: ImprovementEvidence | null;
 };
 
 export type FollowUpList = {
@@ -38,9 +43,10 @@ export type FollowUpList = {
   total: number;
   isTeacher: boolean;
   sources: FollowUpSource[];
+  improvement?: ReturnType<typeof summarizeImprovement>;
 };
 
-export type FollowUpOptions = { student: Student; teachers: Person[]; exam: Exam | null };
+export type FollowUpOptions = { student: Student; teachers: Person[]; exam: Exam | null; subjects?: {scheduleId: string; name: string; baseline: number}[] };
 
 export const FOLLOW_UP_SOURCES: Record<FollowUpSource, string> = {
   EXAM_FAILURE: "Exam failure",

@@ -10,6 +10,7 @@ export async function GET(request: Request) {
     const input = listFollowUpsSchema.safeParse({
       status: params.get("status") ?? undefined,
       scope: params.get("scope") ?? undefined,
+      source: params.get("source") ?? undefined,
       page: params.get("page") ?? undefined,
     });
     if (!input.success) return ApiResponse.error("Invalid follow-up filters.", 400);

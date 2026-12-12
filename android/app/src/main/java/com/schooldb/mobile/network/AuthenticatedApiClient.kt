@@ -207,7 +207,7 @@ internal fun isContactAccessPath(path: String): Boolean {
 
 internal fun isContactSensitivePath(path: String): Boolean {
     val clean = path.trimStart('/').substringBefore('?').trimEnd('/')
-    return isContactAccessPath(path) || clean.startsWith("api/v1/admissions/") || clean == "api/v1/search" || clean == "api/v1/mobile/admin/students" ||
+    return isContactAccessPath(path) || clean == "api/v1/student-follow-ups" || clean.startsWith("api/v1/student-follow-ups/") || clean.startsWith("api/v1/admissions/") || clean == "api/v1/search" || clean == "api/v1/mobile/admin/students" ||
         clean.startsWith("api/v1/mobile/admin/students/") ||
         clean.startsWith("api/v1/mobile/teacher/students") ||
         clean == "api/v1/mobile/teacher/dashboard" ||

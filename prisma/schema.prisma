@@ -2748,6 +2748,10 @@ model StudentFollowUp {
   closureNotes      String?                 @db.VarChar(1000)
   outcome           StudentFollowUpOutcome?
   escalationLevel   Int                     @default(0)
+  improvementScheduleId String?
+  improvementTarget Int?
+  improvementStartedAt DateTime?
+  improvementSchedule ExamSchedule? @relation("ImprovementBaseline", fields: [improvementScheduleId], references: [id], onDelete: SetNull)
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
   school            School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -2781,6 +2785,7 @@ model ExamSchedule {
   section        Section?           @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   marks          StudentExamMark[]
+  improvementFollowUps StudentFollowUp[] @relation("ImprovementBaseline")
 
   @@unique([examId, classId, sectionId, subjectId])
   @@index([schoolId])
