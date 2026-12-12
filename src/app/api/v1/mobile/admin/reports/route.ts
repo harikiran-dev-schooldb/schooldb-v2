@@ -3,6 +3,7 @@ import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { getOperationalIntelligence } from "@/features/reports/operational-intelligence";
+import { getImprovementSummary } from "@/features/student-follow-ups/improvement-evidence";
 import { getDecisionEvidence } from "@/features/reports/decision-evidence";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
@@ -23,8 +24,10 @@ export async function GET() {
       getOperationalIntelligence(scope,{finance:canRead("fees/outstanding","FEES"),admissions:canRead("admissions","ADMISSIONS")&&canRead("admissions/reviews","ADMISSIONS"),staff:canRead("timetable/teacher","TIMETABLE")&&canRead("teacher-allocations","ACADEMICS"),daily:canRead("student-follow-ups","LEARNING")}),
       canRead("exams","LEARNING")?getDecisionEvidence(scope).catch(()=>null):null,
     ]) : [null,null];
+    const academicImprovement = canReadDecision && canRead("student-follow-ups","LEARNING") && canRead("exams","LEARNING") ? await getImprovementSummary(scope).catch(()=>null) : null;
     return ApiResponse.success({
       available: true,
+      academicImprovement,
       decisionIntelligence:operationsIntelligence,
       decisionEvidence,
       scope: report.scope,

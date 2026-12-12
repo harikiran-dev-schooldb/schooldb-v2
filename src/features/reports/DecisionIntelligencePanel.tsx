@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getDecisionEvidence, type DecisionScope } from "./decision-evidence";
+import { getImprovementSummary } from "@/features/student-follow-ups/improvement-evidence";
 
 const percent = (passed: number, completed: number) => completed > 0 ? (passed * 100 / completed).toFixed(1) + "%" : "Not available";
 
 export async function DecisionIntelligencePanel(props: DecisionScope & { schoolSlug: string; canReviewFollowUps: boolean }) {
-  const [evidence, intervention] = await Promise.all([
+  const [improvement, evidence, intervention] = await Promise.all([
+    props.canReviewFollowUps ? getImprovementSummary(props).catch(() => null) : null,
     getDecisionEvidence(props).catch(() => null),
     props.canReviewFollowUps ? prisma.$queryRaw<{ openTasks: number; overdueTasks: number; academicStudents: number; attendanceStudents: number; bothStudents: number }[]>`
       WITH tasks AS (
@@ -37,6 +39,7 @@ export async function DecisionIntelligencePanel(props: DecisionScope & { schoolS
         </div>
         {props.canReviewFollowUps && <Link href={`/${props.schoolSlug}/student-follow-ups`} className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">Review student follow-ups</Link>}
       </header>
+      {improvement && <div className="rounded-xl border p-3"><h3 className="font-semibold">Academic improvement plans</h3><p className="text-xs text-muted-foreground">Same-subject reassessment evidence, active enrollments in selected year/class. Counts are plans, not unique students or proof of causation.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{Object.entries(improvement).map(([key,value])=><div key={key}><p className="text-xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{{plans:"Plans",open:"Open",reassessed:"Reassessed",improved:"Improved",targetMet:"Target met",parentContacted:"Parent contacted"}[key as keyof typeof improvement]}</p></div>)}</div></div>}
       {intervention && <div className="rounded-xl border bg-muted/20 p-3">
         <h3 className="font-semibold">Current intervention queue</h3>
         <p className="mt-1 text-xs text-muted-foreground">Live open tasks in the selected year and class scope, independent of the historical report dates.</p>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { decisionScoreChange } from "@/features/reports/decision-metrics";
+import { getImprovementEvidence } from "@/features/student-follow-ups/improvement-evidence";
 import { calculateAttendance } from "@/features/attendance/services/attendance-calculator";
 
 type Props = { schoolId:string;schoolSlug:string;studentId:string;attendance:boolean;academics:boolean;followUps:boolean };
@@ -13,7 +14,8 @@ export async function StudentDecisionPanel(props:Props) {
     select:{id:true,classId:true,sectionId:true,academicYearId:true,academicYear:{select:{name:true,attendanceMode:true}}}
   });
   if (!enrollment) return null;
-  const [attendance, exams, tasks] = await Promise.all([
+  const [plans, attendance, exams, tasks] = await Promise.all([
+    props.academics && props.followUps ? getImprovementEvidence({schoolId:props.schoolId,enrollmentId:enrollment.id}).catch(()=>null) : null,
     props.attendance ? prisma.attendance.findMany({
       where:{schoolId:props.schoolId,studentId:props.studentId,session:{schoolId:props.schoolId,academicYearId:enrollment.academicYearId}},
       select:{status:true,session:{select:{attendanceDate:true,sessionType:true,periodId:true}}},
@@ -42,6 +44,7 @@ export async function StudentDecisionPanel(props:Props) {
       {props.academics && <div className="rounded-xl border p-3"><h3 className="text-sm font-semibold">Numeric score change</h3><p className="text-2xl font-bold tabular-nums">{delta===null?"N/A":(delta>0?"+":"")+delta.toFixed(1)+" pts"}</p><p className="text-xs text-muted-foreground">First to latest comparable complete exam; subjects and difficulty may differ.</p></div>}
     </div>
     {props.academics && <div className="space-y-1">{exams?.length?exams.map((e,i)=><div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"><span>{e.name} <span className="text-xs text-muted-foreground">{e.date}</span></span><span className="tabular-nums">{e.pending?e.pending+" pending":(e.score===null?"Grade only":e.score.toFixed(1)+"%")+" · "+e.failed+" failed/absent"}</span></div>):<p className="text-sm text-muted-foreground">No completed examination evidence available.</p>}</div>}
+    {props.academics && props.followUps && <div className="space-y-2"><h3 className="font-semibold">Remedial learning plans</h3>{plans === null ? <p className="text-sm text-muted-foreground">Learning plan evidence unavailable.</p> : plans.length === 0 ? <p className="text-sm text-muted-foreground">No numeric learning plans recorded.</p> : plans.map(p=><div key={p.id} className="rounded-lg border p-3 text-sm"><p className="font-medium">{p.subject} · {p.status}</p><p className="tabular-nums">Baseline {p.baseline ?? "N/A"}% · Target {p.target}% · {p.reassessment === null ? "Awaiting reassessment" : `${p.reassessmentExam}: ${p.reassessment}%`}</p><p className="text-xs text-muted-foreground">{p.parentContacted ? "Parent contact recorded" : "Parent contact not recorded"}</p></div>)}</div>}
     {props.followUps && <div className="space-y-2"><h3 className="font-semibold">Open interventions</h3>{tasks===null?<p className="text-sm text-muted-foreground">Intervention data unavailable.</p>:tasks.length===0?<p className="text-sm text-muted-foreground">No open tasks in accessible categories.</p>:tasks.map(t=><p key={t.id} className="text-sm">{t.source==="EXAM_FAILURE"?"Academic support":"Attendance support"} · {t.status==="OPEN"?"Open":"In progress"} · due {t.dueDate.toISOString().slice(0,10)}</p>)}<Link className="text-sm text-primary underline" href={`/${props.schoolSlug}/student-follow-ups`}>Review follow-up workspace</Link>{tasks?.length===10&&<p className="text-xs text-muted-foreground">Showing up to 10 tasks.</p>}</div>}
     <p className="text-xs text-muted-foreground">Evidence is not a diagnosis or automatic risk score. Fees and sensitive personal information are excluded.</p>
   </section>;

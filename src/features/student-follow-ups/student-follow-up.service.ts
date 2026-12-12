@@ -363,7 +363,7 @@ export async function updateFollowUp(access: FollowUpAccess, id: string, input: 
     }
 
     const scheduleId = input.improvementPlan?.scheduleId ?? current.improvementScheduleId;
-    if (input.improvementPlan || (input.teacherId && scheduleId)) {
+    if (input.improvementPlan || (scheduleId && (input.teacherId || access.teacherId))) {
       if (current.source !== "EXAM_FAILURE" || !current.examId || !scheduleId) throw new ApiError(400, "Learning plans require an exam failure.");
       const schedule = await tx.examSchedule.findFirst({
         where: {...applicableSchedule(schoolId, current.examId, current.enrollment), id: scheduleId,

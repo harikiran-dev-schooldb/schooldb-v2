@@ -324,6 +324,13 @@ internal class AdminDashboardViewModel : ViewModel() {
                     val decision = data.optJSONObject("decisionIntelligence")
                     val evidence = data.optJSONObject("decisionEvidence")
                     val decisionMetrics = buildList {
+                        data.optJSONObject("academicImprovement")?.let {
+                            add(DecisionMetric("Learning plans", it.optInt("plans").toString()))
+                            add(DecisionMetric("Plans reassessed", it.optInt("reassessed").toString()))
+                            add(DecisionMetric("Plans improved", it.optInt("improved").toString()))
+                            add(DecisionMetric("Learning targets met", it.optInt("targetMet").toString()))
+                            add(DecisionMetric("Plan parent contacts", it.optInt("parentContacted").toString()))
+                        }
                         decision?.optJSONObject("daily")?.let {
                             add(DecisionMetric("Overdue interventions", it.optInt("overdue").toString()))
                             add(DecisionMetric("Due today", it.optInt("dueToday").toString()))

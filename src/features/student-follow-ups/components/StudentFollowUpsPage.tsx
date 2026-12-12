@@ -31,6 +31,7 @@ import {
   type FollowUpStatus,
 } from "../follow-up-ui";
 import { useFollowUpData } from "../use-follow-up-data";
+import { improvementOutcome } from "../improvement-metrics";
 
 const followUpApi = "/api/v1/student-follow-ups";
 const selectClassName = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/15 sm:h-10";
@@ -64,7 +65,7 @@ export function StudentFollowUpsPage({ schoolSlug, origin }: {
     <div className="space-y-6 p-4 pb-10 sm:p-6">
       <PageHeader
         title="Student Follow-Ups"
-        description="Assign next steps for students who need academic or attendance support."
+        description="Assign remedial learning, review measurable reassessment evidence and record parent engagement."
       />
 
       {origin ? (
@@ -73,6 +74,15 @@ export function StudentFollowUpsPage({ schoolSlug, origin }: {
         <ReportLinks schoolSlug={schoolSlug} />
       )}
 
+      {result?.data?.sources.includes("EXAM_FAILURE") && result.data.improvement && <Card>
+        <CardContent className="space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Academic improvement</h2>
+          <p className="text-xs text-muted-foreground">Active enrollment learning plans across your accessible academic years, independent of the list filter. Outcomes are based on later same-subject exam marks.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {([["Plans", result.data.improvement.plans], ["Open", result.data.improvement.open], ["Reassessed", result.data.improvement.reassessed], ["Improved", result.data.improvement.improved], ["Target met", result.data.improvement.targetMet], ["Parent contacted", result.data.improvement.parentContacted]] as const).map(([label,value]) => <div key={label} className="rounded-xl border p-3"><p className="text-2xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>)}
+          </div>
+        </CardContent>
+      </Card>}
       <section aria-labelledby="follow-up-list-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="follow-up-list-heading" className="text-lg font-semibold">
@@ -203,10 +213,6 @@ function CreateFollowUp({ origin, cancelHref, onCreated }: {
           teacherId: values.get("teacherId"),
           dueDate: values.get("dueDate"),
           nextAction,
-          parentContacted: values.get("parentContacted") === "on",
-          escalationLevel: Number(values.get("escalationLevel") ?? 0),
-          outcome: values.get("outcome") || null,
-          closureNotes: String(values.get("closureNotes") ?? "").trim(),
         }),
       });
       setSubmitted(true);
@@ -286,6 +292,8 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
     setSaving(true);
     setError("");
     const teacherId = values.get("teacherId");
+    const scheduleId = String(values.get("improvementScheduleId") ?? "");
+    const target = Number(values.get("improvementTarget") ?? 0);
     try {
       await fetchFollowUpData(`${followUpApi}/${encodeURIComponent(followUp.id)}`, {
         method: "PATCH",
@@ -295,6 +303,11 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
           dueDate: values.get("dueDate"),
           nextAction,
           ...(canReassign && teacherId ? { teacherId } : {}),
+          parentContacted: values.get("parentContacted") === "on",
+          escalationLevel: Number(values.get("escalationLevel") ?? 0),
+          outcome: values.get("outcome") || null,
+          closureNotes: String(values.get("closureNotes") ?? "").trim(),
+          ...(scheduleId && (scheduleId !== followUp.improvementScheduleId || target !== followUp.improvementTarget) ? { improvementPlan: {scheduleId, target} } : {}),
         }),
       });
       setEditing(false);
@@ -322,6 +335,11 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
           </div>
           {!editing && <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)} aria-label={`Edit follow-up for ${studentName}`}>Edit</Button>}
         </div>
+        {followUp.improvement && <div className="rounded-xl border bg-muted/20 p-3 text-sm">
+          <p className="font-semibold">{followUp.improvement.subject} · Learning plan</p>
+          <p className="mt-1 tabular-nums">Baseline {followUp.improvement.baseline ?? "N/A"}% · Target {followUp.improvement.target}%</p>
+          <p className="mt-1 text-muted-foreground">{followUp.improvement.reassessment === null ? "Awaiting comparable reassessment" : `${followUp.improvement.reassessmentExam}: ${followUp.improvement.reassessment}% · Change ${improvementOutcome(followUp.improvement).change} pp · ${improvementOutcome(followUp.improvement).targetMet ? "Target met" : "Target not met"}`}</p>
+        </div>}
         {editing ? (
           <form className="space-y-4 border-t pt-4" onSubmit={submit}>
             <fieldset disabled={saving} className="space-y-4">
@@ -336,6 +354,7 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
                 {canReassign && <ReassignTeacherField id={`${id}-reassign`} followUp={followUp} />}
               </div>
               <NextActionField id={`${id}-next-action`} value={followUp.nextAction} />
+              {followUp.source === "EXAM_FAILURE" && followUp.exam && <LearningPlanFields id={id} followUp={followUp} />}
               <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-escalation`}>Escalation</Label>
@@ -373,6 +392,22 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
       </CardContent>
     </Card>
   );
+}
+
+function LearningPlanFields({id, followUp}: {id: string; followUp: FollowUp}) {
+  const params = followUpOriginParams({studentId: followUp.student.id, source: followUp.source, academicYearId: followUp.academicYearId, examId: followUp.exam?.id});
+  const result = useFollowUpData<FollowUpOptions>(`${followUpApi}/options?${params}`);
+  const [selected,setSelected] = useState(followUp.improvementScheduleId ?? "");
+  const options = result?.data?.subjects ?? [];
+  const valid = options.some(option => option.scheduleId === selected);
+  return <div className="space-y-3 rounded-xl border p-3">
+    <h4 className="font-semibold">Remedial learning plan</h4>
+    <p className="text-xs text-muted-foreground">Use Next action for remedial sessions and Due date for review. Choose a failed numeric subject and target percentage. Later completed exams supply reassessment evidence; existing marks are never changed.</p>
+    {result?.error ? <p className="text-xs text-destructive">{result.error}</p> : !result ? <p className="text-xs text-muted-foreground">Loading eligible subjects…</p> : options.length === 0 ? <p className="text-xs text-muted-foreground">No eligible failed numeric assessment in your scope.</p> : <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-2"><Label htmlFor={`${id}-baseline`}>Baseline subject</Label><select id={`${id}-baseline`} name="improvementScheduleId" className={selectClassName} value={valid ? selected : ""} onChange={event=>setSelected(event.target.value)}><option value="">Keep existing / no new plan</option>{options.map(option=><option key={option.scheduleId} value={option.scheduleId}>{option.name} · {option.baseline}%</option>)}</select></div>
+      <div className="space-y-2"><Label htmlFor={`${id}-target`}>Target (%)</Label><Input id={`${id}-target`} name="improvementTarget" type="number" min={1} max={100} step={1} required={valid} disabled={!valid} defaultValue={followUp.improvementTarget ?? ""} /></div>
+    </div>}
+  </div>;
 }
 
 function ReassignTeacherField({ id, followUp }: { id: string; followUp: FollowUp }) {
