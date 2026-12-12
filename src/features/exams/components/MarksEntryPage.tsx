@@ -148,7 +148,7 @@ export function MarksEntryPage({
   function handleMarksPaste(event:React.ClipboardEvent<HTMLInputElement>,index:number){
     if(saving)return;
     const text=event.clipboardData.getData("text/plain");
-    if(!/[\n\r\t]/.test(text.trimEnd()))return;
+    if(!/[\n\r\t]/.test(text))return;
     event.preventDefault();setPaste({text,start:index,mode:text.includes("\t")?"admission":"position"});
   }
   function applyPaste(changes:MarkChange[]){

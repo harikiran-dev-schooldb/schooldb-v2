@@ -89,6 +89,24 @@ test.describe("authenticated school workflows", () => {
     await region.getByRole("button",{name:/All signals/}).click();
   });
 
+  test("personal dashboard layout can be reordered, hidden, resized and restored",async({page})=>{
+    await expectUsablePage(page,`/${schoolSlug}/dashboard`);
+    const region=page.getByRole("region",{name:"Personal dashboard layout"});
+    await region.getByRole("button",{name:"Customize dashboard"}).click();
+    await region.getByRole("button",{name:"Restore default"}).click();
+    await region.getByRole("button",{name:"Move School overview down"}).click();
+    await region.getByRole("button",{name:"Resize School overview"}).click();
+    await region.getByRole("button",{name:"Hide School overview"}).click();
+    await region.getByRole("button",{name:"Save layout"}).click();
+    await expect(region.locator('[data-widget-id="overview"]')).toHaveCount(0);
+    await page.reload();
+    await expect(region.locator('[data-widget-id="overview"]')).toHaveCount(0);
+    await region.getByRole("button",{name:"Customize dashboard"}).click();
+    await region.getByRole("button",{name:"Restore default"}).click();
+    await region.getByRole("button",{name:"Save layout"}).click();
+    await expect(region.locator('[data-widget-id="overview"]')).toBeVisible();
+  });
+
   test("dashboard and attendance workspace load", async ({ page }) => {
     await expectUsablePage(page, `/${schoolSlug}/dashboard`);
     await expect(page).not.toHaveURL(/\/login/);
