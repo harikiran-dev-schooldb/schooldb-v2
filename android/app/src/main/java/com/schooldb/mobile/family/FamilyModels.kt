@@ -273,6 +273,9 @@ data class FamilyDocument(
     val createdAt: String,
 )
 
+data class FamilyAgendaItem(val id:String,val title:String,val date:String,val kind:String)
+data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>)
+
 data class FamilyStudentDetails(
     val attendanceAcademicYears: List<FamilyAcademicYear>,
     val selectedAttendanceAcademicYearId: String?,
@@ -287,6 +290,7 @@ data class FamilyStudentDetails(
     val transport: FamilyTransportAssignment?,
     val libraryLoans: List<FamilyLibraryLoan>,
     val documents: List<FamilyDocument>,
+    val agenda: FamilyAgenda? = null,
 )
 
 data class FamilyUiState(

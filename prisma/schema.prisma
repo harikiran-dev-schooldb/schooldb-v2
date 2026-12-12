@@ -75,6 +75,7 @@ model School {
   createdAt                     DateTime                           @default(now())
   updatedAt                     DateTime                           @updatedAt
   logo                          String?
+  automationPaused              Boolean                            @default(false)
   directUpiEnabled              Boolean                            @default(false)
   directUpiId                   String?                            @db.VarChar(120)
   directUpiPayeeName            String?                            @db.VarChar(160)
@@ -494,6 +495,8 @@ model AutomationRule {
   requiresApproval Boolean               @default(false)
   channels         String[]              @default(["IN_APP", "PUSH"])
   scheduleHour     Int                   @default(8)
+  minimumOverdueDays Int                 @default(1)
+  minimumCandidates Int                  @default(1)
   quietHoursStart  Int                   @default(20)
   quietHoursEnd    Int                   @default(7)
   maxRetries       Int                   @default(3)

@@ -453,6 +453,14 @@ class FamilyRepository(
             }
         }
 
+        val agenda = data.optJSONObject("agenda")?.let { summary ->
+            val entries = summary.optJSONArray("items") ?: JSONArray()
+            FamilyAgenda(summary.optString("asOf"),summary.optString("through"),summary.optInt("total"),buildList {
+                repeat(entries.length()) { i -> entries.optJSONObject(i)?.let { entry ->
+                    add(FamilyAgendaItem(entry.optString("id"),entry.optString("title"),entry.optString("date"),entry.optString("kind")))
+                } }
+            })
+        }
         return FamilyStudentDetails(
             attendanceAcademicYears = attendanceAcademicYears,
             selectedAttendanceAcademicYearId = data.optionalText("selectedAttendanceAcademicYearId"),
@@ -467,6 +475,7 @@ class FamilyRepository(
             transport = transport,
             libraryLoans = libraryLoans,
             documents = documents,
+            agenda = agenda,
         )
     }
 

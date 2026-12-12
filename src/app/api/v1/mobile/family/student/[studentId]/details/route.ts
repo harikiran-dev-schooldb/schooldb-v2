@@ -1,3 +1,4 @@
+import { buildFamilyAgenda } from "@/features/unified-operations/family-agenda";
 import { attendanceService } from "@/features/attendance/services/attendance.service";
 import { studentExamService } from "@/features/exams/services/student-exam.service";
 import { getStudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
@@ -277,7 +278,14 @@ export async function GET(
       }] : [];
     })].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 
+    const agenda=buildFamilyAgenda([
+      ...homework.map(item=>({id:item.id,title:item.title,date:item.dueDate,kind:"HOMEWORK" as const})),
+      ...examSchedule.filter(item=>item.exam.status==="PUBLISHED").map(item=>({id:item.id,title:`${item.exam.name}: ${item.subject.name}`,date:item.examDate,kind:"EXAM" as const})),
+      ...publishedCalendarEvents.map(item=>({id:item.id,title:item.title,date:item.startDate,kind:"EVENT" as const})),
+      ...ledgers.flatMap(ledger=>ledger.installments.filter(item=>item.outstanding>0).map(item=>({id:item.id,title:item.name,date:item.dueDate,kind:"FEE" as const}))),
+    ],membership.role==="PARENT");
     return ApiResponse.success({
+      agenda,
       attendanceAcademicYears: attendanceAcademicYears.map((item) => ({
         id: item.academicYearId,
         name: item.academicYear.name,

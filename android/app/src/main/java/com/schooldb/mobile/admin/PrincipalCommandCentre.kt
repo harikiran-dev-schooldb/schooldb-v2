@@ -140,6 +140,29 @@ internal fun PrincipalCommandCentre(
                 Text("Review pending work. Counts may overlap. Nothing is approved or sent from this overview.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            data.optJSONObject("unified")?.let { unified ->
+                item {
+                    Text("Priority operations review", style = MaterialTheme.typography.titleMedium)
+                    Text("Live evidence · ${unified.optString("asOf")} IST · Review only", style = MaterialTheme.typography.bodySmall)
+                }
+                unified.optJSONObject("finance")?.let { finance -> item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Posted receipts today: ${finance.optInt("receipts")}")
+                            Text("Receipt value: ₹${finance.optDouble("collected")} (not bank settlement)")
+                        }
+                    }
+                } }
+                items(unified.rows("signals"),key={it.optString("key")}) { signal ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text(signal.optString("label"),fontWeight=FontWeight.SemiBold)
+                            Text(if(signal.isNull("count")) "Evidence unavailable" else signal.optInt("count").toString(),style=MaterialTheme.typography.headlineSmall)
+                            Text(signal.optString("description"),style=MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
             if (permissions.optBoolean("workflows")) {
                 item {
                     CommandMetric("Open workflows", counts.optInt("workflows"),
