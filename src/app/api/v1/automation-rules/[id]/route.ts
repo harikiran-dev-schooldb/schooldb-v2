@@ -23,8 +23,8 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
     const actor = await requireAutomationAccess(true);
     const { id } = await params;
     const rule = await prisma.automationRule.findFirst({ where: { id, schoolId: actor.schoolId }, select: { name: true } });
-    const result = await prisma.automationRule.deleteMany({ where: { id, schoolId: actor.schoolId } });
-    if (!result.count) throw new ApiError(404, "Automation rule not found.");
+    const result = await prisma.automationRule.deleteMany({ where: { id, schoolId: actor.schoolId, runs:{none:{}}, actions:{none:{}} } });
+    if (!result.count) throw new ApiError(rule ? 409 : 404, rule ? "Disable used rules to preserve execution and delivery history." : "Automation rule not found.");
     await recordAuditLog({ actor, module: "COMMUNICATION", action: "DELETE", entityType: "AUTOMATION_RULE", entityId: id, summary: `Deleted automation rule “${rule?.name ?? "Unknown"}”.` });
     return ApiResponse.success(null, "Automation rule deleted.");
   });

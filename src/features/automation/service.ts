@@ -10,8 +10,8 @@ import { automationClaimAvailable, automationDayKey, automationDedupeKey, automa
 export const automationRuleSchema = z.strictObject({
   name: z.string().trim().min(3).max(160),
   trigger: z.enum(["ATTENDANCE_ABSENT", "FEE_OVERDUE", "ADMISSION_INCOMPLETE", "LEAVE_REQUEST_PENDING", "EXAM_RESULTS_PUBLISHED"]),
-  enabled: z.boolean().default(false),
-  requiresApproval: z.boolean().default(true),
+  enabled: z.boolean().optional(),
+  requiresApproval: z.boolean().optional(),
   channels: z.array(z.enum(["IN_APP", "PUSH", "EMAIL", "WHATSAPP"])).min(1).max(4),
   scheduleHour: z.number().int().min(0).max(23),
   quietHoursStart: z.number().int().min(0).max(23),
