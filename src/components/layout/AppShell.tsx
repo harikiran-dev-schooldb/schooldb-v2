@@ -36,6 +36,7 @@ export function AppShell({ children }: Props) {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background">
+      <a href="#workspace-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:border focus:bg-card focus:p-3">Skip to workspace content</a>
       <WorkspaceEntryTransition
         schoolSlug={school.slug}
         schoolName={school.name}
@@ -81,7 +82,7 @@ export function AppShell({ children }: Props) {
           </div>
 
           <WorkspaceConnectionBanner />
-          <main className="min-w-0 flex-1">
+          <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1">
             <div className="mx-auto w-full max-w-[1920px] px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-4 sm:pt-4 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 xl:px-6 xl:py-4 2xl:px-8">
               {children}
             </div>

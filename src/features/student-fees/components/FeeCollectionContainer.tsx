@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { SelectedStudentCard } from "@/features/student-fees/components/SelectedStudentCard";
@@ -82,6 +82,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   const [feesError, setFeesError] = useState<string | null>(null);
   const requestVersion = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
+  useEffect(()=>()=>{activeRequest.current?.abort();},[]);
 
   /* ---------------------------------------------------------------------- */
   /* Select Student                                                         */
@@ -195,7 +196,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   return (
     <>
       {!selectedStudent ? (
-        <div className="w-full">
+        <div className="w-full space-y-3"><div className="rounded-xl border bg-card p-3 text-sm"><p className="font-semibold">1. Find student · 2. Review dues · 3. Record payment</p><p className="mt-1 text-muted-foreground">Select the student before collecting. All receipts use the existing payment confirmation workflow.</p></div>
           <StudentFeeSearch onSelectStudent={selectStudent} />
         </div>
       ) : (

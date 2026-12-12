@@ -40,7 +40,7 @@ function getStatusClass(status: Installment["status"]) {
       return "border-primary/20 bg-primary/10 text-primary";
 
     case "PARTIAL":
-      return "border-orange-500/20 bg-orange-500/10 text-orange-600";
+      return "border-orange-500/20 bg-orange-500/10 text-orange-700 dark:text-orange-300";
 
     case "PENDING":
       return "border-border bg-muted text-muted-foreground";
@@ -49,7 +49,9 @@ function getStatusClass(status: Installment["status"]) {
 
 export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayment }: Props) {
   const [outstandingOnly, setOutstandingOnly] = useState(false);
-  const visible = outstandingOnly ? installments.filter(item => item.outstanding > 0) : installments;
+  const [dueFirst,setDueFirst]=useState(false);
+  const visible = (outstandingOnly ? installments.filter(item => item.outstanding > 0) : installments).slice();
+  if(dueFirst)visible.sort((a,b)=>(a.dueDate||"9999").localeCompare(b.dueDate||"9999")||(a.sequence??0)-(b.sequence??0));
   const paidCount = installments.filter(
     (installment) => installment.status === "PAID",
   ).length;
@@ -74,11 +76,11 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
           )}
         </div>
 
-        {!loading && installments.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2"><Button type="button" size="sm" variant={outstandingOnly ? "ghost" : "secondary"} aria-pressed={!outstandingOnly} onClick={() => setOutstandingOnly(false)}>All installments</Button><Button type="button" size="sm" variant={outstandingOnly ? "secondary" : "ghost"} aria-pressed={outstandingOnly} onClick={() => setOutstandingOnly(true)}>Outstanding only</Button><span className="ml-auto text-sm font-semibold">Due: {money(installments.reduce((sum, item) => sum + Math.max(0, item.outstanding), 0))}</span></div>}
+        {!loading && installments.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2"><Button type="button" size="sm" variant={outstandingOnly ? "ghost" : "secondary"} aria-pressed={!outstandingOnly} onClick={() => setOutstandingOnly(false)}>All installments</Button><Button type="button" size="sm" variant={outstandingOnly ? "secondary" : "ghost"} aria-pressed={outstandingOnly} onClick={() => setOutstandingOnly(true)}>Outstanding only</Button><Button type="button" size="sm" variant={dueFirst?"secondary":"outline"} aria-pressed={dueFirst} onClick={()=>setDueFirst(v=>!v)}>Earliest due first</Button><span className="ml-auto text-sm font-semibold">Due: {money(installments.reduce((sum, item) => sum + Math.max(0, item.outstanding), 0))}</span></div>}
         <CardContent className="p-3 sm:p-4">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="flex size-12 animate-pulse items-center justify-center rounded-2xl bg-muted">
+              <div className="flex size-12 motion-safe:animate-pulse items-center justify-center rounded-2xl bg-muted">
                 <IndianRupee className="size-5 text-muted-foreground" />
               </div>
 
@@ -113,7 +115,7 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold">{installment.name}</h3>
+                      <h3 className="font-semibold">{installment.name}</h3>{installment.dueDate&&<span className="text-xs text-muted-foreground">Due {installment.dueDate.slice(0,10)}</span>}
 
                       <Badge
                         variant="outline"
@@ -157,7 +159,7 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
                         {onCashfreePayment ? (
                           <Button
                             variant="outline"
-                            className="min-w-28 rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+                            className="min-w-28 rounded-xl border-border text-primary hover:bg-secondary"
                             onClick={() => onCashfreePayment(installment)}
                           >
                             <CreditCard className="size-4" />

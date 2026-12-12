@@ -1,0 +1,7 @@
+# SchoolDB 12.0 — enterprise interaction release candidate
+
+The existing 11.0 theme and brand assets remain unchanged. This incremental release adds keyboard result selection, three local table display slots, first-column pinning on flat grids, marks-entry validation hints and explicit discard confirmation, an operations priority filter and read-only side panel, fee installment sorting, Student 360 enrollment context, and navigation accessibility. Android search and command centre filters and Support conversation readability use the existing native design system. Marketing hero spacing is refined.
+
+No API authorization, financial posting, student records, automation or database migrations change. Saved display preferences contain no record contents. Marks warnings cover section changes, page refresh, the explicit back action and browser unload; they do not intercept every Next.js navigation. Keyboard Enter navigation applies to numeric desktop cells. No spreadsheet paste, bulk payment changes, arbitrary dashboard widget drag-and-drop, or new Android attachment preview implementation. Full screen-by-screen redesign and visual approval are not claimed.
+
+Release verification: run existing CI, public and authenticated Playwright tests on the actual release candidate (dedicated staging account), both Android build/test suites and emulator instrumentation. Do not merge until the required tests and visual review complete. No real parent messages or payment mutations in tests.
