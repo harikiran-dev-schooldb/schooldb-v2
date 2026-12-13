@@ -39,7 +39,7 @@ export function FeeTermHistory({ schoolSlug, academicYearId, termName }: { schoo
   if (!academicYearId || !termName) return <p className="mt-3 text-xs text-muted-foreground">Select a specific term to view or capture historical balances.</p>;
   return <section className="mt-4 space-y-3 rounded-xl border p-3" aria-label="Historical term balances">
     <h4 className="text-sm font-semibold">Historical term balances</h4>
-    <p className="text-xs text-muted-foreground">Capture the whole school's active student balances at term close, then download that fixed record later. Class and date filters above do not apply to captures. No historical dates are inferred or backdated.</p>
+    <p className="text-xs text-muted-foreground">Capture the whole school&apos;s active student balances at term close, then download that fixed record later. Class and date filters above do not apply to captures. No historical dates are inferred or backdated.</p>
     {error ? <p role="alert" className="text-xs text-muted-foreground">{error}</p> : !ready ? <p className="text-xs">Loading captures…</p> : <>
       <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />Confirm capture of current school-wide balances.</label>
       <Button type="button" variant="outline" disabled={!confirmed || busy} onClick={() => void capture()}>Capture current balances</Button>
