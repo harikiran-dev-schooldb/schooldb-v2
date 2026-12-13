@@ -1,3 +1,4 @@
+import { getMultiYearComparison } from "@/features/reports/multiyear.service";
 import { getCachedSchoolReport } from "@/features/reports/analytics-cache";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
@@ -25,8 +26,10 @@ export async function GET() {
       canRead("exams","LEARNING")?getDecisionEvidence(scope).catch(()=>null):null,
     ]) : [null,null];
     const academicImprovement = canReadDecision && canRead("student-follow-ups","LEARNING") && canRead("exams","LEARNING") ? await getImprovementSummary(scope).catch(()=>null) : null;
+    const multiYear=canReadDecision?await getMultiYearComparison(membership.schoolId,report.scope,{students:canRead("students","STUDENTS"),attendance:canRead("attendance/reports/low","ATTENDANCE"),academics:canRead("exams","LEARNING"),finance:canRead("fees/outstanding","FEES")}).catch(()=>null):null;
     return ApiResponse.success({
       available: true,
+      multiYear,
       academicImprovement,
       decisionIntelligence:operationsIntelligence,
       decisionEvidence,

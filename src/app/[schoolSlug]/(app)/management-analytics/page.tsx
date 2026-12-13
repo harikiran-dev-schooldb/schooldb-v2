@@ -32,6 +32,7 @@ import {
 } from "@/features/reports/analytics-cache";
 import { requireRole } from "@/lib/auth";
 import { OperationalIntelligencePanel } from "@/features/reports/OperationalIntelligencePanel";
+import { MultiYearPanel } from "@/features/reports/MultiYearPanel";
 import { DecisionIntelligencePanel } from "@/features/reports/DecisionIntelligencePanel";
 
 type Props = {
@@ -200,6 +201,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         }}
       />
 
+      {canReadBrief && <MultiYearPanel schoolId={membership.schoolId} schoolSlug={schoolSlug} academicYearId={report.scope.academicYearId} classId={report.scope.classId} sectionId={report.scope.sectionId} from={report.scope.from} to={report.scope.to} permissions={{students:canRead("students","STUDENTS"),attendance:canRead("attendance/reports/low","ATTENDANCE"),academics:canRead("exams","LEARNING"),finance:canRead("fees/outstanding","FEES")}} />}
       {canReadBrief && <OperationalIntelligencePanel schoolId={membership.schoolId} schoolSlug={schoolSlug}
         academicYearId={report.scope.academicYearId} classId={report.scope.classId} sectionId={report.scope.sectionId}
         from={report.scope.from} to={report.scope.to}

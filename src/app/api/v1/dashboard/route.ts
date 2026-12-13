@@ -95,7 +95,7 @@ async function loadDashboardData({
             lateCountsAsPresent: analyticsSettings.lateCountsAsPresent,
           })
         : null,
-      canReadFees ? getFeeDashboard(schoolId, academicYearId) : null,
+      canReadFees && academicYearId ? getFeeDashboard(schoolId, academicYearId) : null,
       canReadFees
         ? outstandingFeesService.summary({ schoolId, academicYearId })
         : null,

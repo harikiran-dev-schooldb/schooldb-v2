@@ -197,6 +197,7 @@ export async function getSchoolReport(
 
   const defaultFrom = startOfDay(defaultTo);
   defaultFrom.setDate(defaultFrom.getDate() - 29);
+  if(today>academicYearEnd)defaultFrom.setTime(academicYearStart.getTime());
 
   if (defaultFrom < academicYearStart) {
     defaultFrom.setTime(academicYearStart.getTime());
@@ -913,7 +914,7 @@ export async function getSchoolReport(
       from: isoDate(from),
       to: isoDate(to),
       generatedAt: new Date().toISOString(),
-      rosterPolicy: "ACTIVE_STUDENTS",
+      rosterPolicy: historical ? "HISTORICAL_ENROLLMENTS" : "ACTIVE_STUDENTS",
     },
 
     settings: analyticsSettings,
