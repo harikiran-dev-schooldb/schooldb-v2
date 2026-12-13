@@ -3,6 +3,7 @@ import { hasModuleAccess } from "@/lib/staff-permissions";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 
+import { StudentJourneyPanel } from "@/features/reports/StudentJourneyPanel";
 import { StudentYearlyPerformanceReport } from "@/features/exams/components/StudentYearlyPerformanceReport";
 import { getStudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
 import {
@@ -37,7 +38,10 @@ export default async function StudentAcademicPerformancePage({ params, searchPar
   );
   if (!data) notFound();
 
+  const canCompare=["SUPER_ADMIN","SCHOOL_ADMIN"].includes(tenant.role)&&hasModuleAccess(tenant,"LEARNING","VIEW")&&isRouteAllowed(tenant.school,"exams")&&isMemberRouteAllowed(tenant,"exams");
   return (
+    <>
+    {canCompare&&data.enrollment&&<StudentJourneyPanel schoolId={tenant.schoolId} schoolSlug={schoolSlug} studentId={id} academicYearId={data.enrollment.academicYearId}/>}
     <StudentYearlyPerformanceReport
       data={data}
       showAcademicIntelligence={["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(tenant.role) &&
@@ -50,5 +54,6 @@ export default async function StudentAcademicPerformancePage({ params, searchPar
       )}
       backHref={`/${schoolSlug}/students/${id}?tab=results`}
     />
+    </>
   );
 }

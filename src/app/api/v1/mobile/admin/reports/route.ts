@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/prisma";
 import { getMultiYearComparison } from "@/features/reports/multiyear.service";
 import { getCachedSchoolReport } from "@/features/reports/analytics-cache";
 import { apiHandler } from "@/lib/api";
@@ -10,12 +11,15 @@ import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { hasModuleAccess, type StaffPermissionModule } from "@/lib/staff-permissions";
 
-export async function GET() {
+export async function GET(request:Request) {
   return apiHandler(async () => {
     const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
-    const report = await getCachedSchoolReport(membership.schoolId, {});
+    const requestedYear=new URL(request.url).searchParams.get("academicYearId")||undefined;
+    const academicYears=await prisma.academicYear.findMany({where:{schoolId:membership.schoolId},orderBy:{startDate:"desc"},select:{id:true,name:true,active:true}});
+    if(requestedYear&&!academicYears.some(year=>year.id===requestedYear))return ApiResponse.error("Academic year not found.",404);
+    const report = await getCachedSchoolReport(membership.schoolId, {academicYearId:requestedYear});
 
-    if (!report) return ApiResponse.success({ available: false });
+    if (!report) return ApiResponse.success({ available: false, academicYears });
 
     const canRead = (route:string,module:StaffPermissionModule) =>
       isRouteAllowed(membership.school,route) && isMemberRouteAllowed(membership,route) && hasModuleAccess(membership,module,"VIEW");
@@ -29,6 +33,7 @@ export async function GET() {
     const multiYear=canReadDecision?await getMultiYearComparison(membership.schoolId,report.scope,{students:canRead("students","STUDENTS"),attendance:canRead("attendance/reports/low","ATTENDANCE"),academics:canRead("exams","LEARNING"),finance:canRead("fees/outstanding","FEES")}).catch(()=>null):null;
     return ApiResponse.success({
       available: true,
+      academicYears,
       multiYear,
       academicImprovement,
       decisionIntelligence:operationsIntelligence,
