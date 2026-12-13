@@ -40,6 +40,23 @@ async function expectEnabledWorkflowPage(
 test.describe("authenticated school workflows", () => {
   test.skip(!schoolSlug, "Set E2E_SCHOOL_SLUG for authenticated workflow tests.");
 
+  test("required student labels and unsaved dialog protection", async ({page})=>{
+    await expectEnabledWorkflowPage(page,"students",/Students/i);
+    await page.getByRole("button",{name:/Add Student/i}).click();
+    const dialog=page.getByRole("dialog");
+    const admission=dialog.getByRole("textbox",{name:"Admission No",exact:true});
+    await expect(admission).toHaveAttribute("aria-required","true");
+    const label=dialog.locator("label").filter({hasText:"Admission No"}).first();
+    await expect(label.locator("span")).toContainText("*");
+    await admission.fill("UNSAVED-TEST-ONLY");
+    page.once("dialog",async confirmation=>{expect(confirmation.type()).toBe("confirm");await confirmation.dismiss();});
+    await dialog.getByRole("button",{name:"Close",exact:true}).click();
+    await expect(admission).toHaveValue("UNSAVED-TEST-ONLY");
+    page.once("dialog",async confirmation=>{await confirmation.accept();});
+    await dialog.getByRole("button",{name:"Close",exact:true}).click();
+    await expect(dialog).not.toBeVisible();
+  });
+
   test("registered email status is accessible only in the authenticated school context", async ({ page }) => {
     await expectUsablePage(page, `/${schoolSlug}/dashboard`);
     const response = await page.request.get("/api/v1/profile/login-email", {

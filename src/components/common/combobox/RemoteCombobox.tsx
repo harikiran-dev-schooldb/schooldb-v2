@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import {useFieldAccessibility} from "@/components/common/forms/form-field-context";
 
 import { selectTriggerClasses } from "@/components/ui/select-styles";
 
@@ -59,6 +60,7 @@ export function RemoteCombobox({
   emptyMessage = "No records found.",
   onChange,
 }: Props) {
+  const fieldA11y=useFieldAccessibility();
   const [open, setOpen] = useState(false);
   const listboxId = `remote-combobox-${useId().replaceAll(":", "")}`;
 
@@ -116,6 +118,7 @@ export function RemoteCombobox({
           type="button"
           role="combobox"
           aria-label={ariaLabel ?? placeholder}
+          {...fieldA11y}
           aria-expanded={open}
           aria-controls={listboxId}
           aria-haspopup="listbox"

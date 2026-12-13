@@ -232,7 +232,7 @@ export const feePaymentRepository = {
     });
     try{return await execute();}catch(error){
       // Concurrent identical keys can collide at the unique primary key rather than produce P2034.
-      if(id&&error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002")return execute();
+      if(id&&typeof error==="object"&&error!==null&&"code" in error&&error.code==="P2002")return execute();
       throw error;
     }
   },

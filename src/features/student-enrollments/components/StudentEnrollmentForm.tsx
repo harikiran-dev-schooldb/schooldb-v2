@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelect";
 
 import {
   FormField,
@@ -317,10 +318,8 @@ export function StudentEnrollmentForm({
             {academicYearLabel || "Loading..."}
           </div>
         ) : (
-          <RemoteCombobox
-            url="/api/v1/academic-years/options"
+          <AcademicYearSelect
             value={academicYearId ?? ""}
-            placeholder="Select Academic Year"
             onChange={handleAcademicYearChange}
           />
         )}
