@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     ]);
     const academicYearId =
       new URL(request.url).searchParams.get("academicYearId") || undefined;
+    const includePaid = new URL(request.url).searchParams.get("includePaid") === "true" && (tenant.role === "SUPER_ADMIN" || tenant.role === "SCHOOL_ADMIN");
     const allowedClassSections =
       tenant.role === "TEACHER"
         ? await requireTeacherFeatureAccess("FEES").then(() =>
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
 
     const rows = await prisma.studentFeeInstallment.findMany({
       where: {
-        status: { in: ["PENDING", "PARTIAL"] },
+        ...(includePaid ? {} : { status: { in: ["PENDING", "PARTIAL"] } }),
         studentFeeItem: {
           studentFee: {
             schoolId: tenant.schoolId,

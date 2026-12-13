@@ -30,6 +30,8 @@ import { StudentDocumentsTab } from "./StudentDocumentsTab";
 import { StudentActivityTab } from "./StudentActivityTab";
 import { StudentParentsTab } from "./StudentParents";
 import { StudentDetailsTab } from "./StudentDetailsTab";
+import { ConfidentialStudentCare } from "./ConfidentialStudentCare";
+import { canReviewStudentConcern, canSubmitStudentConcern } from "../../confidential-care-policy";
 import { StudentOverallReport } from "./StudentOverallReport";
 import { useSchool } from "@/contexts/school-context";
 import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
@@ -206,7 +208,9 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
   if (!student) return <StudentProfileNotFound onRetry={() => { setLoading(true); setRetry(value => value + 1); }} />;
 
   const canExportCompleteReport = role === "SUPER_ADMIN" || role === "SCHOOL_ADMIN";
-  const visibleTabs = role !== "TEACHER"
+  const canReviewCare = canReviewStudentConcern(membership);
+  const canOpenCare = canSubmitStudentConcern(membership) && (canReviewCare || student.status === "ACTIVE");
+  const baseTabs = role !== "TEACHER"
     ? tabs
     : tabs.filter((tab) => {
         if (tab.value === "attendance") return hasTeacherAccess(teacherAccess, "ATTENDANCE");
@@ -215,6 +219,7 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
         return !["documents", "activity"].includes(tab.value);
       });
 
+  const visibleTabs = canOpenCare ? [...baseTabs, { value: "care", label: canReviewCare ? "Confidential Care" : "Report a Concern", icon: Activity }] : baseTabs;
   const selectedTab = visibleTabs.some((tab) => tab.value === initialTab)
     ? initialTab
     : "overview";
@@ -257,6 +262,7 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
         {visibleTabs.some((tab) => tab.value === "results") ? <TabsContent value="results" className="mt-3"><StudentResultsTab studentId={studentId} /></TabsContent> : null}
         {visibleTabs.some((tab) => tab.value === "documents") ? <TabsContent value="documents" className="mt-3"><StudentDocumentsTab student={student} /></TabsContent> : null}
         {visibleTabs.some((tab) => tab.value === "activity") ? <TabsContent value="activity" className="mt-3"><StudentActivityTab studentId={studentId} /></TabsContent> : null}
+        {canOpenCare && <TabsContent value="care" className="mt-3"><ConfidentialStudentCare key={studentId} studentId={studentId} schoolSlug={school.slug} canReview={canReviewCare} active={student.status === "ACTIVE"} /></TabsContent>}
         <TabsContent value="parents" className="mt-3"><StudentParentsTab student={student} /></TabsContent>
       </Tabs>
     </div>

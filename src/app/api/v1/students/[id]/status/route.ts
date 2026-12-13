@@ -7,6 +7,9 @@ import { requireRole } from "@/lib/auth";
 import { changeStudentStatusSchema } from "@/features/students/schemas/change-status.schema";
 import { studentService } from "@/features/students/services/student.service";
 import { recordAuditLog } from "@/lib/audit";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
+import { ApiError } from "@/lib/errors";
 
 export async function PATCH(
   req: NextRequest,
@@ -20,6 +23,7 @@ export async function PATCH(
     const body = await req.json();
 
     const data = changeStudentStatusSchema.parse(body);
+    if (data.admissionCancellation && (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(tenant.role) || !hasModuleAccess(tenant, "ADMISSIONS", "MANAGE") || !isRouteAllowed(tenant.school, "admissions"))) throw new ApiError(403, "Admissions management access required.");
 
     const student = await studentService.changeStatus(
       id,
@@ -27,6 +31,7 @@ export async function PATCH(
       data.status,
       data.remarks,
       tenant.userId,
+      data.admissionCancellation,
     );
 
     await recordAuditLog({
@@ -36,9 +41,9 @@ export async function PATCH(
       entityType: "STUDENT",
       entityId: student.id,
       summary: `Changed ${student.fullName || student.admissionNo} to ${data.status.toLowerCase().replaceAll("_", " ")}.`,
-      metadata: { status: data.status, hasRemarks: Boolean(data.remarks) },
+      metadata: { status: data.status, hasRemarks: Boolean(data.remarks), admissionCancellation: Boolean(data.admissionCancellation) },
     });
 
-    return ApiResponse.success(student, "Student status updated successfully.");
+    return ApiResponse.success(data.admissionCancellation ? { id: student.id, status: student.status } : student, data.admissionCancellation ? "Admission cancelled. Existing receipts retained." : "Student status updated successfully.");
   });
 }

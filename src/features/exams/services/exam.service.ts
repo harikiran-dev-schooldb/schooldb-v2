@@ -50,10 +50,12 @@ export const examService = {
   async getAll(
     schoolId: string,
     teacherScope?: readonly ExamTeacherAssignment[],
+    academicYearId?: string,
   ) {
     return prisma.exam.findMany({
       where: {
         schoolId,
+        ...(academicYearId ? { academicYearId } : {}),
         ...(teacherScope
           ? {
               OR: teacherScope.map((item) => ({
