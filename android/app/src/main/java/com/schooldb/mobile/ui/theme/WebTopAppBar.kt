@@ -25,13 +25,13 @@ internal fun WebTopAppBar(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
             TopAppBar(
-                title = { ProvideTextStyle(MaterialTheme.typography.titleLarge, title) },
+                title = { ProvideTextStyle(MaterialTheme.typography.titleMedium, title) },
                 navigationIcon = navigationIcon,
                 actions = actions,
                 colors = colors.copy(containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                     actionIconContentColor = MaterialTheme.colorScheme.primary),
             )
             OfflineDataBanner()
