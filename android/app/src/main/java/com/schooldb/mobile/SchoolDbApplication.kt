@@ -10,6 +10,10 @@ import com.schooldb.mobile.network.PendingActionQueue
 class SchoolDbApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Legacy Support workers must not unregister the unified Firebase installation.
+        val workManager = androidx.work.WorkManager.getInstance(this)
+        workManager.cancelUniqueWork("support-push-sync")
+        workManager.cancelUniqueWork("support-push-sync-v2")
         AppPreferences.initialize(this)
         ApiResponseCache.initialize(this)
         PendingActionQueue.initialize(this)
