@@ -105,6 +105,7 @@ fun SchoolDbApp(
 ) {
     val state by authViewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    var signInSchool by rememberSaveable { mutableStateOf("") }
     var showAccountSwitcher by rememberSaveable { mutableStateOf(false) }
     var switchingAccount by remember { mutableStateOf(false) }
     var showNotificationSettings by rememberSaveable { mutableStateOf(false) }
@@ -233,11 +234,20 @@ fun SchoolDbApp(
         ) {
             when (val step = state.step) {
                 AuthStep.SignIn -> SignInScreen(
+                    school = signInSchool,
+                    onSchoolChange = { signInSchool = it },
                     loading = state.loading,
                     onSendOtp = authViewModel::sendOtp,
                     onUseEmail = authViewModel::showEmailSignIn,
+                    onUseGoogle = {
+                        authViewModel.startGoogleSignIn(signInSchool) { uri ->
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        }
+                    },
                 )
                 AuthStep.EmailSignIn -> EmailSignInScreen(
+                    school = signInSchool,
+                    onSchoolChange = { signInSchool = it },
                     loading = state.loading,
                     onSendOtp = authViewModel::sendEmailOtp,
                     onBack = authViewModel::backToSignIn,
@@ -383,25 +393,44 @@ private fun android.content.Context.schoolDbUnlockIntent(): Intent? =
 
 @Composable
 private fun SignInScreen(
+    school: String,
+    onSchoolChange: (String) -> Unit,
     loading: Boolean,
     onSendOtp: (String, String) -> Unit,
     onUseEmail: () -> Unit,
+    onUseGoogle: () -> Unit,
 ) {
-    var school by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
     AuthPage(
         title = "Welcome to SchoolDB",
-        subtitle = "Sign in with the mobile number registered at your school.",
+        subtitle = "Enter your school code and choose how to sign in.",
     ) {
         OutlinedTextField(
             value = school,
-            onValueChange = { school = it.replace(" ", "-") },
+            onValueChange = { onSchoolChange(it.replace(" ", "-").take(100)) },
             label = { Text("School code") },
             placeholder = { Text("e.g. kotak-vsp") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = onUseGoogle,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) { Text("Continue with Google") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onUseEmail,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Sign in with email OTP", Modifier.padding(start = 8.dp))
+        }
+        Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = it.filter(Char::isDigit).take(10) },
@@ -415,34 +444,17 @@ private fun SignInScreen(
         PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send) {
             onSendOtp(school, phone)
         }
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "We’ll send a six-digit code through WhatsApp. Standard messaging rates may apply.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onUseEmail,
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(18.dp),
-        ) {
-            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("Use email OTP instead", Modifier.padding(start = 9.dp), fontWeight = FontWeight.SemiBold)
-        }
     }
 }
 
 @Composable
 private fun EmailSignInScreen(
+    school: String,
+    onSchoolChange: (String) -> Unit,
     loading: Boolean,
     onSendOtp: (String, String) -> Unit,
     onBack: () -> Unit,
 ) {
-    var school by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     AuthPage(
         title = "Sign in with email",
@@ -451,7 +463,7 @@ private fun EmailSignInScreen(
     ) {
         OutlinedTextField(
             value = school,
-            onValueChange = { school = it.replace(" ", "-") },
+            onValueChange = { onSchoolChange(it.replace(" ", "-").take(100)) },
             label = { Text("School code") },
             placeholder = { Text("e.g. kotak-vsp") },
             singleLine = true,

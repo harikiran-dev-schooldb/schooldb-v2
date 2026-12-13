@@ -32,6 +32,7 @@ fun SchoolLogo(
     size: Dp = 44.dp,
 ) {
     var failed by remember(imageUrl) { mutableStateOf(false) }
+    var loaded by remember(imageUrl) { mutableStateOf(false) }
     val shape = RoundedCornerShape(size * .28f)
 
     Box(
@@ -45,19 +46,25 @@ fun SchoolLogo(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.School,
-            contentDescription = null,
-            tint = Color(0xFF4F46E5),
-            modifier = Modifier.size(size * .48f),
-        )
+        if (!loaded) {
+            Icon(
+                imageVector = Icons.Default.School,
+                contentDescription = null,
+                tint = Color(0xFF4F46E5),
+                modifier = Modifier.size(size * .48f),
+            )
+        }
 
         if (!imageUrl.isNullOrBlank() && !failed) {
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "$schoolName logo",
                 contentScale = ContentScale.Fit,
-                onError = { failed = true },
+                onSuccess = { loaded = true },
+                onError = {
+                    loaded = false
+                    failed = true
+                },
                 modifier = Modifier.fillMaxSize().padding(size * .08f),
             )
         }

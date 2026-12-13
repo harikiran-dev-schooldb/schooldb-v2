@@ -27,6 +27,19 @@ class AuthRepository(
         )
     }
 
+    fun redeemGoogleSignIn(schoolSlug: String, code: String, verifier: String): String {
+        val response = post(
+            path = "api/v1/public/auth/google/redeem",
+            body = JSONObject()
+                .put("client", "android")
+                .put("schoolSlug", schoolSlug)
+                .put("code", code)
+                .put("verifier", verifier),
+        )
+        return response.optString("token").takeIf(String::isNotBlank)
+            ?: throw AuthException("Google sign-in expired. Try again.")
+    }
+
     fun verifyOtp(schoolSlug: String, phone: String, otp: String): VerifyResult {
         val response = post(
             path = "api/v1/public/auth/verify-otp",
@@ -68,6 +81,7 @@ class AuthRepository(
         val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 15_000
             connection.readTimeout = 45_000
             connection.doOutput = true

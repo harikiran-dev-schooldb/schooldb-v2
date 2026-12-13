@@ -3,6 +3,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
 import { uniqueGoogleAccount } from "@/features/auth/google-login-policy";
+import { encryptAndroidGoogleHandoff } from "@/features/auth/google-android-handoff";
 import { GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, exchangeGoogleCode, googleConfig, seal, stateSchema, unseal } from "@/features/auth/google-login";
 import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
 
@@ -14,17 +15,25 @@ export async function GET(request: NextRequest) {
   if (!config || request.nextUrl.origin !== GOOGLE_ORIGIN) return NextResponse.json({ error: "Google sign-in is unavailable." }, { status: 503 });
   const parsed = stateSchema.safeParse(unseal(request.cookies.get(GOOGLE_STATE_COOKIE)?.value, config.signingSecret));
   const state = parsed.success ? parsed.data : null;
-  function finish(status: "ready" | "denied" | "ambiguous" | "cancelled" | "error") {
-    const path = state ? "/" + state.schoolSlug + "/login/google-complete?status=" + status : "/choose-school";
-    const response = NextResponse.redirect(GOOGLE_ORIGIN + path);
+  function finish(status: "ready" | "denied" | "ambiguous" | "cancelled" | "error", androidCode?: string) {
+    const destination = new URL(state ? "/" + state.schoolSlug + "/login/google-complete" : "/choose-school", GOOGLE_ORIGIN);
+    if (state?.androidChallenge) {
+      destination.searchParams.set("status", "android");
+      destination.hash = new URLSearchParams({
+        status, challenge: state.androidChallenge, ...(androidCode ? { code: androidCode } : {}),
+      }).toString();
+    } else if (state) {
+      destination.searchParams.set("status", status);
+    }
+    const response = NextResponse.redirect(destination);
     response.cookies.set(GOOGLE_STATE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
-    response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    if (!state?.androidChallenge) response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   }
   if (!state || state.expires <= Date.now() || request.nextUrl.searchParams.get("state") !== state.state) return finish("denied");
-  if ((await auth()).userId) return finish("cancelled");
+  if (!state.androidChallenge && (await auth()).userId) return finish("cancelled");
   if (request.nextUrl.searchParams.has("error")) return finish("cancelled");
   const code = request.nextUrl.searchParams.get("code");
   if (!code || code.length > 4096) return finish("denied");
@@ -41,8 +50,13 @@ export async function GET(request: NextRequest) {
     const client = await clerkClient();
     const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
     await recordAuthenticationEvent({ schoolId: school.id, userId: selected.id, method: "GOOGLE" });
-    const response = finish("ready");
-    response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: state.schoolSlug, ticket: ticket.token, role: selected.role, expires: Date.now() + 60000 }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
+    const expires = Date.now() + 60000;
+    const response = state.androidChallenge
+      ? finish("ready", encryptAndroidGoogleHandoff({ schoolSlug: state.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: state.androidChallenge, expires }, config.signingSecret))
+      : finish("ready");
+    if (!state.androidChallenge) {
+      response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: state.schoolSlug, ticket: ticket.token, role: selected.role, expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
+    }
     await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Google identity verified; Clerk sign-in ticket issued." } }).catch(() => console.error("Google sign-in audit write failed"));
     return response;
   } catch {

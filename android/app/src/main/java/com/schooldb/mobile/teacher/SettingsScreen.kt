@@ -190,7 +190,7 @@ fun SettingsScreen(
                     SettingsHeader(
                         icon = Icons.Outlined.Info,
                         title = "SchoolDB for Android",
-                        subtitle = "Version ${BuildConfig.VERSION_NAME}",
+                        subtitle = "Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}",
                     )
                     SettingsDivider()
                     Row(

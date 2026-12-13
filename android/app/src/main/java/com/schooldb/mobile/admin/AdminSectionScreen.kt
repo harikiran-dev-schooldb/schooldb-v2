@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -797,6 +798,12 @@ internal fun StudentDirectoryFilters(
     onRte: (String) -> Unit,
 ) {
     val visibleSections = state.studentSections.filter { classId.isBlank() || it.classId == classId }
+    val classNames = state.studentClasses.associate { it.id to it.name }
+    val sectionOptions = visibleSections.map { section ->
+        val className = classNames[section.classId]
+        val label = if (classId.isBlank() && !className.isNullOrBlank()) "$className · ${section.name}" else section.name
+        section.id to label
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -811,7 +818,7 @@ internal fun StudentDirectoryFilters(
             )
             StudentFilterDropdown(
                 label = "Section",
-                options = listOf("" to "All sections") + visibleSections.map { it.id to it.name },
+                options = listOf("" to "All sections") + sectionOptions,
                 selected = sectionId,
                 onSelect = onSection,
                 modifier = Modifier.weight(1f),
@@ -872,6 +879,7 @@ private fun StudentFilterDropdown(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 320.dp),
                 containerColor = Color.White,
             ) {
                 options.forEach { (value, optionLabel) ->

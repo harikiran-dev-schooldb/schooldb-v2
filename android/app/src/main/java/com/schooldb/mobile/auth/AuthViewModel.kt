@@ -1,5 +1,7 @@
 package com.schooldb.mobile.auth
 
+import android.net.Uri
+import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.clerk.api.Clerk
@@ -11,6 +13,9 @@ import com.schooldb.mobile.BuildConfig
 import com.schooldb.mobile.notifications.PushNotificationManager
 import com.schooldb.mobile.network.ApiResponseCache
 import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +30,7 @@ class AuthViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+    private var googleAttempt: GoogleAttempt? = null
 
     init {
         if (BuildConfig.CLERK_PUBLISHABLE_KEY.isNotBlank()) {
@@ -56,7 +62,49 @@ class AuthViewModel(
 
     fun showEmailSignIn() {
         if (_uiState.value.loading) return
+        googleAttempt = null
         _uiState.value = AuthUiState(step = AuthStep.EmailSignIn)
+    }
+
+    fun startGoogleSignIn(schoolSlug: String, openBrowser: (Uri) -> Unit) {
+        if (_uiState.value.loading || _uiState.value.step != AuthStep.SignIn) return
+        val school = schoolSlug.trim().lowercase()
+        if (school.length > 100 || !SCHOOL_PATTERN.matches(school)) return showMessage("Enter your school code.")
+        if (BuildConfig.API_BASE_URL != GOOGLE_ORIGIN) {
+            return showMessage("Google sign-in is available on the SchoolDB production server. Use email OTP here.")
+        }
+        val verifier = base64Url(ByteArray(32).also(SecureRandom()::nextBytes))
+        val challenge = base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
+        googleAttempt = GoogleAttempt(school, verifier, challenge)
+        val url = Uri.parse("${GOOGLE_ORIGIN}api/v1/public/auth/google/start").buildUpon()
+            .appendQueryParameter("schoolSlug", school)
+            .appendQueryParameter("androidChallenge", challenge)
+            .build()
+        try {
+            openBrowser(url)
+        } catch (_: android.content.ActivityNotFoundException) {
+            googleAttempt = null
+            showMessage("Install a browser or use email OTP.")
+        }
+    }
+
+    fun completeGoogleSignIn(uri: Uri?) {
+        if (uri?.scheme != "com.schooldb.mobile" || uri.encodedAuthority != "auth" || uri.encodedPath != "/google") return
+        if (_uiState.value.loading || _uiState.value.step != AuthStep.SignIn) return
+        val attempt = googleAttempt ?: return showMessage("Start Google sign-in again from the app.")
+        if (uri.getQueryParameter("challenge") != attempt.challenge) return
+        googleAttempt = null
+        val status = uri.getQueryParameter("status")
+        val code = uri.getQueryParameter("code")
+        if (status != "ready" || code.isNullOrBlank() || code.length > 5000) {
+            return showMessage(when (status) {
+                "cancelled" -> "Google sign-in was cancelled."
+                "ambiguous" -> "Multiple school accounts use this email. Use email OTP to choose your account."
+                "denied" -> "This Google account cannot sign in to this school. Use your registered email or WhatsApp OTP."
+                else -> "Google sign-in couldn’t be completed. Try again or use email OTP."
+            })
+        }
+        runRequest { finishSignIn(repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier)) }
     }
 
     fun sendEmailOtp(schoolSlug: String, email: String) {
@@ -172,10 +220,13 @@ class AuthViewModel(
 
     private fun runRequest(block: suspend () -> Unit) {
         if (_uiState.value.loading) return
+        googleAttempt = null
         _uiState.value = _uiState.value.copy(loading = true, message = null)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { block() }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 val message = when (error) {
                     is AuthException -> error.message
@@ -196,7 +247,13 @@ class AuthViewModel(
         _uiState.value = AuthUiState(AuthStep.SignedIn)
     }
 
+    private data class GoogleAttempt(val school: String, val verifier: String, val challenge: String)
+
     private companion object {
+        const val GOOGLE_ORIGIN = "https://www.schooldb.co.in/"
+        val SCHOOL_PATTERN = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+        fun base64Url(bytes: ByteArray): String =
+            Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         val EMAIL_PATTERN = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
     }
 }
