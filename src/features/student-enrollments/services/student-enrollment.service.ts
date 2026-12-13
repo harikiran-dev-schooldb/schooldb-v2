@@ -147,7 +147,7 @@ async function classChangePaymentBlockers(
 
   if (successfulPayments > 0) {
     messages.push(
-      `Void ${successfulPayments} successful fee payment${successfulPayments === 1 ? "" : "s"} before changing the class.`,
+      `${successfulPayments} successful fee payment${successfulPayments === 1 ? "" : "s"} exist. A paid-class correction requires a reviewed financial reconciliation. Do not void a valid receipt simply to change class.`,
     );
   }
 
@@ -1282,6 +1282,9 @@ export const studentEnrollmentService = {
 
     try {
       return await runSerializableTransaction(async (tx) => {
+        const current = await tx.studentEnrollment.findFirst({ where: { id, schoolId }, select: { studentId: true, academicYearId: true, classId: true, sectionId: true } });
+        if (!current || current.studentId !== input.studentId || current.academicYearId !== input.academicYearId) throw new Error("An existing enrollment cannot be reassigned to another student or academic year.");
+        if (current.classId !== enrollment.classId || current.sectionId !== enrollment.sectionId) throw new Error("Enrollment placement changed. Reload and review before saving.");
         const conflict = await enrollmentConflictMessage(tx, schoolId, input, id);
         if (conflict) throw new Error(conflict);
 
