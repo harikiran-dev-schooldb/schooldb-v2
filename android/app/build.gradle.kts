@@ -68,7 +68,8 @@ require(trackedVersionCode != null && trackedVersionCode > 0) {
     "${trackedVersionCodeFile.path} must contain a positive integer version code."
 }
 
-require((versionCodeOverride ?: trackedVersionCode) > legacySupportVersionCode) {
+val unifiedVersionCode: Int = versionCodeOverride ?: requireNotNull(trackedVersionCode)
+require(unifiedVersionCode > legacySupportVersionCode) {
     "Unified SchoolDB version code must exceed the legacy Support version code ($legacySupportVersionCode)."
 }
 
@@ -80,7 +81,7 @@ android {
         applicationId = "com.schooldb.support"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: trackedVersionCode
+        versionCode = unifiedVersionCode
         versionName = "4.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
