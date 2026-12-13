@@ -23,7 +23,7 @@ export async function PATCH(
     const body = await req.json();
 
     const data = changeStudentStatusSchema.parse(body);
-    if (data.admissionCancellation && (!hasModuleAccess(tenant, "ADMISSIONS", "MANAGE") || !isRouteAllowed(tenant.school, "admissions"))) throw new ApiError(403, "Admissions management access required.");
+    if (data.admissionCancellation && (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(tenant.role) || !hasModuleAccess(tenant, "ADMISSIONS", "MANAGE") || !isRouteAllowed(tenant.school, "admissions"))) throw new ApiError(403, "Admissions management access required.");
 
     const student = await studentService.changeStatus(
       id,
