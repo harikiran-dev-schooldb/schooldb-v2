@@ -2,6 +2,10 @@ import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { recordAuditLog } from "@/lib/audit";
+import { ApiError } from "@/lib/errors";
+import { canManageSchoolPrivacy } from "@/features/privacy/privacy-policy-core";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
 
 import { studentEnrollmentService } from "@/features/student-enrollments/services/student-enrollment.service";
 import { studentEnrollmentSchema } from "@/features/student-enrollments/schemas/student-enrollment.schema";
@@ -43,6 +47,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const body = await request.json();
 
     const input = studentEnrollmentSchema.parse(body);
+    if (input.paidClassCorrection && (!canManageSchoolPrivacy(tenant) || !hasModuleAccess(tenant, "FEES", "MANAGE") || !isRouteAllowed(tenant.school, "fees/payments") || !input.active)) throw new ApiError(403, "Active paid-class correction requires Principal or Super Admin with fee management access.");
 
     const enrollment = await studentEnrollmentService.update(
       id,
@@ -63,6 +68,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
         classId: input.classId,
         sectionId: input.sectionId,
         active: input.active,
+        ...(input.paidClassCorrection ? { paidClassCorrection: true, reason: input.paidClassCorrection.reason } : {}),
       },
     });
 
