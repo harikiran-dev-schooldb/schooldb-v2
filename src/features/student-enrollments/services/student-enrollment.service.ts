@@ -1,4 +1,4 @@
-import { ListQuery } from "@/types/query";
+import type { ListQuery } from "@/types/query";
 import { Prisma } from "@/generated/prisma/client";
 
 import { studentEnrollmentRepository } from "../repositories/student-enrollment.repository";
@@ -7,9 +7,7 @@ import { academicYearRepository } from "@/features/academic-years/repositories/a
 import { classRepository } from "@/features/classes/repositories/class.repository";
 import { sectionRepository } from "@/features/sections/repositories/section.repository";
 
-import {
-  StudentEnrollmentFormOutput,
-} from "../schemas/student-enrollment.schema";
+import type { StudentEnrollmentFormOutput } from "../schemas/student-enrollment.schema";
 
 import { studentActivityService } from "@/features/students/services/student-activity.service";
 import { prisma } from "@/lib/prisma";
