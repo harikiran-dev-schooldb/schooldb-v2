@@ -26,11 +26,12 @@ class AccountSwitchRepository(
         }
     }
 
-    suspend fun switch(accountId: String): String? {
+    suspend fun switch(accountId: String): AccountSessionTicket? {
         val data = api.post(
             "api/v1/account-switch",
             JSONObject().put("accountId", accountId),
         )
-        return data.optString("token").takeIf(String::isNotBlank)
+        val token = data.optString("token").takeIf(String::isNotBlank) ?: return null
+        return AccountSessionTicket(token, data.optString("switchProof").takeIf { it.isNotBlank() && it != "null" })
     }
 }
