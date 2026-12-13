@@ -104,7 +104,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   const [studentStatus, setStudentStatus] = useState("ACTIVE");
   const [installmentName, setInstallmentName] = useState("");
   const [feeStatus, setFeeStatus] = useState("ALL");
-  const [termOptions, setTermOptions] = useState<{ year: string; names: string[] } | null>(null);
+  const [termOptions, setTermOptions] = useState<{ year: string; school: string; names: string[] } | null>(null);
   const selectedYear = filters.academicYearId;
   useEffect(() => {
     if (!selectedYear) return;
@@ -112,11 +112,11 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
     const params = new URLSearchParams({ academicYearId: selectedYear, includePaid: "true" });
     void fetch(`/api/v1/fees/outstanding/installment-options?${params}`, { cache: "no-store", signal: controller.signal, headers: { "x-school-slug": schoolSlug } })
       .then(async response => { if (!response.ok) throw new Error("Unable to load terms"); return response.json(); })
-      .then(result => { if (!controller.signal.aborted && result.success && Array.isArray(result.data)) setTermOptions({ year: selectedYear, names: result.data.filter((name: unknown): name is string => typeof name === "string" && name.length > 0) }); })
+      .then(result => { if (!controller.signal.aborted && result.success && Array.isArray(result.data)) setTermOptions({ year: selectedYear, school: schoolSlug, names: result.data.filter((name: unknown): name is string => typeof name === "string" && name.length > 0) }); })
       .catch(() => { if (!controller.signal.aborted) setTermOptions(null); });
     return () => controller.abort();
   }, [selectedYear, schoolSlug]);
-  const availableTerms = termOptions?.year === selectedYear ? termOptions.names : [];
+  const availableTerms = termOptions?.year === selectedYear && termOptions.school === schoolSlug ? termOptions.names : [];
   const selectedTerm = availableTerms.includes(installmentName) ? installmentName : "";
   const [studentFees, setStudentFees] = useState<StudentFeeOption[]>([]);
   const [studentFeeId, setStudentFeeId] = useState("");
@@ -210,6 +210,11 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   }
 
   function readinessFor(report: ReportDefinition) {
+    if (report.id === "fee-term" || report.id === "fee-outstanding") {
+      if (!selectedYear) return { ready: false, message: "Select an academic year above." };
+      if (termOptions?.year !== selectedYear || termOptions.school !== schoolSlug) return { ready: false, message: "Term options are not available yet. Reload the page if the request failed." };
+      if (installmentName && !availableTerms.includes(installmentName)) return { ready: false, message: "Choose a valid term or explicitly select All terms." };
+    }
     if (report.id === "school-summary") return { ready: Boolean(filters.academicYearId), message: "Select an academic year above." };
     if (report.id === "class-attendance") return { ready: attendanceReady, message: "Select a class and section in Report filters." };
     if (report.id === "exam-results") return { ready: examReady, message: "Select a class above and an exam here." };
@@ -296,7 +301,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
 
             <aside className="border-t border-slate-200 bg-gradient-to-b from-slate-50 to-white p-5 xl:border-l xl:border-t-0 xl:p-6">
               {selectedReport ? (
-                <ExportPanel termOptions={availableTerms} installmentName={selectedTerm} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
+                <ExportPanel termOptions={availableTerms} installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
               ) : (
                 <div className="flex min-h-60 items-center justify-center text-sm text-slate-500">Select a report to continue.</div>
               )}
@@ -352,9 +357,9 @@ function ExportPanel({ termOptions, installmentName, onInstallmentNameChange, fe
 
       {report.id === "fee-term" || report.id === "fee-outstanding" ? (
         <>
-          <Field label="Term / installment name"><Select value={installmentName || "all-terms"} onValueChange={value => onInstallmentNameChange(value === "all-terms" ? "" : value)}><SelectTrigger aria-label="Fee term" className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all-terms">All terms</SelectItem>{termOptions.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label="Payment status"><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
-            {report.id === "fee-term" ? <SelectItem value="ALL">All statuses</SelectItem> : null}
+          <Field label="Term / installment name"><Select value={installmentName ? `term:${installmentName}` : "all-terms"} onValueChange={value => onInstallmentNameChange(value === "all-terms" ? "" : value.slice(5))}><SelectTrigger aria-label="Fee term" className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all-terms">All terms</SelectItem>{termOptions.map(name => <SelectItem key={name} value={`term:${name}`}>{name}</SelectItem>)}</SelectContent></Select></Field>
+          <Field label="Payment status"><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger aria-label="Payment status" className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
+            {report.id === "fee-term" ? <><SelectItem value="ALL">All statuses</SelectItem><SelectItem value="PAID">Fully paid installments</SelectItem><SelectItem value="WAIVED">Waived installments</SelectItem></> : null}
             <SelectItem value="OUTSTANDING">Outstanding (unpaid and partial)</SelectItem>
             <SelectItem value="PENDING">Unpaid installments</SelectItem>
             <SelectItem value="PARTIAL">Partially paid installments</SelectItem>
