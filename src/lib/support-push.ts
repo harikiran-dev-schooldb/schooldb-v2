@@ -2,7 +2,10 @@ import { firebaseMessaging } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/prisma";
 import { notificationDedupeKey } from "@/features/notifications/dedupe";
 import { deliverAnnouncementPushDurably } from "@/features/notifications/push-queue";
-import { supportNotificationPriority } from "@/features/notifications/routing";
+import { schoolDbFirebaseMessage, SCHOOLDB_PUSH_APP, supportNotificationPriority } from "@/features/notifications/routing";
+import { notificationEnabled } from "@/features/notifications/preferences";
+import { hasModuleAccess } from "@/lib/staff-permissions";
+import { isRouteAllowed } from "@/lib/route-access";
 
 const SUPPORT_APP = "SCHOOL_SUPPORT";
 
@@ -25,7 +28,7 @@ export async function sendSupportPush(input: {
 }) {
   const school = await prisma.school.findUnique({
     where: { id: input.schoolId },
-    select: { slug: true },
+    select: { slug: true, routeAccessRestricted: true, allowedRoutes: true },
   });
   if (!school) return;
 
@@ -33,6 +36,7 @@ export async function sendSupportPush(input: {
     input.ticketId,
     input.eventKey,
   );
+  let announcementId: string | undefined;
   try {
     const announcement = await prisma.announcement.create({
       data: {
@@ -51,6 +55,7 @@ export async function sendSupportPush(input: {
         publishedAt: new Date(),
       },
     });
+    announcementId = announcement.id;
     await deliverAnnouncementPushDurably(announcement);
   } catch (error) {
     const duplicate = error && typeof error === "object" && "code" in error && error.code === "P2002";
@@ -66,6 +71,62 @@ export async function sendSupportPush(input: {
   if (!messaging) {
     console.warn("Support push skipped: Firebase messaging is unavailable.");
     return;
+  }
+
+  // Administrators already receive the durable SCHOOLDB announcement. Deliver
+  // the ticket alert to other authorized staff on their main Android registration
+  // without requiring them to register the standalone support app.
+  if (isRouteAllowed(school, "queries")) {
+    try {
+      const members = await prisma.membership.findMany({
+        where: { schoolId: input.schoolId, userId: { in: userIds }, isActive: true,
+          role: { notIn: ["SUPER_ADMIN", "SCHOOL_ADMIN"] } },
+        select: { userId: true, role: true, customPermissionsEnabled: true, permissions: true },
+      });
+      const authorizedIds = [...new Set(members.filter((member) =>
+        hasModuleAccess(member, "SUPPORT", "VIEW")).map((member) => member.userId))];
+      const preferences = await prisma.notificationPreference.findMany({
+        where: { schoolId: input.schoolId, userId: { in: authorizedIds } },
+      });
+      const preferenceMap = new Map(preferences.map((p) => [p.userId, p]));
+      const enabledIds = authorizedIds.filter((id) =>
+        notificationEnabled(preferenceMap.get(id), "SUPPORT", input.priority));
+      if (enabledIds.length) {
+        const mainDevices = await prisma.pushDevice.findMany({
+          where: { schoolId: input.schoolId, userId: { in: enabledIds },
+            app: SCHOOLDB_PUSH_APP, platform: "ANDROID", enabled: true },
+          select: { id: true, userId: true, installationId: true, fcmToken: true,
+            platform: true, user: { select: { clerkUserId: true } } },
+        });
+        for (let offset = 0; offset < mainDevices.length; offset += 500) {
+          const chunk = mainDevices.slice(offset, offset + 500);
+          const result = await messaging.sendEach(chunk.map((device) =>
+            schoolDbFirebaseMessage(device, {
+              announcementId: announcementId ?? dedupeKey,
+              category: "SUPPORT",
+              type: "SUPPORT_TICKET",
+              schoolSlug: school.slug,
+              title: "SchoolDB update",
+              body: "Open SchoolDB to view your new notification.",
+              priority: supportNotificationPriority(input.priority),
+              ticketId: input.ticketId,
+              recipientClerkUserId: device.user.clerkUserId,
+            })));
+          const invalidIds = result.responses.flatMap((response, index) =>
+            !response.success && INVALID_SUPPORT_REGISTRATION_CODES.has(response.error?.code ?? "")
+              ? [chunk[index].id] : []);
+          if (invalidIds.length) {
+            await prisma.pushDevice.updateMany({
+              where: { id: { in: invalidIds }, schoolId: input.schoolId, userId: { in: enabledIds } },
+              data: { enabled: false },
+            });
+          }
+        }
+      }
+    } catch (error) {
+      // Keep legacy support delivery independent during the rollout.
+      console.error("Main Android support push failed", error);
+    }
   }
 
   const devices = await prisma.pushDevice.findMany({
