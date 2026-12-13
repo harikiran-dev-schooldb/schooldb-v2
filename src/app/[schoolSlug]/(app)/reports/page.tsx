@@ -95,6 +95,7 @@ export default async function ReportsPage({ params, searchParams }: Props) {
   if (defaultTo > academicYear.endDate) defaultTo.setTime(academicYear.endDate.getTime());
   const defaultFrom = new Date(defaultTo);
   defaultFrom.setUTCDate(defaultFrom.getUTCDate() - 29);
+  if(new Date()>academicYear.endDate)defaultFrom.setTime(academicYear.startDate.getTime());
   if (defaultFrom < academicYear.startDate) defaultFrom.setTime(academicYear.startDate.getTime());
 
   const scope = {

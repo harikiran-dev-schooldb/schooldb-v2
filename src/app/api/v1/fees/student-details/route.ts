@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
+import { chooseFeeEnrollment } from "@/lib/fee-academic-year";
 
 export async function GET(req: Request) {
   return apiHandler(async () => {
@@ -11,6 +12,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
 
     const studentId = searchParams.get("studentId");
+    const requestedYear = searchParams.get("academicYearId") || undefined;
 
     if (!studentId) {
       return ApiResponse.error("Student ID is required.", 400);
@@ -29,11 +31,8 @@ export async function GET(req: Request) {
             schoolId: tenant.schoolId,
           },
 
-          orderBy: {
-            createdAt: "desc",
-          },
-
-          take: 1,
+          include: { academicYear: { select: { id: true, name: true, active: true, startDate: true } } },
+          orderBy: [{ academicYear: { startDate: "desc" } }, { id: "asc" }],
         },
       },
     });
@@ -42,7 +41,7 @@ export async function GET(req: Request) {
       return ApiResponse.error("Active or alumni student not found.", 404);
     }
 
-    const enrollment = student.enrollments[0];
+    const enrollment = chooseFeeEnrollment(student.enrollments, requestedYear);
 
     if (!enrollment) {
       return ApiResponse.error(
@@ -70,8 +69,12 @@ export async function GET(req: Request) {
               active: true,
 
               studentEnrollment: {
+                id: enrollment.id,
+                schoolId: tenant.schoolId,
                 studentId,
+                academicYearId: enrollment.academicYearId,
               },
+              feePlan: { schoolId: tenant.schoolId, academicYearId: enrollment.academicYearId },
             },
           },
         },
@@ -265,6 +268,8 @@ export async function GET(req: Request) {
 
     return ApiResponse.success({
       studentEnrollmentId: enrollment.id,
+      academicYearId: enrollment.academicYearId,
+      academicYears: student.enrollments.map(row => ({ id: row.academicYear.id, name: row.academicYear.name, active: row.academicYear.active })),
       rows,
     });
   });

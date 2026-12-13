@@ -13,6 +13,7 @@ type FeePlan = {
   academicYear?: {
     id: string;
     name: string;
+    active?: boolean;
   };
 
   classes?: {
@@ -42,7 +43,10 @@ export function useFeePlanTable() {
 
   const [search, setSearch] = useState("");
 
-  const [academicYearId, setAcademicYearId] = useState("");
+  const [selectedYear,setAcademicYearId] = useState<string|null>(null);
+  const [years,setYears]=useState<{id:string;name:string;active?:boolean}[]>([]);
+  const currentYear=years.find(year=>year.active)?.id??"";
+  const academicYearId=selectedYear??currentYear;
 
   const [classId, setClassId] = useState("");
 
@@ -54,9 +58,10 @@ export function useFeePlanTable() {
     try {
       setLoading(true);
 
-      const response = await fetch("/api/v1/fee-plans", {
-        cache: "no-store",
-      });
+      const [response,yearResponse]=await Promise.all([fetch("/api/v1/fee-plans",{cache:"no-store"}),fetch("/api/v1/academic-years/options",{cache:"no-store"})]);
+      const yearResult=await yearResponse.json();
+      if(!yearResponse.ok||!yearResult.success||!Array.isArray(yearResult.data))throw Error("Unable to load academic years.");
+      setYears(yearResult.data);
 
       const result = await response.json();
 
@@ -105,8 +110,9 @@ export function useFeePlanTable() {
       }
     });
 
-    return Array.from(options, ([id, label]) => ({ id, label }));
-  }, [feePlans]);
+    years.forEach(year=>options.set(year.id,year.name));
+    return Array.from(options, ([id, label]) => ({ id, label })).sort((a,b)=>b.label.localeCompare(a.label,undefined,{numeric:true}));
+  }, [feePlans,years]);
 
   const classOptions = useMemo(() => {
     const options = new Map<string, string>();
@@ -164,7 +170,7 @@ export function useFeePlanTable() {
   }, [academicYearId, classId, feePlans, frequency, search, status]);
 
   const clearFilters = () => {
-    setAcademicYearId("");
+    setAcademicYearId(null);
     setClassId("");
     setFrequency("");
     setStatus("");

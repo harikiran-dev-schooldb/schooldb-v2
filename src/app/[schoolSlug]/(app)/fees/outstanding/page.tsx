@@ -9,9 +9,10 @@ type Props = {
   params: Promise<{
     schoolSlug: string;
   }>;
+  searchParams:Promise<{academicYearId?:string}>;
 };
 
-export default async function OutstandingFeesPage({ params }: Props) {
+export default async function OutstandingFeesPage({ params,searchParams }: Props) {
   const { schoolSlug } = await params;
   const membership = await requireRole(
     ["SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT", "TEACHER"],
@@ -26,6 +27,8 @@ export default async function OutstandingFeesPage({ params }: Props) {
     orderBy: { startDate: "desc" },
     select: { id: true },
   });
+  const requested=(await searchParams).academicYearId;
+  const requestedYear=requested?await prisma.academicYear.findFirst({where:{id:requested,schoolId:membership.schoolId},select:{id:true}}):null;
   const canManageFees = hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
@@ -44,7 +47,7 @@ export default async function OutstandingFeesPage({ params }: Props) {
 
       <OutstandingFeesContainer
         schoolSlug={schoolSlug}
-        initialAcademicYearId={activeAcademicYear?.id ?? ""}
+        initialAcademicYearId={requestedYear?.id ?? activeAcademicYear?.id ?? ""}
         canSendReminders={canManageFees}
         canCollect={canManageFees}
       />

@@ -53,6 +53,8 @@ type FeeDetailsResponse = {
   message?: string;
   data?: {
     studentEnrollmentId?: string | null;
+    academicYearId?: string;
+    academicYears?: { id: string; name: string; active: boolean }[];
     rows?: FeeRow[];
   };
 };
@@ -72,6 +74,8 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   );
 
   const [feesLoading, setFeesLoading] = useState(false);
+  const [feeYears,setFeeYears]=useState<{id:string;name:string;active:boolean}[]>([]);
+  const [feeYear,setFeeYear]=useState("");
 
   const [selectedInstallment, setSelectedInstallment] =
     useState<Installment | null>(null);
@@ -88,7 +92,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   /* Select Student                                                         */
   /* ---------------------------------------------------------------------- */
 
-  async function selectStudent(student: Student) {
+  async function selectStudent(student: Student, academicYearId?:string) {
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -96,6 +100,10 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
     try {
       setInstallments([]);
       setStudentEnrollmentId(null);
+      setSelectedInstallment(null);
+      setPaymentDialogOpen(false);
+      setCashfreeInstallment(null);
+      if(!academicYearId){setFeeYear("");setFeeYears([]);}
       setFeesError(null);
       setSelectedStudent(student);
       setFeesLoading(true);
@@ -103,7 +111,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
       const response = await fetch(
         `/api/v1/fees/student-details?studentId=${encodeURIComponent(
           student.id,
-        )}`,
+        )}${academicYearId?`&academicYearId=${encodeURIComponent(academicYearId)}`:""}`,
         {
           cache: "no-store",
           signal: controller.signal,
@@ -133,6 +141,8 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
       const rows: FeeRow[] = result.data?.rows ?? [];
 
       setStudentEnrollmentId(result.data?.studentEnrollmentId ?? null);
+      setFeeYear(result.data?.academicYearId??"");
+      setFeeYears(result.data?.academicYears??[]);
 
       setInstallments(
         rows.map((row) => ({
@@ -166,6 +176,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
     activeRequest.current?.abort();
     setFeesLoading(false);
     setSelectedStudent(null);
+    setFeeYear("");setFeeYears([]);
 
     setInstallments([]);
 
@@ -197,10 +208,11 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
     <>
       {!selectedStudent ? (
         <div className="w-full space-y-3"><div className="rounded-xl border bg-card p-3 text-sm"><p className="font-semibold">1. Find student · 2. Review dues · 3. Record payment</p><p className="mt-1 text-muted-foreground">Select the student before collecting. All receipts use the existing payment confirmation workflow.</p></div>
-          <StudentFeeSearch onSelectStudent={selectStudent} />
+          <StudentFeeSearch onSelectStudent={student=>void selectStudent(student)} />
         </div>
       ) : (
         <div className="w-full space-y-3">
+          {feeYears.length>0&&<div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><label className="text-sm font-semibold">Fee academic year <select aria-label="Fee academic year" value={feeYear} disabled={feesLoading||paymentDialogOpen||Boolean(cashfreeInstallment)} onChange={e=>void selectStudent(selectedStudent,e.target.value)} className="ml-2 min-h-10 rounded-lg border bg-background px-3">{feeYears.map(year=><option key={year.id} value={year.id}>{year.name}{year.active?" (current)":""}</option>)}</select></label><span className="text-xs text-muted-foreground">Balances and receipts are limited to the selected enrollment year.</span></div>}
           <SelectedStudentCard
             student={selectedStudent}
             installments={installments}
@@ -218,7 +230,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
               <p className="mt-2 max-w-lg text-sm text-muted-foreground">
                 {feesError}
               </p>
-              <Button type="button" variant="outline" className="mt-3" onClick={() => void selectStudent(selectedStudent)}>Retry fee details</Button>
+              <Button type="button" variant="outline" className="mt-3" onClick={() => void selectStudent(selectedStudent,feeYear||undefined)}>Retry fee details</Button>
             </div>
           ) : installments.length === 0 ? (
             <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-5 text-center">
@@ -270,7 +282,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           onSuccess={() => {
             setSelectedInstallment(null);
 
-            void selectStudent(selectedStudent);
+            void selectStudent(selectedStudent,feeYear||undefined);
           }}
         />
       )}
@@ -294,7 +306,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
             }))}
           initialInstallmentId={cashfreeInstallment.id}
           onSuccess={() => {
-            void selectStudent(selectedStudent);
+            void selectStudent(selectedStudent,feeYear||undefined);
           }}
         />
       ) : null}

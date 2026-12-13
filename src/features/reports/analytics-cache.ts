@@ -22,7 +22,7 @@ export function getCachedSchoolReport(
 
   return unstable_cache(
     () => getSchoolReport(schoolId, input),
-    ["management-analytics-report-v1", ...key],
+    ["management-analytics-report-v2", ...key],
     {
       revalidate: ANALYTICS_CACHE_SECONDS,
       tags: [analyticsReportTag(schoolId)],

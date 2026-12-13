@@ -19,7 +19,7 @@ export async function getDecisionEvidence(scope: DecisionScope): Promise<Decisio
 ), enrollment_scope AS (
  SELECT en.id,en."classId",en."sectionId" FROM "StudentEnrollment" en
  JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
- WHERE en."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND en.active AND st.status='ACTIVE'
+ WHERE en."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND (EXISTS (SELECT 1 FROM "AcademicYear" ay WHERE ay.id=en."academicYearId" AND ay."schoolId"=en."schoolId" AND ay."endDate"::date<CURRENT_DATE) OR (en.active AND st.status='ACTIVE'))
  AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null})
 ), results AS (
  SELECT e.id AS exam_id,en.id AS enrollment_id,

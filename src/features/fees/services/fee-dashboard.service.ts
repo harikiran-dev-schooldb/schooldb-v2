@@ -33,6 +33,11 @@ export async function getFeeDashboard(
   schoolId: string,
   academicYearId?: string,
 ) {
+  if (!academicYearId) {
+    const current=await prisma.academicYear.findFirst({where:{schoolId,active:true},orderBy:{startDate:"desc"},select:{id:true}});
+    if(!current)throw new Error("No active academic year. Select an academic year first.");
+    academicYearId=current.id;
+  }
   const academicYearPaymentFilter = academicYearId
     ? {
         allocations: {

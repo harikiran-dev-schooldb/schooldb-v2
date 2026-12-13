@@ -210,6 +210,8 @@ internal data class AdminReport(
     val transportAssignments: Int = 0,
     val decisionDate: String? = null,
     val decisionMetrics: List<DecisionMetric> = emptyList(),
+    val multiYearTitle: String = "",
+    val multiYearMetrics: List<DecisionMetric> = emptyList(),
 )
 
 internal data class AdminUiState(
@@ -353,8 +355,35 @@ internal class AdminDashboardViewModel : ViewModel() {
                             add(DecisionMetric("Declining students (5+ points)", it.optInt("declining").toString()))
                         }
                     }
+                    val multiYear = data.optJSONObject("multiYear")
+                    val comparison = buildList {
+                        multiYear?.optJSONArray("metrics")?.let { rows ->
+                            for (index in 0 until rows.length()) {
+                                val row = rows.getJSONObject(index)
+                                fun display(key: String): String {
+                                    if (row.isNull(key)) return "—"
+                                    val value = row.optDouble(key)
+                                    return when (row.optString("unit")) {
+                                        "INR" -> formatMoney(value)
+                                        "%" -> formatPercent(value)
+                                        else -> formatNumber(value)
+                                    }
+                                }
+                                add(DecisionMetric(row.optString("label"), display("previous") + " → " + display("current")))
+                            }
+                        }
+                        multiYear?.optJSONObject("totals")?.let {
+                            if (it.optInt("previous") > 0) {
+                                add(DecisionMetric("Returned", it.optInt("returned").toString()))
+                                add(DecisionMetric("Graduated", it.optInt("graduated").toString()))
+                                add(DecisionMetric("Linked promotions", it.optInt("promoted").toString()))
+                            }
+                        }
+                    }
                     AdminReport(
                         available = true,
+                        multiYearTitle = multiYear?.let { it.optString("previousYear")+" → "+it.optString("currentYear") } ?: "",
+                        multiYearMetrics = comparison,
                         academicYear = scope.optString("academicYearName"),
                         from = scope.optString("from"),
                         to = scope.optString("to"),
@@ -1365,6 +1394,19 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> U
                         }
                     }
                     Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (report.multiYearMetrics.isNotEmpty()) item {
+            ReportPanel("Year-on-year intelligence", report.multiYearTitle + " · equal academic-year reporting periods") {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    report.multiYearMetrics.forEach { metric ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(metric.value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text("Roster and fee ledger are year-level snapshots.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
