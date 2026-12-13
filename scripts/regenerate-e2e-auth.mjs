@@ -46,8 +46,18 @@ try {
   await page.goto(new URL(`/${schoolSlug}/login`, baseUrl).toString(), {
     waitUntil: "domcontentloaded",
   });
-  await page.getByRole("button", { name: "Use email OTP instead" }).click();
-  await page.getByRole("textbox", { name: /email id/i }).fill(email);
+  const emailInput = page.getByRole("textbox", { name: /email id/i });
+  const emailModeButton = page.getByRole("button", {
+    name: "Use email OTP instead",
+  });
+
+  // Schools can make email OTP the primary login method or expose it as an
+  // alternative to mobile OTP. Support both valid policy configurations.
+  if (!(await emailInput.isVisible())) {
+    await emailModeButton.click();
+  }
+
+  await emailInput.fill(email);
   await page.getByRole("button", { name: "Send email OTP" }).click();
 
   const prompt = createInterface({ input: stdin, output: stdout });
