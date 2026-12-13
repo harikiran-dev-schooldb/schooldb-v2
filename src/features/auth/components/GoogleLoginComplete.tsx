@@ -112,7 +112,7 @@ function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; 
             <span className="text-xs font-semibold text-indigo-600">{busy === account.id ? "Opening…" : "Open"}</span>
           </button>
         ))}
-        <p className="text-xs leading-5 text-slate-500">Staff accounts sharing this email can use OTP sign-in. To choose another student later, start a new verified sign-in.</p>
+        <p className="text-xs leading-5 text-slate-500">Staff accounts sharing this email can use OTP sign-in. After signing in, use Switch account to open another linked student without another Google login.</p>
         <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-indigo-600">Back to sign-in</Link>
       </section>
     </main>
@@ -155,13 +155,20 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
             body: JSON.stringify({ schoolSlug }),
             cache: "no-store",
           });
-          const data = await res.json() as { token?: string; role?: string };
+          const data = await res.json() as { token?: string; role?: string; bindGoogleSwitch?: boolean };
           if (!res.ok || !data.token) throw new Error("Google session expired.");
           const result = await signIn.ticket({ ticket: data.token });
           if (result.error || signIn.status !== "complete") throw new Error("Clerk sign-in failed.");
           const destination = "/" + schoolSlug + (data.role && isSelfServiceRole(data.role) ? "/my" : "");
           const final = await signIn.finalize({
-            navigate: ({ decorateUrl }) => {
+            navigate: async ({ decorateUrl }) => {
+              if (data.bindGoogleSwitch) {
+                const bound = await fetch("/api/v1/account-switch", {
+                  method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug },
+                  body: JSON.stringify({ action: "bind-google" }), cache: "no-store",
+                });
+                if (!bound.ok) throw new Error("Google account switching could not be enabled.");
+              }
               setVerified(true);
               navigateAfterSchoolBrand(decorateUrl(destination));
             },
