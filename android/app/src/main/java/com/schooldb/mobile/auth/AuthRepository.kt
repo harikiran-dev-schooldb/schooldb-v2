@@ -38,7 +38,7 @@ class AuthRepository(
         )
         val token = response.optString("token").takeIf(String::isNotBlank)
             ?: throw AuthException("Google sign-in expired. Try again.")
-        return AccountSessionTicket(token, response.optString("switchProof").takeIf { it.isNotBlank() && it != "null" })
+        return AccountSessionTicket(token, response.optString("switchProof").takeIf { it.isNotBlank() && it != "null" }, response.optString("schoolSlug").takeIf { it.isNotBlank() && it != "null" })
     }
 
     fun verifyOtp(schoolSlug: String, phone: String, otp: String): VerifyResult {
@@ -128,6 +128,6 @@ class AuthRepository(
     }
 }
 
-data class AccountSessionTicket(val token: String, val switchProof: String? = null)
+data class AccountSessionTicket(val token: String, val switchProof: String? = null, val schoolSlug: String? = null)
 
 class AuthException(message: String) : Exception(message)
