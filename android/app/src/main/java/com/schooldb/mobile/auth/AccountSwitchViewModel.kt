@@ -41,7 +41,7 @@ class AccountSwitchViewModel(
             try {
                 val ticket = withContext(Dispatchers.IO) { repository.switch(account.id) }
                     ?: throw AuthException("The server did not return an account session.")
-                sessionManager.activate(ticket)
+                sessionManager.activate(ticket.token, ticket.switchProof)
                 onComplete()
             } catch (error: Exception) {
                 fail(error)

@@ -1,10 +1,12 @@
+import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
+import { GOOGLE_SELECTION_COOKIE, GOOGLE_SELECTION_TTL_MS, googleStudentChoices, sealGoogleSelection } from "@/features/auth/google-account-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
 import { uniqueGoogleAccount } from "@/features/auth/google-login-policy";
 import { encryptAndroidGoogleHandoff } from "@/features/auth/google-android-handoff";
-import { GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, exchangeGoogleCode, googleConfig, seal, stateSchema, unseal } from "@/features/auth/google-login";
+import { GOOGLE_COOKIE_OPTIONS, GOOGLE_ORIGIN, GOOGLE_STATE_COOKIE, GOOGLE_TICKET_COOKIE, exchangeGoogleCode, googleConfig, randomToken, seal, stateSchema, unseal } from "@/features/auth/google-login";
 import { effectivePrivacyPolicy, isAuthenticationMethodAvailable, recordAuthenticationEvent } from "@/features/privacy/privacy-policy";
 
 export const runtime = "nodejs";
@@ -28,6 +30,8 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(destination);
     response.cookies.set(GOOGLE_STATE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     if (!state?.androidChallenge) response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    response.cookies.set(GOOGLE_SWITCH_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
@@ -45,16 +49,36 @@ export async function GET(request: NextRequest) {
     if (!isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) return finish("denied");
     const accounts = await resolveEmailOtpAccounts(school.id, email);
     const selected = uniqueGoogleAccount(accounts);
-    if (!selected) return finish(accounts.length > 1 ? "ambiguous" : "denied");
+    if (!selected) {
+      const choices = googleStudentChoices(accounts);
+      if (!choices.length || choices.length > 20) return finish(accounts.length > 1 ? "ambiguous" : "denied");
+      // The chooser lives in the same browser for both web and Android.
+      // No ticket is issued until a specific eligible student is selected.
+      const proof = sealGoogleSelection({
+        schoolSlug: state.schoolSlug, email, candidateIds: choices.map(account => account.id),
+        nonce: randomToken(), expires: Date.now() + GOOGLE_SELECTION_TTL_MS,
+        androidChallenge: state.androidChallenge,
+      }, config.signingSecret);
+      const destination = new URL("/" + state.schoolSlug + "/login/google-complete?status=choose", GOOGLE_ORIGIN);
+      const response = NextResponse.redirect(destination);
+      response.cookies.set(GOOGLE_STATE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+      response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+      response.cookies.set(GOOGLE_SELECTION_COOKIE, proof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: GOOGLE_SELECTION_TTL_MS / 1000 });
+      response.headers.set("Cache-Control", "no-store");
+      response.headers.set("Referrer-Policy", "no-referrer");
+      return response;
+    }
     // Use the existing identity only. No Clerk users or school memberships are created.
     const client = await clerkClient();
     const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
     await recordAuthenticationEvent({ schoolId: school.id, userId: selected.id, method: "GOOGLE" });
     const expires = Date.now() + 60000;
+    const switchProof = selected.role === "STUDENT" ? createGoogleSwitchProof({ schoolSlug: state.schoolSlug, userId: selected.id, email }, config.signingSecret) : undefined;
     const response = state.androidChallenge
-      ? finish("ready", encryptAndroidGoogleHandoff({ schoolSlug: state.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: state.androidChallenge, expires }, config.signingSecret))
+      ? finish("ready", encryptAndroidGoogleHandoff({ schoolSlug: state.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: state.androidChallenge, expires, switchProof }, config.signingSecret))
       : finish("ready");
     if (!state.androidChallenge) {
+      if (switchProof) response.cookies.set(GOOGLE_SWITCH_COOKIE, switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
       response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: state.schoolSlug, ticket: ticket.token, role: selected.role, expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
     }
     await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Google identity verified; Clerk sign-in ticket issued." } }).catch(() => console.error("Google sign-in audit write failed"));

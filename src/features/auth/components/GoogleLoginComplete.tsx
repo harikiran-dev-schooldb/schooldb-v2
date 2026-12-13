@@ -1,6 +1,6 @@
 "use client";
 
-import { useSignIn, useUser } from "@clerk/nextjs";
+import { useClerk, useSignIn, useUser } from "@clerk/nextjs";
 import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 import Link from "next/link";
@@ -39,7 +39,88 @@ function AndroidGoogleComplete() {
   );
 }
 
+type GoogleStudentChoice = { id: string; name: string; detail: string };
+
+function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; schoolName: string }) {
+  const [accounts, setAccounts] = useState<GoogleStudentChoice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const submitting = useRef(false);
+  const endpoint = "/api/v1/public/auth/google/redeem";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-students", schoolSlug }),
+          cache: "no-store", signal: controller.signal,
+        });
+        const data = await response.json() as { accounts?: GoogleStudentChoice[] };
+        if (!response.ok || !Array.isArray(data.accounts) || !data.accounts.length) throw new Error("Expired");
+        if (!controller.signal.aborted) setAccounts(data.accounts);
+      } catch {
+        if (!controller.signal.aborted) setError("Your Google verification expired. Start sign-in again.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [schoolSlug]);
+
+  async function choose(accountId: string) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(accountId);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "select-student", schoolSlug, accountId }), cache: "no-store",
+      });
+      const data = await response.json() as { status?: string; code?: string; challenge?: string };
+      if (!response.ok) throw new Error("Selection expired");
+      const destination = new URL("/" + schoolSlug + "/login/google-complete", window.location.origin);
+      if (data.status === "ready") {
+        destination.searchParams.set("status", "ready");
+      } else if (data.status === "android" && data.code && data.challenge) {
+        destination.searchParams.set("status", "android");
+        destination.hash = new URLSearchParams({ status: "ready", code: data.code, challenge: data.challenge }).toString();
+      } else throw new Error("Invalid selection");
+      window.location.replace(destination.toString());
+    } catch {
+      setError("Could not complete this sign-in. Return to SchoolDB and start again.");
+      setBusy(null);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <section className="w-full max-w-md space-y-5 rounded-3xl border bg-white p-6 text-slate-900 shadow-xl sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">SchoolDB · {schoolName}</p>
+        <h1 className="text-2xl font-bold tracking-tight">Choose your student account</h1>
+        <p className="text-sm leading-6 text-slate-600">Your Google email is verified. Select the student whose school workspace you want to open.</p>
+        {loading && <p role="status" className="text-sm text-slate-500">Loading linked students…</p>}
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {!error && accounts.map(account => (
+          <button key={account.id} type="button" disabled={busy !== null} onClick={() => void choose(account.id)}
+            className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:border-indigo-500 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">{account.name.trim().charAt(0).toUpperCase() || "S"}</span>
+            <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{account.name}</span><span className="block text-xs text-slate-500">{account.detail}</span></span>
+            <span className="text-xs font-semibold text-indigo-600">{busy === account.id ? "Opening…" : "Open"}</span>
+          </button>
+        ))}
+        <p className="text-xs leading-5 text-slate-500">Staff accounts sharing this email can use OTP sign-in. After signing in, use Switch account to open another linked student without another Google login.</p>
+        <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-indigo-600">Back to sign-in</Link>
+      </section>
+    </main>
+  );
+}
+
 export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status }: { schoolSlug: string; schoolName: string; schoolLogo: string | null; status: string }) {
+  const clerk = useClerk();
   const { signIn, fetchStatus } = useSignIn();
   const { isLoaded, isSignedIn } = useUser();
   const started = useRef(false);
@@ -75,13 +156,26 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
             body: JSON.stringify({ schoolSlug }),
             cache: "no-store",
           });
-          const data = await res.json() as { token?: string; role?: string };
+          const data = await res.json() as { token?: string; role?: string; bindGoogleSwitch?: boolean };
           if (!res.ok || !data.token) throw new Error("Google session expired.");
           const result = await signIn.ticket({ ticket: data.token });
           if (result.error || signIn.status !== "complete") throw new Error("Clerk sign-in failed.");
           const destination = "/" + schoolSlug + (data.role && isSelfServiceRole(data.role) ? "/my" : "");
           const final = await signIn.finalize({
-            navigate: ({ decorateUrl }) => {
+            navigate: async ({ decorateUrl }) => {
+              if (data.bindGoogleSwitch) {
+                try {
+                  const token = await clerk.session?.getToken();
+                  const bound = await fetch("/api/v1/account-switch", {
+                    method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug, ...(token ? { Authorization: "Bearer " + token } : {}) },
+                    body: JSON.stringify({ action: "bind-google" }), cache: "no-store",
+                  });
+                  if (!bound.ok) throw new Error("Google account switching could not be enabled.");
+                } catch (error) {
+                  await clerk.session?.end().catch(() => undefined);
+                  throw error;
+                }
+              }
               setVerified(true);
               navigateAfterSchoolBrand(decorateUrl(destination));
             },
@@ -96,7 +190,7 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [status, isLoaded, isSignedIn, fetchStatus, schoolSlug, signIn]);
+  }, [status, isLoaded, isSignedIn, fetchStatus, schoolSlug, signIn, clerk]);
 
   const message = status === "ambiguous"
     ? "This email is associated with multiple accounts. Use OTP to choose your account."
@@ -110,6 +204,7 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
     return <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified={verified} />;
   }
 
+  if (status === "choose") return <GoogleStudentChooser schoolSlug={schoolSlug} schoolName={schoolName} />;
   if (status === "android") return <AndroidGoogleComplete />;
 
   return (

@@ -1,3 +1,5 @@
+import { GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
+import { GOOGLE_SELECTION_COOKIE } from "@/features/auth/google-account-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
@@ -28,6 +30,8 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(url);
   response.cookies.set(GOOGLE_STATE_COOKIE, seal(state.data, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 600 });
   if (!state.data.androidChallenge) response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(GOOGLE_SWITCH_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
   response.headers.set("Cache-Control", "no-store");
   return response;
 }

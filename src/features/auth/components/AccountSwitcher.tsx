@@ -45,7 +45,8 @@ export function AccountSwitcher({
   schoolName: string;
   schoolLogo: string | null;
 }) {
-  const { client, session, setActive } = useClerk();
+  const clerk = useClerk();
+  const { session } = clerk;
   const { fetchStatus, signIn } = useSignIn();
   const [accounts, setAccounts] = useState<AccountChoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +58,7 @@ export function AccountSwitcher({
     async function load() {
       try {
         const response = await fetch("/api/v1/account-switch", {
+          headers: { "x-school-slug": schoolSlug },
           cache: "no-store",
           signal: controller.signal,
         });
@@ -81,7 +83,7 @@ export function AccountSwitcher({
     }
     void load();
     return () => controller.abort();
-  }, []);
+  }, [schoolSlug]);
 
   async function navigateToPortal() {
     window.sessionStorage.setItem("schooldb-workspace-transition", schoolSlug);
@@ -95,27 +97,15 @@ export function AccountSwitcher({
     window.sessionStorage.setItem("schooldb-workspace-transition", schoolSlug);
     setError(null);
     try {
-      const existingSession = client.sessions.find(
-        (session) => session.user?.id === account.clerkUserId,
-      );
-      if (existingSession) {
-        await setActive({
-          session: existingSession.id,
-          navigate: async ({ decorateUrl }) => {
-            window.location.assign(decorateUrl(`/${schoolSlug}`));
-          },
-        });
-        return;
-      }
-
       const response = await fetch("/api/v1/account-switch", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug },
         body: JSON.stringify({ accountId: account.id }),
       });
       const result = (await response.json()) as ApiEnvelope<{
         current: boolean;
         token: string | null;
+        switchProof?: string;
       }>;
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Account switch failed.");
@@ -139,6 +129,19 @@ export function AccountSwitcher({
       }
       const finalizeResult = await signIn.finalize({
         navigate: async ({ decorateUrl }) => {
+          if (result.data.switchProof) {
+            try {
+              const token = await clerk.session?.getToken();
+              const bound = await fetch("/api/v1/account-switch", {
+                method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug, ...(token ? { Authorization: "Bearer " + token } : {}) },
+                body: JSON.stringify({ action: "bind-google", proof: result.data.switchProof }), cache: "no-store",
+              });
+              if (!bound.ok) throw new Error("Secure switching could not be renewed. Sign in again.");
+            } catch (error) {
+              await clerk.session?.end().catch(() => undefined);
+              throw error;
+            }
+          }
           window.location.assign(decorateUrl(`/${schoolSlug}`));
         },
       });
@@ -170,7 +173,7 @@ export function AccountSwitcher({
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Switch account or role</h1>
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Choose another profile linked to your verified mobile number. You will not need another OTP.
+            Choose another linked profile. No new Google sign-in or OTP is needed while switching access is valid.
           </p>
 
           {loading ? (

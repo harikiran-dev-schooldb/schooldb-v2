@@ -27,7 +27,7 @@ class AuthRepository(
         )
     }
 
-    fun redeemGoogleSignIn(schoolSlug: String, code: String, verifier: String): String {
+    fun redeemGoogleSignIn(schoolSlug: String, code: String, verifier: String): AccountSessionTicket {
         val response = post(
             path = "api/v1/public/auth/google/redeem",
             body = JSONObject()
@@ -36,8 +36,9 @@ class AuthRepository(
                 .put("code", code)
                 .put("verifier", verifier),
         )
-        return response.optString("token").takeIf(String::isNotBlank)
+        val token = response.optString("token").takeIf(String::isNotBlank)
             ?: throw AuthException("Google sign-in expired. Try again.")
+        return AccountSessionTicket(token, response.optString("switchProof").takeIf { it.isNotBlank() && it != "null" })
     }
 
     fun verifyOtp(schoolSlug: String, phone: String, otp: String): VerifyResult {
@@ -126,5 +127,7 @@ class AuthRepository(
         return VerifyResult.SignedIn(token)
     }
 }
+
+data class AccountSessionTicket(val token: String, val switchProof: String? = null)
 
 class AuthException(message: String) : Exception(message)

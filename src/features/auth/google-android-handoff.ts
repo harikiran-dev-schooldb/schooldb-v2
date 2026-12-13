@@ -14,6 +14,7 @@ const handoffSchema = z.object({
   ticket: z.string().min(1).max(3000),
   challenge: androidGoogleProof,
   expires: z.number().int(),
+  switchProof: z.string().max(2500).optional(),
 });
 
 function handoffKey(secret: string) {
@@ -39,7 +40,7 @@ export function redeemAndroidGoogleHandoff(input: z.infer<typeof androidGoogleRe
     const challenge = createHash("sha256").update(input.verifier).digest("base64url");
     if (!timingSafeEqual(Buffer.from(challenge), Buffer.from(result.data.challenge))) return null;
     // Clerk consumes this ticket on first use. A retry cannot mint another ticket.
-    return { ticket: result.data.ticket, userId: result.data.userId };
+    return { ticket: result.data.ticket, userId: result.data.userId, ...(result.data.switchProof ? { switchProof: result.data.switchProof } : {}) };
   } catch {
     return null;
   }

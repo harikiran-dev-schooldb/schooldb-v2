@@ -64,6 +64,7 @@ model AcademicPeriod {
 }
 
 model School {
+  googleAccountSwitchGrants     GoogleAccountSwitchGrant[]
   feeTermBalanceSnapshots        FeeTermBalanceSnapshot[]
   confidentialCareAudit          ConfidentialStudentCareAudit[]
   governancePolicies            GovernancePolicy[]
@@ -257,6 +258,7 @@ model SchoolCertificateSetting {
 }
 
 model User {
+  googleAccountSwitchGrants   GoogleAccountSwitchGrant[]
   id                          String                         @id @default(cuid())
   clerkUserId                 String                         @unique
   email                       String                         @unique
@@ -4190,4 +4192,21 @@ model FeeTermBalanceSnapshot {
   school         School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, academicYearId, termName, capturedAt], map: "fee_term_snapshot_scope_idx")
+}
+
+/// School-scoped Google verified email switching grant, bound to a Clerk session.
+model GoogleAccountSwitchGrant {
+  id          String   @id @default(cuid())
+  schoolId    String
+  userId      String
+  sessionHash String   @unique @db.VarChar(64)
+  emailHash   String   @db.VarChar(64)
+  nonceHash   String   @unique @db.VarChar(64)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, userId])
+  @@index([expiresAt])
 }
