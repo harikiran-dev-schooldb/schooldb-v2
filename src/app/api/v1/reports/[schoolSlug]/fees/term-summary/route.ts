@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
+import { studentTermBalances, matchesStudentTermStatus, STUDENT_TERM_STATUSES, type StudentTermStatus } from "@/features/reports/student-term-balances";
 import { EXPORT_QUERY_ROW_LIMIT, exportRowLimitResponse } from "@/lib/reports/limits";
 
 export const runtime = "nodejs";
@@ -15,6 +16,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const installmentName = q.get("installmentName")?.trim() || undefined;
   const paymentStatus = q.get("paymentStatus") || "ALL";
   if (!["ALL", "OUTSTANDING", "PENDING", "PARTIAL", "PAID", "WAIVED"].includes(paymentStatus)) return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
+  const studentStatus = q.get("studentPaymentStatus") || "ALL";
+  if (!(STUDENT_TERM_STATUSES as readonly string[]).includes(studentStatus)) return NextResponse.json({ error: "Invalid student payment status." }, { status: 400 });
+  if (studentStatus !== "ALL" && paymentStatus !== "ALL") return NextResponse.json({ error: "Choose either student or installment payment status." }, { status: 400 });
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
 
@@ -39,8 +43,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   });
   const limitResponse=exportRowLimitResponse(installments.length);
   if(limitResponse)return limitResponse;
-  const rows=installments.map(i=>{const e=i.studentFeeItem.studentFee.studentEnrollment;const payable=Number(i.payableAmount),paid=Number(i.paidAmount);return {studentId:e.student.id,admissionNo:e.student.admissionNo,student:e.student.fullName,className:e.class.name,sectionName:e.section.name,rollNo:e.rollNo,term:i.name,sequence:i.sequence,dueDate:i.dueDate,category:i.studentFeeItem.feeCategory.name,plan:i.studentFeeItem.studentFee.feePlan.name,amount:Number(i.amount),rteWaiver:Number(i.rteWaiver),concession:Number(i.concession),payable,paid,outstanding:Math.max(0,payable-paid),status:i.status};});
-  const title=`Fee Term Summary${installmentName ? ` - ${installmentName}` : ""}${paymentStatus === "ALL" ? "" : ` - ${paymentStatus}`}`;
+  const allocations=installments.map(i=>{const e=i.studentFeeItem.studentFee.studentEnrollment;const payable=Number(i.payableAmount),paid=Number(i.paidAmount);return {studentId:e.student.id,admissionNo:e.student.admissionNo,student:e.student.fullName,className:e.class.name,sectionName:e.section.name,rollNo:e.rollNo,term:i.name,sequence:i.sequence,dueDate:i.dueDate,category:i.studentFeeItem.feeCategory.name,plan:i.studentFeeItem.studentFee.feePlan.name,amount:Number(i.amount),rteWaiver:Number(i.rteWaiver),concession:Number(i.concession),payable,paid,outstanding:Math.max(0,payable-paid),status:i.status};});
+  const studentRows = studentTermBalances(allocations).filter(row => matchesStudentTermStatus(row, studentStatus as StudentTermStatus));
+  const includedKeys = new Set(studentRows.map(row => row.key));
+  const rows = allocations.filter(row => includedKeys.has(JSON.stringify([row.studentId, row.term])));
+  const title=`Fee Term Summary${installmentName ? ` - ${installmentName}` : ""}${paymentStatus === "ALL" ? "" : ` - installment ${paymentStatus}`}${studentStatus === "ALL" ? "" : ` - student ${studentStatus}`}`;
   const workbook=await createSchoolReportWorkbook({auditActor:tenant,schoolName:school.name,reportName:title,periodLabel:`Academic Year: ${year.name}`,sheetName:"Student Allocations",rows,columns:[
     {header:"S.No",key:"serial",width:8,value:(_r,i)=>i+1},{header:"Admission No",key:"admission",width:16,value:r=>r.admissionNo},{header:"Student Name",key:"student",width:30,value:r=>r.student},
     {header:"Class",key:"class",width:12,value:r=>r.className},{header:"Section",key:"section",width:10,value:r=>r.sectionName},{header:"Roll No",key:"roll",width:10,value:r=>r.rollNo},
@@ -56,6 +63,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   for(const g of groups.values())summary.addRow([g.className,g.sectionName,g.students.size,g.count,g.amount,g.rteWaiver,g.concession,g.payable,g.paid,g.outstanding,g.payable?g.paid/g.payable:0]);
   summary.getRow(5).font={bold:true};summary.getRow(5).eachCell(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF091540"}};c.font={bold:true,color:{argb:"FFFFFFFF"}};});
   for(let col=5;col<=10;col++)summary.getColumn(col).numFmt="₹#,##0.00";summary.getColumn(11).numFmt="0.00%";summary.columns=[{width:16},{width:12},{width:12},{width:14},{width:16},{width:16},{width:16},{width:16},{width:16},{width:16},{width:14}];summary.views=[{state:"frozen",ySplit:5}];
+  const studentSheet = workbook.addWorksheet("Student Term Balances");
+  studentSheet.addRow([title]);
+  studentSheet.addRow([`Current balances · Academic Year: ${year.name}${paymentStatus !== "ALL" ? " · Filtered installments only" : ""}`]);
+  studentSheet.addRow(["Admission No","Student Name","Class","Section","Term","Payable","Paid","Outstanding","Status"]);
+  for (const row of studentRows) studentSheet.addRow([row.admissionNo,row.student,row.className,row.sectionName,row.term,row.payable,row.paid,row.outstanding,row.status]);
+  studentSheet.getRow(3).font = { bold: true };
+  studentSheet.columns = [{width:16},{width:30},{width:14},{width:12},{width:22},{width:16},{width:16},{width:16},{width:15}];
+  for (let col = 6; col <= 8; col++) studentSheet.getColumn(col).numFmt = "₹#,##0.00";
+  studentSheet.views = [{state:"frozen",ySplit:3}];
   const buffer=await workbook.xlsx.writeBuffer();
   return new NextResponse(Buffer.from(buffer),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename="${safeReportFilename(school.name)}-fee-term-summary-${safeReportFilename(year.name)}.xlsx"`,"Cache-Control":"no-store"}});
 }
