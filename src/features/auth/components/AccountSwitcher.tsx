@@ -45,7 +45,8 @@ export function AccountSwitcher({
   schoolName: string;
   schoolLogo: string | null;
 }) {
-  const { session } = useClerk();
+  const clerk = useClerk();
+  const { session } = clerk;
   const { fetchStatus, signIn } = useSignIn();
   const [accounts, setAccounts] = useState<AccountChoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,11 +130,17 @@ export function AccountSwitcher({
       const finalizeResult = await signIn.finalize({
         navigate: async ({ decorateUrl }) => {
           if (result.data.switchProof) {
-            const bound = await fetch("/api/v1/account-switch", {
-              method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug },
-              body: JSON.stringify({ action: "bind-google", proof: result.data.switchProof }), cache: "no-store",
-            });
-            if (!bound.ok) throw new Error("Account opened but secure switching could not be renewed. Sign in again if needed.");
+            try {
+              const token = await clerk.session?.getToken();
+              const bound = await fetch("/api/v1/account-switch", {
+                method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug, ...(token ? { Authorization: "Bearer " + token } : {}) },
+                body: JSON.stringify({ action: "bind-google", proof: result.data.switchProof }), cache: "no-store",
+              });
+              if (!bound.ok) throw new Error("Secure switching could not be renewed. Sign in again.");
+            } catch (error) {
+              await clerk.session?.end().catch(() => undefined);
+              throw error;
+            }
           }
           window.location.assign(decorateUrl(`/${schoolSlug}`));
         },
