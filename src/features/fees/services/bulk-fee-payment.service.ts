@@ -147,7 +147,7 @@ export async function importBulkFeePayments(
 
               student: {
                 admissionNo,
-                schoolId,
+                schoolId, admissionNumberReused: false, archivedAdmissionNo: null,
                 status: { in: ["ACTIVE", "ALUMNI"] },
               },
             },
