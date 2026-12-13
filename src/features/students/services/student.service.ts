@@ -6,6 +6,7 @@ import { ListQuery } from "@/types/query";
 import { studentActivityService } from "./student-activity.service";
 import { safelyProvisionStudentLogin } from "@/features/auth/account-provisioning";
 import { prisma } from "@/lib/prisma";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { syncStudentRteWaivers } from "@/features/student-fees/services/rte-waiver.service";
 import { ApiError } from "@/lib/errors";
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
@@ -458,8 +459,10 @@ export const studentService = {
     status: StudentStatus,
     remarks?: string,
     performedByUserId?: string,
+    admissionCancellation = false,
   ) {
-    const student = await studentRepository.findById(id, schoolId);
+    const updated = await runSerializableTransaction(async (tx) => {
+    const student = await tx.student.findFirst({ where: { id, schoolId }, select: { status: true, admissionNo: true } });
 
     if (!student) {
       throw new Error("Student not found.");
@@ -469,7 +472,21 @@ export const studentService = {
       throw new Error("Student already has this status.");
     }
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const cancelledEnrollment = admissionCancellation ? await tx.studentEnrollment.findMany({ where: { schoolId, studentId: id, active: true }, select: { id: true }, take: 2 }) : [];
+    if (admissionCancellation && (student.status !== StudentStatus.ACTIVE || status !== StudentStatus.INACTIVE || !remarks?.trim() || cancelledEnrollment.length !== 1)) {
+      throw new ApiError(409, "Cancellation requires one active enrollment, an active student and a reason.");
+    }
+    const enrollmentId = cancelledEnrollment[0]?.id;
+    let feeAssignmentIds: string[] = [];
+    if (admissionCancellation && enrollmentId) {
+      const [orders, submissions, fees] = await Promise.all([
+        tx.cashfreePaymentOrder.count({ where: { schoolId, studentEnrollmentId: enrollmentId, feePaymentId: null, status: { in: ["CREATED", "ACTIVE", "REVIEW_REQUIRED"] } } }),
+        tx.directUpiPaymentSubmission.count({ where: { schoolId, studentEnrollmentId: enrollmentId, status: "PENDING" } }),
+        tx.studentFee.findMany({ where: { schoolId, studentEnrollmentId: enrollmentId, active: true }, select: { id: true } }),
+      ]);
+      if (orders || submissions) throw new ApiError(409, "Resolve pending online payments before cancelling this admission.");
+      feeAssignmentIds = fees.map(fee => fee.id);
+    }
       const changed = await tx.student.update({
         where: { id, schoolId },
         data: {
@@ -509,7 +526,8 @@ export const studentService = {
           studentId: id,
           performedByUserId,
           type: "STATUS_CHANGED",
-          title: "Student status changed",
+          ...(admissionCancellation ? { enrollmentId, sourceType: "ADMISSION_CANCELLATION", sourceId: enrollmentId } : {}),
+          title: admissionCancellation ? "Admission cancelled" : "Student status changed",
           description: `Student status changed from ${student.status} to ${status}${
             remarks ? `. Remark: ${remarks}` : "."
           }`,
@@ -518,6 +536,7 @@ export const studentService = {
             newStatus: status,
             remarks: remarks ?? null,
             operationalAccessClosed: status !== StudentStatus.ACTIVE,
+            ...(admissionCancellation ? { admissionCancelled: true, admissionNoAtCancellation: student.admissionNo, feeAssignmentIds } : {}),
           },
         },
       });
