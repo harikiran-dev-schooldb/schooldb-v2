@@ -1165,6 +1165,8 @@ private fun SupportStudentFilterDropdown(
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val filtered = options.filter { it.second.contains(query.trim(), ignoreCase = true) }
     val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = Muted,
@@ -1172,7 +1174,7 @@ private fun SupportStudentFilterDropdown(
         Spacer(Modifier.height(5.dp))
         Box {
             OutlinedButton(
-                onClick = { expanded = true },
+                onClick = { query = ""; expanded = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
                 shape = RoundedCornerShape(14.dp),
@@ -1189,7 +1191,9 @@ private fun SupportStudentFilterDropdown(
                 onDismissRequest = { expanded = false },
                 containerColor = Color.White,
             ) {
-                options.forEach { (value, optionLabel) ->
+                if (options.size > 6) OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Search " + label.lowercase()) }, singleLine = true, modifier = Modifier.padding(8.dp))
+                if (filtered.isEmpty()) Text("No matching options", Modifier.padding(12.dp))
+                filtered.forEach { (value, optionLabel) ->
                     DropdownMenuItem(
                         text = { Text(optionLabel) },
                         onClick = {

@@ -24,6 +24,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,6 +62,9 @@ import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import java.io.IOException
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -392,7 +398,7 @@ internal fun AdminHomeworkComposerScreen(
     var sectionId by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
-    var dueDate by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
+    var dueDate by rememberSaveable { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(1).toString()) }
     var confirm by rememberSaveable { mutableStateOf(false) }
 
     AutoSelectSyllabus(state.syllabi, syllabusId) { syllabusId = it }
@@ -404,7 +410,7 @@ internal fun AdminHomeworkComposerScreen(
 
     val requestBack = rememberFormBackAction(
         title.isNotBlank() || description.isNotBlank() || branchId.isNotBlank() ||
-            classId.isNotBlank() || sectionId.isNotBlank() || dueDate != LocalDate.now().plusDays(1).toString(),
+            classId.isNotBlank() || sectionId.isNotBlank() || dueDate != LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(1).toString(),
         state.saving, onBack,
     )
     LaunchedEffect(state.completed) {
@@ -449,10 +455,7 @@ internal fun AdminHomeworkComposerScreen(
                     colors = composerTextFieldColors())
             }
             item {
-                OutlinedTextField(dueDate, { dueDate = it.take(10) }, label = { Text("Due date") },
-                    supportingText = { Text("YYYY-MM-DD") }, isError = runCatching { LocalDate.parse(dueDate) }.isFailure, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-                    colors = composerTextFieldColors())
+                ComposerDateField("Due date", dueDate, !state.saving) { dueDate = it }
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
@@ -579,13 +582,15 @@ private fun ComposerPicker(
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val filtered = options.filter { it.label.contains(query.trim(), ignoreCase = true) }
     val selected = options.find { it.id == selectedId }
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Box {
             OutlinedButton(
-                onClick = { expanded = true },
+                onClick = { query = ""; expanded = true },
                 enabled = enabled && options.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -600,7 +605,9 @@ private fun ComposerPicker(
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { option ->
+                if (options.size > 6) OutlinedTextField(query, { query = it }, label = { Text("Search " + label.lowercase()) }, singleLine = true, modifier = Modifier.padding(8.dp))
+                if (filtered.isEmpty()) Text("No matching options", Modifier.padding(12.dp))
+                filtered.forEach { option ->
                     DropdownMenuItem(text = { Text(option.label) }, onClick = {
                         onSelect(option.id); expanded = false
                     })
@@ -644,4 +651,25 @@ private fun audienceLabel(
         }
     }
     return "the selected audience"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ComposerDateField(label: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
+        Text("$label: $value")
+    }
+    if (open) {
+        val millis = runCatching { LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
+        val state = rememberDatePickerState(initialSelectedDateMillis = millis)
+        DatePickerDialog(onDismissRequest = { open = false }, confirmButton = {
+            TextButton(enabled = state.selectedDateMillis != null, onClick = {
+                state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }
+                open = false
+            }) { Text("Select date") }
+        }, dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } }) {
+            DatePicker(state = state)
+        }
+    }
 }
