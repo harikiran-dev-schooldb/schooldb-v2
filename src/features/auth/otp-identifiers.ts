@@ -52,7 +52,7 @@ export function emailHash(schoolId: string, email: string) {
 
 /** New student identities use SchoolDB's verified OTP/Google flow, not
  * globally unique Clerk contact identifiers. Preserve legacy native accounts. */
-export function useSchoolDbStudentIdentifiers(input: {
+export function shouldUseSchoolDbStudentIdentifiers(input: {
   role: string;
   existingEmails?: readonly string[];
   existingPhones?: readonly string[];
