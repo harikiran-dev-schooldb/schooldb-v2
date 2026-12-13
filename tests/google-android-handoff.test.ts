@@ -30,3 +30,15 @@ test("Android handoff transports Google switch proof only with the correct verif
   });
   assert.equal(redeemAndroidGoogleHandoff({ schoolSlug, code, verifier: randomBytes(32).toString("base64url") }, secret, 999), null);
 });
+
+test("school-free Android redemption accepts only explicitly universal handoffs", () => {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const secret = "test-key";
+  const base = { schoolSlug: "demo", userId: "student", ticket: "ticket", challenge, expires: 1000 };
+  const code = encryptAndroidGoogleHandoff({ ...base, universal: true }, secret);
+  const input = androidGoogleRedeem.parse({ schoolSlug: "", verifier, code });
+  assert.deepEqual(redeemAndroidGoogleHandoff(input, secret, 999), { userId: "student", ticket: "ticket", schoolSlug: "demo" });
+  assert.equal(redeemAndroidGoogleHandoff({ ...input, schoolSlug: "other" }, secret, 999), null);
+  assert.equal(redeemAndroidGoogleHandoff({ ...input, code: encryptAndroidGoogleHandoff(base, secret) }, secret, 999), null);
+});
