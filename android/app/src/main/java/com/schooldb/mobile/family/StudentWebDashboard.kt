@@ -176,6 +176,30 @@ internal fun StudentWebDashboard(
                 }
             }
         }
+        if (details != null) {
+            item("student-today") {
+                StudentOverviewPanel("Today at school", "Attendance, assignments due and transport", "Attendance",
+                    { onOpen(StudentHomeDestination.ATTENDANCE) }) {
+                    familyTimeline(details, state.notifications, today, isParent = false)
+                        .filter { it.destination in setOf(FamilyTimelineDestination.ATTENDANCE,
+                            FamilyTimelineDestination.HOMEWORK, FamilyTimelineDestination.TRANSPORT) }
+                        .forEach { row ->
+                            val destination = when (row.destination) {
+                                FamilyTimelineDestination.HOMEWORK -> StudentHomeDestination.HOMEWORK
+                                FamilyTimelineDestination.TRANSPORT -> StudentHomeDestination.TRANSPORT
+                                else -> StudentHomeDestination.ATTENDANCE
+                            }
+                            val icon = when (destination) {
+                                StudentHomeDestination.HOMEWORK -> Icons.AutoMirrored.Outlined.Assignment
+                                StudentHomeDestination.TRANSPORT -> Icons.Outlined.DirectionsBus
+                                else -> Icons.Outlined.CalendarMonth
+                            }
+                            StudentPreviewRow(row.title, row.detail, icon,
+                                if (row.urgent) colors.error else colors.primary, { onOpen(destination) })
+                        }
+                }
+            }
+        }
         item("student-agenda") {
             StudentOverviewPanel("Next 7 days", "Published exams, homework and school events", "Calendar",
                 { onOpen(StudentHomeDestination.CALENDAR) }) {
@@ -185,7 +209,7 @@ internal fun StudentWebDashboard(
                     TextButton(onClick = onRefresh, enabled = !state.detailsLoading) { Text("Refresh agenda") }
                 } else {
                     val datedToday = agenda.count { it.date.take(10) == today.toString() }
-                    Text(datedToday.toString() + " dated today · " +
+                    Text((details?.agenda?.dueToday ?: datedToday).toString() + " dated today · " +
                         today.format(DateTimeFormatter.ofPattern("d MMM")) + " – " +
                         today.plusDays(6).format(DateTimeFormatter.ofPattern("d MMM")) + " IST",
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
