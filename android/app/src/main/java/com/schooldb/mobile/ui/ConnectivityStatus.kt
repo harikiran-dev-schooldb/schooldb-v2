@@ -1,9 +1,10 @@
 package com.schooldb.mobile.ui
 
-import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
@@ -25,53 +27,87 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import com.schooldb.mobile.network.PendingActionQueue
 
-@Composable
-fun rememberIsOnline(): State<Boolean> {
-    val context = LocalContext.current
-    return produceState(initialValue = context.hasValidatedNetwork(), context) {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        callbackFlow {
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) { trySend(context.hasValidatedNetwork()) }
-                override fun onLost(network: Network) { trySend(context.hasValidatedNetwork()) }
-                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                    trySend(context.hasValidatedNetwork())
-                }
-            }
-            manager.registerDefaultNetworkCallback(callback)
-            trySend(context.hasValidatedNetwork())
-            awaitClose { manager.unregisterNetworkCallback(callback) }
-        }.collect { value = it }
-    }
-}
+internal val LocalHasNetworkPath = compositionLocalOf { true }
 
 @Composable
+internal fun ObserveConnectivity(content: @Composable () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val manager = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
+    val hasNetworkPath by produceState(initialValue = true, manager) {
+        if (manager == null) return@produceState
+        callbackFlow {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                private var defaultNetwork: Network? = null
+
+                override fun onAvailable(network: Network) {
+                    defaultNetwork = network
+                }
+
+                override fun onLost(network: Network) {
+                    if (defaultNetwork != network) return
+                    defaultNetwork = null
+                    trySend(false)
+                }
+
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                    if (defaultNetwork == network) {
+                        trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+                    }
+                }
+            }
+            try {
+                // Serialize registration and the initial snapshot with subsequent callbacks.
+                manager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
+            } catch (_: SecurityException) {
+                trySend(true)
+                close()
+                return@callbackFlow
+            }
+            val active = manager.activeNetwork
+            trySend(active != null && manager.getNetworkCapabilities(active)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != false)
+            awaitClose { manager.unregisterNetworkCallback(callback) }
+        }.collectLatest { reachable ->
+            // Give Wi-Fi/cellular handoffs time to announce their replacement network.
+            if (!reachable) delay(400)
+            value = reachable
+        }
+    }
+    CompositionLocalProvider(LocalHasNetworkPath provides hasNetworkPath, content = content)
+}
+@Composable
 fun OfflineDataBanner(modifier: Modifier = Modifier) {
+    if (LocalHasNetworkPath.current) return
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 18.dp, vertical = 7.dp),
+            .background(colors.surfaceContainerHighest)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Outlined.CloudOff,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+            tint = colors.onSurfaceVariant,
         )
         Text(
-            "Offline · displayed information may be out of date",
+            "No network connection. Data may be out of date.",
             Modifier.padding(start = 8.dp),
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
@@ -90,7 +126,7 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
     var reviewOpen by remember { mutableStateOf(false) }
     if (reviewOpen) OfflineReviewDialog(onDismiss = { reviewOpen = false })
     if (pending <= 0 && review <= 0) return
-    val online by rememberIsOnline()
+    val online = LocalHasNetworkPath.current
     Row(
         modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.secondaryContainer)
@@ -108,11 +144,4 @@ fun PendingSyncBanner(modifier: Modifier = Modifier) {
         if (pending > 0) TextButton(onClick = { PendingActionQueue.retryNow() }, enabled = online) { Text(if (online) "Retry" else "Offline", fontSize = 12.sp) }
         if (review > 0) TextButton(onClick = { reviewOpen = true }) { Text("Review", fontSize = 12.sp) }
     }
-}
-
-private fun Context.hasValidatedNetwork(): Boolean {
-    val manager = getSystemService(ConnectivityManager::class.java)
-    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }

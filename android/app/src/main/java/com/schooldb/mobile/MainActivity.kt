@@ -9,6 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import com.schooldb.mobile.ui.ObserveConnectivity
 import com.schooldb.mobile.ui.SchoolDbApp
 import com.schooldb.mobile.ui.theme.SchoolDbTheme
 
@@ -27,14 +28,16 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             SchoolDbTheme {
-                SchoolDbApp(
-                    openNotificationId = openNotificationId.value,
-                    openNotificationDestination = openNotificationDestination.value,
-                    onNotificationOpened = {
-                        openNotificationId.value = null
-                        openNotificationDestination.value = null
-                    },
-                )
+                ObserveConnectivity {
+                    SchoolDbApp(
+                        openNotificationId = openNotificationId.value,
+                        openNotificationDestination = openNotificationDestination.value,
+                        onNotificationOpened = {
+                            openNotificationId.value = null
+                            openNotificationDestination.value = null
+                        },
+                    )
+                }
             }
         }
     }

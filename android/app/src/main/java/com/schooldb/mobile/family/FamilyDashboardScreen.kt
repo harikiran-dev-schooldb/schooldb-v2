@@ -123,7 +123,6 @@ import com.schooldb.mobile.ui.SchoolLogo
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
-import com.schooldb.mobile.ui.rememberIsOnline
 import com.schooldb.mobile.preferences.AppPreferences
 
 private val FamilyIndigo = Color(0xFF4F46E5)
@@ -221,7 +220,6 @@ fun FamilyDashboardScreen(
     var tab by rememberSaveable { mutableStateOf(FamilyTab.HOME) }
     var moreScreen by rememberSaveable { mutableStateOf("MENU") }
     var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
-    val isOnline by rememberIsOnline()
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
 
     BackHandler(enabled = tab != FamilyTab.HOME) {
@@ -283,7 +281,7 @@ fun FamilyDashboardScreen(
                     },
                     onSwitchAccount = onSwitchAccount,
                 )
-                if (!isOnline) OfflineDataBanner()
+                OfflineDataBanner()
             }
         },
         bottomBar = {
@@ -2955,10 +2953,9 @@ private fun HomeworkSummaryCard(item: FamilyHomework) = ColumnCard {
 private fun RowCard(content: @Composable RowScope.() -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
@@ -2968,9 +2965,9 @@ private fun RowCard(content: @Composable RowScope.() -> Unit) {
 private fun ColumnCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(Modifier.padding(16.dp), content = content)
@@ -2983,7 +2980,7 @@ private fun StatusText(status: String) = Text(status.lowercase().replaceFirstCha
 @Composable
 private fun SectionHeader(title: String, onRefresh: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
     }
 }

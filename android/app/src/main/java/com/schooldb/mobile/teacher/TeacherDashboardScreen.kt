@@ -105,7 +105,6 @@ import com.schooldb.mobile.ui.PendingSyncBanner
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
-import com.schooldb.mobile.ui.rememberIsOnline
 
 
 private val SchoolDbIndigo = Color(0xFF4F46E5)
@@ -262,7 +261,6 @@ private fun TeacherShell(
     val access = state.context?.teacherAccess ?: TeacherAccess()
     val canUseResults = access.exams && (access.results || access.marksEntry)
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
-    val isOnline by rememberIsOnline()
     var tab by rememberSaveable {
         mutableStateOf(
             if (preferences.startTab == StartTabPreference.ATTENDANCE && access.attendance) {
@@ -354,7 +352,7 @@ private fun TeacherShell(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            if (!isOnline) OfflineDataBanner()
+            OfflineDataBanner()
             PendingSyncBanner()
             Box(Modifier.fillMaxWidth().weight(1f)) {
             when (tab) {

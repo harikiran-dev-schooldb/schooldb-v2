@@ -32,6 +32,7 @@ class AuthenticatedApiClient(
         cacheTtlMillis: Long = 0L,
         forceRefresh: Boolean = false,
         useStaleCacheOnFailure: Boolean = cacheTtlMillis > 0L,
+        onOfflineCopy: () -> Unit = {},
     ): JSONObject {
         if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return request("GET", path)
         val userId = Clerk.activeUser?.id
@@ -46,7 +47,9 @@ class AuthenticatedApiClient(
             val canUseOfflineCopy = error is IOException ||
                 (error is ApiException && error.isRetryable)
             if (useStaleCacheOnFailure && canUseOfflineCopy) {
-                ApiResponseCache.readStale(cacheKey) ?: throw error
+                val cached = ApiResponseCache.readStale(cacheKey) ?: throw error
+                onOfflineCopy()
+                cached
             } else {
                 throw error
             }

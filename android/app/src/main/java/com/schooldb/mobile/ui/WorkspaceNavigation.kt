@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 internal data class WorkspaceDestination<T>(
     val key: T,
@@ -42,7 +42,8 @@ internal fun <T> WorkspaceNavigation(
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp, vertical = 3.dp),
+            Modifier.fillMaxWidth().selectableGroup().navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             destinations.forEach { item ->
@@ -60,7 +61,7 @@ internal fun <T> WorkspaceNavigation(
                 ) {
                     Box(
                         Modifier.size(width = 48.dp, height = 30.dp)
-                            .background(if (active) colors.primaryContainer else colors.surface, RoundedCornerShape(12.dp)),
+                            .background(if (active) colors.primaryContainer else colors.surface, MaterialTheme.shapes.medium),
                         contentAlignment = Alignment.Center,
                     ) {
                         BadgedBox(badge = {
@@ -71,7 +72,7 @@ internal fun <T> WorkspaceNavigation(
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(item.label, modifier = Modifier.fillMaxWidth(), color = if (active) colors.primary else colors.onSurfaceVariant,
-                        fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

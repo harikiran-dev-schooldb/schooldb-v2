@@ -14,11 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RoyalBlue = Color(0xFF4338CA)
-private val ElectricViolet = Color(0xFF7C3AED)
-private val Ink = Color(0xFF0F172A)
-private val Mist = Color(0xFFF5F7FA)
-private val Ice = Color(0xFFEEF2FF)
+private val RoyalBlue = Color(0xFF3C36B5)
+private val ElectricViolet = Color(0xFF65478D)
+private val Ink = Color(0xFF141B2D)
+private val Mist = Color(0xFFF4F6FB)
+private val Ice = Color(0xFFEAEAFF)
 
 private val LightColors = lightColorScheme(
     primary = RoyalBlue,
@@ -35,10 +35,10 @@ private val LightColors = lightColorScheme(
     surface = Color.White,
     onSurface = Ink,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFBFCFF),
-    surfaceContainer = Color(0xFFF8FAFF),
-    surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = Color(0xFFF1F4FA),
+    surfaceContainerLow = Color(0xFFF9FAFF),
+    surfaceContainer = Color(0xFFF1F3FA),
+    surfaceContainerHigh = Color(0xFFEAEDF7),
+    surfaceContainerHighest = Color(0xFFE4E8F4),
     surfaceVariant = Color(0xFFF0F3FA),
     onSurfaceVariant = Color(0xFF475569),
     outline = Color(0xFFCBD2E1),
@@ -81,8 +81,8 @@ private val PremiumTypography = Typography(
         fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.25).sp),
     headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
         fontSize = 23.sp, lineHeight = 30.sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp, lineHeight = 27.sp),
+    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+        fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.25).sp),
     titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp, lineHeight = 23.sp, letterSpacing = 0.sp),
     titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
@@ -97,14 +97,16 @@ private val PremiumTypography = Typography(
         fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.15.sp),
+    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.1.sp),
 )
 
 private val PremiumShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable

@@ -91,7 +91,6 @@ import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.teacher.MobileContext
 import com.schooldb.mobile.ui.ConnectionStateScreen
 import com.schooldb.mobile.ui.OfflineDataBanner
-import com.schooldb.mobile.ui.rememberIsOnline
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
@@ -224,6 +223,7 @@ internal data class AdminUiState(
     val report: AdminReport? = null,
     val reportLoading: Boolean = false,
     val reportError: String? = null,
+    val reportFromOfflineCopy: Boolean = false,
 )
 
 internal class AdminDashboardViewModel : ViewModel() {
@@ -318,10 +318,14 @@ internal class AdminDashboardViewModel : ViewModel() {
         mutableState.value = mutableState.value.copy(reportLoading = true, reportError = null)
         viewModelScope.launch {
             try {
-                val data = withContext(Dispatchers.IO) {
+                val (data, fromOfflineCopy) = withContext(Dispatchers.IO) {
                     val path = "api/v1/mobile/admin/reports" + (selectedReportYear?.let { "?academicYearId=" + android.net.Uri.encode(it) } ?: "")
-                    api.get(path, cacheTtlMillis = 300_000L,
-                        forceRefresh = forceRefresh)
+                    var fromOfflineCopy = false
+                    val data = api.get(
+                        path, cacheTtlMillis = 300_000L, forceRefresh = forceRefresh,
+                        onOfflineCopy = { fromOfflineCopy = true },
+                    )
+                    data to fromOfflineCopy
                 }
                 val years = data.optJSONArray("academicYears")?.let { rows -> (0 until rows.length()).map { index -> rows.getJSONObject(index).let { ReportYear(it.optString("id"),it.optString("name"),it.optBoolean("active")) } } } ?: emptyList()
                 val report = if (!data.optBoolean("available")) AdminReport(available = false, academicYears = years) else {
@@ -427,7 +431,10 @@ internal class AdminDashboardViewModel : ViewModel() {
                         decisionMetrics = decisionMetrics,
                     )
                 }
-                mutableState.value = mutableState.value.copy(report = report, reportLoading = false, reportError = null)
+                mutableState.value = mutableState.value.copy(
+                    report = report, reportLoading = false, reportError = null,
+                    reportFromOfflineCopy = fromOfflineCopy,
+                )
             } catch (error: Exception) {
                 mutableState.value = mutableState.value.copy(
                     reportLoading = false,
@@ -452,7 +459,6 @@ fun AdminDashboardScreen(
 ) {
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isOnline by rememberIsOnline()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
     val hasDashboard = "DASHBOARD" in school.staffModules
     val hasReports = isAdministrator && "REPORTS" in school.staffModules
@@ -597,7 +603,7 @@ fun AdminDashboardScreen(
                     }
                 },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (school.staffModules.any { it in setOf("STUDENTS","ADMISSIONS","SUPPORT") }) SchoolDbHeaderAction(onClick = { showGlobalSearch = true }) { Icon(Lucide.Search, contentDescription = "Search SchoolDB", modifier = Modifier.size(20.dp)) }
                     if (isAdministrator) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
@@ -608,7 +614,6 @@ fun AdminDashboardScreen(
                                 modifier = Modifier.size(20.dp))
                         }
                     }
-                    Spacer(Modifier.width(9.dp))
                     Surface(onClick = onSwitchAccount, modifier = Modifier.size(42.dp),
                         shape = CircleShape, color = Color.Transparent) {
                         StudentAvatar(
@@ -621,7 +626,7 @@ fun AdminDashboardScreen(
                     }
                 }
             }
-            if (!isOnline) OfflineDataBanner()
+            OfflineDataBanner()
           }
         },
     ) { padding ->
@@ -1332,6 +1337,7 @@ private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier
 @Composable
 private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (String) -> Unit, onRetry: () -> Unit) {
     val report = state.report
+    var decisionExpanded by rememberSaveable { mutableStateOf(false) }
     if (report == null) {
         if (state.reportLoading || state.reportError == null) {
             AdminReportSkeleton(modifier)
@@ -1398,9 +1404,14 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                 }
             }
         }
+        if (state.reportFromOfflineCopy || state.reportError != null) item {
+            ReportPanel("Report freshness", state.reportError ?: "Showing the last saved report. SchoolDB could not refresh it.") {
+                TextButton(onClick = onRetry, enabled = !state.reportLoading) { Text("Refresh report") }
+            }
+        }
         if (report.decisionMetrics.isNotEmpty()) item {
             ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (decisionExpanded) Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     report.decisionMetrics.forEach { metric ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -1408,6 +1419,9 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                         }
                     }
                     Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { decisionExpanded = !decisionExpanded }) {
+                    Text(if (decisionExpanded) "Hide decision metrics" else "Show decision metrics")
                 }
             }
         }
@@ -1419,7 +1433,6 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                     }
                 }
                 if (state.reportLoading) Text("Loading selected year…", style = MaterialTheme.typography.bodySmall)
-                state.reportError?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = onRetry) { Text("Retry selected year") } }
             }
         }
         if (report.multiYearMetrics.isNotEmpty()) item {
@@ -2080,7 +2093,7 @@ private fun ReportMetric(label: String, value: String, modifier: Modifier = Modi
 @Composable
 private fun ReportPanel(title: String, subtitle: String, content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
+        shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall,

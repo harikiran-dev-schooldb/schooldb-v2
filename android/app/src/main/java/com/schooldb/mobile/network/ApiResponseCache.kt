@@ -8,7 +8,6 @@ import org.json.JSONArray
 
 object ApiResponseCache {
     private const val DIRECTORY_NAME = "schooldb_api_cache_v4"
-    private const val MAX_STALE_AGE_MILLIS = 24 * 60 * 60 * 1000L
     private const val MAX_CACHE_BYTES = 12L * 1024 * 1024
     private const val MAX_CACHE_ENTRIES = 96
     private lateinit var directory: File
@@ -60,11 +59,11 @@ object ApiResponseCache {
                 file.delete()
                 return null
             }
-        val savedAt = envelope.optLong("savedAt")
-        if (savedAt == 0L || System.currentTimeMillis() - savedAt > maxAgeMillis) {
+        val age = cacheEntryAge(envelope.optLong("savedAt"), System.currentTimeMillis(), maxAgeMillis)
+        if (age == CacheEntryAge.EXPIRED) {
             file.delete()
-            return null
         }
+        if (age != CacheEntryAge.FRESH) return null
         file.setLastModified(System.currentTimeMillis())
         val payload = envelope.optJSONObject("payload") ?: return null
         if (containsContactValue(payload)) { file.delete(); return null }
@@ -95,6 +94,17 @@ object ApiResponseCache {
     private fun digest(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
         .joinToString("") { "%02x".format(it) }
+}
+
+private const val MAX_STALE_AGE_MILLIS = 24 * 60 * 60 * 1000L
+
+internal enum class CacheEntryAge { FRESH, STALE, EXPIRED }
+
+internal fun cacheEntryAge(savedAt: Long, now: Long, freshForMillis: Long): CacheEntryAge {
+    if (savedAt <= 0L || savedAt > now || now - savedAt > MAX_STALE_AGE_MILLIS) {
+        return CacheEntryAge.EXPIRED
+    }
+    return if (now - savedAt <= freshForMillis) CacheEntryAge.FRESH else CacheEntryAge.STALE
 }
 
 // Reject structured phone/contact data even when a caller accidentally opts
