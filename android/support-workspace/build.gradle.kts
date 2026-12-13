@@ -74,6 +74,7 @@ android {
         // Embedded push must use the host's registration lifecycle, not the
         // standalone application's Firebase register/unregister worker.
         buildConfigField("boolean", "FIREBASE_CONFIGURED", "false")
+        buildConfigField("boolean", "EMBEDDED_WORKSPACE", "true")
         buildConfigField("int", "VERSION_CODE", (versionCodeOverride ?: trackedVersionCode).toString())
         buildConfigField("String", "VERSION_NAME", "\"0.4.0\"")
         resValue("string", "brand_app_name", "School Support")
