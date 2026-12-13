@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +39,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
     resolver: zodResolver(classSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const syllabusId = useWatch({ control: form.control, name: "syllabusId" });
   const branchId = useWatch({ control: form.control, name: "branchId" });
@@ -136,6 +139,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       <section className="rounded-2xl border border-border/70 bg-muted/20 p-5 sm:p-6">
         <div className="mb-6">
           <p className="text-sm font-semibold text-foreground">

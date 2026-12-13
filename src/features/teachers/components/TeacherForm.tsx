@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -89,6 +91,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
     resolver: zodResolver(teacherSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const gender = useWatch({
     control: form.control,
@@ -215,6 +218,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       {/* Personal information */}
       <div>
         <div className="mb-4 flex items-center gap-3">

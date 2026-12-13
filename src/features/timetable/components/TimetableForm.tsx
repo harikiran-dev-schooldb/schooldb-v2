@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,6 +59,7 @@ export function TimetableForm({ mode, timetableId, onSuccess, initialSelection }
       ...initialSelection,
     },
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const academicYearId = useWatch({
     control: form.control,
@@ -197,6 +200,7 @@ export function TimetableForm({ mode, timetableId, onSuccess, initialSelection }
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       {/* Academic Configuration */}
       <div className="space-y-5">
         <div>

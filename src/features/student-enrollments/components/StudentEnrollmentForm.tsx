@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -97,6 +99,7 @@ export function StudentEnrollmentForm({
     resolver: zodResolver(studentEnrollmentSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const studentId = useWatch({
     control: form.control,
@@ -302,6 +305,7 @@ export function StudentEnrollmentForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="grid gap-4 md:grid-cols-2"
       >
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       {/* Academic Year */}
       <FormField
         label="Academic Year"

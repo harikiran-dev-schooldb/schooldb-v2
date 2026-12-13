@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 
 import { useForm, useWatch } from "react-hook-form";
@@ -46,6 +48,7 @@ export function SubjectForm({ mode, subjectId, onSuccess }: Props) {
     resolver: zodResolver(subjectSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   // Replace form.watch() with useWatch()
   const subjectType = useWatch({
@@ -147,6 +150,7 @@ export function SubjectForm({ mode, subjectId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <FormField

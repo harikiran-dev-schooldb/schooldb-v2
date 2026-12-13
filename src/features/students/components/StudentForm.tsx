@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -237,6 +239,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
     resolver: zodResolver(createStudentSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const gender = useWatch({ control: form.control, name: "gender" });
   const status = useWatch({ control: form.control, name: "status" });
@@ -297,7 +300,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
     };
   }, [mode, studentId, form]);
 
-  async function onSubmit() {
+  async function onSubmit(values: StudentFormOutput) {
     try {
       setLoading(true);
       const isCreate = mode === "create";
@@ -306,7 +309,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
         {
           method: isCreate ? "POST" : "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form.getValues()),
+          body: JSON.stringify(values),
         },
       );
       const result = await res.json();
@@ -346,6 +349,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       <FormSection
         title="Student identity"
         description="Core identity, admission and account information. Fields marked with * are mandatory."

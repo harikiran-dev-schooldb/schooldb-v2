@@ -1,5 +1,7 @@
 "use client";
 
+import {useFormProtection} from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -94,6 +96,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     resolver: zodResolver(feePlanSchema),
     defaultValues,
   });
+  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -194,8 +197,9 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
             (item: {
               _count?: {
                 installments: number;
+                customInstallments?:number;
               };
-            }) => (item._count?.installments ?? 0) > 0,
+            }) => (item._count?.installments ?? 0) > 0||(item._count?.customInstallments??0)>0,
           ) ?? false;
 
         setHasGeneratedInstallments(hasInstallments);
