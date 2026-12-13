@@ -154,6 +154,8 @@ const knownRoutes = [
 
 export function resolveConfiguredRoute(relativePath: string) {
   const normalizedPath = relativePath.replace(/^\/+|\/+$/g, "");
+  // Legacy receipt links redirect to the canonical protected receipt page.
+  if (normalizedPath === "fee-receipts" || normalizedPath.startsWith("fee-receipts/")) return "fees/receipts";
   // Privacy & Security is a protected Settings sub-page. Keep it under the
   // existing Settings entitlement so a direct load or hard refresh is handled
   // exactly like the Settings page instead of falling through to the 404 guard.
