@@ -42,8 +42,8 @@ fun <T> WorkspaceNavigation(
     ) {
         Row(
             Modifier.fillMaxWidth().selectableGroup().navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             destinations.forEach { item ->
                 val active = selected == item.key
@@ -56,7 +56,7 @@ fun <T> WorkspaceNavigation(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(item.key)
                             }
-                        }.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+                        }.heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -67,10 +67,10 @@ fun <T> WorkspaceNavigation(
                         BadgedBox(badge = {
                             if (item.badge > 0) Badge { Text(if (item.badge > 99) "99+" else item.badge.toString()) }
                         }) {
-                            Icon(item.icon, contentDescription = null, tint = if (active) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                            Icon(item.icon, contentDescription = null, tint = if (active) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
                         }
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(item.label, modifier = Modifier.fillMaxWidth(), color = if (active) colors.primary else colors.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
