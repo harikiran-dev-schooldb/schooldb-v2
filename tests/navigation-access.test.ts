@@ -104,3 +104,23 @@ test("the Contact Vault guide inherits school settings access and tenant scope",
   assert.equal(isMemberSchoolPathAllowed(disabled, schoolAdmin, path, "demo"), false);
   assert.equal(isMemberSchoolPathAllowed(enabled, schoolAdmin, path, "other"), false);
 });
+
+test("receipt details inherit payment-history role access without relaxing package or tenant boundaries",()=>{
+  const school={routeAccessRestricted:true,allowedRoutes:["fees/receipts"]};
+  const disabled={routeAccessRestricted:true,allowedRoutes:["fees/payments"]};
+  const receipt="/demo/fees/receipts/demo-receipt";
+  const legacy="/demo/fee-receipts/demo-receipt";
+  for(const role of ["SUPER_ADMIN","SCHOOL_ADMIN","ACCOUNTANT"]){
+    const member={...schoolAdmin,role};
+    assert.equal(isMemberSchoolPathAllowed(school,member,receipt,"demo"),true,role);
+    assert.equal(isMemberSchoolPathAllowed(school,member,legacy,"demo"),true,role);
+    assert.equal(isMemberSchoolPathAllowed(disabled,member,receipt,"demo"),false,role);
+    assert.equal(isMemberSchoolPathAllowed(disabled,member,legacy,"demo"),false,role);
+    assert.equal(isMemberSchoolPathAllowed(school,member,receipt,"other"),false,role);
+  }
+  for(const role of ["TEACHER","RECEPTIONIST","PARENT","STUDENT"]){
+    assert.equal(isMemberSchoolPathAllowed(school,{...schoolAdmin,role},receipt,"demo"),false,role);
+  }
+  assert.equal(isMemberSchoolPathAllowed(school,{role:"ACCOUNTANT",customPermissionsEnabled:true,permissions:[]},receipt,"demo"),false);
+  assert.equal(isMemberSchoolPathAllowed(school,{role:"ACCOUNTANT",customPermissionsEnabled:true,permissions:["FEES:VIEW"]},receipt,"demo"),true);
+});
