@@ -1,3 +1,6 @@
+import { resolveUniversalGoogleAccounts } from "@/features/auth/universal-google-accounts";
+import { UNIVERSAL_GOOGLE_COOKIE, eligibleUniversalChoices, openUniversalGoogle } from "@/features/auth/universal-google-selection";
+import { issueUniversalGoogleTicket } from "@/features/auth/universal-google-ticket";
 import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
 import { GOOGLE_SELECTION_COOKIE, eligibleGoogleStudentChoices, openGoogleSelection } from "@/features/auth/google-account-selection";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
@@ -15,6 +18,35 @@ export async function POST(request: NextRequest) {
   const config = googleConfig();
   if (!config || request.nextUrl.origin !== GOOGLE_ORIGIN) return NextResponse.json({ error: "Google sign-in unavailable." }, { status: 403 });
   const body = await request.json().catch(() => null);
+  if (body?.action === "list-workspaces" || body?.action === "select-workspace") {
+    const headers = { "Cache-Control": "no-store" };
+    const expired = () => NextResponse.json({ error: "Google verification expired. Sign in again." }, { status: 401, headers });
+    if (request.headers.get("origin") !== GOOGLE_ORIGIN) return expired();
+    const proof = openUniversalGoogle(request.cookies.get(UNIVERSAL_GOOGLE_COOKIE)?.value, config.signingSecret);
+    if (!proof || (!proof.androidChallenge && (await auth()).userId)) return expired();
+    try {
+      const choices = eligibleUniversalChoices(proof, await resolveUniversalGoogleAccounts(proof.email));
+      if (!choices.length) return expired();
+      if (body.action === "list-workspaces") return NextResponse.json({
+        accounts: choices.map(({ id, name, detail, role, schoolSlug, schoolName }) => ({ id, name, detail, role, schoolSlug, schoolName })),
+      }, { headers });
+      const selected = choices.find(account => account.id === body.accountId && account.schoolSlug === body.schoolSlug);
+      if (!selected || !(await consumeRateLimit("universal-google-selection", proof.nonce, 1, 600_000)).allowed) return expired();
+      const issued = await issueUniversalGoogleTicket(selected, proof.email, proof.androidChallenge, config.signingSecret);
+      const response = proof.androidChallenge
+        ? NextResponse.json({ status: "android", challenge: proof.androidChallenge, code: issued.code }, { headers })
+        : NextResponse.json({ status: "ready", schoolSlug: issued.schoolSlug }, { headers });
+      response.cookies.set(UNIVERSAL_GOOGLE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+      if (!proof.androidChallenge) {
+        response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: issued.schoolSlug, ticket: issued.ticket, role: issued.role, expires: issued.expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
+        if (issued.switchProof) response.cookies.set(GOOGLE_SWITCH_COOKIE, issued.switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
+      }
+      return response;
+    } catch {
+      console.error("Universal Google workspace selection failed");
+      return NextResponse.json({ error: "Unable to complete sign-in." }, { status: 503, headers });
+    }
+  }
   if (body?.action === "list-students" || body?.action === "select-student") {
     const headers = { "Cache-Control": "no-store" };
     const expired = () => NextResponse.json({ error: "Google verification expired. Start sign-in again." }, { status: 401, headers });
@@ -64,18 +96,20 @@ export async function POST(request: NextRequest) {
     if (!input.success) return expired();
     const handoff = redeemAndroidGoogleHandoff(input.data, config.signingSecret);
     if (!handoff) return expired();
+    const schoolSlug = handoff.schoolSlug ?? input.data.schoolSlug;
+    if (!schoolSlug) return expired();
     try {
       const membership = await prisma.membership.findFirst({
-        where: { userId: handoff.userId, isActive: true, school: { slug: input.data.schoolSlug } },
+        where: { userId: handoff.userId, isActive: true, school: { slug: schoolSlug } },
         select: { role: true, user: { select: { clerkUserId: true } }, school: { select: { privacyPolicy: true } } },
       });
       if (!membership || !isAuthenticationMethodAvailable(effectivePrivacyPolicy(membership.school.privacyPolicy), "GOOGLE")) return expired();
       // Like mobile OTP, set the verified school context for the native session.
       const client = await clerkClient();
       await client.users.updateUserMetadata(membership.user.clerkUserId, {
-        publicMetadata: { schoolSlug: input.data.schoolSlug, role: membership.role },
+        publicMetadata: { schoolSlug, role: membership.role },
       });
-      return NextResponse.json({ token: handoff.ticket, switchProof: handoff.switchProof }, { headers });
+      return NextResponse.json({ token: handoff.ticket, switchProof: handoff.switchProof, schoolSlug }, { headers });
     } catch {
       return NextResponse.json({ error: "Google sign-in is temporarily unavailable." }, { status: 503, headers });
     }
