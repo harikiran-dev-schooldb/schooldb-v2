@@ -5,9 +5,20 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import {FormProtectionContext,type FormProtectionState} from "@/components/common/forms/form-protection";
 
-function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog({onOpenChange,...props}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const states=React.useRef(new Map<string,FormProtectionState>());
+  const register=React.useCallback((id:string,state:FormProtectionState|null)=>{if(state)states.current.set(id,state);else states.current.delete(id);},[]);
+  function handleOpenChange(open:boolean){
+    if(!open){
+      const flags=[...states.current.values()];
+      if(flags.some(flag=>flag.busy))return;
+      if(flags.some(flag=>flag.dirty)&&!window.confirm("Discard unsaved changes?"))return;
+    }
+    onOpenChange?.(open);
+  }
+  return <FormProtectionContext.Provider value={register}><DialogPrimitive.Root data-slot="dialog" {...props} onOpenChange={handleOpenChange}/></FormProtectionContext.Provider>;
 }
 
 function DialogTrigger(

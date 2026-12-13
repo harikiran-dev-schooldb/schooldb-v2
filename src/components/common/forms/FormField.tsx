@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { FormFieldContext } from "./form-field-context";
 
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -22,10 +23,12 @@ export function FormField({
   description,
   className,
 }: Props) {
+  const id=useId();
+  const messageId=description||error?id+"-message":undefined;
   return (
     <div className={cn("space-y-2.5", className)}>
       <div className="flex items-center justify-between gap-3">
-        <Label
+        <Label id={id+"-label"} htmlFor={id}
           className={cn(
             "text-sm font-semibold tracking-tight text-foreground",
             error && "text-destructive",
@@ -34,7 +37,7 @@ export function FormField({
           {label}
 
           {required && (
-            <span className="ml-1 text-destructive" aria-hidden="true">
+            <span className="ml-1 text-red-600 dark:text-red-400" aria-hidden="true">
               *
             </span>
           )}
@@ -54,15 +57,15 @@ export function FormField({
             "[&>input]:border-destructive/60 [&>input]:ring-4 [&>input]:ring-destructive/10",
         )}
       >
-        {children}
+        <FormFieldContext.Provider value={{id,labelId:id+"-label",descriptionId:messageId,required,invalid:Boolean(error)}}>{children}</FormFieldContext.Provider>
       </div>
 
       {description && !error && (
-        <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+        <p id={messageId} className="text-xs leading-5 text-muted-foreground">{description}</p>
       )}
 
       {error && (
-        <p className="flex items-center gap-1.5 text-xs font-medium leading-5 text-destructive">
+        <p id={messageId} role="alert" className="flex items-center gap-1.5 text-xs font-medium leading-5 text-destructive">
           <span className="size-1 rounded-full bg-destructive" />
           {error}
         </p>

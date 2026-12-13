@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { customInstallmentSchema } from "./custom-installment.schema";
-import { validMoney } from "@/lib/form-validation";
+import { customInstallmentSchema } from "./custom-installment.schema.ts";
+import { validMoney } from "../../../lib/form-validation.ts";
 
 export const feePlanItemSchema = z.object({
   feeCategoryId: z.string().min(1),

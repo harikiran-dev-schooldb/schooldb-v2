@@ -201,7 +201,7 @@ export const feePlanService = {
     const hasGeneratedInstallments =
       existing.items.some(
         (item) =>
-          (item._count?.installments ?? 0) > 0,
+          (item._count?.installments ?? 0) > 0||(item._count?.customInstallments??0)>0,
       );
 
     if (hasGeneratedInstallments) {

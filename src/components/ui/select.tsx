@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -28,6 +29,7 @@ function SelectTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
+  const fieldA11y=useFieldAccessibility();
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -37,6 +39,7 @@ function SelectTrigger({
         "[&>span]:line-clamp-1",
         className,
       )}
+      {...fieldA11y}
       {...props}
     >
       {children}

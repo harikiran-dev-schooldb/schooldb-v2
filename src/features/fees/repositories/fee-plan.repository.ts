@@ -26,6 +26,7 @@ export const feePlanRepository = {
     _count: {
       select: {
         installments: true,
+        customInstallments: true,
       },
     },
   },
@@ -63,6 +64,7 @@ export const feePlanRepository = {
     _count: {
       select: {
         installments: true,
+        customInstallments: true,
       },
     },
   },
@@ -100,6 +102,7 @@ export const feePlanRepository = {
           _count: {
             select: {
               installments: true,
+        customInstallments: true,
             },
           },
         },
@@ -204,6 +207,7 @@ export const feePlanRepository = {
             _count: {
               select: {
                 installments: true,
+        customInstallments: true,
               },
             },
           },
@@ -216,7 +220,7 @@ export const feePlanRepository = {
     }
 
     const hasInstallments = existing.items.some(
-      (item) => item._count.installments > 0,
+      (item) => item._count.installments > 0||item._count.customInstallments>0,
     );
 
     // Always update the plan itself and classes.
