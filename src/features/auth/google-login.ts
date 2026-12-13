@@ -37,7 +37,7 @@ export function unseal(value: string | undefined, secret: string): unknown {
 }
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100);
-export const stateSchema = z.object({ schoolSlug: slug, state: z.string().length(43), nonce: z.string().length(43), verifier: z.string().length(43), expires: z.number().int(), androidChallenge: androidGoogleProof.optional() });
+export const stateSchema = z.object({ schoolSlug: slug.or(z.literal("")), state: z.string().length(43), nonce: z.string().length(43), verifier: z.string().length(43), expires: z.number().int(), androidChallenge: androidGoogleProof.optional() });
 export const ticketSchema = z.object({ schoolSlug: slug, ticket: z.string().min(1).max(3000), role: z.string(), expires: z.number().int() });
 
 const claimsSchema = z.object({
