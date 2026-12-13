@@ -12,6 +12,7 @@ import {
   managedClerkIdentifiers,
   normalizeIndianMobile,
   normalizeLoginEmail,
+  useSchoolDbStudentIdentifiers,
 } from "./otp-identifiers";
 
 type ManagedRole = "STUDENT" | "TEACHER";
@@ -78,11 +79,20 @@ async function ensureManagedAccount(input: ManagedAccountInput) {
     clerkUser = existing.data[0];
   }
 
+  // Student contacts may be shared by siblings or an existing staff account.
+  // SchoolDB verifies those contacts before issuing the student-specific Clerk
+  // sign-in ticket. Never claim another Clerk user's email or phone.
+  const schoolDbStudentIdentity = useSchoolDbStudentIdentifiers({
+    role: input.role,
+    existingEmails: clerkUser?.emailAddresses.map((item) => item.emailAddress),
+    existingPhones: clerkUser?.phoneNumbers.map((item) => item.phoneNumber),
+  });
+
   if (!clerkUser) {
     const identifiers = managedClerkIdentifiers({
       externalId: input.externalId,
-      email: input.email,
-      phone: clerkPhone,
+      email: schoolDbStudentIdentity ? null : input.email,
+      phone: schoolDbStudentIdentity ? null : clerkPhone,
     });
     clerkUser = await client.users.createUser({
       externalId: input.externalId,
@@ -112,7 +122,7 @@ async function ensureManagedAccount(input: ManagedAccountInput) {
   } else {
     // Re-saving an existing managed account repairs identifiers created before
     // Clerk-native email/mobile login was enabled and removes superseded ones.
-    if (input.email !== undefined) {
+    if (!schoolDbStudentIdentity && input.email !== undefined) {
       const desiredEmail = normalizeLoginEmail(input.email ?? "");
       let desired = desiredEmail
         ? clerkUser.emailAddresses.find(
@@ -143,7 +153,7 @@ async function ensureManagedAccount(input: ManagedAccountInput) {
       );
     }
 
-    if (phoneIdentifierMode === "CLERK") {
+    if (!schoolDbStudentIdentity && phoneIdentifierMode === "CLERK") {
       const desiredPhoneE164 = clerkPhone ? `+91${clerkPhone}` : null;
       let phoneIdentifier = desiredPhoneE164
         ? clerkUser.phoneNumbers.find(
