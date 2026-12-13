@@ -1,3 +1,5 @@
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { studentFeeService } from "@/features/student-fees/services/student-fee.service";
 import { apiHandler } from "@/lib/api";
 import { requireTenant } from "@/lib/auth";
@@ -33,6 +35,6 @@ export async function GET(
       );
     }
 
-    return ApiResponse.success(fee);
+    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(fee) : fee);
   });
 }
