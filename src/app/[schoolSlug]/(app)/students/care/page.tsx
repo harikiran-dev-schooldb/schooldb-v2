@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Clock3, HeartHandshake, ShieldCheck, UserRoundSearch } from "lucide-react";
 import { requireTenant } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { isRouteAllowed } from "@/lib/route-access";
@@ -8,6 +9,8 @@ import { canReviewStudentConcern } from "@/features/students/confidential-care-p
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/common/EmptyState";
 
 export const dynamic = "force-dynamic";
 export default async function StudentCareQueue({ params, searchParams }: { params: Promise<{ schoolSlug: string }>; searchParams: Promise<{ page?: string }> }) {
@@ -32,16 +35,31 @@ export default async function StudentCareQueue({ params, searchParams }: { param
     return { open, followUp, resolved, overdue, students, rows };
   });
   const href = `/${schoolSlug}/students/care`;
+  const metrics = [
+    { label: "Students needing review", value: data.students, detail: "Unique students", icon: UserRoundSearch, tone: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" },
+    { label: "Open concerns", value: data.open, detail: "Awaiting first action", icon: AlertTriangle, tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+    { label: "Follow-up", value: data.followUp, detail: "Care plans active", icon: HeartHandshake, tone: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
+    { label: "Due or overdue", value: data.overdue, detail: "Needs attention now", icon: Clock3, tone: "bg-rose-500/10 text-rose-700 dark:text-rose-300" },
+    { label: "Resolved concerns", value: data.resolved, detail: "Historical record", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
+  ];
   return <PageContainer>
-    <PageHeader title="Confidential Student Care" description="Private review and follow-up queue for the designated Principal and authorized Super Admin." />
-    <div className="space-y-4 print:hidden">
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">{[["Students needing review", data.students], ["Open concerns", data.open], ["Follow-up", data.followUp], ["Due or overdue", data.overdue], ["Resolved concerns", data.resolved]].map(([label, count]) => <div className="premium-card rounded-xl p-4" key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold">{count}</p></div>)}</div>
-      <section className="premium-card space-y-2 rounded-xl p-4"><h2 className="font-semibold">Open care queue</h2>
-        {data.rows.length === 0 && <p className="text-sm text-muted-foreground">No open concerns on this page.</p>}
-        {data.rows.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{row.student.fullName ?? "Student"} · {row.student.admissionNo}</p><p className="text-xs text-muted-foreground">{row.category} · {row.status} · {row.followUpDate ? "Due " + row.followUpDate.toISOString().slice(0, 10) : "No follow-up date"}</p></div><Button asChild variant="outline" size="sm"><Link prefetch={false} href={`/${schoolSlug}/students/${row.student.id}?tab=care`}>Review Student 360</Link></Button></div>)}
-        <nav className="flex items-center gap-2" aria-label="Care queue pages">{page > 1 && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page - 1)}>Previous</Link></Button>}<span className="text-sm">Page {page}</span>{page * 20 < data.open + data.followUp && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page + 1)}>Next</Link></Button>}</nav>
+    <PageHeader eyebrow="Safeguarding workspace" title="Confidential Student Care" description="A private, human-reviewed follow-up queue for the designated Principal and authorized Super Admin." />
+    <div className="space-y-5 print:hidden">
+      <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-6 sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-4"><div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><ShieldCheck className="size-6" /></div><div><p className="section-label">Restricted review</p><h2 className="mt-1 text-xl font-black tracking-tight">Care decisions stay human and private</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">Review observed facts, record support provided, and schedule accountable follow-up. Nothing here creates a diagnosis or automated risk score.</p></div></div><Badge variant="warning" className="shrink-0">Audit logged</Badge></div>
       </section>
-      <p className="text-xs text-muted-foreground">Concern records are staff observations, not diagnoses or automatic student risk scores.</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(({ label, value, detail, icon: Icon, tone }) => <article className="premium-card rounded-2xl border border-border/60 p-4 transition hover:-translate-y-0.5 hover:shadow-md" key={label}><div className={`grid size-10 place-items-center rounded-xl ${tone}`}><Icon className="size-5" /></div><p className="mt-4 text-2xl font-black tracking-tight">{value}</p><p className="mt-1 text-xs font-bold">{label}</p><p className="mt-1 text-[11px] text-muted-foreground">{detail}</p></article>)}</div>
+      <section className="premium-card overflow-hidden rounded-3xl border border-border/70">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-gradient-to-r from-primary/[0.05] to-transparent p-5 sm:p-6"><div><p className="section-label">Priority workspace</p><h2 className="mt-1 text-lg font-black tracking-tight">Open care queue</h2><p className="mt-1 text-xs text-muted-foreground">Sorted by follow-up date, then newest observation.</p></div><Badge variant="outline">Page {page}</Badge></div>
+        <div className="space-y-3 p-4 sm:p-5">
+          {data.rows.length === 0 ? <EmptyState icon={<HeartHandshake className="size-7" />} title="Care queue is clear" description="No open or follow-up concerns need review on this page." /> : data.rows.map(row => {
+            const due = row.followUpDate ? row.followUpDate <= today : false;
+            return <article key={row.id} className="group flex flex-col gap-4 rounded-2xl border border-border/70 bg-background p-4 transition hover:border-primary/25 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 font-black text-primary">{(row.student.fullName ?? "S").slice(0, 1).toUpperCase()}</div><div className="min-w-0"><p className="truncate font-bold">{row.student.fullName ?? "Student"}</p><p className="mt-0.5 text-xs text-muted-foreground">Admission {row.student.admissionNo}</p><div className="mt-2 flex flex-wrap gap-2"><Badge variant="outline">{row.category.replaceAll("_", " ")}</Badge><Badge variant={row.status === "OPEN" ? "warning" : "info"}>{row.status.replaceAll("_", " ")}</Badge>{row.followUpDate ? <Badge variant={due ? "destructive" : "secondary"}>{due ? "Due " : "Follow-up "}{row.followUpDate.toISOString().slice(0, 10)}</Badge> : <Badge variant="secondary">No date set</Badge>}</div></div></div><Button asChild variant="outline" className="shrink-0"><Link prefetch={false} href={`/${schoolSlug}/students/${row.student.id}?tab=care`}>Review Student 360<ArrowRight className="size-4" /></Link></Button></article>;
+          })}
+        </div>
+        <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-5 py-4" aria-label="Care queue pages"><p className="text-xs text-muted-foreground">Page {page} · {data.open + data.followUp} active records</p><div className="flex gap-2">{page > 1 && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page - 1)}><ArrowLeft className="size-4" />Previous</Link></Button>}{page * 20 < data.open + data.followUp && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page + 1)}>Next<ArrowRight className="size-4" /></Link></Button>}</div></nav>
+      </section>
     </div>
   </PageContainer>;
 }
