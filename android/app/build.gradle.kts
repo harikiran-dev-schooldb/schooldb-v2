@@ -56,6 +56,7 @@ val versionCodeOverride = providers.gradleProperty("VERSION_CODE")
     .orElse(providers.environmentVariable("VERSION_CODE"))
     .orNull
     ?.toIntOrNull()
+val legacySupportVersionCode = rootProject.file("../school-support-android/.version-code").readText().trim().toInt()
 val trackedVersionCodeFile = rootProject.file(".version-code")
 val trackedVersionCode = trackedVersionCodeFile
     .takeIf { it.isFile }
@@ -67,16 +68,21 @@ require(trackedVersionCode != null && trackedVersionCode > 0) {
     "${trackedVersionCodeFile.path} must contain a positive integer version code."
 }
 
+val unifiedVersionCode: Int = versionCodeOverride ?: requireNotNull(trackedVersionCode)
+require(unifiedVersionCode > legacySupportVersionCode) {
+    "Unified SchoolDB version code must exceed the legacy Support version code ($legacySupportVersionCode)."
+}
+
 android {
     namespace = "com.schooldb.mobile"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.schooldb.mobile"
+        applicationId = "com.schooldb.support"
         minSdk = 26
         targetSdk = 37
-        versionCode = versionCodeOverride ?: trackedVersionCode
-        versionName = "0.4.0"
+        versionCode = unifiedVersionCode
+        versionName = "4.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -154,6 +160,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":support-workspace"))
+
     val composeBom = platform("androidx.compose:compose-bom:2026.08.00")
     val firebaseBom = platform("com.google.firebase:firebase-bom:34.19.0")
 

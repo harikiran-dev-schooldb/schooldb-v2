@@ -104,6 +104,13 @@ class SupportNetworkException(
 ) : Exception(message, cause)
 
 class SupportRepository {
+    private val embeddedIdentity = com.schooldb.support.EmbeddedSupportSession.current
+
+    private fun checkEmbeddedIdentity(school: String?) {
+        if (!BuildConfig.EMBEDDED_WORKSPACE) return
+        val identity = embeddedIdentity ?: throw SupportSessionExpiredException()
+        if (school != identity.school || !identity.isCurrent()) throw SupportSessionExpiredException()
+    }
     suspend fun registeredEmail(school: String, userId: String): JSONObject = withContext(Dispatchers.IO) {
         request("GET", "api/v1/profile/login-email", school, expectedUserId = userId).getJSONObject("data")
     }
@@ -618,13 +625,23 @@ class SupportRepository {
         data.optString("token").takeIf(String::isNotBlank)
     }
 
-    private suspend fun token(forceRefresh: Boolean = false): String {
+    private suspend fun token(school: String?, forceRefresh: Boolean = false): String {
+        checkEmbeddedIdentity(school)
         Clerk.isInitialized.first { it }
         if (Clerk.activeSession == null) throw SupportSessionExpiredException()
         var value: String? = null
         Clerk.auth.getToken(GetTokenOptions(skipCache = forceRefresh))
             .onSuccess { value = it }
-        value?.takeIf(String::isNotBlank)?.let { return it }
+        value?.takeIf(String::isNotBlank)?.let {
+            checkEmbeddedIdentity(school)
+            if (BuildConfig.EMBEDDED_WORKSPACE) {
+                val subject = runCatching {
+                    JSONObject(String(android.util.Base64.decode(it.split(".")[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP), Charsets.UTF_8)).optString("sub")
+                }.getOrNull()
+                if (subject != embeddedIdentity?.userId) throw SupportSessionExpiredException()
+            }
+            return it
+        }
         if (Clerk.activeSession == null) throw SupportSessionExpiredException()
         // Token minting can fail offline while the restored session remains valid.
         // Only a missing session or a confirmed server 401 should clear local state.
@@ -642,7 +659,8 @@ class SupportRepository {
         // Clerk session JWTs are intentionally short-lived. Normally the SDK refreshes them,
         // but a restored/backgrounded Android session can briefly hand us a stale cached token.
         // On the first 401, force-mint a fresh token and retry the API request exactly once.
-        val authToken = if (school != null) token(forceRefresh = !retryOnUnauthorized) else null
+        checkEmbeddedIdentity(school)
+        val authToken = if (school != null) token(school, forceRefresh = !retryOnUnauthorized) else null
         if (expectedUserId != null) {
             val subject = runCatching {
                 val payload = authToken.orEmpty().split(".")[1]
@@ -715,7 +733,7 @@ class SupportRepository {
         attachment: PendingAttachment,
         retryOnUnauthorized: Boolean = true,
     ): JSONObject {
-        val authToken = token(forceRefresh = !retryOnUnauthorized)
+        val authToken = token(school, forceRefresh = !retryOnUnauthorized)
         val boundary = "SchoolDB-${System.currentTimeMillis()}"
         val connection = URL(BuildConfig.API_BASE_URL + path).openConnection() as HttpURLConnection
         return try {
@@ -771,7 +789,7 @@ class SupportRepository {
         school: String,
         retryOnUnauthorized: Boolean = true,
     ): ByteArray {
-        val authToken = token(forceRefresh = !retryOnUnauthorized)
+        val authToken = token(school, forceRefresh = !retryOnUnauthorized)
         val connection = URL(BuildConfig.API_BASE_URL + path).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "GET"

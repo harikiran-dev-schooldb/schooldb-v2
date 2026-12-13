@@ -52,6 +52,7 @@ internal fun SupportProfileScreen(
     onOverdueRemindersChange: (Boolean) -> Unit,
     onSecureReentryChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    signOutLabel: String = "Sign out",
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -265,7 +266,7 @@ internal fun SupportProfileScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.Logout, null)
                     Spacer(Modifier.width(9.dp))
-                    Text("Sign out", fontWeight = FontWeight.SemiBold)
+                    Text(signOutLabel, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

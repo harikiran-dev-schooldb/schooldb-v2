@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SchoolDB"
 include(":app")
+include(":support-workspace")

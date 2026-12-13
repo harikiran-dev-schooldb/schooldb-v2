@@ -16,7 +16,8 @@ export async function POST(request: Request) {
   return apiHandler(async () => {
     const membership = await requireMembership();
     const input = await validateBody(request, deviceSchema);
-    const device = await prisma.pushDevice.upsert({
+    const device = await prisma.$transaction(async (tx) => {
+      const registered = await tx.pushDevice.upsert({
       where: { installationId: input.installationId },
       create: {
         schoolId: membership.schoolId,
@@ -30,10 +31,22 @@ export async function POST(request: Request) {
         userId: membership.userId,
         appVersion: input.appVersion,
         platform: input.platform,
+        app: "SCHOOLDB",
         enabled: true,
         lastSeenAt: new Date(),
       },
       select: { id: true },
+      });
+      // Old Support builds stored the Firebase installation ID in fcmToken.
+      // Deactivate only the same authenticated owner/school and installation.
+      if (input.platform === "ANDROID") {
+        await tx.pushDevice.updateMany({
+          where: { app: "SCHOOL_SUPPORT", schoolId: membership.schoolId,
+            userId: membership.userId, fcmToken: input.installationId },
+          data: { enabled: false, fcmToken: null },
+        });
+      }
+      return registered;
     });
     return ApiResponse.success(device, "Push notifications enabled.");
   });

@@ -316,6 +316,7 @@ fun SchoolDbApp(
                         openNotificationId = openNotificationId,
                         openNotificationDestination = openNotificationDestination,
                         onNotificationOpened = onNotificationOpened,
+                        allowSupportNotification = !appLocked && !switchingAccount,
                     )
                 }
             }

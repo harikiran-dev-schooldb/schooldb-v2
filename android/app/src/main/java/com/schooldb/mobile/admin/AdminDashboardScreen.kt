@@ -462,6 +462,7 @@ fun AdminDashboardScreen(
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
 ) {
+    val supportContext = androidx.compose.ui.platform.LocalContext.current
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
@@ -558,6 +559,9 @@ fun AdminDashboardScreen(
             onBack = { selectedSection = null },
             onTicket = { selectedTicket = it },
             onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
+            onOpenSupport = if (section == "queries" && "SUPPORT" in school.staffModules) {
+                { com.schooldb.support.EmbeddedSupportActivity.open(supportContext, school.schoolSlug) }
+            } else null,
         )
         return
     }

@@ -148,6 +148,7 @@ fun TeacherDashboardScreen(
     openNotificationDestination: String? = null,
     onNotificationOpened: () -> Unit = {},
     viewModel: TeacherViewModel = viewModel(),
+    allowSupportNotification: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -184,13 +185,27 @@ fun TeacherDashboardScreen(
         return
     }
 
+    val supportNotification = openNotificationDestination?.startsWith("SUPPORT_TICKET|") == true
+    val supportLaunchContext = androidx.compose.ui.platform.LocalContext.current
+    val loadedSchool = state.context
+    LaunchedEffect(openNotificationId, openNotificationDestination, allowSupportNotification, loadedSchool) {
+        if (!supportNotification || !allowSupportNotification || loadedSchool == null) return@LaunchedEffect
+        val parts = openNotificationDestination.orEmpty().split('|')
+        if (parts.size == 3 && parts[1] == loadedSchool.schoolSlug &&
+            parts[2] == com.clerk.api.Clerk.activeUser?.id &&
+            "SUPPORT" in loadedSchool.staffModules && !openNotificationId.isNullOrBlank()) {
+            com.schooldb.support.EmbeddedSupportActivity.open(supportLaunchContext, loadedSchool.schoolSlug, openNotificationId)
+        }
+        onNotificationOpened()
+    }
+
     if (state.context?.role in setOf("PARENT", "STUDENT")) {
         FamilyDashboardScreen(
             refreshKey = refreshKey,
             onSwitchAccount = onSwitchAccount ?: viewModel::signOut,
             onSignOut = onSignOut ?: viewModel::signOut,
-            openNotificationId = openNotificationId,
-            openNotificationDestination = openNotificationDestination,
+            openNotificationId = openNotificationId.takeUnless { supportNotification },
+            openNotificationDestination = openNotificationDestination.takeUnless { supportNotification },
             onNotificationOpened = onNotificationOpened,
         )
         return
@@ -232,8 +247,8 @@ fun TeacherDashboardScreen(
             snackbar = snackbar,
             teacherViewModel = viewModel,
             onSwitchAccount = onSwitchAccount ?: viewModel::signOut,
-            openNotificationId = openNotificationId,
-            openNotificationDestination = openNotificationDestination,
+            openNotificationId = openNotificationId.takeUnless { supportNotification },
+            openNotificationDestination = openNotificationDestination.takeUnless { supportNotification },
             onNotificationOpened = onNotificationOpened,
         )
     } else {
@@ -262,6 +277,7 @@ private fun TeacherShell(
     noticeViewModel: NoticeViewModel = viewModel(),
 ) {
     val dashboard = state.dashboard ?: return
+    val supportContext = androidx.compose.ui.platform.LocalContext.current
     val access = state.context?.teacherAccess ?: TeacherAccess()
     val canUseResults = access.exams && (access.results || access.marksEntry)
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
@@ -459,6 +475,9 @@ private fun TeacherShell(
                                 onOpenProfile = { moreScreen = "PROFILE" },
                                 onOpenSettings = { moreScreen = "SETTINGS" },
                                 onSwitchAccount = onSwitchAccount,
+                                onOpenSupport = state.context?.takeIf { "SUPPORT" in it.staffModules }?.let { school ->
+                                    { com.schooldb.support.EmbeddedSupportActivity.open(supportContext, school.schoolSlug) }
+                                },
                             )
                         }
                     }
@@ -513,6 +532,7 @@ private fun TeacherMoreScreen(
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchAccount: () -> Unit,
+    onOpenSupport: (() -> Unit)? = null,
 ) {
     Scaffold(
         containerColor = SchoolDbBackground,
@@ -590,7 +610,11 @@ private fun TeacherMoreScreen(
                         SchoolDbMenuDivider()
                         MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Academic improvement", subtitle = "Assigned learning plans and parent contact", onClick = onOpenImprovement)
                     }
-                    if (!access.timetable && !access.students && !canUseResults && !access.results) {
+                    if (onOpenSupport != null) {
+                        SchoolDbMenuDivider()
+                        MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Support Desk", subtitle = "School support tickets and updates", onClick = onOpenSupport)
+                    }
+                    if (!access.timetable && !access.students && !canUseResults && !access.results && onOpenSupport == null) {
                         Text(
                             text = "No additional teaching tools are enabled for this account.",
                             modifier = Modifier.fillMaxWidth().padding(18.dp),

@@ -71,6 +71,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"$clerkKey\"")
         buildConfigField("boolean", "FIREBASE_CONFIGURED", firebaseConfig.exists().toString())
+        buildConfigField("boolean", "EMBEDDED_WORKSPACE", "false")
         resValue("string", "brand_app_name", "School Support")
     }
 

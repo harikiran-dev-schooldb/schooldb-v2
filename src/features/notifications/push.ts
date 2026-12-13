@@ -245,6 +245,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
             fcmToken: true,
             webPushSubscription: true,
             platform: true,
+            user: { select: { clerkUserId: true } },
           },
         })
       : [];
@@ -252,7 +253,7 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
     // Keep student and staff details inside the authenticated inbox.
     const notificationTitle = "SchoolDB update";
     const notificationBody = "Open SchoolDB to view your new notification.";
-    const data = {
+    const data: Record<string, string> = {
       announcementId: announcement.id,
       schoolId: announcement.schoolId,
       schoolSlug: school?.slug ?? "",
@@ -262,6 +263,10 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       priority: announcement.priority,
       link: school ? `/${school.slug}/notifications/open?announcementId=${encodeURIComponent(announcement.id)}` : "/",
     };
+
+    if (announcement.category === "SUPPORT" && announcement.sourceType === "SUPPORT_TICKET" && announcement.targetId) {
+      data.ticketId = announcement.targetId;
+    }
 
     let sent = 0;
     let failed = 0;
@@ -344,7 +349,9 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       for (let offset = 0; offset < firebaseDevices.length; offset += 500) {
         const chunk = firebaseDevices.slice(offset, offset + 500);
         const messages: Message[] = chunk.map((device) =>
-          schoolDbFirebaseMessage(device, data),
+          schoolDbFirebaseMessage(device, data.ticketId && device.platform === "ANDROID"
+            ? { ...data, recipientClerkUserId: device.user.clerkUserId }
+            : data),
         );
         const result = await messaging.sendEach(messages);
         sent += result.successCount;

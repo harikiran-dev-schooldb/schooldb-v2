@@ -102,7 +102,11 @@ private fun maskEmail(email: String): String {
 }
 
 @Composable
-private fun SupportApp(notificationTicketId: String?, notificationSchool: String?, onNotificationConsumed: () -> Unit) {
+internal fun SupportApp(
+    notificationTicketId: String?, notificationSchool: String?,
+    embeddedSchool: String? = null, onExitWorkspace: () -> Unit = {},
+    onNotificationConsumed: () -> Unit,
+) {
     val context = LocalContext.current
     val preferences = context.getSharedPreferences("support_session", 0)
     val api = remember { SupportRepository() }
@@ -116,7 +120,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     val adminState by adminViewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val savedSchool = remember {
-        preferences.getString("school", "").orEmpty()
+        embeddedSchool ?: preferences.getString("school", "").orEmpty()
     }
     LaunchedEffect(savedSchool) {
         authViewModel.initializeSchool(savedSchool)
@@ -290,6 +294,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
 }
 
     fun handleSessionExpired() {
+        if (embeddedSchool != null) { onExitWorkspace(); return }
         if (cacheUserId.isNotBlank()) ticketCache.clear(cacheUserId, school)
         preferences.edit { remove("school"); remove("notification_owner") }
         ticketViewModel.reset()
@@ -356,6 +361,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     }
 
     fun signOutNow() {
+        if (embeddedSchool != null) { onExitWorkspace(); return }
         if (signingOut) return
         signingOut = true
         page = SupportPage.LOGIN
@@ -416,7 +422,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             priority = priority,
             type = type,
             source = source,
-            cache = ticketCache,
+            cache = if (embeddedSchool == null) ticketCache else null,
             cacheUserId = cacheUserId.takeIf(String::isNotBlank),
         )
     }
@@ -433,7 +439,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         ticketViewModel.loadDetail(school, id)
         ticketViewModel.loadTickets(
             school,
-            cache = ticketCache,
+            cache = if (embeddedSchool == null) ticketCache else null,
             cacheUserId = cacheUserId.takeIf(String::isNotBlank),
         )
         ticketViewModel.invalidateAnalytics()
@@ -444,7 +450,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             sessionReady
         ) {
             if (accountProfile == null && !profileLoading) loadProfile()
-            if (switchAccounts.isEmpty() && !switchAccountsLoading) loadSwitchAccounts()
+            if (embeddedSchool == null && switchAccounts.isEmpty() && !switchAccountsLoading) loadSwitchAccounts()
         }
     }
 
@@ -675,7 +681,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
     }
     LaunchedEffect(page, school, sessionReady) {
         if (page == SupportPage.DASHBOARD && school.isNotBlank() && !startupLoadFinished && sessionReady) {
-            if (cacheUserId.isNotBlank()) {
+            if (embeddedSchool == null && cacheUserId.isNotBlank()) {
                 ticketViewModel.restoreCachedTickets(ticketCache, cacheUserId, school)
             }
             // Draw the dashboard before starting its first network request.
@@ -724,7 +730,9 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (page == SupportPage.DASHBOARD) SchoolIdentityMark(identity, Modifier.size(42.dp), loading = !identityCacheLoaded)
+                                if (page == SupportPage.DASHBOARD && embeddedSchool != null) SupportHeaderAction(onClick = onExitWorkspace) {
+                                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Return to SchoolDB", tint = Indigo)
+                                } else if (page == SupportPage.DASHBOARD) SchoolIdentityMark(identity, Modifier.size(42.dp), loading = !identityCacheLoaded)
                                 else SupportHeaderAction(
                                     onClick = { if (page == SupportPage.CREATE_TICKET) leaveTicketForm() else if (!busy) page = if (page == SupportPage.ADMIN_FORM) SupportPage.ADMINS else SupportPage.DASHBOARD },
                                 ) {
@@ -763,7 +771,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-            if (page == SupportPage.DASHBOARD && !alertsEnabled) {
+            if (page == SupportPage.DASHBOARD && !alertsEnabled && embeddedSchool == null) {
                 TextButton(onClick = {
                     context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
@@ -970,7 +978,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         onRetry = ::loadProfile,
                         onRefreshAccounts = ::loadSwitchAccounts,
                         onSwitchAccount = { account ->
-                            if (!account.current && switchingAccountId == null) {
+                            if (embeddedSchool == null && !account.current && switchingAccountId == null) {
                                 switchingAccountId = account.id
                                 accountSwitchInProgress = true
                                 page = SupportPage.LOADING
@@ -1024,7 +1032,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                                 preferences.edit { putBoolean("secure_reentry", enabled) }
                             }
                         },
-                        onSignOut = { showSignOutConfirmation = true },
+                        onSignOut = { if (embeddedSchool != null) onExitWorkspace() else showSignOutConfirmation = true },
+                        signOutLabel = if (embeddedSchool != null) "Return to SchoolDB" else "Sign out",
                     )
                 } else TicketDashboard(school, ticketState.tickets, ticketState.summary, ticketState.isAdmin, ticketState.canManageAdmins, ticketState.staff, ticketState.analytics,
                     ticketState.analyticsLoading, ticketState.analyticsError, busy, ticketState.ticketsLoading, ticketState.ticketsLoaded,
@@ -1134,7 +1143,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                         loadDetail(createdId)
                         ticketViewModel.loadTickets(
                             school,
-                            cache = ticketCache,
+                            cache = if (embeddedSchool == null) ticketCache else null,
                             cacheUserId = cacheUserId.takeIf(String::isNotBlank),
                         )
                         ticketViewModel.invalidateAnalytics()
@@ -1188,7 +1197,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                             .ifBlank { "attachment" }
                         val file = File(directory, "${attachment.id}-$safeName")
                         file.writeBytes(contents)
-                        val uri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", file)
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                         context.startActivity(Intent(Intent.ACTION_VIEW).apply {
                             setDataAndType(uri, attachment.mimeType)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
