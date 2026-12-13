@@ -41,7 +41,7 @@ class AuthViewModel(
                 }.collect { (initialized, signedIn) ->
                     if (signedIn && !_uiState.value.loading) {
                         _uiState.value = AuthUiState(AuthStep.SignedIn)
-                    } else if (initialized && _uiState.value.step is AuthStep.SignedIn) {
+                    } else if (!signedIn && initialized && _uiState.value.step is AuthStep.SignedIn) {
                         _uiState.value = AuthUiState()
                     }
                 }
