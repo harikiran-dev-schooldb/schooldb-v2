@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { FeeTermHistory } from "./FeeTermHistory";
 import {
   CalendarCheck2,
   Check,
@@ -301,7 +302,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
 
             <aside className="border-t border-slate-200 bg-gradient-to-b from-slate-50 to-white p-5 xl:border-l xl:border-t-0 xl:p-6">
               {selectedReport ? (
-                <ExportPanel termOptions={availableTerms} installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
+                <ExportPanel schoolSlug={schoolSlug} termOptions={availableTerms} installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
               ) : (
                 <div className="flex min-h-60 items-center justify-center text-sm text-slate-500">Select a report to continue.</div>
               )}
@@ -313,7 +314,8 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   );
 }
 
-function ExportPanel({ termOptions, installmentName, onInstallmentNameChange, feeStatus, onFeeStatusChange, report, filters, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
+function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNameChange, feeStatus, onFeeStatusChange, report, filters, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
+  schoolSlug: string;
   termOptions: string[];
   installmentName: string;
   onInstallmentNameChange: (value: string) => void;
@@ -398,6 +400,7 @@ function ExportPanel({ termOptions, installmentName, onInstallmentNameChange, fe
           <Download className="size-4" />Export {report.format}
         </Button>
       )}
+      {report.id === "fee-term" && <FeeTermHistory key={`${schoolSlug}:${filters.academicYearId}:${installmentName}`} schoolSlug={schoolSlug} academicYearId={filters.academicYearId} termName={termOptions.includes(installmentName) ? installmentName : ""} />}
       {report.id === "fee-term" && ready && <Button asChild variant="outline" className="mt-2 w-full"><a href={href + (href.includes("?") ? "&" : "?") + "format=print"} target="_blank" rel="noopener noreferrer">Print / Save as PDF</a></Button>}
       <p className="mt-3 text-center text-[11px] leading-4 text-slate-400">The download is private, permission-checked and recorded in the audit log.</p>
     </div>
