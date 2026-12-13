@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CancellationSettlement } from "./CancellationSettlement";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +16,7 @@ function cancellationMetadata(value: unknown) {
   };
 }
 
-export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, canViewFees, canViewStudents }: { schoolId: string; schoolSlug: string; page: number; canViewFees: boolean; canViewStudents: boolean }) {
+export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, canViewFees, canViewStudents, canSettle }: { schoolId: string; schoolSlug: string; page: number; canViewFees: boolean; canViewStudents: boolean; canSettle: boolean }) {
   const pageSize = 20;
   const where = { schoolId, sourceType: "ADMISSION_CANCELLATION", type: "STATUS_CHANGED" as const };
   const [events, total] = await Promise.all([
@@ -39,10 +40,10 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
   const href = `/${schoolSlug}/admissions?view=cancelled`;
   return <PageContainer>
     <PageHeader title="Cancelled Admissions" description="Explicitly cancelled enrollments and retained historical records." actions={<Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions`}>Application register</Link></Button>} />
-    <p className="text-sm text-muted-foreground">Only explicit admission cancellations appear here. Existing inactive, dropped or TC records are not automatically classified as cancellations. Admission numbers remain reserved. Financial figures are current recorded installment balances, not a settlement or a historical snapshot.</p>
+    <p className="text-sm text-muted-foreground">Only explicit admission cancellations appear here. Existing inactive, dropped or TC records are not automatically classified as cancellations. Admission numbers remain reserved. Financial figures are current recorded installment balances, not a historical snapshot. An authorized Principal or Super Admin may explicitly waive a remaining balance.</p>
     <div className="premium-card overflow-x-auto rounded-xl">
       <table className="w-full text-left text-sm">
-        <thead className="border-b bg-muted/30"><tr>{["Admission number", "Student", "Class / year", "Cancelled", "Recorded by", "Reason and status", ...(canViewFees ? ["Payable", "Paid", "Recorded balance"] : [])].map(label => <th scope="col" key={label} className="whitespace-nowrap p-3 font-semibold">{label}</th>)}</tr></thead>
+        <thead className="border-b bg-muted/30"><tr>{["Admission number", "Student", "Class / year", "Cancelled", "Recorded by", "Reason and status", ...(canViewFees ? ["Payable", "Paid", "Recorded balance"] : []), ...(canSettle ? ["Settlement"] : [])].map(label => <th scope="col" key={label} className="whitespace-nowrap p-3 font-semibold">{label}</th>)}</tr></thead>
         <tbody>{rows.map(({ event, metadata, amounts }) => <tr key={event.id} className="border-b align-top last:border-0">
           <td className="p-3 font-medium">{metadata.admissionNo ?? event.student.admissionNo}</td>
           <td className="p-3">{canViewStudents ? <Link className="text-primary underline" href={`/${schoolSlug}/students/${event.student.id}`}>{event.student.fullName ?? "Unnamed student"}</Link> : event.student.fullName ?? "Unnamed student"}</td>
@@ -51,6 +52,7 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
           <td className="p-3">{[event.performedBy?.firstName, event.performedBy?.lastName].filter(Boolean).join(" ") || "Unavailable"}</td>
           <td className="min-w-48 p-3"><p>{event.description}</p><p className="text-xs text-muted-foreground">Current student status: {event.student.status}</p></td>
           {canViewFees && <><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.payable) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.paid) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.outstanding) : "—"}</td></>}
+          {canSettle && <td className="p-3">{amounts && amounts.outstanding > 0 && event.student.status === "INACTIVE" ? <CancellationSettlement cancellationId={event.id} schoolSlug={schoolSlug} outstandingPaise={Math.round(amounts.outstanding * 100)} /> : "—"}</td>}
         </tr>)}</tbody>
       </table>
       {!rows.length && <p className="p-8 text-center text-muted-foreground">No explicit cancellations on this page.</p>}
