@@ -8,6 +8,7 @@ import { validateBody } from "@/lib/validation";
 
 import { feePaymentSchema } from "@/features/fee-payments/schemas/fee-payment.schema";
 import { createIdempotentFeePayment } from "@/features/fee-payments/repositories/fee-payment.repository";
+import { receiptIdentity } from "@/features/fee-payments/receipt-context";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordAuditLog } from "@/lib/audit";
@@ -97,6 +98,7 @@ export async function GET(req: Request) {
         ? {
             OR: [
               { receiptNo: { contains: search, mode: "insensitive" } },
+              { studentEnrollment: { student: { archivedAdmissionNo: { contains: search, mode: "insensitive" } } } },
               {
                 studentEnrollment: {
                   student: {
@@ -125,6 +127,7 @@ export async function GET(req: Request) {
         select: {
         id: true,
         receiptNo: true,
+        receiptContext: true,
         paymentDate: true,
         amount: true,
         paymentMode: true,
@@ -134,10 +137,11 @@ export async function GET(req: Request) {
         studentEnrollment: {
           select: {
             student: {
-              select: { id: true, fullName: true, admissionNo: true },
+              select: { id: true, fullName: true, admissionNo: true, archivedAdmissionNo: true },
             },
             class: { select: { name: true } },
             section: { select: { name: true } },
+            academicYear: { select: { name: true } },
           },
         },
         _count: {
@@ -163,7 +167,10 @@ export async function GET(req: Request) {
       prisma.feePayment.count({ where }),
     ]);
 
-    const rows = payments.map((payment) => ({
+    const rows = payments.map((payment) => {
+      const e = payment.studentEnrollment;
+      const identity = receiptIdentity(payment.receiptContext, { admissionNo: e.student.archivedAdmissionNo ?? e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, academicYearName: e.academicYear.name });
+      return ({
       id: payment.id,
       receiptNo: payment.receiptNo,
       paymentDate: payment.paymentDate,
@@ -174,10 +181,10 @@ export async function GET(req: Request) {
       status: payment.status,
       student: {
         id: payment.studentEnrollment.student.id,
-        fullName: payment.studentEnrollment.student.fullName,
-        admissionNo: payment.studentEnrollment.student.admissionNo,
-        class: payment.studentEnrollment.class.name,
-        section: payment.studentEnrollment.section.name,
+        fullName: identity.studentName,
+        admissionNo: identity.admissionNo,
+        class: identity.className,
+        section: identity.sectionName,
       },
       allocationCount: payment._count.allocations,
       cashfree: payment.cashfreeOrder
@@ -188,7 +195,8 @@ export async function GET(req: Request) {
             statusDescription: payment.cashfreeOrder.refunds[0]?.statusDescription ?? null,
           }
         : null,
-    }));
+      });
+    });
 
     return ApiResponse.success({
       rows,
