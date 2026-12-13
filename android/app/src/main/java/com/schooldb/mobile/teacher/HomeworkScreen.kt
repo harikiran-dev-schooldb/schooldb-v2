@@ -1,5 +1,8 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.RequiredFieldLabel
+import com.schooldb.mobile.ui.SchoolDateField
+import com.schooldb.mobile.ui.rememberProtectedFormBack
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.layout.Arrangement
@@ -183,6 +186,7 @@ private fun HomeworkFormScreen(
     }
     var menuOpen by remember { mutableStateOf(false) }
     val selection = state.allocations.find { it.id == allocationId }
+    val requestBack=rememberProtectedFormBack(title!=editingItem?.title.orEmpty()||description!=editingItem?.description.orEmpty()||allocationId!=editingItem?.allocationId||dueDate!=(editingItem?.dueDate?:LocalDate.now().plusDays(1).toString()),state.saving,onBack)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -190,7 +194,7 @@ private fun HomeworkFormScreen(
             TopAppBar(
                 title = { Text(if (editingItem == null) "Create homework" else "Edit homework", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !state.saving) {
+                    IconButton(onClick = requestBack, enabled = !state.saving) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -228,7 +232,7 @@ private fun HomeworkFormScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(200) },
-                    label = { Text("Title") },
+                    label = { RequiredFieldLabel("Title") },
                     placeholder = { Text("What should students complete?") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -245,14 +249,7 @@ private fun HomeworkFormScreen(
                 )
             }
             item {
-                OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it.take(10) },
-                    label = { Text("Due date") },
-                    supportingText = { Text("YYYY-MM-DD") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                SchoolDateField("Due date",dueDate,{dueDate=it},required=false,enabled=!state.saving)
             }
             item {
                 Button(

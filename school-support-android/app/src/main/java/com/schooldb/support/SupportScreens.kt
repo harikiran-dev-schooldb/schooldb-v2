@@ -56,6 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -991,9 +994,9 @@ internal fun CreateTicket(api: SupportRepository, school: String, busy: Boolean,
             Text("ISSUE DETAILS", style = MaterialTheme.typography.labelSmall, color = Indigo,
                 fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
-            SupportField(draft.subject, { onDraftChange(draft.copy(subject = it)) }, "Subject")
+            SupportField(draft.subject, { onDraftChange(draft.copy(subject = it)) }, "Subject",required=true,enabled=!busy)
             Spacer(Modifier.height(12.dp))
-            SupportField(draft.description, { onDraftChange(draft.copy(description = it)) }, "Describe the issue", minLines = 4)
+            SupportField(draft.description, { onDraftChange(draft.copy(description = it)) }, "Describe the issue", minLines = 4,required=true,enabled=!busy)
             Spacer(Modifier.height(16.dp))
             Text("Category", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(7.dp))
@@ -1827,9 +1830,9 @@ internal fun AdminAccountForm(account: AdminAccount?, busy: Boolean,
             Text("ACCOUNT DETAILS", style = MaterialTheme.typography.labelSmall,
                 color = Indigo, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
-            SupportField(fullName, { fullName = it }, "Full name")
+            SupportField(fullName, { fullName = it }, "Full name",required=true,enabled=!busy)
             Spacer(Modifier.height(12.dp))
-            SupportField(phone, { phone = it.filter(Char::isDigit).take(10) }, "10-digit mobile number", keyboardType = KeyboardType.Phone)
+            SupportField(phone, { phone = it.filter(Char::isDigit).take(10) }, "10-digit mobile number", keyboardType = KeyboardType.Phone,required=true,enabled=!busy)
             Spacer(Modifier.height(16.dp))
             SupportField(email, { email = it.take(254) }, "Registered email (optional)", keyboardType = KeyboardType.Email)
             Text("Email OTP is available immediately. Changing an address disables the previous email login.", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -1984,8 +1987,9 @@ internal fun AuthShell(title: String, subtitle: String, content: @Composable Col
 
 @Composable
 internal fun SupportField(value: String, onValueChange: (String) -> Unit, label: String, minLines: Int = 1,
-    keyboardType: KeyboardType = KeyboardType.Text, enabled: Boolean = true) {
-    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) },
+    keyboardType: KeyboardType = KeyboardType.Text, enabled: Boolean = true, required:Boolean=false) {
+    val errorColor=MaterialTheme.colorScheme.error
+    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(buildAnnotatedString{append(label);if(required)withStyle(SpanStyle(color=errorColor)){append(" *")}}) },
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth(), minLines = minLines, singleLine = minLines == 1,

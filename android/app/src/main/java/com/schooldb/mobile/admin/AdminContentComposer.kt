@@ -1,6 +1,5 @@
 package com.schooldb.mobile.admin
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +55,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.schooldb.mobile.ui.RequiredFieldLabel
+import com.schooldb.mobile.ui.SchoolDateField
+import com.schooldb.mobile.ui.rememberProtectedFormBack
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import java.io.IOException
@@ -227,6 +229,7 @@ internal class AdminContentComposerViewModel(
     }
 
     private fun save(action: suspend () -> Unit) {
+        if(mutableState.value.saving)return
         mutableState.value = mutableState.value.copy(saving = true, error = null)
         viewModelScope.launch {
             try {
@@ -283,7 +286,7 @@ internal fun AdminAnnouncementComposerScreen(
         else -> ""
     }
 
-    BackHandler(enabled = !state.saving, onBack = onBack)
+    val requestBack=rememberProtectedFormBack(title.isNotBlank()||body.isNotBlank()||audience!="SCHOOL"||category!="GENERAL"||priority!="NORMAL",state.saving,onBack)
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -291,16 +294,16 @@ internal fun AdminAnnouncementComposerScreen(
         }
     }
 
-    AdminComposerScaffold("Create announcement", onBack, state.saving) { padding ->
+    AdminComposerScaffold("Create announcement", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions, allowEmptyOptions = true) {
             item {
-                OutlinedTextField(title, { title = it.take(160) }, label = { Text("Title") },
+                OutlinedTextField(title, { title = it.take(160) }, label = { RequiredFieldLabel("Title") },
                     placeholder = { Text("What should families know?") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
             }
             item {
-                OutlinedTextField(body, { body = it.take(10000) }, label = { Text("Message") },
+                OutlinedTextField(body, { body = it.take(10000) }, label = { RequiredFieldLabel("Message") },
                     placeholder = { Text("Write your announcement") }, minLines = 5,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
@@ -337,7 +340,7 @@ internal fun AdminAnnouncementComposerScreen(
                 }
             }
             if (audience in setOf("CLASS", "SECTION")) item {
-                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank()) {
+                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank(), required = true) {
                     classId = it; sectionId = ""
                 }
             }
@@ -399,7 +402,7 @@ internal fun AdminHomeworkComposerScreen(
     val selectedClass = classes.find { it.id == classId }
     val selectedSection = sections.find { it.id == sectionId }
 
-    BackHandler(enabled = !state.saving, onBack = onBack)
+    val requestBack=rememberProtectedFormBack(title.isNotBlank()||description.isNotBlank()||syllabusId.isNotBlank()||branchId.isNotBlank()||classId.isNotBlank()||dueDate!=LocalDate.now().plusDays(1).toString(),state.saving,onBack)
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -407,10 +410,10 @@ internal fun AdminHomeworkComposerScreen(
         }
     }
 
-    AdminComposerScaffold("Create homework", onBack, state.saving) { padding ->
+    AdminComposerScaffold("Create homework", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions) {
             item {
-                OutlinedTextField(title, { title = it.take(200) }, label = { Text("Title") },
+                OutlinedTextField(title, { title = it.take(200) }, label = { RequiredFieldLabel("Title") },
                     placeholder = { Text("What should students complete?") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
@@ -426,7 +429,7 @@ internal fun AdminHomeworkComposerScreen(
                 }
             }
             item {
-                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank()) {
+                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank(), required = true) {
                     classId = it; sectionId = ""
                 }
             }
@@ -442,10 +445,7 @@ internal fun AdminHomeworkComposerScreen(
                     colors = composerTextFieldColors())
             }
             item {
-                OutlinedTextField(dueDate, { dueDate = it.take(10) }, label = { Text("Due date") },
-                    supportingText = { Text("YYYY-MM-DD") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-                    colors = composerTextFieldColors())
+                SchoolDateField("Due date",dueDate,{dueDate=it},enabled=!state.saving)
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
@@ -569,12 +569,13 @@ private fun ComposerPicker(
     options: List<ComposerOption>,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    required: Boolean = false,
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = options.find { it.id == selectedId }
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        RequiredFieldLabel(label,required)
         Spacer(Modifier.height(6.dp))
         Box {
             OutlinedButton(
