@@ -79,8 +79,18 @@ test.describe("public and PWA smoke checks", () => {
 
   test("school chooser remains usable on desktop and mobile", async ({ page }) => {
     await expectUsablePage(page, "/choose-school", "Enter your school slug");
-    await expect(page.getByRole("textbox")).toBeVisible();
+    const input = page.getByRole("textbox");
+    await expect(input).toBeVisible();
     await expect(page.getByRole("button", { name: /continue/i })).toBeVisible();
+    // Keyboard focus belongs to the entire compound field, not its inner edges.
+    await input.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveCSS("outline-style", "none");
+    const group = page.locator("[data-focus-group]").filter({ has: input });
+    await expect(group).toHaveCSS("outline-style", "solid");
+    await expect(group).toHaveCSS("outline-width", "2px");
   });
 
   test("manifest contains installable PWA metadata", async ({ request }) => {
