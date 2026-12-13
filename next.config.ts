@@ -13,7 +13,14 @@ const nextConfig: NextConfig = {
   // unzipper's optional S3 reader imports an SDK that local XLSX parsing never uses.
   // Ignore only that optional dependency from unzipper; all other missing imports
   // remain build errors. The patched ZIP extraction implementation stays intact.
-  webpack(config, { webpack }) {
+  webpack(config, { webpack, dev }) {
+    // The 8 GB Vercel builder can exhaust RAM when restoring a large compiler
+    // cache and compiling many modules concurrently. Favor lower peak memory
+    // in production; retain the normal cache during local development.
+    if (!dev) {
+      config.parallelism = 10;
+      config.cache = false;
+    }
     config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^@aws-sdk\/client-s3$/,
       contextRegExp: /[\\/]unzipper[\\/]lib[\\/]Open$/,
