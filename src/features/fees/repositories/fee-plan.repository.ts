@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { validatedCustomSchedule } from "../custom-schedule";
 import type { FeePlanInput } from "../schemas/fee-plan.schema";
 
 export const feePlanRepository = {
@@ -110,8 +112,15 @@ export const feePlanRepository = {
     schoolId: string,
     input: FeePlanInput,
   ) {
-    return prisma.$transaction(
-      async (tx) => {
+    return runSerializableTransaction(async (tx) => {
+        const year=await tx.academicYear.findFirst({where:{id:input.academicYearId,schoolId},select:{startDate:true,endDate:true}});
+        if(!year)throw Error("Academic year not found.");
+        const duplicate=await tx.feePlan.findFirst({where:{schoolId,academicYearId:input.academicYearId,name:{equals:input.name,mode:"insensitive"}},select:{id:true}});
+        if(duplicate)throw Error("A fee plan with this name already exists for this academic year.");
+        const categoryIds=[...new Set(input.items.map(item=>item.feeCategoryId))];
+        if(await tx.feeCategory.count({where:{schoolId,id:{in:categoryIds}}})!==categoryIds.length)throw Error("Invalid fee category.");
+        const classIds=[...new Set(input.classIds)];
+        if(!input.appliesToAllClasses&&(!classIds.length||await tx.class.count({where:{schoolId,id:{in:classIds}}})!==classIds.length))throw Error("Select valid classes.");
         const plan =
           await tx.feePlan.create({
             data: {
@@ -131,7 +140,7 @@ export const feePlanRepository = {
                 input.appliesToAllClasses
                   ? undefined
                   : {
-                      create: input.classIds.map(
+                      create: classIds.map(
                         (classId) => ({
                           classId,
                         }),
@@ -151,6 +160,7 @@ export const feePlanRepository = {
 
                     mandatory:
                       item.mandatory ?? true,
+                    customInstallments: item.frequency==="CUSTOM"?{create:validatedCustomSchedule(item.customInstallments??[],item.amount,year)}:undefined,
                   }),
                 ),
               },
@@ -174,8 +184,7 @@ export const feePlanRepository = {
           });
 
         return plan;
-      },
-    );
+    });
   },
 
   async update(

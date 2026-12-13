@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { customInstallmentSchema } from "./custom-installment.schema";
+import { validMoney } from "@/lib/form-validation";
 
 export const feePlanItemSchema = z.object({
   feeCategoryId: z.string().min(1),
@@ -12,7 +14,8 @@ export const feePlanItemSchema = z.object({
     "CUSTOM",
   ]),
 
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().refine(validMoney,"Enter a positive amount with at most two decimal places."),
+  customInstallments: z.array(customInstallmentSchema).max(120).optional(),
 
   mandatory: z.boolean().optional().default(true),
 });

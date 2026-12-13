@@ -402,7 +402,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
   async function onSubmit(values: FeePlanInput) {
     try {
-      if (!validateCustomInstallments(values)) {
+      if (mode==="create" && !validateCustomInstallments(values)) {
         return;
       }
 
@@ -422,7 +422,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           "Content-Type": "application/json",
         },
 
-        body: JSON.stringify(values),
+        body: JSON.stringify(mode==="create"?{...values,items:values.items.map((item,index)=>({...item,customInstallments:item.frequency==="CUSTOM"?getCustomInstallments(index):undefined}))}:values),
       });
 
       const result = await response.json();
@@ -431,60 +431,6 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
         toast.error(result.message || "Failed to save fee plan.");
 
         return;
-      }
-
-      /*
-       * Save custom installments after
-       * creating the fee plan.
-       */
-      if (mode === "create") {
-        const createdPlan = result.data;
-
-        const createdItems = createdPlan?.items ?? [];
-
-        for (let index = 0; index < values.items.length; index++) {
-          const item = values.items[index];
-
-          if (item.frequency !== "CUSTOM") {
-            continue;
-          }
-
-          const installments = getCustomInstallments(index);
-
-          const createdItem = createdItems[index];
-
-          if (!createdItem?.id) {
-            toast.error("Fee plan item was not returned by the server.");
-
-            return;
-          }
-
-          const installmentResponse = await fetch(
-            `/api/v1/fee-plan-items/${createdItem.id}/custom-installments`,
-            {
-              method: "POST",
-
-              headers: {
-                "Content-Type": "application/json",
-              },
-
-              body: JSON.stringify({
-                installments,
-              }),
-            },
-          );
-
-          const installmentResult = await installmentResponse.json();
-
-          if (!installmentResult.success) {
-            toast.error(
-              installmentResult.message ||
-                "Failed to create custom installments.",
-            );
-
-            return;
-          }
-        }
       }
 
       toast.success(
@@ -501,11 +447,12 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400">*</span> Mandatory fields. Custom schedules are saved together with the plan.</p>
       {/* Academic Year */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Academic Year</label>
+        <label className="text-sm font-medium">Academic Year <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
         <select
           disabled={mode === "edit"}
@@ -525,7 +472,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Name */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Fee Plan Name</label>
+        <label className="text-sm font-medium">Fee Plan Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
         <Input placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
       </div>
@@ -617,7 +564,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
               {/* Category */}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Fee Category</label>
+                <label className="text-sm font-medium">Fee Category <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                 <select
                   disabled={hasGeneratedInstallments}
@@ -637,7 +584,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
               {/* Frequency */}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Frequency</label>
+                <label className="text-sm font-medium">Frequency <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                 <select
                   disabled={hasGeneratedInstallments}
@@ -659,7 +606,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
               {frequency !== "CUSTOM" && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Amount</label>
+                  <label className="text-sm font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                   <Input
                     type="number"
@@ -742,7 +689,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="space-y-1">
-                          <label className="text-xs font-medium">Name</label>
+                          <label className="text-xs font-medium">Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                           <Input
                             placeholder="April Fee"
@@ -760,7 +707,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-medium">Amount</label>
+                          <label className="text-xs font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                           <Input
                             type="number"
@@ -782,7 +729,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Due Date
+                            Due Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
                           </label>
 
                           <Input
@@ -802,7 +749,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Period Start
+                            Period Start <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
                           </label>
 
                           <Input
@@ -822,7 +769,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Period End
+                            Period End <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
                           </label>
 
                           <Input
