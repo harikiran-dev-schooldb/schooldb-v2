@@ -102,6 +102,8 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   const [examId, setExamId] = useState(exams[0]?.id ?? "");
   const [studentId, setStudentId] = useState("");
   const [studentStatus, setStudentStatus] = useState("ACTIVE");
+  const [installmentName, setInstallmentName] = useState("");
+  const [feeStatus, setFeeStatus] = useState("ALL");
   const [studentFees, setStudentFees] = useState<StudentFeeOption[]>([]);
   const [studentFeeId, setStudentFeeId] = useState("");
 
@@ -173,9 +175,9 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
       case "teacher-master": return reportUrl("teachers");
       case "exam-results": return examId ? reportUrl(`exams/${examId}/results`) : "#";
       case "class-attendance": return reportUrl("attendance/class");
-      case "fee-term": return reportUrl("fees/term-summary");
+      case "fee-term": return reportUrl("fees/term-summary", { installmentName: installmentName.trim(), paymentStatus: feeStatus });
       case "fee-collection": return reportUrl("fees/collection-summary");
-      case "fee-outstanding": return reportUrl("fees/outstanding");
+      case "fee-outstanding": return reportUrl("fees/outstanding", { installmentName: installmentName.trim(), paymentStatus: feeStatus === "PENDING" || feeStatus === "PARTIAL" ? feeStatus : "OUTSTANDING" });
       case "payment-history": return reportUrl("fees/payments");
       case "expenses": return reportUrl("expenses");
       case "payroll": return `/api/v1/operations?kind=payroll-report&year=${now.getFullYear()}&month=${now.getMonth() + 1}`;
@@ -280,7 +282,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
 
             <aside className="border-t border-slate-200 bg-gradient-to-b from-slate-50 to-white p-5 xl:border-l xl:border-t-0 xl:p-6">
               {selectedReport ? (
-                <ExportPanel report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
+                <ExportPanel installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
               ) : (
                 <div className="flex min-h-60 items-center justify-center text-sm text-slate-500">Select a report to continue.</div>
               )}
@@ -292,7 +294,11 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   );
 }
 
-function ExportPanel({ report, filters, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
+function ExportPanel({ installmentName, onInstallmentNameChange, feeStatus, onFeeStatusChange, report, filters, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
+  installmentName: string;
+  onInstallmentNameChange: (value: string) => void;
+  feeStatus: string;
+  onFeeStatusChange: (value: string) => void;
   report: ReportDefinition;
   filters: Props["filters"];
   ready: boolean;
@@ -328,6 +334,19 @@ function ExportPanel({ report, filters, ready, requirement, href, query, onDirec
           <ScopeItem label="Dates" value={filters.from && filters.to ? `${formatShortDate(filters.from)} – ${formatShortDate(filters.to)}` : "Not selected"} />
         </div>
       </div>
+
+      {report.id === "fee-term" || report.id === "fee-outstanding" ? (
+        <>
+          <Field label="Term / installment name"><Input value={installmentName} onChange={(event) => onInstallmentNameChange(event.target.value)} placeholder="All terms (or exact installment name)" maxLength={120} className="bg-white" /></Field>
+          <Field label="Payment status"><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
+            {report.id === "fee-term" ? <SelectItem value="ALL">All statuses</SelectItem> : null}
+            <SelectItem value="OUTSTANDING">Outstanding (unpaid and partial)</SelectItem>
+            <SelectItem value="PENDING">Unpaid installments</SelectItem>
+            <SelectItem value="PARTIAL">Partially paid installments</SelectItem>
+          </SelectContent></Select></Field>
+          <p className="mt-2 text-xs text-muted-foreground">Uses current installment balances, not historical balances as of the selected dates. Enter the exact configured installment name to restrict the report.</p>
+        </>
+      ) : null}
 
       {report.id === "student-master" ? (
         <Field label="Student status"><Select value={studentStatus} onValueChange={onStudentStatusChange}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="INACTIVE">Inactive</SelectItem><SelectItem value="TC_ISSUED">TC issued</SelectItem><SelectItem value="ALUMNI">Alumni</SelectItem><SelectItem value="DROPPED">Dropped</SelectItem><SelectItem value="NOT_COMING">Not coming</SelectItem></SelectContent></Select></Field>
