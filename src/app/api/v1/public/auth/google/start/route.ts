@@ -1,3 +1,4 @@
+import { UNIVERSAL_GOOGLE_COOKIE } from "@/features/auth/universal-google-selection";
 import { GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
 import { GOOGLE_SELECTION_COOKIE } from "@/features/auth/google-account-selection";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,19 +18,20 @@ export async function GET(request: NextRequest) {
   const androidChallenge = request.nextUrl.searchParams.get("androidChallenge") ?? undefined;
   const state = stateSchema.safeParse({ schoolSlug: slug, state: randomToken(), nonce: randomToken(), verifier: randomToken(), expires: Date.now() + 600000, androidChallenge });
   if (!state.success) return NextResponse.json({ error: "Invalid school." }, { status: 400 });
-  const school = await prisma.school.findUnique({ where: { slug }, select: { id: true, privacyPolicy: true } });
-  if (!school) return NextResponse.json({ error: "Invalid school." }, { status: 404 });
-  if (!isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) {
+  const school = slug ? await prisma.school.findUnique({ where: { slug }, select: { id: true, privacyPolicy: true } }) : null;
+  if (slug && !school) return NextResponse.json({ error: "Invalid school." }, { status: 404 });
+  if (school && !isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) {
     return NextResponse.json({ error: "Google sign-in is disabled for this school." }, { status: 403 });
   }
-  if (!state.data.androidChallenge && (await auth()).userId) return NextResponse.redirect(GOOGLE_ORIGIN + "/" + slug);
+  if (!state.data.androidChallenge && (await auth()).userId) return NextResponse.redirect(GOOGLE_ORIGIN + (slug ? "/" + slug : "/login"));
   const ip = requestIp(request);
-  if (ip && !(await consumeRateLimit("google-start:" + school.id, ip, 20, 600000)).allowed) return NextResponse.json({ error: "Try again later." }, { status: 429 });
+  if (ip && !(await consumeRateLimit("google-start:" + (school?.id ?? "universal"), ip, 20, 600000)).allowed) return NextResponse.json({ error: "Try again later." }, { status: 429 });
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: GOOGLE_CALLBACK, response_type: "code", scope: "openid email", prompt: "select_account", state: state.data.state, nonce: state.data.nonce, code_challenge: challengeFor(state.data.verifier), code_challenge_method: "S256" }).toString();
   const response = NextResponse.redirect(url);
   response.cookies.set(GOOGLE_STATE_COOKIE, seal(state.data, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 600 });
   if (!state.data.androidChallenge) response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(UNIVERSAL_GOOGLE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(GOOGLE_SWITCH_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
   response.headers.set("Cache-Control", "no-store");
