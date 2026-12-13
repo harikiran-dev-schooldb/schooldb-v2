@@ -38,6 +38,7 @@ type Props = {
   onEdit?: (exam: Exam) => void;
   onDelete?: (exam: Exam) => void;
   schoolSlug: string;
+  academicYearId: string;
 };
 
 function formatDate(value: string) {
@@ -75,7 +76,7 @@ function getExamStatus(startDate: string, endDate: string) {
   };
 }
 
-export function ExamList({ schoolSlug, onCreate, onEdit, onDelete }: Props) {
+export function ExamList({ schoolSlug, academicYearId, onCreate, onEdit, onDelete }: Props) {
   const router = useRouter();
 
   const [exams, setExams] = useState<Exam[]>([]);
@@ -83,11 +84,13 @@ export function ExamList({ schoolSlug, onCreate, onEdit, onDelete }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const loadExams = useCallback(async () => {
+    if (!academicYearId) return;
     try {
       setLoading(true);
       setError(null);
 
-      const response = await fetch("/api/v1/exams", {
+      const response = await fetch(`/api/v1/exams?${new URLSearchParams({ academicYearId })}`, {
+        headers: { "x-school-slug": schoolSlug },
         cache: "no-store",
       });
 
@@ -107,7 +110,7 @@ export function ExamList({ schoolSlug, onCreate, onEdit, onDelete }: Props) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [academicYearId, schoolSlug]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -180,11 +183,10 @@ export function ExamList({ schoolSlug, onCreate, onEdit, onDelete }: Props) {
           </div>
 
           <div className="mt-5 max-w-md">
-            <h3 className="text-base font-semibold">No examinations yet</h3>
+            <h3 className="text-base font-semibold">No examinations for this academic year</h3>
 
             <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Create your first examination to start managing schedules, marks
-              and results.
+              Select another academic year or create an examination to manage schedules, marks and results.
             </p>
           </div>
 
