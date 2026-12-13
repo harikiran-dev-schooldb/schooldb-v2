@@ -29,8 +29,25 @@ BEGIN
   END IF;
   IF NEW."archivedAdmissionNo" IS NOT NULL THEN
     IF NEW.status <> 'INACTIVE' OR NEW."admissionNumberReleasedAt" IS NULL OR NEW."admissionNo" <> ('ARCHIVED-' || NEW.id) THEN RAISE EXCEPTION 'Invalid archived admission identity'; END IF;
-  ELSIF NEW."admissionNumberReleasedAt" IS NOT NULL OR upper(NEW."admissionNo") LIKE 'ARCHIVED-%' THEN RAISE EXCEPTION 'Reserved archived admission number'; END IF;
+  ELSIF NEW."admissionNumberReleasedAt" IS NOT NULL THEN RAISE EXCEPTION 'Invalid release timestamp';
+  ELSIF upper(NEW."admissionNo") LIKE 'ARCHIVED-%' THEN
+    IF TG_OP='INSERT' THEN RAISE EXCEPTION 'Reserved archived admission number'; END IF;
+    IF NEW."admissionNo" IS DISTINCT FROM OLD."admissionNo" THEN RAISE EXCEPTION 'Reserved archived admission number'; END IF;
+  END IF;
+  IF NEW."admissionNumberReused" AND NEW."archivedAdmissionNo" IS NULL AND NOT EXISTS (
+    SELECT 1 FROM "Student" prior WHERE prior."schoolId"=NEW."schoolId" AND prior."archivedAdmissionNo"=NEW."admissionNo" AND prior.id<>NEW.id
+  ) THEN RAISE EXCEPTION 'Reused admission number requires an archived predecessor'; END IF;
   RETURN NEW;
 END;
 $$;
 CREATE TRIGGER admission_archive_guard BEFORE INSERT OR UPDATE ON "Student" FOR EACH ROW EXECUTE FUNCTION schooldb_admission_archive_guard();
+
+CREATE FUNCTION schooldb_archive_enrollment_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.active AND EXISTS(SELECT 1 FROM "Student" s WHERE s.id=NEW."studentId" AND s."schoolId"=NEW."schoolId" AND s."archivedAdmissionNo" IS NOT NULL) THEN
+    RAISE EXCEPTION 'Released admission cannot be enrolled again';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER archive_enrollment_guard BEFORE INSERT OR UPDATE ON "StudentEnrollment" FOR EACH ROW EXECUTE FUNCTION schooldb_archive_enrollment_guard();
