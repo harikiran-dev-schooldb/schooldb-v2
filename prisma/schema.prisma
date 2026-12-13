@@ -4199,7 +4199,7 @@ model GoogleAccountSwitchGrant {
   id          String   @id @default(cuid())
   schoolId    String
   userId      String
-  sessionHash String   @db.VarChar(64)
+  sessionHash String   @unique @db.VarChar(64)
   emailHash   String   @db.VarChar(64)
   nonceHash   String   @unique @db.VarChar(64)
   expiresAt   DateTime
@@ -4207,7 +4207,6 @@ model GoogleAccountSwitchGrant {
   school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([schoolId, sessionHash])
   @@index([schoolId, userId])
   @@index([expiresAt])
 }
