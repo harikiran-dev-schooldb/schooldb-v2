@@ -76,7 +76,7 @@ android {
         buildConfigField("boolean", "FIREBASE_CONFIGURED", "false")
         buildConfigField("boolean", "EMBEDDED_WORKSPACE", "true")
         buildConfigField("int", "VERSION_CODE", (versionCodeOverride ?: trackedVersionCode).toString())
-        buildConfigField("String", "VERSION_NAME", "\"0.4.0\"")
+        buildConfigField("String", "VERSION_NAME", "\"4.1.0\"")
         resValue("string", "brand_app_name", "School Support")
     }
 
