@@ -11,4 +11,5 @@ export const changeStudentStatusSchema = z.object({
   ]),
 
   remarks: z.string().optional(),
-});
+  admissionCancellation: z.boolean().optional(),
+}).refine(data => !data.admissionCancellation || (data.status === "INACTIVE" && !!data.remarks?.trim() && data.remarks.trim().length <= 500), { message: "Cancellation requires a reason of up to 500 characters and inactive status.", path: ["remarks"] });
