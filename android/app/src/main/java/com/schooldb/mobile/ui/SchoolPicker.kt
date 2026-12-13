@@ -78,13 +78,13 @@ internal fun SchoolPicker(
                     shape = MaterialTheme.shapes.medium,
                 )
                 when {
-                    !canSearch -> Text("Enter your school’s name.")
+                    !canSearch -> Text("Enter your school’s name or exact school code.")
                     error != null -> {
                         Text(error.orEmpty())
                         TextButton(onClick = { retry++ }) { Text("Try again") }
                     }
                     result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    result.orEmpty().isEmpty() -> Text("No schools found. Try a different part of the school name.")
+                    result.orEmpty().isEmpty() -> Text("No schools found. Try a different part of the name or the exact school code.")
                     else -> LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(result.orEmpty(), key = { it.slug }) { school ->
                             Surface(onClick = { onSelect(school) }, modifier = Modifier.fillMaxWidth(),
