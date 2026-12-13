@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
 
-type ImportMetadata = { kind?: string; createdIds?: string[]; created?: number; rollbackAvailable?: boolean };
+type ImportMetadata = { kind?: string; createdIds?: string[]; created?: number; rollbackAvailable?: boolean; snapshotAt?: string };
 
 export async function GET() {
   return apiHandler(async () => {
@@ -37,7 +37,10 @@ export async function DELETE(request: Request) {
       const ids=metadata?.createdIds;
       if(!Array.isArray(ids)||!ids.length||ids.length>1000||ids.some(id=>typeof id!=="string"||!id)||new Set(ids).size!==ids.length||!metadata?.rollbackAvailable)throw new ApiError(409,"This import cannot be safely rolled back.");
       // Refuse the entire rollback if a record has since changed or disappeared.
-      const where={id:{in:ids},schoolId:member.schoolId,updatedAt:{lte:entry.createdAt}};
+      const snapshot=metadata.snapshotAt?new Date(metadata.snapshotAt):entry.createdAt;
+      if(!Number.isFinite(snapshot.getTime()))throw new ApiError(409,"Import audit timestamp is invalid.");
+      const where={id:{in:ids},schoolId:member.schoolId,updatedAt:{lte:snapshot}};
+      if(kind==="inventory"&&await tx.inventoryMovement.count({where:{itemId:{in:ids}}})>0)throw new ApiError(409,"Imported assets have stock movements. Review them individually; nothing was removed.");
       let count=0;
       if(kind==="inventory")count=(await tx.inventoryItem.deleteMany({where})).count;
       if(kind==="expenses")count=(await tx.expense.deleteMany({where})).count;

@@ -71,9 +71,12 @@ test.describe("authenticated school workflows", () => {
 
   test("dashboard priority filters and details drawer use synthetic review evidence",async({page})=>{
     // Fixture affects the browser response only; no server records are modified.
-    await page.route("**/api/v1/dashboard/unified",route=>route.fulfill({json:{success:true,data:{schoolSlug,asOf:"2026-12-12",financeAllowed:false,finance:null,signals:[{key:"fixture-urgent",label:"Synthetic priority review",route:"dashboard",count:2,severity:"urgent",description:"Synthetic test evidence"},{key:"fixture-routine",label:"Synthetic routine review",route:"dashboard",count:1,severity:"routine",description:"Synthetic test evidence"}]}}}));
+    await page.route("**/api/v1/dashboard/unified",route=>route.fulfill({json:{success:true,data:{schoolSlug,asOf:"2026-12-12",financeAllowed:false,finance:null,reviewSummary:{checked:4,clear:1,attention:2,urgent:1,unavailable:1},signals:[{key:"fixture-urgent",label:"Synthetic priority review",route:"dashboard",count:2,severity:"urgent",description:"Synthetic test evidence"},{key:"fixture-routine",label:"Synthetic routine review",route:"dashboard",count:1,severity:"routine",description:"Synthetic test evidence"}]}}}));
     await expectUsablePage(page,`/${schoolSlug}/dashboard`);
     const region=page.getByRole("region",{name:"Unified operations review"});
+    const coverage=region.getByLabel("Evidence review coverage");
+    await expect(coverage).toContainText("Checks clear");
+    await expect(coverage).toContainText("Unavailable");
     await region.getByRole("button",{name:/All signals/}).click();
     await expect(region.getByRole("button",{name:/Synthetic routine review/})).toBeVisible();
     await region.getByRole("button",{name:/Priority only/}).click();
@@ -105,6 +108,15 @@ test.describe("authenticated school workflows", () => {
     await region.getByRole("button",{name:"Restore default"}).click();
     await region.getByRole("button",{name:"Save layout"}).click();
     await expect(region.locator('[data-widget-id="overview"]')).toBeVisible();
+  });
+
+  test("guided migration and action-window controls are available without mutation", async({page})=>{
+    await expectEnabledWorkflowPage(page,"setup","Guided school setup");
+    const migration=page.getByRole("heading",{name:"Bring an existing school into SchoolDB"});
+    if(await migration.isVisible())await expect(page.getByText("Never upload a real school file to a demo workspace.",{exact:false})).toBeVisible();
+    await expectEnabledWorkflowPage(page,"student-follow-ups?scope=action","Student Follow-Ups");
+    await expect(page.getByRole("button",{name:"Due and overdue"})).toHaveAttribute("aria-pressed","true");
+    await expect(page.getByLabel("Status",{exact:true})).toBeDisabled();
   });
 
   test("dashboard and attendance workspace load", async ({ page }) => {
