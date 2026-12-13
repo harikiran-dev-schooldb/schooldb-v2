@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import { UniversalGoogleLogin } from "@/features/auth/components/UniversalGoogleLogin";
 
-export default function LoginPage() {
-  redirect("/choose-school");
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const { status } = await searchParams;
+  return <UniversalGoogleLogin status={status ?? ""} />;
 }
