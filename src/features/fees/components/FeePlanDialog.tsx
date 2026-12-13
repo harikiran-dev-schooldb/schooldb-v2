@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   Dialog,
   DialogContent,
@@ -16,8 +18,14 @@ type Props = {
 };
 
 export function FeePlanDialog({ open, onOpenChange, mode, feePlanId }: Props) {
+  const [pending, setPending] = useState(false);
+  function changeOpen(next: boolean) {
+    if (!next && pending && !window.confirm("Discard unsaved fee plan changes?")) return;
+    if (!next) setPending(false);
+    onOpenChange(next);
+  }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
@@ -28,7 +36,8 @@ export function FeePlanDialog({ open, onOpenChange, mode, feePlanId }: Props) {
         <FeePlanForm
           mode={mode}
           feePlanId={feePlanId}
-          onSuccess={() => onOpenChange(false)}
+          onPendingChange={setPending}
+          onSuccess={() => { setPending(false); onOpenChange(false); }}
         />
       </DialogContent>
     </Dialog>

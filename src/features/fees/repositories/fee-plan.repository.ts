@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { ApiError } from "@/lib/errors";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { customScheduleError } from "../custom-schedule-validation";
 import type { FeePlanInput } from "../schemas/fee-plan.schema";
 
 export const feePlanRepository = {
@@ -110,8 +113,26 @@ export const feePlanRepository = {
     schoolId: string,
     input: FeePlanInput,
   ) {
-    return prisma.$transaction(
+    return runSerializableTransaction(
       async (tx) => {
+        const year = await tx.academicYear.findFirst({ where: { id: input.academicYearId, schoolId } });
+        if (!year) throw new ApiError(400, "Academic year not found.");
+        const classes = [...new Set(input.classIds)];
+        if (!input.appliesToAllClasses && (!classes.length || await tx.class.count({ where: { schoolId, id: { in: classes } } }) !== classes.length)) {
+          throw new ApiError(400, "Select valid classes from this school.");
+        }
+        const categories = [...new Set(input.items.map(item => item.feeCategoryId))];
+        if (categories.length !== input.items.length || await tx.feeCategory.count({ where: { schoolId, id: { in: categories } } }) !== categories.length) {
+          throw new ApiError(400, "Select unique fee categories from this school.");
+        }
+        const duplicate = await tx.feePlan.findFirst({ where: { schoolId, academicYearId: year.id, name: { equals: input.name, mode: "insensitive" } } });
+        if (duplicate) throw new ApiError(409, "A fee plan with this name already exists for this academic year.");
+        for (const item of input.items) {
+          if (item.frequency === "CUSTOM") {
+            const error = customScheduleError(item.customInstallments ?? [], item.amount, year);
+            if (error) throw new ApiError(400, error);
+          }
+        }
         const plan =
           await tx.feePlan.create({
             data: {
@@ -131,7 +152,7 @@ export const feePlanRepository = {
                 input.appliesToAllClasses
                   ? undefined
                   : {
-                      create: input.classIds.map(
+                      create: classes.map(
                         (classId) => ({
                           classId,
                         }),
@@ -151,6 +172,14 @@ export const feePlanRepository = {
 
                     mandatory:
                       item.mandatory ?? true,
+                    customInstallments: item.frequency === "CUSTOM" ? {
+                      create: (item.customInstallments ?? []).map(row => ({
+                        name: row.name, amount: row.amount, sequence: row.sequence,
+                        dueDate: new Date(row.dueDate + "T00:00:00.000Z"),
+                        periodStart: row.periodStart ? new Date(row.periodStart + "T00:00:00.000Z") : null,
+                        periodEnd: row.periodEnd ? new Date(row.periodEnd + "T00:00:00.000Z") : null,
+                      })),
+                    } : undefined,
                   }),
                 ),
               },
