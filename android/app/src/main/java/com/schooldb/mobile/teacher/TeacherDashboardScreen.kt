@@ -148,6 +148,7 @@ fun TeacherDashboardScreen(
     openNotificationDestination: String? = null,
     onNotificationOpened: () -> Unit = {},
     viewModel: TeacherViewModel = viewModel(),
+    allowSupportNotification: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -184,13 +185,27 @@ fun TeacherDashboardScreen(
         return
     }
 
+    val supportNotification = openNotificationDestination?.startsWith("SUPPORT_TICKET|") == true
+    val supportLaunchContext = androidx.compose.ui.platform.LocalContext.current
+    val loadedSchool = state.context
+    LaunchedEffect(openNotificationId, openNotificationDestination, allowSupportNotification, loadedSchool) {
+        if (!supportNotification || !allowSupportNotification || loadedSchool == null) return@LaunchedEffect
+        val parts = openNotificationDestination.orEmpty().split('|')
+        if (parts.size == 3 && parts[1] == loadedSchool.schoolSlug &&
+            parts[2] == com.clerk.api.Clerk.activeUser?.id &&
+            "SUPPORT" in loadedSchool.staffModules && !openNotificationId.isNullOrBlank()) {
+            com.schooldb.support.EmbeddedSupportActivity.open(supportLaunchContext, loadedSchool.schoolSlug, openNotificationId)
+        }
+        onNotificationOpened()
+    }
+
     if (state.context?.role in setOf("PARENT", "STUDENT")) {
         FamilyDashboardScreen(
             refreshKey = refreshKey,
             onSwitchAccount = onSwitchAccount ?: viewModel::signOut,
             onSignOut = onSignOut ?: viewModel::signOut,
-            openNotificationId = openNotificationId,
-            openNotificationDestination = openNotificationDestination,
+            openNotificationId = openNotificationId.takeUnless { supportNotification },
+            openNotificationDestination = openNotificationDestination.takeUnless { supportNotification },
             onNotificationOpened = onNotificationOpened,
         )
         return
@@ -232,8 +247,8 @@ fun TeacherDashboardScreen(
             snackbar = snackbar,
             teacherViewModel = viewModel,
             onSwitchAccount = onSwitchAccount ?: viewModel::signOut,
-            openNotificationId = openNotificationId,
-            openNotificationDestination = openNotificationDestination,
+            openNotificationId = openNotificationId.takeUnless { supportNotification },
+            openNotificationDestination = openNotificationDestination.takeUnless { supportNotification },
             onNotificationOpened = onNotificationOpened,
         )
     } else {
