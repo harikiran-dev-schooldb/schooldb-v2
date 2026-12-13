@@ -485,8 +485,7 @@ export function StudentEnrollmentForm({
                     )}
 
                     <p className="text-xs">
-                      Voided receipts remain available in payment history for
-                      audit purposes.
+                      Existing valid receipts must be preserved. Paid class corrections remain blocked until financial reconciliation is supported.
                     </p>
                   </>
                 )}
