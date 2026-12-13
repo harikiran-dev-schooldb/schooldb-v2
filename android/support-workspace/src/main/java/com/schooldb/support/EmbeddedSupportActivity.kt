@@ -28,6 +28,7 @@ class EmbeddedSupportActivity : ComponentActivity() {
         val school = intent.getStringExtra("school").orEmpty()
         val userId = intent.getStringExtra("user").orEmpty()
         val sessionId = intent.getStringExtra("session").orEmpty()
+        val ticket = mutableStateOf(intent.getStringExtra("ticketId"))
         if (school.isBlank() || userId.isBlank() || sessionId.isBlank()) {
             finish()
             return
@@ -75,11 +76,11 @@ class EmbeddedSupportActivity : ComponentActivity() {
                 }
                 if (matches && authorized && boundIdentity?.isCurrent() == true) {
                     SupportApp(
-                        notificationTicketId = intent.getStringExtra("ticketId"),
+                        notificationTicketId = ticket.value,
                         notificationSchool = school,
                         embeddedSchool = school,
                         onExitWorkspace = { finish() },
-                        onNotificationConsumed = { intent.removeExtra("ticketId") },
+                        onNotificationConsumed = { ticket.value = null; intent.removeExtra("ticketId") },
                     )
                 } else {
                     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
@@ -110,11 +111,19 @@ class EmbeddedSupportActivity : ComponentActivity() {
     }
 
     companion object {
-        fun open(context: Context, school: String) {
+        fun onTicketUpdate(school: String) {
+            val identity = EmbeddedSupportSession.current ?: return
+            if (identity.school != school || !identity.isCurrent()) return
+            val updates = com.schooldb.support.notifications.SupportMessagingService.updates
+            updates.value = school to (updates.value.second + 1)
+        }
+
+        fun open(context: Context, school: String, ticketId: String? = null) {
             val user = Clerk.activeUser?.id ?: return
             val session = Clerk.activeSession?.id ?: return
             context.startActivity(Intent(context, EmbeddedSupportActivity::class.java)
-                .putExtra("school", school).putExtra("user", user).putExtra("session", session))
+                .putExtra("school", school).putExtra("user", user).putExtra("session", session)
+                .putExtra("ticketId", ticketId))
         }
     }
 }
