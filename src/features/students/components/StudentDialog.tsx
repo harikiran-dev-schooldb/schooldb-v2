@@ -26,7 +26,7 @@ export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
   return (
     <Dialog open={open} onOpenChange={guard.changeOpen}>
       <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto rounded-3xl border-border/70 bg-card p-0 shadow-2xl sm:rounded-3xl">
-        <DialogHeader className="border-b border-border/60 bg-muted/30 px-6 py-6 sm:px-8">
+        <DialogHeader className="border-b border-border/60 bg-muted/30 px-4 py-4 sm:px-8">
           <div className="inline-flex w-fit items-center rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
             Student management
           </div>
@@ -42,7 +42,7 @@ export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="px-6 py-6 sm:px-8 sm:py-8">
+        <div className="min-w-0 px-3 py-3 sm:px-8 sm:py-8">
           <StudentForm
             mode={mode}
             studentId={studentId}

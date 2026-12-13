@@ -217,8 +217,8 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-muted/20 p-5 sm:p-6">
-      <div className="mb-6">
+    <section className="min-w-0 rounded-2xl border border-border/70 bg-muted/20 p-3 sm:p-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm font-semibold text-foreground">{title}</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           {description}
@@ -244,6 +244,8 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
   useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
 
 
+  const dob = useWatch({ control: form.control, name: "dob" });
+  const joinedDate = useWatch({ control: form.control, name: "joinedDate" });
   const gender = useWatch({ control: form.control, name: "gender" });
   const status = useWatch({ control: form.control, name: "status" });
   const admissionNo = useWatch({ control: form.control, name: "admissionNo" });
@@ -257,14 +259,16 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
   function renderFields(fields: TextField[]) {
     return fields.map((field) => (
       <FormField key={field.name} label={field.label} error={errorFor(field.name)}>
-        <Input
+        {field.name === "joinedDate" ? (
+          <DateInput value={joinedDate ?? ""} className="h-11 bg-background" {...form.register("joinedDate")} />
+        ) : <Input
           type={field.type ?? "text"}
           min={field.type === "number" ? 0 : undefined}
           step={field.type === "number" ? "0.01" : undefined}
           placeholder={field.placeholder}
           className="h-11 bg-background"
           {...form.register(field.name)}
-        />
+        />}
       </FormField>
     ));
   }
@@ -351,12 +355,12 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-8">
       <FormSection
         title="Student identity"
         description="Core identity, admission and account information. Fields marked with * are mandatory."
       >
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           <FormField label="Admission No" required error={errorFor("admissionNo")}>
             <Input className="h-11 bg-background" placeholder="e.g. ADM-2026-001" {...form.register("admissionNo")} />
           </FormField>
@@ -370,7 +374,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
             />
           </FormField>
           <FormField label="Date of Birth" required error={errorFor("dob")}>
-            <DateInput className="h-11 bg-background" {...form.register("dob")} />
+            <DateInput value={dob ?? ""} className="h-11 bg-background" {...form.register("dob")} />
           </FormField>
           {renderFields(identityFields)}
           <FormField label="Student Status" required error={errorFor("status")}>
@@ -418,7 +422,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
         title="Government & demographic details"
         description="Official identifiers and demographic information used by the school."
       >
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           {renderFields(identifierFields.slice(0, 7))}
           <Controller
             control={form.control}
@@ -468,7 +472,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
         title="Contact & address"
         description="Student communication details and permanent address."
       >
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           {renderFields(contactFields.slice(0, 3))}
           <FormField label="Address" error={errorFor("address")} className="md:col-span-2">
             <Textarea placeholder="Full residential address" {...form.register("address")} />
@@ -478,15 +482,15 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
       </FormSection>
 
       <FormSection title="Father's details" description="Father's contact, identity and occupational information.">
-        <div className="grid gap-5 md:grid-cols-2">{renderFields(fatherFields)}</div>
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">{renderFields(fatherFields)}</div>
       </FormSection>
 
       <FormSection title="Mother's details" description="Mother's contact, identity and occupational information.">
-        <div className="grid gap-5 md:grid-cols-2">{renderFields(motherFields)}</div>
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">{renderFields(motherFields)}</div>
       </FormSection>
 
       <FormSection title="Guardian details (optional)" description="This entire section can be left blank when a separate guardian is not required.">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           {renderFields(guardianFields)}
           <Controller
             control={form.control}
@@ -502,7 +506,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
       </FormSection>
 
       <FormSection title="Health & school services (optional)" description="This entire section can be left blank when there are no medical or service requirements.">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           {renderFields(medicalFields)}
           <FormField label="Medical Conditions" error={errorFor("medicalConditions")}>
             <Textarea placeholder="Known medical conditions" {...form.register("medicalConditions")} />
