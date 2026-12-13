@@ -1826,6 +1826,15 @@
 /* Unified workspace: keep print styles and existing school identity intact. */
 @media screen {
   .schooldb-theme-scope :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* Compound fields own one keyboard focus indicator on their outer shell.
+     Keep standalone controls and addon buttons independently focusable. */
+  .schooldb-theme-scope :is([data-slot="input-group"],[data-focus-group]):has(> :is(input,textarea):focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .schooldb-theme-scope :is([data-slot="input-group"],[data-focus-group]) > :is(input,textarea):focus-visible {
+    outline: none;
+  }
   .dark .premium-card { box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
 }
 @media (prefers-reduced-motion: reduce) {

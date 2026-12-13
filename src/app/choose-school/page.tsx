@@ -170,7 +170,7 @@ export default function ChooseSchoolPage() {
           >
             School slug
           </label>
-          <div className={"mt-3 flex items-center overflow-hidden rounded-2xl border bg-background shadow-sm transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10 " + (schoolReady ? "border-emerald-300 ring-4 ring-emerald-100/70" : "border-border")}>
+          <div data-focus-group="" className={"mt-3 flex items-center overflow-hidden rounded-2xl border bg-background shadow-sm transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10 " + (schoolReady ? "border-emerald-300 ring-4 ring-emerald-100/70" : "border-border")}>
             <span className="flex h-14 items-center gap-2 border-r border-border bg-muted/60 px-4 text-sm text-muted-foreground">
               <Link2 className="size-4" />
               /
