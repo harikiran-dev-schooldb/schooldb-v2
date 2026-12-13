@@ -1,40 +1,29 @@
-# Android Play release
+# Unified SchoolDB Android Play release
 
-SchoolDB and School Support use the `Android Release Artifacts` GitHub Actions workflow. Every run builds, tests, lints and signs both APK and AAB artifacts. A manual run can additionally upload both AABs to Google Play Internal Testing.
+The `Android Release Artifacts` workflow builds, tests, lints and signs one app from `android/`, targeting the existing approved Play listing `com.schooldb.support`. The Kotlin namespace remains `com.schooldb.mobile`. The standalone Support source is shared by the integrated workspace; its legacy release workflow is disabled.
 
-## One-time Play Console setup
+## Release prerequisites
 
-1. Create a Google Cloud service account for GitHub Actions.
-2. Grant that account release access to both `com.schooldb.mobile` and `com.schooldb.support` in Play Console.
-3. Add the complete service-account JSON as the repository Actions secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
-4. Confirm each Play Console app has an Internal Testing track and tester list.
+1. Verify the existing shared Android upload keystore and alias match the upload certificate for `com.schooldb.support` in Play Console. Keep the Play App Signing key unchanged.
+2. Use `SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64` for the Firebase configuration containing that package. The workflow checks the package before building.
+3. Grant the service account release access to `com.schooldb.support`; store its JSON in `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+4. Confirm the highest version code already uploaded on **all** Play tracks. The repository's old Support code is 91; unified code 92 is a starting point, not proof of availability. Increase `android/.version-code` if required.
+5. Update the existing listing, privacy policy and Data Safety answers for the expanded ERP functionality.
 
-Never commit the service-account JSON, signing keystore, passwords or generated Firebase configuration.
+Never commit signing keys, passwords, service-account JSON or generated Firebase files.
 
-## Prepare a release
+## Build and test
 
-1. Increment `android/.version-code` and `school-support-android/.version-code`. Play version codes must always increase.
-2. Update each app's `versionName` when the public release name changes.
-3. Update the localized files under `distribution/google-play/*/whatsnew/`.
-4. Push the release commit and wait for the normal CI workflow to pass, including both emulator jobs.
+Run normal CI and verify both existing source projects compile, including the shared support library. Generate signed artifacts using **Actions → Android Release Artifacts → Run workflow** on the validated release commit. Leave publish_internal off for artifact-only builds. The manual upload option publishes only the unified bundle to the existing Support listing's Internal Testing track. Production promotion remains a separate Play Console decision.
 
-## Upload to Internal Testing
+## Physical-device release checklist
 
-1. Open **Actions → Android Release Artifacts → Run workflow**.
-2. Select the release commit on `main`.
-3. Enable **Upload both signed AABs to Google Play Internal Testing**.
-4. Run the workflow and confirm both upload steps pass.
-5. Install both apps from the Internal Testing links and complete the physical-device checklist below.
+- Upgrade an installed Play-distributed School Support app without uninstalling; verify the account and school, login recovery and existing support tickets.
+- Verify Google sign-in, school search, email OTP and role-based access.
+- Verify principal, admin, staff, teacher, parent and student ERP workspaces.
+- Verify attachments, support ticket operations, drafts, updates and notification deep links.
+- Verify old device registration is replaced, and sign-out and account switching prevent stale alerts.
+- Verify denied access and encrypted-school privacy restrictions.
+- Review Play pre-launch reports, crash/ANR metrics and signing identity before promoting the update.
 
-The workflow never uploads on an ordinary push or tag. Uploading requires a manual workflow dispatch with the guarded input enabled. Promotion beyond Internal Testing remains a deliberate Play Console action.
-
-## Physical-device checklist
-
-- Sign in and sign out for administrator, teacher, parent and student accounts.
-- Confirm sign-out removes displayed notifications and the signed-out account receives no new alerts.
-- Verify school switching does not show another school's cached data or notifications.
-- Test students, attendance, homework, exams, marks, failures, fees, follow-ups, notifications and reports as permitted by each role.
-- Test light and dark themes, font scaling, portrait/landscape rotation and a tablet-sized device.
-- Test offline messaging and recovery after reconnecting; do not save critical data while disconnected.
-- Confirm external links, downloads, uploads and Android back navigation.
-- Review Play pre-launch reports, crashes, ANRs and de-obfuscation mapping uploads before promotion.
+Do not distribute the old standalone AAB as a second application under the same package.
