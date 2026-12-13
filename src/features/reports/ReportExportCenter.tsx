@@ -189,7 +189,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
       case "teacher-master": return reportUrl("teachers");
       case "exam-results": return examId ? reportUrl(`exams/${examId}/results`) : "#";
       case "class-attendance": return reportUrl("attendance/class");
-      case "fee-term": return reportUrl("fees/term-summary", { installmentName: selectedTerm, paymentStatus: feeStatus });
+      case "fee-term": return reportUrl("fees/term-summary", { installmentName: selectedTerm, studentPaymentStatus: feeStatus });
       case "fee-collection": return reportUrl("fees/collection-summary");
       case "fee-outstanding": return reportUrl("fees/outstanding", { installmentName: selectedTerm, paymentStatus: feeStatus === "PENDING" || feeStatus === "PARTIAL" ? feeStatus : "OUTSTANDING" });
       case "payment-history": return reportUrl("fees/payments");
@@ -358,13 +358,13 @@ function ExportPanel({ termOptions, installmentName, onInstallmentNameChange, fe
       {report.id === "fee-term" || report.id === "fee-outstanding" ? (
         <>
           <Field label="Term / installment name"><Select value={installmentName ? `term:${installmentName}` : "all-terms"} onValueChange={value => onInstallmentNameChange(value === "all-terms" ? "" : value.slice(5))}><SelectTrigger aria-label="Fee term" className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all-terms">All terms</SelectItem>{termOptions.map(name => <SelectItem key={name} value={`term:${name}`}>{name}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label="Payment status"><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger aria-label="Payment status" className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
-            {report.id === "fee-term" ? <><SelectItem value="ALL">All statuses</SelectItem><SelectItem value="PAID">Fully paid installments</SelectItem><SelectItem value="WAIVED">Waived installments</SelectItem></> : null}
+          <Field label={report.id === "fee-term" ? "Student payment status (per term)" : "Installment payment status"}><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger aria-label="Payment status" className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
+            {report.id === "fee-term" ? <><SelectItem value="ALL">All statuses</SelectItem><SelectItem value="PAID">Fully paid</SelectItem><SelectItem value="WAIVED">Fully waived</SelectItem></> : null}
             <SelectItem value="OUTSTANDING">Outstanding (unpaid and partial)</SelectItem>
-            <SelectItem value="PENDING">Unpaid installments</SelectItem>
-            <SelectItem value="PARTIAL">Partially paid installments</SelectItem>
+            <SelectItem value="PENDING">Unpaid</SelectItem>
+            <SelectItem value="PARTIAL">Partially paid</SelectItem>
           </SelectContent></Select></Field>
-          <p className="mt-2 text-xs text-muted-foreground">Uses current installment balances, not historical balances as of the selected dates. Select a configured installment to restrict the report. If no terms are shown, check the academic year.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Uses current balances, not historical balances as of the selected dates. The Fee term summary groups all matching fee categories by student and term. Select a configured installment to restrict the report. If no terms are shown, check the academic year.</p>
         </>
       ) : null}
 
@@ -398,6 +398,7 @@ function ExportPanel({ termOptions, installmentName, onInstallmentNameChange, fe
           <Download className="size-4" />Export {report.format}
         </Button>
       )}
+      {report.id === "fee-term" && ready && <Button asChild variant="outline" className="mt-2 w-full"><a href={href + (href.includes("?") ? "&" : "?") + "format=print"} target="_blank" rel="noopener noreferrer">Print / Save as PDF</a></Button>}
       <p className="mt-3 text-center text-[11px] leading-4 text-slate-400">The download is private, permission-checked and recorded in the audit log.</p>
     </div>
   );
