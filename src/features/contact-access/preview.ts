@@ -28,3 +28,16 @@ export function redactContactPhones<T extends object>(record: T): T {
   }
   return result;
 }
+
+/** JSON response projections may contain nested student records. Do not mutate
+ * database objects or Decimal/Date instances during legacy phone redaction.
+ * The five revealable fields and the medical contact are never returned here.
+ */
+const RESPONSE_PHONE_FIELDS = new Set<string>([...CONTACT_PHONE_FIELDS, "doctorPhone"]);
+export function redactContactPhonesDeep<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(item => redactContactPhonesDeep(item)) as T;
+  if (value === null || typeof value !== "object") return value;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, RESPONSE_PHONE_FIELDS.has(key) ? null : redactContactPhonesDeep(item)])) as T;
+}
