@@ -262,6 +262,7 @@ private fun TeacherShell(
     noticeViewModel: NoticeViewModel = viewModel(),
 ) {
     val dashboard = state.dashboard ?: return
+    val supportContext = androidx.compose.ui.platform.LocalContext.current
     val access = state.context?.teacherAccess ?: TeacherAccess()
     val canUseResults = access.exams && (access.results || access.marksEntry)
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
@@ -459,6 +460,9 @@ private fun TeacherShell(
                                 onOpenProfile = { moreScreen = "PROFILE" },
                                 onOpenSettings = { moreScreen = "SETTINGS" },
                                 onSwitchAccount = onSwitchAccount,
+                                onOpenSupport = state.context?.takeIf { "SUPPORT" in it.staffModules }?.let { school ->
+                                    { com.schooldb.support.EmbeddedSupportActivity.open(supportContext, school.schoolSlug) }
+                                },
                             )
                         }
                     }
@@ -513,6 +517,7 @@ private fun TeacherMoreScreen(
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onSwitchAccount: () -> Unit,
+    onOpenSupport: (() -> Unit)? = null,
 ) {
     Scaffold(
         containerColor = SchoolDbBackground,
@@ -590,7 +595,11 @@ private fun TeacherMoreScreen(
                         SchoolDbMenuDivider()
                         MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Academic improvement", subtitle = "Assigned learning plans and parent contact", onClick = onOpenImprovement)
                     }
-                    if (!access.timetable && !access.students && !canUseResults && !access.results) {
+                    if (onOpenSupport != null) {
+                        SchoolDbMenuDivider()
+                        MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Support Desk", subtitle = "School support tickets and updates", onClick = onOpenSupport)
+                    }
+                    if (!access.timetable && !access.students && !canUseResults && !access.results && onOpenSupport == null) {
                         Text(
                             text = "No additional teaching tools are enabled for this account.",
                             modifier = Modifier.fillMaxWidth().padding(18.dp),
