@@ -94,7 +94,7 @@ fun AccountSwitchScreen(
             ) {
                 item {
                     Text(
-                        "Choose a profile linked to your verified mobile number. No new OTP is needed.",
+                        "Choose another linked profile. No new Google sign-in or OTP is needed while switching access is valid.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
@@ -128,6 +128,9 @@ fun AccountSwitchScreen(
                                     account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            if (account.detail.isNotBlank()) {
+                                Text(account.detail, style = MaterialTheme.typography.bodySmall)
                             }
                             when {
                                 state.switchingId == account.id -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
