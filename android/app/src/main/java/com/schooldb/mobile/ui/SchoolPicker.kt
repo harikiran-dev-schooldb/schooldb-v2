@@ -1,6 +1,6 @@
 package com.schooldb.mobile.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Surface
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,7 +63,9 @@ internal fun SchoolPicker(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Find your school") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("Find your school", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -71,6 +75,7 @@ internal fun SchoolPicker(
                     singleLine = true,
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
                 )
                 when {
                     !canSearch -> Text("Enter your school’s name.")
@@ -80,18 +85,23 @@ internal fun SchoolPicker(
                     }
                     result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     result.orEmpty().isEmpty() -> Text("No schools found. Try a different part of the school name.")
-                    else -> LazyColumn(Modifier.heightIn(max = 260.dp)) {
+                    else -> LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(result.orEmpty(), key = { it.slug }) { school ->
+                            Surface(onClick = { onSelect(school) }, modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             Row(
-                                Modifier.fillMaxWidth().clickable { onSelect(school) }.padding(vertical = 8.dp),
+                                Modifier.fillMaxWidth().padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 SchoolLogo(school.name, school.logoUrl, size = 40.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(school.name, style = MaterialTheme.typography.titleSmall)
-                                    Text("schooldb.co.in/${school.slug}", style = MaterialTheme.typography.bodySmall)
+                                    Text("schooldb.co.in/${school.slug}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                Icon(Icons.Default.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                            }
                             }
                         }
                     }
