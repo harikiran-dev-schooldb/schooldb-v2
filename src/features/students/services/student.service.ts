@@ -478,6 +478,7 @@ export const studentService = {
     }
     const enrollmentId = cancelledEnrollment[0]?.id;
     let feeAssignmentIds: string[] = [];
+    let cancellationBalance: { payablePaise: number; paidPaise: number; outstandingPaise: number } | undefined;
     if (admissionCancellation && enrollmentId) {
       const [orders, submissions, fees] = await Promise.all([
         tx.cashfreePaymentOrder.count({ where: { schoolId, studentEnrollmentId: enrollmentId, feePaymentId: null, status: { in: ["CREATED", "ACTIVE", "REVIEW_REQUIRED"] } } }),
@@ -486,6 +487,10 @@ export const studentService = {
       ]);
       if (orders || submissions) throw new ApiError(409, "Resolve pending online payments before cancelling this admission.");
       feeAssignmentIds = fees.map(fee => fee.id);
+      const totals = await tx.studentFeeInstallment.aggregate({ where: { studentFeeItem: { studentFee: { schoolId, studentEnrollmentId: enrollmentId, id: { in: feeAssignmentIds } } } }, _sum: { payableAmount: true, paidAmount: true } });
+      const payablePaise = Math.round(Number(totals._sum.payableAmount ?? 0) * 100);
+      const paidPaise = Math.round(Number(totals._sum.paidAmount ?? 0) * 100);
+      cancellationBalance = { payablePaise, paidPaise, outstandingPaise: Math.max(0, payablePaise - paidPaise) };
     }
       const changed = await tx.student.update({
         where: { id, schoolId },
@@ -536,7 +541,7 @@ export const studentService = {
             newStatus: status,
             remarks: remarks ?? null,
             operationalAccessClosed: status !== StudentStatus.ACTIVE,
-            ...(admissionCancellation ? { admissionCancelled: true, admissionNoAtCancellation: student.admissionNo, feeAssignmentIds } : {}),
+            ...(admissionCancellation ? { admissionCancelled: true, admissionNoAtCancellation: student.admissionNo, feeAssignmentIds, ...(cancellationBalance ? { cancellationBalance } : {}) } : {}),
           },
         },
       });
