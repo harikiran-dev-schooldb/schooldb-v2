@@ -1,6 +1,6 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
 
 import { useEffect, useState } from "react";
 
@@ -14,7 +14,6 @@ import {
 } from "../schemas/fee-category.schema";
 
 import { Input } from "@/components/ui/input";
-import {FormField} from "@/components/common/forms";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
@@ -40,7 +39,7 @@ export function FeeCategoryForm({ mode, feeCategoryId, onSuccess }: Props) {
       active: true,
     },
   });
-  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
+  useLegacyFormProtection(form.formState.isDirty, loading || form.formState.isSubmitting);
 
   useEffect(() => {
     if (mode !== "edit" || !feeCategoryId) {
@@ -113,12 +112,11 @@ export function FeeCategoryForm({ mode, feeCategoryId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
-      <FormField label="Fee category" required error={form.formState.errors.name?.message}><Input placeholder="Fee Category" {...form.register("name")} /></FormField>
+      <Input placeholder="Fee Category" {...form.register("name")} />
 
-      <FormField label="Code" error={form.formState.errors.code?.message}><Input placeholder="Code" {...form.register("code")} /></FormField>
+      <Input placeholder="Code" {...form.register("code")} />
 
-      <FormField label="Description" error={form.formState.errors.description?.message}><Textarea placeholder="Description" {...form.register("description")} /></FormField>
+      <Textarea placeholder="Description" {...form.register("description")} />
 
       <Button className="w-full" disabled={loading}>
         {loading

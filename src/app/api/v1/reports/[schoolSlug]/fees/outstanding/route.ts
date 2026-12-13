@@ -16,8 +16,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const sectionId = q.get("sectionId") || undefined;
   const academicYearId = q.get("academicYearId") || undefined;
 
+  const installmentName = q.get("installmentName")?.trim() || undefined;
+  const paymentStatus = q.get("paymentStatus") || "OUTSTANDING";
+  if (!["OUTSTANDING", "PENDING", "PARTIAL"].includes(paymentStatus)) return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
   const where: Prisma.StudentFeeInstallmentWhereInput = {
-    status: { in: ["PENDING", "PARTIAL"] },
+    ...(installmentName ? { name: installmentName } : {}),
+    status: paymentStatus === "PENDING" ? "PENDING" : paymentStatus === "PARTIAL" ? "PARTIAL" : { in: ["PENDING", "PARTIAL"] },
     studentFeeItem: { studentFee: {
       schoolId: tenant.schoolId, active: true,
       ...(academicYearId ? { feePlan: { academicYearId } } : {}),
@@ -40,7 +44,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         name: true, dueDate: true, status: true, amount: true, concession: true, payableAmount: true, paidAmount: true,
         studentFeeItem: { select: { feeCategory: { select: { name: true } }, studentFee: { select: {
           feePlan: { select: { name: true, academicYear: { select: { name: true } } } },
-          studentEnrollment: { select: { rollNo: true, student: { select: { admissionNo: true, fullName: true } }, class: { select: { name: true } }, section: { select: { name: true } } } },
+          studentEnrollment: { select: { rollNo: true, student: { select: { id: true, admissionNo: true, fullName: true } }, class: { select: { name: true } }, section: { select: { name: true } } } },
         } } } },
       },
     }),
@@ -52,11 +56,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const rows = installments.map(i => {
     const e = i.studentFeeItem.studentFee.studentEnrollment;
     const payable = Number(i.payableAmount); const paid = Number(i.paidAmount);
-    return { admissionNo: e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, rollNo: e.rollNo,
+    return { studentId: e.student.id, admissionNo: e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, rollNo: e.rollNo,
       academicYear: i.studentFeeItem.studentFee.feePlan.academicYear.name, feePlan: i.studentFeeItem.studentFee.feePlan.name, feeCategory: i.studentFeeItem.feeCategory.name,
       installment: i.name, dueDate: i.dueDate, status: i.status, amount: Number(i.amount), concession: Number(i.concession), payable, paid, outstanding: Math.max(0, payable-paid) };
   });
-  const workbook = await createSchoolReportWorkbook({ auditActor: tenant, schoolName: school.name, reportName: "Outstanding Fees / Defaulters Report", periodLabel: "Current Outstanding Fees", sheetName: "Outstanding Fees", rows, columns: [
+  const workbook = await createSchoolReportWorkbook({ auditActor: tenant, schoolName: school.name, reportName: "Outstanding Fees / Defaulters Report", periodLabel: `Current Outstanding Fees${installmentName ? ` - ${installmentName}` : ""} (${paymentStatus})`, sheetName: "Outstanding Fees", rows, columns: [
     { header: "S.No", key: "serial", width: 8, value: (_r,i)=>i+1 }, { header: "Admission No", key: "admission", width: 16, value:r=>r.admissionNo },
     { header: "Student Name", key: "student", width: 30, value:r=>r.studentName }, { header: "Class", key: "class", width: 12, value:r=>r.className },
     { header: "Section", key: "section", width: 10, value:r=>r.sectionName }, { header: "Roll No", key: "roll", width: 10, value:r=>r.rollNo },
@@ -73,7 +77,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const summary = workbook.addWorksheet("Class Summary");
   summary.addRow(["Class","Section","Students","Installments","Outstanding"]);
   const groups = new Map<string,{className:string;sectionName:string;students:Set<string>;count:number;outstanding:number}>();
-  for (const r of rows) { const key=`${r.className}::${r.sectionName}`; const g=groups.get(key)??{className:r.className,sectionName:r.sectionName,students:new Set<string>(),count:0,outstanding:0}; g.students.add(r.admissionNo); g.count++; g.outstanding+=r.outstanding; groups.set(key,g); }
+  for (const r of rows) { const key=`${r.className}::${r.sectionName}`; const g=groups.get(key)??{className:r.className,sectionName:r.sectionName,students:new Set<string>(),count:0,outstanding:0}; g.students.add(r.studentId); g.count++; g.outstanding+=r.outstanding; groups.set(key,g); }
   for (const g of groups.values()) summary.addRow([g.className,g.sectionName,g.students.size,g.count,g.outstanding]);
   summary.getRow(1).font={bold:true}; summary.getColumn(5).numFmt="₹#,##0.00"; summary.columns=[{width:18},{width:12},{width:12},{width:15},{width:18}];
 

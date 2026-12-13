@@ -1,6 +1,6 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
 
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -72,7 +72,7 @@ export function HomeworkForm({ mode, homeworkId, onSuccess = noop }: Props) {
     resolver: zodResolver(homeworkSchema),
     defaultValues: createDefaults(),
   });
-  useFormProtection(form.formState.isDirty,saving||form.formState.isSubmitting);
+  useLegacyFormProtection(form.formState.isDirty, saving || form.formState.isSubmitting);
 
   const classId = useWatch({ control: form.control, name: "classId" });
   const sectionId = useWatch({ control: form.control, name: "sectionId" });
@@ -187,7 +187,6 @@ export function HomeworkForm({ mode, homeworkId, onSuccess = noop }: Props) {
       }}
       className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
     >
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Send className="size-5" />

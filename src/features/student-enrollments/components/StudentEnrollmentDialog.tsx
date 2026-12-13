@@ -1,5 +1,7 @@
 "use client";
 
+import { useGuardedDialog } from "@/components/common/forms/useFormNavigationGuard";
+
 import {
   Dialog,
   DialogContent,
@@ -23,8 +25,9 @@ export function StudentEnrollmentDialog({
   mode,
   enrollmentId,
 }: Props) {
+  const guard = useGuardedDialog(onOpenChange);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={guard.changeOpen}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
@@ -35,7 +38,8 @@ export function StudentEnrollmentDialog({
         <StudentEnrollmentForm
           mode={mode}
           enrollmentId={enrollmentId}
-          onSuccess={() => onOpenChange(false)}
+          onPendingChange={guard.onPendingChange}
+          onSuccess={guard.closeSaved}
         />
       </DialogContent>
     </Dialog>

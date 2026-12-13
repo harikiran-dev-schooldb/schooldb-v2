@@ -1,3 +1,5 @@
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requirePermission, requireRole } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
@@ -5,10 +7,13 @@ import { ApiResponse } from "@/lib/response";
 import { validateBody } from "@/lib/validation";
 
 import { feePaymentSchema } from "@/features/fee-payments/schemas/fee-payment.schema";
-import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
+import { createIdempotentFeePayment } from "@/features/fee-payments/repositories/fee-payment.repository";
+import { receiptIdentity } from "@/features/fee-payments/receipt-context";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { recordAuditLog } from "@/lib/audit";
 import { notifyFeePayment } from "@/features/notifications/events";
+import { studentActivityService } from "@/features/students/services/student-activity.service";
 
 export async function POST(req: Request) {
   return apiHandler(async () => {
@@ -19,11 +24,36 @@ export async function POST(req: Request) {
       "RECEPTIONIST",
     ]);
     const body = await validateBody(req, feePaymentSchema);
-    const {payment,replayed}=await feePaymentService.createManual(tenant.schoolId,body,tenant);
-    if(!replayed){
-      try{await notifyFeePayment(payment.id,tenant.schoolId);}catch{console.error("Payment notification failed after recorded receipt",payment.id);}
-    }
-    return ApiResponse.success(payment,replayed?"Payment already recorded.":"Fee payment recorded successfully.",replayed?200:201);
+    const { payment, replayed } = await createIdempotentFeePayment(tenant.schoolId, tenant.userId, body, req.headers.get("Idempotency-Key"));
+    const safePayment = await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(payment) : payment;
+    if (replayed) return ApiResponse.success(safePayment, "Payment was already recorded.", 200);
+    await studentActivityService.create({
+      schoolId: tenant.schoolId,
+      studentId: payment.studentEnrollment.studentId,
+      enrollmentId: payment.studentEnrollmentId,
+      performedByUserId: tenant.userId,
+      type: "FEE_PAYMENT",
+      title: "Fee payment recorded",
+      description: `₹${Number(payment.amount).toLocaleString("en-IN")} received. Receipt: ${payment.receiptNo}.`,
+      sourceType: "FEE_PAYMENT",
+      sourceId: payment.id,
+      metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
+    });
+    await notifyFeePayment(payment.id, tenant.schoolId);
+    await recordAuditLog({
+      actor: tenant,
+      module: "FEES",
+      action: "COLLECT",
+      entityType: "FEE_PAYMENT",
+      entityId: payment.id,
+      summary: `Collected ₹${Number(payment.amount).toLocaleString("en-IN")} for ${payment.studentEnrollment.student.fullName || payment.studentEnrollment.student.admissionNo}; receipt ${payment.receiptNo}.`,
+      metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
+    });
+    return ApiResponse.success(
+      safePayment,
+      "Fee payment recorded successfully.",
+      201,
+    );
   });
 }
 
@@ -68,6 +98,7 @@ export async function GET(req: Request) {
         ? {
             OR: [
               { receiptNo: { contains: search, mode: "insensitive" } },
+              { studentEnrollment: { student: { archivedAdmissionNo: { contains: search, mode: "insensitive" } } } },
               {
                 studentEnrollment: {
                   student: {
@@ -96,6 +127,7 @@ export async function GET(req: Request) {
         select: {
         id: true,
         receiptNo: true,
+        receiptContext: true,
         paymentDate: true,
         amount: true,
         paymentMode: true,
@@ -105,10 +137,11 @@ export async function GET(req: Request) {
         studentEnrollment: {
           select: {
             student: {
-              select: { id: true, fullName: true, admissionNo: true },
+              select: { id: true, fullName: true, admissionNo: true, archivedAdmissionNo: true },
             },
             class: { select: { name: true } },
             section: { select: { name: true } },
+            academicYear: { select: { name: true } },
           },
         },
         _count: {
@@ -134,7 +167,10 @@ export async function GET(req: Request) {
       prisma.feePayment.count({ where }),
     ]);
 
-    const rows = payments.map((payment) => ({
+    const rows = payments.map((payment) => {
+      const e = payment.studentEnrollment;
+      const identity = receiptIdentity(payment.receiptContext, { admissionNo: e.student.archivedAdmissionNo ?? e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, academicYearName: e.academicYear.name });
+      return ({
       id: payment.id,
       receiptNo: payment.receiptNo,
       paymentDate: payment.paymentDate,
@@ -145,10 +181,10 @@ export async function GET(req: Request) {
       status: payment.status,
       student: {
         id: payment.studentEnrollment.student.id,
-        fullName: payment.studentEnrollment.student.fullName,
-        admissionNo: payment.studentEnrollment.student.admissionNo,
-        class: payment.studentEnrollment.class.name,
-        section: payment.studentEnrollment.section.name,
+        fullName: identity.studentName,
+        admissionNo: identity.admissionNo,
+        class: identity.className,
+        section: identity.sectionName,
       },
       allocationCount: payment._count.allocations,
       cashfree: payment.cashfreeOrder
@@ -159,7 +195,8 @@ export async function GET(req: Request) {
             statusDescription: payment.cashfreeOrder.refunds[0]?.statusDescription ?? null,
           }
         : null,
-    }));
+      });
+    });
 
     return ApiResponse.success({
       rows,

@@ -1,12 +1,8 @@
-"use client";
-
 import * as React from "react";
-import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 
 import { cn } from "@/lib/utils";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
-  const fieldA11y=useFieldAccessibility();
   return (
     <textarea
       data-slot="textarea"
@@ -20,7 +16,6 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
-      {...fieldA11y}
       {...props}
     />
   );

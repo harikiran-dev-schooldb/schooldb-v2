@@ -186,7 +186,7 @@ private fun HomeworkFormScreen(
     }
     var menuOpen by remember { mutableStateOf(false) }
     val selection = state.allocations.find { it.id == allocationId }
-    val requestBack=rememberProtectedFormBack(title!=editingItem?.title.orEmpty()||description!=editingItem?.description.orEmpty()||allocationId!=editingItem?.allocationId||dueDate!=(editingItem?.dueDate?:LocalDate.now().plusDays(1).toString()),state.saving,onBack)
+    val requestBack = rememberProtectedFormBack(title != editingItem?.title.orEmpty() || description != editingItem?.description.orEmpty() || allocationId != editingItem?.allocationId || dueDate != (editingItem?.dueDate ?: LocalDate.now().plusDays(1).toString()), state.saving, onBack)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -242,14 +242,14 @@ private fun HomeworkFormScreen(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it.take(2000) },
-                    label = { Text("Instructions") },
+                    label = { RequiredFieldLabel("Instructions") },
                     placeholder = { Text("Write clear homework instructions") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 5,
                 )
             }
             item {
-                SchoolDateField("Due date",dueDate,{dueDate=it},required=false,enabled=!state.saving)
+                SchoolDateField("Due date", dueDate, { dueDate = it }, required = false, enabled = !state.saving)
             }
             item {
                 Button(

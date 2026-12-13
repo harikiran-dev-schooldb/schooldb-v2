@@ -107,7 +107,7 @@ export const studentBulkService = {
     const existing = await prisma.student.findMany({
       where: {
         schoolId,
-        admissionNo: { in: students.map((student) => student.admissionNo) },
+        admissionNo: { in: students.map((student) => student.admissionNo) }, admissionNumberReused: false, archivedAdmissionNo: null,
       },
       select: {
         id: true,

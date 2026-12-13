@@ -82,6 +82,8 @@ jobs:
       - run: npm run db:migrate:deploy
       - name: Verify unified operations on disposable PostgreSQL
         run: node --experimental-strip-types scripts/verify-unified-operations.mjs
+      - name: Verify Smart Forms transactions on disposable PostgreSQL
+        run: node --experimental-transform-types scripts/verify-smart-forms.mjs
       - name: Verify cross-school vault constraints
         run: node scripts/verify-vault-tenant-isolation.mjs
       - name: Verify contact access database constraints

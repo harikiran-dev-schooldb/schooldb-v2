@@ -1,8 +1,6 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -15,6 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { customScheduleError } from "../custom-schedule-validation";
 
 import { toast } from "sonner";
 import { refreshTable } from "@/lib/table-event";
@@ -40,6 +40,7 @@ type Props = {
   mode: "create" | "edit";
   feePlanId?: string;
   onSuccess: () => void;
+  onPendingChange?: (pending: boolean, saving: boolean) => void;
 };
 
 type CustomInstallment = {
@@ -76,8 +77,9 @@ const defaultValues: FeePlanFormValues = {
   ],
 };
 
-export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
+export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Props) {
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
 
@@ -96,7 +98,15 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     resolver: zodResolver(feePlanSchema),
     defaultValues,
   });
-  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
+
+  const dirty = form.formState.isDirty || Object.values(customInstallments).some(rows => rows.length > 0);
+  useEffect(() => {
+    onPendingChange?.(dirty, loading);
+    if (!dirty && !loading) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, loading, onPendingChange]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -112,6 +122,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     name: "appliesToAllClasses",
   });
 
+  const selectedYear = useWatch({ control: form.control, name: "academicYearId" });
   const watchedItems = useWatch({
     control: form.control,
     name: "items",
@@ -145,9 +156,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
             const activeYear = years.find((year) => year.active);
 
             if (activeYear) {
-              form.setValue("academicYearId", activeYear.id, {
-                shouldValidate: true,
-              });
+              form.resetField("academicYearId", { defaultValue: activeYear.id });
             }
           }
         }
@@ -197,13 +206,14 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
             (item: {
               _count?: {
                 installments: number;
-                customInstallments?:number;
+                customInstallments?: number;
+                studentFees?: number;
+                studentFeeItems?: number;
               };
-            }) => (item._count?.installments ?? 0) > 0||(item._count?.customInstallments??0)>0,
+            }) => Object.values(item._count ?? {}).some(count => count > 0),
           ) ?? false;
 
         setHasGeneratedInstallments(hasInstallments);
-        setCustomInstallments(Object.fromEntries((plan.items??[]).map((item:{customInstallments?:Array<{name:string;amount:string|number;dueDate:string;sequence:number;periodStart:string|null;periodEnd:string|null}>},index:number)=>[index,(item.customInstallments??[]).map(row=>({...row,amount:Number(row.amount),dueDate:row.dueDate.slice(0,10),periodStart:row.periodStart?.slice(0,10)??"",periodEnd:row.periodEnd?.slice(0,10)??""}))])));
 
         form.reset({
           academicYearId: plan.academicYearId,
@@ -379,6 +389,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       }
 
       const installments = getCustomInstallments(index);
+      const scheduleError = customScheduleError(installments, item.amount);
+      if (scheduleError) { toast.error(scheduleError); return false; }
 
       if (installments.length === 0) {
         toast.error("Add at least one custom installment.");
@@ -406,6 +418,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
   }
 
   async function onSubmit(values: FeePlanInput) {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
       if (!hasGeneratedInstallments && !validateCustomInstallments(values)) {
         return;
@@ -427,7 +441,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           "Content-Type": "application/json",
         },
 
-        body: JSON.stringify(!hasGeneratedInstallments?{...values,items:values.items.map((item,index)=>({...item,customInstallments:item.frequency==="CUSTOM"?getCustomInstallments(index):undefined}))}:values),
+        body: JSON.stringify(!hasGeneratedInstallments ? { ...values, items: values.items.map((item, index) => ({ ...item, ...(item.frequency === "CUSTOM" ? { customInstallments: getCustomInstallments(index) } : {}) })) } : values),
       });
 
       const result = await response.json();
@@ -447,39 +461,31 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     } catch {
       toast.error("Failed to save fee plan.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400">*</span> Mandatory fields. Custom schedules are saved together with the plan.</p>
+    <form onSubmit={(event) => { void form.handleSubmit(onSubmit)(event); }} className="space-y-4" aria-busy={loading}>
       {/* Academic Year */}
 
       <div className="space-y-2">
-        <label htmlFor="fee-plan-academic-year" className="text-sm font-medium">Academic Year <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+        <label htmlFor="fee-plan-year" className="text-sm font-medium">Academic Year</label>
 
-        <select id="fee-plan-academic-year" aria-required="true"
-          disabled={mode === "edit"}
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          {...form.register("academicYearId")}
-        >
-          <option value="">Select academic year</option>
-
-          {academicYears.map((year) => (
-            <option key={year.id} value={year.id}>
-              {year.name}
-            </option>
-          ))}
-        </select>
+        <input type="hidden" {...form.register("academicYearId")} />
+        <RemoteCombobox id="fee-plan-year" ariaInvalid={!!form.formState.errors.academicYearId}
+          value={selectedYear} options={academicYears.map(year => ({ id: year.id, label: year.name }))}
+          disabled={mode === "edit" || loading} placeholder="Select academic year"
+          ariaLabel="Academic year" onChange={value => form.setValue("academicYearId", value, { shouldDirty: true, shouldValidate: true })} />
       </div>
 
       {/* Name */}
 
       <div className="space-y-2">
-        <label htmlFor="fee-plan-name" className="text-sm font-medium">Fee Plan Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+        <label htmlFor="fee-plan-name" className="text-sm font-medium">Fee Plan Name</label>
 
-        <Input id="fee-plan-name" aria-required="true" aria-invalid={Boolean(form.formState.errors.name)} placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
+        <Input id="fee-plan-name" aria-invalid={!!form.formState.errors.name} placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
       </div>
 
       {/* Description */}
@@ -488,7 +494,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
         <label htmlFor="fee-plan-description" className="text-sm font-medium">Description</label>
 
         <Textarea
-          id="fee-plan-description" placeholder="Describe this fee plan..."
+          id="fee-plan-description"
+          placeholder="Describe this fee plan..."
           {...form.register("description")}
         />
       </div>
@@ -530,7 +537,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           <p className="font-medium">🔒 Fee structure locked</p>
 
           <p className="mt-1 text-muted-foreground">
-            Installments have already been configured or generated for this fee plan. Fee
+            Schedules or assigned fees already exist for this fee plan. Fee
             category, frequency, amount, and mandatory status cannot be changed.
           </p>
         </div>
@@ -569,32 +576,29 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
               {/* Category */}
 
               <div className="space-y-2">
-                <label htmlFor={`fee-item-${field.id}-category`} className="text-sm font-medium">Fee Category <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                <label className="text-sm font-medium">Fee Category</label>
 
-                <select
-                  disabled={hasGeneratedInstallments}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  id={`fee-item-${field.id}-category`} aria-required="true" {...form.register(`items.${index}.feeCategoryId`)}
-                >
-                  <option value="">Select category</option>
-
-                  {feeCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
+                <input type="hidden" {...form.register(`items.${index}.feeCategoryId`)} />
+                <RemoteCombobox
+                  value={watchedItems?.[index]?.feeCategoryId}
+                  options={feeCategories.map(category => ({ id: category.id, label: category.name }))}
+                  disabled={hasGeneratedInstallments || loading}
+                  placeholder="Select category" ariaLabel={`Fee category ${index + 1}`}
+                  ariaInvalid={!!form.formState.errors.items?.[index]?.feeCategoryId}
+                  onChange={value => form.setValue(`items.${index}.feeCategoryId`, value, { shouldDirty: true, shouldValidate: true })}
+                />
               </div>
 
               {/* Frequency */}
 
               <div className="space-y-2">
-                <label htmlFor={`fee-item-${field.id}-frequency`} className="text-sm font-medium">Frequency <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                <label htmlFor={`fee-frequency-${field.id}`} className="text-sm font-medium">Frequency</label>
 
                 <select
-                  disabled={hasGeneratedInstallments}
+                  id={`fee-frequency-${field.id}`}
+                  disabled={hasGeneratedInstallments || loading}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  id={`fee-item-${field.id}-frequency`} aria-required="true" {...form.register(`items.${index}.frequency`)}
+                  {...form.register(`items.${index}.frequency`)}
                 >
                   {frequencies.map((frequencyOption) => (
                     <option
@@ -611,14 +615,15 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
               {frequency !== "CUSTOM" && (
                 <div className="space-y-2">
-                  <label htmlFor={`fee-item-${field.id}-amount`} className="text-sm font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                  <label htmlFor={`fee-amount-${field.id}`} className="text-sm font-medium">Amount</label>
 
                   <Input
+                    id={`fee-amount-${field.id}`}
                     type="number"
                     min="0"
                     step="0.01"
                     disabled={hasGeneratedInstallments}
-                    id={`fee-item-${field.id}-amount`} aria-required="true" {...form.register(`items.${index}.amount`, {
+                    {...form.register(`items.${index}.amount`, {
                       valueAsNumber: true,
                     })}
                   />
@@ -647,7 +652,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
               {/* Custom Installments */}
 
-              {frequency === "CUSTOM" && (
+              {frequency === "CUSTOM" && hasGeneratedInstallments && <p className="text-sm text-muted-foreground">Existing custom schedule is preserved. Open installments to review it.</p>}
+              {frequency === "CUSTOM" && !hasGeneratedInstallments && (
                 <div className="space-y-4 rounded-md border bg-muted/30 p-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -694,9 +700,10 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="space-y-1">
-                          <label className="text-xs font-medium">Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                          <label className="text-xs font-medium">Name</label>
 
                           <Input
+                            aria-label={`Installment ${installmentIndex + 1} name`}
                             placeholder="April Fee"
                             disabled={hasGeneratedInstallments}
                             value={installment.name}
@@ -712,12 +719,13 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                          <label className="text-xs font-medium">Amount</label>
 
                           <Input
                             type="number"
                             min="0"
                             step="0.01"
+                            aria-label={`Installment ${installmentIndex + 1} amount`}
                             placeholder="10000"
                             disabled={hasGeneratedInstallments}
                             value={installment.amount || ""}
@@ -734,12 +742,13 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Due Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                            Due Date
                           </label>
 
                           <Input
                             type="date"
                             disabled={hasGeneratedInstallments}
+                            aria-label={`Installment ${installmentIndex + 1} due date`}
                             value={installment.dueDate}
                             onChange={(event) =>
                               updateCustomInstallment(
@@ -754,12 +763,13 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Period Start <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                            Period Start
                           </label>
 
                           <Input
                             type="date"
                             disabled={hasGeneratedInstallments}
+                            aria-label={`Installment ${installmentIndex + 1} period start`}
                             value={installment.periodStart}
                             onChange={(event) =>
                               updateCustomInstallment(
@@ -774,12 +784,13 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
                         <div className="space-y-1">
                           <label className="text-xs font-medium">
-                            Period End <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                            Period End
                           </label>
 
                           <Input
                             type="date"
                             disabled={hasGeneratedInstallments}
+                            aria-label={`Installment ${installmentIndex + 1} period end`}
                             value={installment.periodEnd}
                             onChange={(event) =>
                               updateCustomInstallment(
@@ -834,7 +845,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Validation Error */}
 
       {Object.keys(form.formState.errors).length > 0 && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
           Please complete all required fields.
         </div>
       )}

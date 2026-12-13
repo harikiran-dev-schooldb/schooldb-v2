@@ -1,6 +1,7 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
+import { DateInput } from "@/components/common/forms/DateInput";
 
 import { useEffect, useState } from "react";
 
@@ -14,7 +15,6 @@ import {
 } from "../schemas/academic-year.schema";
 
 import { Input } from "@/components/ui/input";
-import {FormField} from "@/components/common/forms";
 
 import { Button } from "@/components/ui/button";
 
@@ -33,9 +33,10 @@ type Props = {
   mode: "create" | "edit";
   academicYearId?: string;
   onSuccess: () => void;
+  onPendingChange?: (dirty: boolean, saving: boolean) => void;
 };
 
-export function AcademicYearForm({ mode, academicYearId, onSuccess }: Props) {
+export function AcademicYearForm({ mode, academicYearId, onSuccess, onPendingChange }: Props) {
   const [loading, setLoading] = useState(false);
 
   const form = useForm<AcademicYearFormInput>({
@@ -48,7 +49,8 @@ export function AcademicYearForm({ mode, academicYearId, onSuccess }: Props) {
       attendanceMode: "ONCE_DAILY",
     },
   });
-  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
+  useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
+
 
   const attendanceMode = useWatch({
     control: form.control,
@@ -112,8 +114,6 @@ export function AcademicYearForm({ mode, academicYearId, onSuccess }: Props) {
 
       refreshTable("academic-years");
       onSuccess();
-    } catch {
-      toast.error("Unable to save academic year. Review your changes and retry.");
     } finally {
       setLoading(false);
     }
@@ -121,14 +121,14 @@ export function AcademicYearForm({ mode, academicYearId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
-      <FormField label="Academic year" required error={form.formState.errors.name?.message}><Input placeholder="2026-27" {...form.register("name")} /></FormField>
+      <Input aria-label="Academic year name" placeholder="Academic Year" {...form.register("name")} />
 
-      <FormField label="Start date" required error={form.formState.errors.startDate?.message}><Input type="date" {...form.register("startDate")} /></FormField>
+      <DateInput aria-label="Academic year start date" {...form.register("startDate")} />
 
-      <FormField label="End date" required error={form.formState.errors.endDate?.message}><Input type="date" {...form.register("endDate")} /></FormField>
+      <DateInput aria-label="Academic year end date" {...form.register("endDate")} />
 
-      <FormField label="Attendance mode" required error={form.formState.errors.attendanceMode?.message}>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Attendance Mode</label>
 
         <Select
           value={attendanceMode}
@@ -157,7 +157,7 @@ export function AcademicYearForm({ mode, academicYearId, onSuccess }: Props) {
             <SelectItem value="EVERY_PERIOD">Every Period</SelectItem>
           </SelectContent>
         </Select>
-      </FormField>
+      </div>
 
       <Button className="w-full" disabled={loading}>
         {loading

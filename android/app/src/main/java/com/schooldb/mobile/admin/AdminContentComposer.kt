@@ -24,6 +24,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import com.schooldb.mobile.ui.RequiredFieldLabel
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -55,13 +59,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.schooldb.mobile.ui.RequiredFieldLabel
-import com.schooldb.mobile.ui.SchoolDateField
-import com.schooldb.mobile.ui.rememberProtectedFormBack
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import java.io.IOException
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -229,7 +233,6 @@ internal class AdminContentComposerViewModel(
     }
 
     private fun save(action: suspend () -> Unit) {
-        if(mutableState.value.saving)return
         mutableState.value = mutableState.value.copy(saving = true, error = null)
         viewModelScope.launch {
             try {
@@ -286,7 +289,11 @@ internal fun AdminAnnouncementComposerScreen(
         else -> ""
     }
 
-    val requestBack=rememberProtectedFormBack(title.isNotBlank()||body.isNotBlank()||audience!="SCHOOL"||category!="GENERAL"||priority!="NORMAL",state.saving,onBack)
+    val requestBack = rememberFormBackAction(
+        title.isNotBlank() || body.isNotBlank() || category != "GENERAL" ||
+            priority != "NORMAL" || audience != "SCHOOL",
+        state.saving, onBack,
+    )
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -340,7 +347,7 @@ internal fun AdminAnnouncementComposerScreen(
                 }
             }
             if (audience in setOf("CLASS", "SECTION")) item {
-                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank(), required = true) {
+                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank()) {
                     classId = it; sectionId = ""
                 }
             }
@@ -351,7 +358,7 @@ internal fun AdminAnnouncementComposerScreen(
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving,
+                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && body.isNotBlank() && (audience == "SCHOOL" || targetId.isNotBlank()),
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     Icon(Icons.Default.Campaign, null)
                     Spacer(Modifier.size(8.dp))
@@ -392,7 +399,7 @@ internal fun AdminHomeworkComposerScreen(
     var sectionId by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
-    var dueDate by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
+    var dueDate by rememberSaveable { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(1).toString()) }
     var confirm by rememberSaveable { mutableStateOf(false) }
 
     AutoSelectSyllabus(state.syllabi, syllabusId) { syllabusId = it }
@@ -402,7 +409,11 @@ internal fun AdminHomeworkComposerScreen(
     val selectedClass = classes.find { it.id == classId }
     val selectedSection = sections.find { it.id == sectionId }
 
-    val requestBack=rememberProtectedFormBack(title.isNotBlank()||description.isNotBlank()||syllabusId.isNotBlank()||branchId.isNotBlank()||classId.isNotBlank()||dueDate!=LocalDate.now().plusDays(1).toString(),state.saving,onBack)
+    val requestBack = rememberFormBackAction(
+        title.isNotBlank() || description.isNotBlank() || branchId.isNotBlank() ||
+            classId.isNotBlank() || sectionId.isNotBlank() || dueDate != LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(1).toString(),
+        state.saving, onBack,
+    )
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -429,7 +440,7 @@ internal fun AdminHomeworkComposerScreen(
                 }
             }
             item {
-                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank(), required = true) {
+                ComposerPicker("Class", classId, classes.map { ComposerOption(it.id, it.name) }, enabled = branchId.isNotBlank()) {
                     classId = it; sectionId = ""
                 }
             }
@@ -439,17 +450,17 @@ internal fun AdminHomeworkComposerScreen(
                     enabled = classId.isNotBlank()) { sectionId = it }
             }
             item {
-                OutlinedTextField(description, { description = it.take(2000) }, label = { Text("Instructions") },
+                OutlinedTextField(description, { description = it.take(2000) }, label = { RequiredFieldLabel("Instructions") },
                     placeholder = { Text("Write clear homework instructions") }, minLines = 5,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
             }
             item {
-                SchoolDateField("Due date",dueDate,{dueDate=it},enabled=!state.saving)
+                ComposerDateField("Due date", dueDate, !state.saving) { dueDate = it }
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving,
+                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && description.isNotBlank() && classId.isNotBlank() && runCatching { LocalDate.parse(dueDate) }.isSuccess,
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     if (state.saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.AutoMirrored.Filled.Assignment, null)
@@ -569,17 +580,18 @@ private fun ComposerPicker(
     options: List<ComposerOption>,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    required: Boolean = false,
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val filtered = options.filter { it.label.contains(query.trim(), ignoreCase = true) }
     val selected = options.find { it.id == selectedId }
     Column(modifier) {
-        RequiredFieldLabel(label,required)
+        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Box {
             OutlinedButton(
-                onClick = { expanded = true },
+                onClick = { query = ""; expanded = true },
                 enabled = enabled && options.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -594,7 +606,9 @@ private fun ComposerPicker(
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { option ->
+                if (options.size > 6) OutlinedTextField(query, { query = it }, label = { Text("Search " + label.lowercase()) }, singleLine = true, modifier = Modifier.padding(8.dp))
+                if (filtered.isEmpty()) Text("No matching options", Modifier.padding(12.dp))
+                filtered.forEach { option ->
                     DropdownMenuItem(text = { Text(option.label) }, onClick = {
                         onSelect(option.id); expanded = false
                     })
@@ -638,4 +652,25 @@ private fun audienceLabel(
         }
     }
     return "the selected audience"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ComposerDateField(label: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
+        Text("$label: $value")
+    }
+    if (open) {
+        val millis = runCatching { LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
+        val state = rememberDatePickerState(initialSelectedDateMillis = millis)
+        DatePickerDialog(onDismissRequest = { open = false }, confirmButton = {
+            TextButton(enabled = state.selectedDateMillis != null, onClick = {
+                state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }
+                open = false
+            }) { Text("Select date") }
+        }, dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } }) {
+            DatePicker(state = state)
+        }
+    }
 }

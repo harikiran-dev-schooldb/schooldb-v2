@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import {useFieldAccessibility} from "@/components/common/forms/form-field-context";
+import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 
 import { selectTriggerClasses } from "@/components/ui/select-styles";
 
@@ -41,6 +41,8 @@ type Props = OptionSource & {
   placeholder?: string;
 
   ariaLabel?: string;
+  id?: string;
+  ariaInvalid?: boolean;
 
   searchPlaceholder?: string;
 
@@ -56,11 +58,13 @@ export function RemoteCombobox({
   disabled,
   placeholder = "Select...",
   ariaLabel,
+  id,
+  ariaInvalid,
   searchPlaceholder = "Search...",
   emptyMessage = "No records found.",
   onChange,
 }: Props) {
-  const fieldA11y=useFieldAccessibility();
+  const field = useFieldAccessibility();
   const [open, setOpen] = useState(false);
   const listboxId = `remote-combobox-${useId().replaceAll(":", "")}`;
 
@@ -116,9 +120,11 @@ export function RemoteCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
+          id={id}
           role="combobox"
-          aria-label={ariaLabel ?? placeholder}
-          {...fieldA11y}
+          {...field}
+          aria-invalid={ariaInvalid ?? field["aria-invalid"]}
+          aria-label={ariaLabel ?? (field["aria-labelledby"] ? undefined : placeholder)}
           aria-expanded={open}
           aria-controls={listboxId}
           aria-haspopup="listbox"
@@ -158,7 +164,8 @@ export function RemoteCombobox({
                   {visibleOptions.map((option) => (
                     <CommandItem
                       key={option.id}
-                      value={option.label}
+                      value={option.id}
+                      keywords={[option.label]}
                       onSelect={() => {
                         onChange(option.id);
 

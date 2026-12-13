@@ -1,6 +1,7 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
+import { DateInput } from "@/components/common/forms/DateInput";
 
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -24,6 +25,7 @@ type Props = {
   mode: "create" | "edit";
   teacherId?: string;
   onSuccess: () => void;
+  onPendingChange?: (dirty: boolean, saving: boolean) => void;
 };
 
 const defaultValues: TeacherFormInput = {
@@ -81,7 +83,7 @@ const accessFieldNames = [
   "marksEntryAccess",
 ] as const;
 
-export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
+export function TeacherForm({ mode, teacherId, onSuccess, onPendingChange }: Props) {
   const { role } = useSchool();
   const canManageProfileImages = canManageRosterProfileImages(role);
   const [loading, setLoading] = useState(false);
@@ -91,7 +93,8 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
     resolver: zodResolver(teacherSchema),
     defaultValues,
   });
-  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
+  useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
+
 
   const gender = useWatch({
     control: form.control,
@@ -218,7 +221,6 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       {/* Personal information */}
       <div>
         <div className="mb-4 flex items-center gap-3">
@@ -276,7 +278,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
             label="Date of Birth"
             error={form.formState.errors.dob?.message}
           >
-            <Input type="date" {...form.register("dob")} />
+            <DateInput {...form.register("dob")} />
           </FormField>
 
           <FormField label="Phone" error={form.formState.errors.phone?.message}>
@@ -333,7 +335,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
             label="Joining Date"
             error={form.formState.errors.joiningDate?.message}
           >
-            <Input type="date" {...form.register("joiningDate")} />
+            <DateInput {...form.register("joiningDate")} />
           </FormField>
 
           <FormField

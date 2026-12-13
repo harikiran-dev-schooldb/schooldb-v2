@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { calendarDate } from "../../../lib/form-validation.ts";
 
 const nullableText = (max = 255) =>
   z
@@ -30,7 +29,7 @@ const nullableIncome = z.preprocess(
 const optionalDate = z
   .string()
   .refine(
-    (value) => value === "" || Boolean(calendarDate(value)),
+    (value) => value === "" || z.iso.date().safeParse(value).success,
     "Enter a valid date.",
   )
   .transform((value) => value || null);
@@ -46,7 +45,7 @@ export const createStudentSchema = z.object({
     .string()
     .min(1, "Date of birth is required.")
     .refine(
-      (value) => Boolean(calendarDate(value)),
+      (value) => z.iso.date().safeParse(value).success,
       "Enter a valid date.",
     ),
   joinedDate: optionalDate,

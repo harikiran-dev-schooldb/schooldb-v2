@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPositiveMoney } from "../custom-schedule-validation.ts";
 
 export const customInstallmentSchema = z.object({
   name: z
@@ -9,11 +10,11 @@ export const customInstallmentSchema = z.object({
 
   amount: z.coerce
     .number()
-    .positive("Amount must be greater than zero."),
+    .refine(isPositiveMoney, "Enter a positive amount with at most two decimal places."),
 
   dueDate: z
     .string()
-    .min(1, "Due date is required."),
+    .refine(value => z.iso.date().safeParse(value).success, "Enter a valid due date."),
 
   sequence: z
     .number()
@@ -32,7 +33,7 @@ export const customInstallmentSchema = z.object({
 export const customInstallmentsSchema = z.object({
   installments: z
     .array(customInstallmentSchema)
-    .min(1, "At least one installment is required."),
+    .min(1, "At least one installment is required.").max(120),
 });
 
 export type CustomInstallmentsInput =

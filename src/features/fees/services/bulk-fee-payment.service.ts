@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma";
+import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { isCalendarDate, isPositiveMoney } from "../custom-schedule-validation";
 
 export type BulkFeePaymentRow = {
   admissionNo: string;
@@ -110,7 +111,7 @@ export async function importBulkFeePayments(
         throw new Error("Installment name is required.");
       }
 
-      if (!Number.isFinite(row.amount) || row.amount <= 0) {
+      if (!isPositiveMoney(row.amount)) {
         throw new Error("Payment amount must be greater than zero.");
       }
 
@@ -118,7 +119,7 @@ export async function importBulkFeePayments(
 
       const paymentDate = new Date(`${row.paymentDate}T00:00:00.000Z`);
 
-      if (Number.isNaN(paymentDate.getTime())) {
+      if (!isCalendarDate(row.paymentDate)) {
         throw new Error("Payment date is invalid.");
       }
 
@@ -132,7 +133,7 @@ export async function importBulkFeePayments(
        * -----------------------------------------------------
        */
 
-      await prisma.$transaction(
+      await runSerializableTransaction(
         async (tx) => {
           /*
            * -------------------------------------------------
@@ -146,7 +147,7 @@ export async function importBulkFeePayments(
 
               student: {
                 admissionNo,
-                schoolId,
+                schoolId, admissionNumberReused: false, archivedAdmissionNo: null,
                 status: { in: ["ACTIVE", "ALUMNI"] },
               },
             },
@@ -424,11 +425,6 @@ export async function importBulkFeePayments(
               status: newStatus,
             },
           });
-        },
-
-        {
-          maxWait: 10_000,
-          timeout: 15_000,
         },
       );
 

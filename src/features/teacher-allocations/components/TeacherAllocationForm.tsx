@@ -1,6 +1,6 @@
 "use client";
 
-import {useFormProtection} from "@/components/common/forms/form-protection";
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
 
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -60,7 +60,7 @@ export function TeacherAllocationForm({
     resolver: zodResolver(teacherAllocationSchema),
     defaultValues: { ...defaultValues, ...initialSelection },
   });
-  useFormProtection(form.formState.isDirty,loading||form.formState.isSubmitting);
+  useLegacyFormProtection(form.formState.isDirty, loading || form.formState.isSubmitting);
 
   const academicYearId = useWatch({
     control: form.control,
@@ -294,7 +294,6 @@ export function TeacherAllocationForm({
       onSubmit={form.handleSubmit(onSubmit)}
       className="max-h-[75vh] space-y-5 overflow-y-auto pr-1"
     >
-      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span> Mandatory fields</p>
       {/* =====================================================
           1. ACADEMIC YEAR
       ===================================================== */}

@@ -1,12 +1,8 @@
-"use client";
-
 import * as React from "react";
-import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 
 import { cn } from "@/lib/utils";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  const fieldA11y=useFieldAccessibility();
   return (
     <input
       type={type}
@@ -22,7 +18,6 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         "file:border-0 file:bg-transparent file:text-sm file:font-medium",
         className,
       )}
-      {...fieldA11y}
       {...props}
     />
   );

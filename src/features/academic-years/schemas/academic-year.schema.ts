@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { calendarDate } from "../../../lib/form-validation.ts";
 
 export const ATTENDANCE_MODES = [
   "ONCE_DAILY",
@@ -10,12 +9,12 @@ export const ATTENDANCE_MODES = [
 export const academicYearSchema = z.object({
   name: z.string().min(1, "Academic year is required"),
 
-  startDate: z.string().refine(value=>Boolean(calendarDate(value)),"Enter a valid start date."),
+  startDate: z.iso.date(),
 
-  endDate: z.string().refine(value=>Boolean(calendarDate(value)),"Enter a valid end date."),
+  endDate: z.iso.date(),
 
   attendanceMode: z.enum(ATTENDANCE_MODES),
-}).refine(value=>value.startDate<value.endDate,{path:["endDate"],message:"End date must be after start date."});
+}).refine(value => value.startDate <= value.endDate, { path: ["endDate"], message: "End date must not precede start date." });
 
 export type AcademicYearFormInput = z.input<
   typeof academicYearSchema

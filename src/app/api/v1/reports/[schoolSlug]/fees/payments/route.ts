@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { receiptIdentity } from "@/features/fee-payments/receipt-context";
 import { createSchoolReportWorkbook, reportDateRange, safeReportFilename } from "@/lib/reports/excel";
 import { EXPORT_QUERY_ROW_LIMIT, exportRowLimitResponse } from "@/lib/reports/limits";
 
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ...(installmentName ? { allocations: { some: { studentFeeInstallment: { name: installmentName } } } } : {}),
     ...(search ? { OR: [
       { receiptNo: { contains: search, mode: "insensitive" } },
+      { studentEnrollment: { student: { archivedAdmissionNo: { contains: search, mode: "insensitive" } } } },
       { studentEnrollment: { student: { fullName: { contains: search, mode: "insensitive" } } } },
       { studentEnrollment: { student: { admissionNo: { contains: search, mode: "insensitive" } } } },
     ] } : {}),
@@ -38,8 +40,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       orderBy: [{ paymentDate: "asc" }, { receiptNo: "asc" }],
       take: EXPORT_QUERY_ROW_LIMIT,
       select: {
-        receiptNo: true, paymentDate: true, paymentMode: true, referenceNo: true, remarks: true,
-        studentEnrollment: { select: { student: { select: { fullName: true, admissionNo: true } }, class: { select: { name: true } }, section: { select: { name: true } } } },
+        receiptNo: true, paymentDate: true, paymentMode: true, referenceNo: true, remarks: true, receiptContext: true,
+        studentEnrollment: { select: { student: { select: { fullName: true, admissionNo: true, archivedAdmissionNo: true } }, class: { select: { name: true } }, section: { select: { name: true } }, academicYear: { select: { name: true } } } },
         allocations: {
           where: installmentName ? { studentFeeInstallment: { name: installmentName } } : undefined,
           select: {
@@ -54,22 +56,25 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   ]);
   if (!school) return NextResponse.json({ error: "School not found." }, { status: 404 });
 
-  const rows = payments.flatMap((payment) =>
-    payment.allocations.map((allocation) => ({
+  const rows = payments.flatMap((payment) => {
+    const e = payment.studentEnrollment;
+    const identity = receiptIdentity(payment.receiptContext, { admissionNo: e.student.archivedAdmissionNo ?? e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, academicYearName: e.academicYear.name });
+    return payment.allocations.map((allocation) => ({
       receiptNo: payment.receiptNo,
       paymentDate: payment.paymentDate,
-      admissionNo: payment.studentEnrollment.student.admissionNo,
-      studentName: payment.studentEnrollment.student.fullName,
-      className: payment.studentEnrollment.class.name,
-      sectionName: payment.studentEnrollment.section.name,
+      admissionNo: identity.admissionNo,
+      studentName: identity.studentName,
+      className: identity.className,
+      sectionName: identity.sectionName,
       installmentName: allocation.studentFeeInstallment.name,
       feeCategory: allocation.studentFeeInstallment.studentFeeItem.feeCategory.name,
       amount: Number(allocation.amount),
       paymentMode: payment.paymentMode,
       referenceNo: payment.referenceNo,
       remarks: payment.remarks,
-    })),
-  );
+      identitySource: identity.source,
+    }));
+  });
   const limitResponse = exportRowLimitResponse(rows.length);
   if (limitResponse) return limitResponse;
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
@@ -94,6 +99,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       { header: "Payment Mode", key: "paymentMode", width: 18, value: (row) => row.paymentMode.replaceAll("_", " ") },
       { header: "Reference No", key: "referenceNo", width: 22, value: (row) => row.referenceNo },
       { header: "Remarks", key: "remarks", width: 32, value: (row) => row.remarks },
+      { header: "Identity source", key: "identitySource", width: 24, value: row => row.identitySource },
     ],
   });
   const sheet = workbook.getWorksheet("Fee Collection");

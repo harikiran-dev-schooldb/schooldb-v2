@@ -135,7 +135,7 @@ export async function POST(request: Request) {
           select: { id: true, name: true },
         }),
         prisma.student.findMany({
-          where: { schoolId: tenant.schoolId, status: "ACTIVE" },
+          where: { schoolId: tenant.schoolId, status: "ACTIVE", admissionNumberReused: false, archivedAdmissionNo: null },
           select: { id: true, admissionNo: true },
         }),
         prisma.studentEnrollment.findMany({

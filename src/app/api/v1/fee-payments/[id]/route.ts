@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
+import { receiptIdentity } from "@/features/fee-payments/receipt-context";
 
 type Params = {
   params: Promise<{
@@ -61,7 +62,10 @@ export async function GET(
       );
     }
 
+    const e = payment.studentEnrollment;
+    const identity = receiptIdentity(payment.receiptContext, { admissionNo: e.student.archivedAdmissionNo ?? e.student.admissionNo, studentName: e.student.fullName, className: e.class.name, sectionName: e.section.name, academicYearName: e.academicYear.name });
     return ApiResponse.success({
+      identitySource: identity.source,
       id: payment.id,
       receiptNo: payment.receiptNo,
 
@@ -93,24 +97,19 @@ export async function GET(
             .student.id,
 
         fullName:
-          payment.studentEnrollment
-            .student.fullName,
+          identity.studentName,
 
         admissionNo:
-          payment.studentEnrollment
-            .student.admissionNo,
+          identity.admissionNo,
 
         class:
-          payment.studentEnrollment
-            .class.name,
+          identity.className,
 
         section:
-          payment.studentEnrollment
-            .section.name,
+          identity.sectionName,
 
         academicYear:
-          payment.studentEnrollment
-            .academicYear.name,
+          identity.academicYearName,
       },
 
       allocations:

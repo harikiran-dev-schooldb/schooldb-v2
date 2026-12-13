@@ -109,7 +109,7 @@ export async function POST(request: Request) {
         schoolId: tenant.schoolId,
         active: true,
         academicYearId: { in: yearIds },
-        student: { status: "ACTIVE" },
+        student: { status: "ACTIVE", admissionNumberReused: false, archivedAdmissionNo: null },
       },
       select: {
         id: true,

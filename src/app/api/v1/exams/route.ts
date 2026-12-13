@@ -11,7 +11,7 @@ import { examService } from "@/features/exams/services/exam.service";
 import { createExamSchema } from "@/features/exams/schemas/exam.schema";
 import { recordAuditLog } from "@/lib/audit";
 
-export async function GET() {
+export async function GET(request: Request) {
   return apiHandler(async () => {
     const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER"]);
     if (tenant.role === "TEACHER") await requireTeacherFeatureAccess("EXAMS");
@@ -24,7 +24,8 @@ export async function GET() {
           ...classAssignments.map((item) => ({ ...item, subjectId: undefined })),
         ])
       : undefined;
-    const exams = await examService.getAll(tenant.schoolId, teacherScope);
+    const academicYearId = new URL(request.url).searchParams.get("academicYearId")?.trim() || undefined;
+    const exams = await examService.getAll(tenant.schoolId, teacherScope, academicYearId);
     return ApiResponse.success(exams);
   });
 }

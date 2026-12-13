@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock3, ShieldCheck, ClipboardCheck, AlertTriangle } from "lucide-react";
+import { ArrowRight, Clock3, ShieldCheck, ClipboardCheck, AlertTriangle, Settings2, Inbox, UserCheck } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,39 +41,51 @@ export default async function GovernancePage({ params, searchParams }: {
   const save = saveGovernancePolicy.bind(null,schoolSlug);
   const decide = decideGovernanceRequest.bind(null,schoolSlug);
   const base = `/${schoolSlug}/admissions/governance`;
-  const metrics = [{label:"Pending decisions",value:pending,icon:Clock3},{label:"Overdue",value:overdue,icon:AlertTriangle},{label:"Approved",value:approved,icon:ShieldCheck},{label:"Rejected",value:rejected,icon:ClipboardCheck}];
+  const metrics = [
+    {label:"Pending decisions",value:pending,detail:"Awaiting a checker",icon:Clock3,tone:"bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"},
+    {label:"Overdue",value:overdue,detail:"Past the policy window",icon:AlertTriangle,tone:"bg-amber-500/10 text-amber-700 dark:text-amber-300"},
+    {label:"Approved",value:approved,detail:"Completed approvals",icon:ShieldCheck,tone:"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"},
+    {label:"Rejected",value:rejected,detail:"Returned requests",icon:ClipboardCheck,tone:"bg-rose-500/10 text-rose-700 dark:text-rose-300"},
+  ];
   return <PageContainer>
     <PageHeader title={admin?"Principal Governance Centre":"My Approval Requests"} description="Independent admission decisions · School-scoped approval history" />
-    <div className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Maker–checker governance</p><h2 className="mt-1 text-xl font-bold">Approval inbox</h2></div><Badge variant={policy?.enabled?"success":"outline"}>{policy?.enabled?"Independent approval enabled":"Standard approval workflow"}</Badge></div>
-      <p className="mt-3 text-sm text-muted-foreground">When enabled, staff use the normal Admissions approval action to submit a request. A different authorized administrator must approve it. Existing admissions remain unchanged.</p>
-      <Link className="mt-3 inline-block text-sm font-semibold text-indigo-600 hover:underline" href={`/${schoolSlug}/admissions`}>Open applications →</Link>
-    </div>
-    {typeof query.error==="string" && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{query.error.slice(0,500)}</p>}
-    {typeof query.notice==="string" && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{query.notice.slice(0,500)}</p>}
-    <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({label,value,icon:Icon})=><div key={label} className="rounded-2xl border bg-card p-4"><Icon className="size-5 text-indigo-600"/><p className="mt-3 text-2xl font-black">{value}</p><p className="text-sm text-muted-foreground">{label}</p></div>)}</section>
-    {admin && <form action={save} className="mt-6 space-y-4 rounded-2xl border bg-card p-5">
-      <h2 className="font-bold">School approval policy · Admissions</h2>
+    <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-6 sm:p-7">
+      <div className="pointer-events-none absolute -right-14 -top-20 size-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><ShieldCheck className="size-4"/>Maker–checker governance</div>
+          <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">Every admission decision has a clear second set of eyes.</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">When independent approval is enabled, a different authorized administrator reviews each request. Existing admissions and their history remain unchanged.</p>
+        </div>
+        <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+          <Badge variant={policy?.enabled?"success":"outline"}>{policy?.enabled?"Independent approval enabled":"Standard approval workflow"}</Badge>
+          <Button asChild variant="outline" size="sm"><Link href={`/${schoolSlug}/admissions`}>Open applications<ArrowRight className="size-4"/></Link></Button>
+        </div>
+      </div>
+    </section>
+    {typeof query.error==="string" && <div role="alert" className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0"/><p>{query.error.slice(0,500)}</p></div>}
+    {typeof query.notice==="string" && <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-700 dark:text-emerald-300"><ShieldCheck className="mt-0.5 size-5 shrink-0"/><p>{query.notice.slice(0,500)}</p></div>}
+    <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({label,value,detail,icon:Icon,tone})=><article key={label} className="premium-card rounded-2xl border border-border/60 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><div className={`grid size-10 place-items-center rounded-xl ${tone}`}><Icon className="size-5"/></div><p className="mt-4 text-2xl font-black tracking-tight">{value}</p><p className="mt-1 text-xs font-bold">{label}</p><p className="mt-1 text-[11px] text-muted-foreground">{detail}</p></article>)}</section>
+    {admin && <form action={save} className="premium-card mt-6 space-y-5 rounded-3xl border border-border/60 p-5 sm:p-6">
+      <div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Settings2 className="size-5"/></div><div><h2 className="font-bold">School approval policy</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Set the checker and response window for admission approvals.</p></div></div>
       <label className="flex items-center gap-3 text-sm font-medium"><input name="enabled" type="checkbox" defaultChecked={policy?.enabled??false}/> Require independent approval</label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium">Checker<select name="checkerUserId" className={control} defaultValue={policy?.checkerUserId??""}><option value="">Any different school administrator</option>{checkers.map(item=><option key={item.userId} value={item.userId}>{[item.user.firstName,item.user.lastName].filter(Boolean).join(" ")||item.designation||"Administrator"}{item.designation?" · "+item.designation:""}</option>)}{policy?.checkerUserId&&!checkers.some(item=>item.userId===policy.checkerUserId)&&<option value={policy.checkerUserId}>Inactive checker (change required)</option>}</select></label>
         <label className="space-y-1 text-sm font-medium">Escalate after (hours)<Input name="dueHours" type="number" min={1} max={168} required defaultValue={policy?.dueHours??24}/></label>
       </div>
       <p className="text-xs text-muted-foreground">The maker cannot approve their own request. Resolve pending requests before changing policy. Choose a second active account to avoid blocked approvals.</p>
-      <Button type="submit">Save policy</Button>
+      <Button type="submit">Save policy<ArrowRight className="size-4"/></Button>
     </form>}
-    <section className="mt-6 rounded-2xl border bg-card p-5">
-      <h2 className="text-lg font-bold">Requests and decisions</h2>
-      <div className="mt-3 flex flex-wrap gap-2">{["PENDING","APPROVED","REJECTED","CANCELLED"].map(item=><Button key={item} asChild size="sm" variant={status===item?"default":"outline"}><Link href={base+"?status="+item}>{item.charAt(0)+item.slice(1).toLowerCase()}</Link></Button>)}</div>
-      <p className="mt-3 text-xs text-muted-foreground">{total} matching records · Page {page}</p>
-      <div className="mt-3 divide-y">{requests.length===0&&<p className="py-10 text-center text-sm text-muted-foreground">No requests match this view.</p>}{requests.map(item=>{
+    <section className="premium-card mt-6 rounded-3xl border border-border/60 p-5 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Inbox className="size-5"/></div><div><h2 className="text-lg font-bold">Requests and decisions</h2><p className="mt-1 text-xs text-muted-foreground">{total} matching records · Page {page}</p></div></div><div className="flex flex-wrap gap-2">{["PENDING","APPROVED","REJECTED","CANCELLED"].map(item=><Button key={item} asChild size="sm" variant={status===item?"default":"outline"}><Link href={base+"?status="+item}>{item.charAt(0)+item.slice(1).toLowerCase()}</Link></Button>)}</div></div>
+      <div className="mt-5 space-y-3">{requests.length===0&&<div className="grid place-items-center rounded-2xl border border-dashed border-border/80 bg-muted/20 px-5 py-12 text-center"><div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Inbox className="size-5"/></div><p className="mt-4 font-semibold">No requests match this view</p><p className="mt-1 text-sm text-muted-foreground">Try another decision status or return to applications.</p></div>}{requests.map(item=>{
         const canDecide=canDecideApproval({actorUserId:actor.userId,actorRole:actor.role,...item});
         const canCancel=item.status==="PENDING"&&(admin||item.makerUserId===actor.userId);
-        return <article key={item.id} className="space-y-3 py-5">
+        return <article key={item.id} className="space-y-4 rounded-2xl border border-border/70 bg-background/70 p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold">{item.entityLabel}</p><p className="text-sm text-muted-foreground">Submitted by {item.makerName} · {formatSchoolDateTimeMedium(item.createdAt)} IST</p></div><Badge variant={item.status==="PENDING"&&item.dueAt<now?"destructive":"outline"}>{item.status==="PENDING"&&item.dueAt<now?"OVERDUE":item.status}</Badge></div>
-          <p className="text-sm">Due {formatSchoolDateTimeMedium(item.dueAt)} IST</p>
+          <p className="flex items-center gap-2 text-sm"><Clock3 className="size-4 text-muted-foreground"/>Due {formatSchoolDateTimeMedium(item.dueAt)} IST</p>
           {item.requestNote&&<p className="whitespace-pre-wrap break-words rounded-lg bg-muted/40 p-3 text-sm">{item.requestNote}</p>}
-          {item.decisionName&&<p className="text-sm">Decision by {item.decisionName} · {item.decidedAt?formatSchoolDateTimeMedium(item.decidedAt):""} IST · {item.decisionNote}</p>}
+          {item.decisionName&&<p className="flex items-start gap-2 rounded-xl bg-muted/40 p-3 text-sm"><UserCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground"/><span>Decision by {item.decisionName} · {item.decidedAt?formatSchoolDateTimeMedium(item.decidedAt):""} IST · {item.decisionNote}</span></p>}
           {item.status==="PENDING"&&(canDecide||canCancel)&&<form action={decide} className="space-y-2"><input type="hidden" name="id" value={item.id}/><Input name="note" placeholder="Decision reason (required)" required maxLength={500}/><div className="flex flex-wrap gap-2">{canDecide&&<><Button name="decision" value="APPROVED" type="submit">Approve</Button><Button name="decision" value="REJECTED" type="submit" variant="outline">Reject</Button></>}{canCancel&&<Button name="decision" value="CANCELLED" type="submit" variant="outline">Cancel request</Button>}</div></form>}
           {item.status==="PENDING"&&!canDecide&&!canCancel&&<p className="text-xs text-muted-foreground">Awaiting assigned checker.</p>}
         </article>;

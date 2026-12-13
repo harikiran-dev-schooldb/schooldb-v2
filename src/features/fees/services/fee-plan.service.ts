@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hasFeePlanFinancialLinks, sameFeePlanStructure } from "../fee-plan-structure";
 
 import { feePlanRepository } from "../repositories/fee-plan.repository";
 import type { FeePlanInput } from "../schemas/fee-plan.schema";
@@ -198,71 +199,9 @@ export const feePlanService = {
      * Once installments exist, the financial
      * structure of the fee plan becomes immutable.
      */
-    const hasGeneratedInstallments =
-      existing.items.some(
-        (item) =>
-          (item._count?.installments ?? 0) > 0||(item._count?.customInstallments??0)>0,
-      );
-
-    if (hasGeneratedInstallments) {
-      /*
-       * Academic year cannot change.
-       */
-      if (
-        input.academicYearId !==
-        existing.academicYearId
-      ) {
-        throw new Error(
-          "Academic year cannot be changed after installments have been generated.",
-        );
-      }
-
-      /*
-       * Compare fee structure.
-       * Order is ignored.
-       */
-      const existingItems =
-        existing.items
-          .map((item) => ({
-            feeCategoryId:
-              item.feeCategoryId,
-            frequency: item.frequency,
-            amount: item.amount.toString(),
-            mandatory: item.mandatory,
-          }))
-          .sort((a, b) =>
-            `${a.feeCategoryId}-${a.frequency}-${a.amount}-${a.mandatory}`
-              .localeCompare(
-                `${b.feeCategoryId}-${b.frequency}-${b.amount}-${b.mandatory}`,
-              ),
-          );
-
-      const incomingItems =
-        input.items
-          .map((item) => ({
-            feeCategoryId:
-              item.feeCategoryId,
-            frequency: item.frequency,
-            amount: String(item.amount),
-            mandatory:
-              item.mandatory ?? true,
-          }))
-          .sort((a, b) =>
-            `${a.feeCategoryId}-${a.frequency}-${a.amount}-${a.mandatory}`
-              .localeCompare(
-                `${b.feeCategoryId}-${b.frequency}-${b.amount}-${b.mandatory}`,
-              ),
-          );
-
-      const structureChanged =
-        JSON.stringify(existingItems) !==
-        JSON.stringify(incomingItems);
-
-      if (structureChanged) {
-        throw new Error(
-          "This fee plan already has generated installments. Fee category, frequency, amount, and mandatory status cannot be changed. Create a new fee plan instead.",
-        );
-      }
+    if (hasFeePlanFinancialLinks(existing.items) &&
+      (input.academicYearId !== existing.academicYearId || !sameFeePlanStructure(existing.items, input.items))) {
+      throw new Error("This fee plan has configured schedules or assigned fees. Create a new fee plan to change the financial structure.");
     }
 
     const plans =

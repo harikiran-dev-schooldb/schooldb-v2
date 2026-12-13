@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { customInstallmentSchema } from "./custom-installment.schema.ts";
-import { validMoney } from "../../../lib/form-validation.ts";
+import { customInstallmentSchema } from "./custom-installment.schema";
+import { customScheduleError, isPositiveMoney } from "../custom-schedule-validation";
 
 export const feePlanItemSchema = z.object({
   feeCategoryId: z.string().min(1),
@@ -14,10 +14,10 @@ export const feePlanItemSchema = z.object({
     "CUSTOM",
   ]),
 
-  amount: z.coerce.number().refine(validMoney,"Enter a positive amount with at most two decimal places."),
-  customInstallments: z.array(customInstallmentSchema).max(120).optional(),
+  amount: z.coerce.number().refine(isPositiveMoney, "Enter a positive amount with at most two decimal places."),
 
   mandatory: z.boolean().optional().default(true),
+  customInstallments: z.array(customInstallmentSchema).max(120).optional(),
 });
 
 export const feePlanSchema = z.object({
@@ -42,6 +42,18 @@ export const feePlanSchema = z.object({
   items: z
     .array(feePlanItemSchema)
     .min(1, "At least one fee item is required."),
+});
+
+export const feePlanCreateSchema = feePlanSchema.superRefine((value, ctx) => {
+  const seen = new Set<string>();
+  value.items.forEach((item, index) => {
+    if (seen.has(item.feeCategoryId)) ctx.addIssue({ code: "custom", path: ["items", index, "feeCategoryId"], message: "Fee category is repeated." });
+    seen.add(item.feeCategoryId);
+    const error = item.frequency === "CUSTOM"
+      ? customScheduleError(item.customInstallments ?? [], item.amount)
+      : item.customInstallments?.length ? "Custom installments require CUSTOM frequency." : null;
+    if (error) ctx.addIssue({ code: "custom", path: ["items", index, "customInstallments"], message: error });
+  });
 });
 
 export const feePlanStatusSchema = z.object({

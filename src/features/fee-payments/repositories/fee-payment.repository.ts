@@ -1,19 +1,40 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { ApiError } from "@/lib/errors";
-import { manualPaymentId,matchesPaymentRequest } from "../payment-replay";
-import { writeAuditLog,type AuditActor } from "@/lib/audit";
-import { studentActivityService } from "@/features/students/services/student-activity.service";
+import { paymentPayloadIdentity, isPaymentRequestKey } from "../payment-request-identity";
 
 import { Prisma } from "@/generated/prisma/client";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { findInstallmentSequenceViolation } from "../installment-sequence";
 import type { FeePaymentInput } from "../schemas/fee-payment.schema";
 
+const paymentInclude = {
+      allocations: {
+        include: {
+          studentFeeInstallment: {
+            include: {
+              studentFeeItem: {
+                include: {
+                  feeCategory: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      studentEnrollment: {
+        include: {
+          student: true,
+          class: true,
+          section: true,
+          academicYear: true,
+        },
+      },
+    } satisfies Prisma.FeePaymentInclude;
+
 export async function createFeePaymentInTransaction(
   tx: Prisma.TransactionClient,
   schoolId: string,
   input: FeePaymentInput,
-  paymentId?:string,
 ) {
   const enrollment = await tx.studentEnrollment.findFirst({
     where: {
@@ -104,7 +125,7 @@ export async function createFeePaymentInTransaction(
     );
   }
 
-  let totalAmount = 0;
+  let totalAmount = new Prisma.Decimal(0);
 
   const allocationData = input.allocations.map((allocation) => {
     const installment = installments.find(
@@ -126,7 +147,7 @@ export async function createFeePaymentInTransaction(
       );
     }
 
-    totalAmount += allocation.amount;
+    totalAmount = totalAmount.plus(amount);
 
     return {
       studentFeeInstallmentId: allocation.studentFeeInstallmentId,
@@ -134,8 +155,8 @@ export async function createFeePaymentInTransaction(
     };
   });
 
-  if (totalAmount <= 0) {
-    throw new Error("Payment amount must be greater than zero.");
+  if (totalAmount.lessThanOrEqualTo(0) || totalAmount.greaterThan("9999999999.99")) {
+    throw new Error("Payment total must be greater than zero and within the supported amount limit.");
   }
 
   const receiptNo = `FEE-${Date.now()}-${randomBytes(6)
@@ -144,7 +165,6 @@ export async function createFeePaymentInTransaction(
 
   const payment = await tx.feePayment.create({
     data: {
-      ...(paymentId?{id:paymentId}:{}),
       schoolId,
       studentEnrollmentId: input.studentEnrollmentId,
       receiptNo,
@@ -158,29 +178,7 @@ export async function createFeePaymentInTransaction(
         create: allocationData,
       },
     },
-    include: {
-      allocations: {
-        include: {
-          studentFeeInstallment: {
-            include: {
-              studentFeeItem: {
-                include: {
-                  feeCategory: true,
-                },
-              },
-            },
-          },
-        },
-      },
-      studentEnrollment: {
-        include: {
-          student: true,
-          class: true,
-          section: true,
-          academicYear: true,
-        },
-      },
-    },
+    include: paymentInclude,
   });
 
   for (const allocation of input.allocations) {
@@ -209,33 +207,82 @@ export async function createFeePaymentInTransaction(
   return payment;
 }
 
-const replayInclude={allocations:{include:{studentFeeInstallment:{include:{studentFeeItem:{include:{feeCategory:true}}}}}},studentEnrollment:{include:{student:true,class:true,section:true,academicYear:true}}} satisfies Prisma.FeePaymentInclude;
+// The payment, allocation balances, and retry receipt commit together. A lost
+// HTTP response cannot leave a committed payment without its retry identity.
+export async function createIdempotentFeePayment(
+  schoolId: string, userId: string, input: FeePaymentInput, key: string | null,
+) {
+  if (key === null) {
+    const payment = await runSerializableTransaction(tx => createFeePaymentInTransaction(tx, schoolId, input));
+    return { payment, replayed: false };
+  }
+  if (!isPaymentRequestKey(key)) throw new ApiError(400, "Idempotency-Key must be a valid UUID.");
+  const id = key.toLowerCase();
+  const scope = "fee-payment:" + createHash("sha256").update(paymentPayloadIdentity(input)).digest("hex");
+  const execute = () => runSerializableTransaction(async tx => {
+    const existing = await tx.offlineMutationReceipt.findUnique({ where: { id } });
+    if (existing) {
+      if (existing.schoolId !== schoolId || existing.userId !== userId || existing.scope !== scope) {
+        throw new ApiError(409, "This payment request key is already in use.");
+      }
+      const result = existing.result;
+      if (existing.status !== "COMPLETED" || !result || typeof result !== "object" || Array.isArray(result) || typeof result.paymentId !== "string") {
+        throw new ApiError(409, "Payment request requires review before retrying.");
+      }
+      const payment = await tx.feePayment.findFirst({ where: { id: result.paymentId, schoolId }, include: paymentInclude });
+      if (!payment) throw new ApiError(409, "Original payment requires review.");
+      return { payment, replayed: true };
+    }
+    await tx.offlineMutationReceipt.create({ data: { id, schoolId, userId, scope } });
+    const payment = await createFeePaymentInTransaction(tx, schoolId, input);
+    await tx.offlineMutationReceipt.update({ where: { id }, data: {
+      status: "COMPLETED", result: { paymentId: payment.id }, completedAt: new Date(),
+    } });
+    return { payment, replayed: false };
+  });
+  try {
+    return await execute();
+  } catch (error) {
+    // A concurrent insert of the same UUID may surface as a unique constraint
+    // conflict rather than a serialization conflict. Replay in a fresh tx.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return execute();
+    throw error;
+  }
+}
+
+// Resolves an uncertain request without racing a late payment submission.
+export async function resolvePendingFeePayment(schoolId: string, userId: string, key: string) {
+  if (!isPaymentRequestKey(key)) throw new ApiError(400, "Idempotency-Key must be a valid UUID.");
+  const id = key.toLowerCase();
+  const abandonedScope = "fee-payment:abandoned";
+  const execute = () => runSerializableTransaction(async tx => {
+    const existing = await tx.offlineMutationReceipt.findUnique({ where: { id } });
+    if (existing) {
+      if (existing.schoolId !== schoolId || existing.userId !== userId || !existing.scope.startsWith("fee-payment:")) {
+        throw new ApiError(409, "This payment request cannot be resolved by this account.");
+      }
+      if (existing.scope === abandonedScope && existing.status === "COMPLETED") return { outcome: "CANCELED" as const };
+      const result = existing.result;
+      if (existing.status !== "COMPLETED" || !result || typeof result !== "object" || Array.isArray(result) || typeof result.paymentId !== "string") {
+        throw new ApiError(409, "Payment request requires manual review.");
+      }
+      const payment = await tx.feePayment.findFirst({ where: { id: result.paymentId, schoolId }, select: { id: true, status: true } });
+      if (!payment) throw new ApiError(409, "Original payment requires manual review.");
+      return { outcome: "RECORDED" as const, paymentId: payment.id, paymentStatus: payment.status };
+    }
+    // Tombstone the UUID. If the original request arrives later, its scope
+    // differs and the normal idempotent payment path refuses to post it.
+    await tx.offlineMutationReceipt.create({ data: { id, schoolId, userId, scope: abandonedScope, status: "COMPLETED", completedAt: new Date() } });
+    return { outcome: "CANCELED" as const };
+  });
+  try { return await execute(); }
+  catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return execute();
+    throw error;
+  }
+}
 
 export const feePaymentRepository = {
-  /** Manual payments: use one immutable request key per attempt; repeat returns the same receipt. */
-  async createManual(schoolId:string,input:FeePaymentInput,actor:AuditActor){
-    const id=input.idempotencyKey?manualPaymentId(schoolId,input.idempotencyKey):undefined;
-    const execute=()=>runSerializableTransaction(async tx=>{
-      if(id){
-        const existing=await tx.feePayment.findFirst({where:{id,schoolId},include:replayInclude});
-        if(existing){
-          if(!matchesPaymentRequest(existing,input))throw new ApiError(409,"This payment request was already used with different details. Review Payment History.");
-          if(existing.status!=="SUCCESS")throw new ApiError(409,"The original payment was reversed. Review its receipt before starting a new payment.");
-          return {payment:existing,replayed:true};
-        }
-      }
-      const payment=await createFeePaymentInTransaction(tx,schoolId,input,id);
-      const metadata={receiptNo:payment.receiptNo,amount:Number(payment.amount),paymentMode:payment.paymentMode};
-      await studentActivityService.create({schoolId,studentId:payment.studentEnrollment.studentId,enrollmentId:payment.studentEnrollmentId,performedByUserId:actor.userId,type:"FEE_PAYMENT",title:"Fee payment recorded",description:`₹${Number(payment.amount).toLocaleString("en-IN")} received. Receipt: ${payment.receiptNo}.`,sourceType:"FEE_PAYMENT",sourceId:payment.id,metadata},tx);
-      await writeAuditLog(tx,{actor,module:"FEES",action:"COLLECT",entityType:"FEE_PAYMENT",entityId:payment.id,summary:`Collected ₹${Number(payment.amount).toLocaleString("en-IN")} for ${payment.studentEnrollment.student.fullName||payment.studentEnrollment.student.admissionNo}; receipt ${payment.receiptNo}.`,metadata});
-      return {payment,replayed:false};
-    });
-    try{return await execute();}catch(error){
-      // Concurrent identical keys can collide at the unique primary key rather than produce P2034.
-      if(id&&typeof error==="object"&&error!==null&&"code" in error&&error.code==="P2002")return execute();
-      throw error;
-    }
-  },
   async create(
     schoolId: string,
     input: FeePaymentInput,

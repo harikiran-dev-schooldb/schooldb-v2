@@ -6,6 +6,8 @@ import { Shield } from "lucide-react";
 type StudentProfileHeaderData = {
   fullName: string | null;
   admissionNo: string;
+  archivedAdmissionNo?: string | null;
+  admissionNumberReused?: boolean;
   status: string;
   enrollments: { class?: {name:string}; section?: {name:string}; academicYear?: {name:string}; houseAssignment: { house: { name: string; color: string | null; iconUrl: string | null } } | null }[];
 };
@@ -31,7 +33,7 @@ export function StudentProfileHeader({ student }: Props) {
         </h2>
 
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Admission No: {student.admissionNo}</span>
+          <span>Admission No: {student.archivedAdmissionNo ?? student.admissionNo}{student.archivedAdmissionNo ? " (released)" : student.admissionNumberReused ? " (reassigned)" : ""}</span>
           <span>·</span>
           {house ? <span className="inline-flex items-center gap-1.5 font-medium text-foreground">{house.iconUrl ? <HouseIcon src={house.iconUrl} /> : <Shield className="size-5" style={{ color: house.color || "#64748b" }} />}{house.name}</span> : <span>—</span>}
         </div>

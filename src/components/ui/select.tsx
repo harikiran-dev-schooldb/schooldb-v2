@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useFieldAccessibility } from "@/components/common/forms/form-field-context";
 import { selectTriggerClasses } from "./select-styles";
 
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -29,17 +29,17 @@ function SelectTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
-  const fieldA11y=useFieldAccessibility();
+  const field = useFieldAccessibility();
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
+      {...field}
       className={cn(
         selectTriggerClasses,
         "data-[placeholder]:text-muted-foreground/70",
         "[&>span]:line-clamp-1",
         className,
       )}
-      {...fieldA11y}
       {...props}
     >
       {children}
