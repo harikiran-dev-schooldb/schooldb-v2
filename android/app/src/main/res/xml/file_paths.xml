@@ -2,4 +2,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="document_previews" path="document-previews/" />
     <cache-path name="receipt_shares" path="receipt-shares/" />
+    <cache-path name="support_attachments" path="support-attachments/" />
 </paths>
