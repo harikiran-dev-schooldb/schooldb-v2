@@ -448,7 +448,7 @@ async function preparePromotionImport(
       where: {
         schoolId,
         status: "ACTIVE",
-        admissionNo: { in: admissionNumbers },
+        admissionNo: { in: admissionNumbers }, admissionNumberReused: false, archivedAdmissionNo: null,
       },
       select: {
         id: true,
