@@ -1,6 +1,7 @@
 package com.schooldb.mobile.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,7 @@ internal fun WorkspaceCard(
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant),
-        shadowElevation = 1.dp,
+        shadowElevation = 2.dp,
     ) {
         Column(content = content)
     }
@@ -53,10 +54,10 @@ internal fun WorkspaceHeading(
     modifier: Modifier = Modifier,
     divider: Boolean = false,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (!description.isNullOrBlank()) {
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (divider) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -72,10 +73,12 @@ internal fun WorkspaceMetric(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     WorkspaceCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (icon != null) WorkspaceIcon(icon, Modifier.padding(bottom = 6.dp), accent)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (icon != null) WorkspaceIcon(icon, accent = accent)
+            }
+            Text(value, style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
             if (!description.isNullOrBlank()) {
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -87,7 +90,7 @@ internal fun WorkspaceMetric(
 internal fun WorkspaceActionRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -100,7 +103,7 @@ internal fun WorkspaceActionRow(icon: ImageVector, title: String, description: S
         }
         Icon(
             Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -112,7 +115,7 @@ private fun WorkspaceIcon(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     Surface(
-        modifier = modifier.size(40.dp),
+        modifier = modifier.size(38.dp),
         shape = MaterialTheme.shapes.medium,
         color = accent.copy(alpha = 0.10f),
         contentColor = accent,
