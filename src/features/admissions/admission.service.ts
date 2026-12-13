@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import type { AdmissionApplicationStatus, Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { archiveAdmissionForReuse } from "./admission-number-reuse";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
 import { queueAdmissionWhatsappUpdate } from "@/features/whatsapp/service";
 
@@ -223,6 +224,8 @@ export async function convertAdmission(input: {
   id: string;
   schoolId: string;
   admissionNo: string;
+  reuse?: { cancellationId: string; reason: string };
+  reuseActorRole?: string;
   sectionId: string;
   rollNo: number | null;
   feePlanId?: string;
@@ -264,18 +267,24 @@ export async function convertAdmission(input: {
       update: {},
     });
     let admissionNo = input.admissionNo.trim();
+    if (setting.automaticNumbering && input.reuse) throw new ApiError(409, "Reuse is available only in manual numbering mode.");
     if (setting.automaticNumbering) {
       const allocated = await tx.schoolAdmissionSetting.update({ where: { schoolId: input.schoolId }, data: { nextNumber: { increment: 1 } } });
       admissionNo = `${allocated.admissionPrefix}${String(allocated.nextNumber - 1).padStart(allocated.numberPadding, "0")}`;
     }
     if (!admissionNo) throw new ApiError(400, "Admission number is required when automatic numbering is disabled.");
-    const duplicateAdmission = await tx.student.findFirst({ where: { schoolId: input.schoolId, admissionNo }, select: { id: true } });
+    if (admissionNo.toUpperCase().startsWith("ARCHIVED-")) throw new ApiError(400, "Reserved admission number prefix.");
+    if (input.reuse && !["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(input.reuseActorRole ?? "")) throw new ApiError(403, "Number reuse approval required.");
+    const reused = input.reuse ? await archiveAdmissionForReuse(tx, { schoolId: input.schoolId, admissionNo, expectedCancellationId: input.reuse.cancellationId, reason: input.reuse.reason, actorUserId: input.performedByUserId }) : null;
+    if (reused) admissionNo = reused.originalAdmissionNo;
+    const duplicateAdmission = await tx.student.findFirst({ where: { schoolId: input.schoolId, admissionNo: { equals: admissionNo, mode: "insensitive" } }, select: { id: true } });
     if (duplicateAdmission) throw new ApiError(409, "Admission number already exists.");
     const student = await tx.student.create({
       data: {
         schoolId: input.schoolId,
         admissionNo,
         username: `STD_${admissionNo}`,
+        admissionNumberReused: Boolean(reused),
         fullName: application.studentName,
         gender: application.gender,
         dob: application.dob,
@@ -304,6 +313,10 @@ export async function convertAdmission(input: {
       },
       select: { id: true, admissionNo: true, fullName: true },
     });
+    if (reused) {
+      await tx.studentActivity.create({ data: { schoolId: input.schoolId, studentId: student.id, type: "PROFILE_UPDATED", title: "Reused admission number assigned to new student", sourceType: "ADMISSION_NUMBER_REUSE", sourceId: reused.cancellationId, performedByUserId: input.performedByUserId, metadata: { previousStudentId: reused.previousStudentId, cancellationId: reused.cancellationId, admissionNo, reason: input.reuse!.reason } } });
+      await tx.auditLog.create({ data: { schoolId: input.schoolId, actorUserId: input.performedByUserId, actorName: input.changedBy, actorRole: input.reuseActorRole!, module: "ADMISSIONS", action: "CORRECT", entityType: "ADMISSION_NUMBER_REUSE", entityId: student.id, summary: "Reused a cancelled admission number for a distinct new student; prior financial and academic records retained.", metadata: { previousStudentId: reused.previousStudentId, cancellationId: reused.cancellationId, admissionNo, reason: input.reuse!.reason } } });
+    }
     await tx.accountProvisionJob.create({data:{schoolId:input.schoolId,kind:"STUDENT",subjectId:student.id,requestedByUserId:input.performedByUserId}});
     const enrollment=await tx.studentEnrollment.create({
       data: {
