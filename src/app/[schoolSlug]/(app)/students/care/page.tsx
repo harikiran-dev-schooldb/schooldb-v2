@@ -16,7 +16,9 @@ export default async function StudentCareQueue({ params, searchParams }: { param
   const actor = await requireTenant(schoolSlug);
   if (!canReviewStudentConcern(actor) || !hasModuleAccess(actor, "STUDENTS", "VIEW") || !isRouteAllowed(actor.school, "students") || !isMemberRouteAllowed(actor, "students")) notFound();
   const page = Math.max(1, Math.min(10000, Number.parseInt(query.page ?? "1", 10) || 1));
-  const today = new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) + "T00:00:00Z");
+  const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => dateParts.find(value => value.type === type)?.value;
+  const today = new Date(`${part("year")}-${part("month")}-${part("day")}T00:00:00Z`);
   const data = await runSerializableTransaction(async tx => {
     const where = { schoolId: actor.schoolId, status: { in: ["OPEN", "FOLLOW_UP"] } };
     const [open, followUp, resolved, overdue, students, rows] = await Promise.all([
@@ -37,7 +39,7 @@ export default async function StudentCareQueue({ params, searchParams }: { param
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">{[["Students needing review", data.students], ["Open concerns", data.open], ["Follow-up", data.followUp], ["Due or overdue", data.overdue], ["Resolved concerns", data.resolved]].map(([label, count]) => <div className="premium-card rounded-xl p-4" key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold">{count}</p></div>)}</div>
       <section className="premium-card space-y-2 rounded-xl p-4"><h2 className="font-semibold">Open care queue</h2>
         {data.rows.length === 0 && <p className="text-sm text-muted-foreground">No open concerns on this page.</p>}
-        {data.rows.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{row.student.fullName ?? "Student"} · {row.student.admissionNo}</p><p className="text-xs text-muted-foreground">{row.category} · {row.status} · {row.followUpDate ? "Due " + row.followUpDate.toISOString().slice(0, 10) : "No follow-up date"}</p></div><Button asChild variant="outline" size="sm"><Link href={`/${schoolSlug}/students/${row.student.id}?tab=care`}>Review Student 360</Link></Button></div>)}
+        {data.rows.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{row.student.fullName ?? "Student"} · {row.student.admissionNo}</p><p className="text-xs text-muted-foreground">{row.category} · {row.status} · {row.followUpDate ? "Due " + row.followUpDate.toISOString().slice(0, 10) : "No follow-up date"}</p></div><Button asChild variant="outline" size="sm"><Link prefetch={false} href={`/${schoolSlug}/students/${row.student.id}?tab=care`}>Review Student 360</Link></Button></div>)}
         <nav className="flex items-center gap-2" aria-label="Care queue pages">{page > 1 && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page - 1)}>Previous</Link></Button>}<span className="text-sm">Page {page}</span>{page * 20 < data.open + data.followUp && <Button asChild size="sm" variant="outline"><Link href={href + "?page=" + (page + 1)}>Next</Link></Button>}</nav>
       </section>
       <p className="text-xs text-muted-foreground">Concern records are staff observations, not diagnoses or automatic student risk scores.</p>
