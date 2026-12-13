@@ -8,9 +8,7 @@ import { feePaymentSchema } from "@/features/fee-payments/schemas/fee-payment.sc
 import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { recordAuditLog } from "@/lib/audit";
 import { notifyFeePayment } from "@/features/notifications/events";
-import { studentActivityService } from "@/features/students/services/student-activity.service";
 
 export async function POST(req: Request) {
   return apiHandler(async () => {
@@ -21,34 +19,11 @@ export async function POST(req: Request) {
       "RECEPTIONIST",
     ]);
     const body = await validateBody(req, feePaymentSchema);
-    const payment = await feePaymentService.create(tenant.schoolId, body);
-    await studentActivityService.create({
-      schoolId: tenant.schoolId,
-      studentId: payment.studentEnrollment.studentId,
-      enrollmentId: payment.studentEnrollmentId,
-      performedByUserId: tenant.userId,
-      type: "FEE_PAYMENT",
-      title: "Fee payment recorded",
-      description: `₹${Number(payment.amount).toLocaleString("en-IN")} received. Receipt: ${payment.receiptNo}.`,
-      sourceType: "FEE_PAYMENT",
-      sourceId: payment.id,
-      metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
-    });
-    await notifyFeePayment(payment.id, tenant.schoolId);
-    await recordAuditLog({
-      actor: tenant,
-      module: "FEES",
-      action: "COLLECT",
-      entityType: "FEE_PAYMENT",
-      entityId: payment.id,
-      summary: `Collected ₹${Number(payment.amount).toLocaleString("en-IN")} for ${payment.studentEnrollment.student.fullName || payment.studentEnrollment.student.admissionNo}; receipt ${payment.receiptNo}.`,
-      metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
-    });
-    return ApiResponse.success(
-      payment,
-      "Fee payment recorded successfully.",
-      201,
-    );
+    const {payment,replayed}=await feePaymentService.createManual(tenant.schoolId,body,tenant);
+    if(!replayed){
+      try{await notifyFeePayment(payment.id,tenant.schoolId);}catch{console.error("Payment notification failed after recorded receipt",payment.id);}
+    }
+    return ApiResponse.success(payment,replayed?"Payment already recorded.":"Fee payment recorded successfully.",replayed?200:201);
   });
 }
 

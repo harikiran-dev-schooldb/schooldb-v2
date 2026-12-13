@@ -295,6 +295,9 @@ function PaymentForm({
   const [cashfreeSdkReady, setCashfreeSdkReady] = useState(false);
 
   const notifiedCashfreePaid = useRef(false);
+  const submittingRef=useRef(false);
+  const manualAttempt=useRef<{key:string;payload:string}|null>(null);
+  const onlineAttempt=useRef<{key:string;payload:string}|null>(null);
 
   /* ------------------------------------------------------------------------ */
   /* Selected installments                                                    */
@@ -629,6 +632,7 @@ function PaymentForm({
   /* ------------------------------------------------------------------------ */
 
   async function submit() {
+    if(submittingRef.current)return;
     if (selectedInstallmentIds.length === 0) {
       toast.error("Select at least one installment.");
 
@@ -676,6 +680,7 @@ function PaymentForm({
       return;
     }
 
+    submittingRef.current=true;
     try {
       setLoading(true);
 
@@ -689,25 +694,10 @@ function PaymentForm({
           return;
         }
 
-        const response = await fetch(
-          "/api/v1/online-payments/cashfree/staff/orders",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              schoolSlug,
-              studentEnrollmentId,
-              installmentIds: selectedInstallmentIds,
-              amount: totalPayment,
-              allocations: selectedInstallments.map((installment) => ({
-                installmentId: installment.id,
-                amount: paymentAmounts[installment.id] ?? 0,
-              })),
-              idempotencyKey: crypto.randomUUID(),
-              ...(customerPhone ? { customerPhone } : {}),
-            }),
-          },
-        );
+        const payload={schoolSlug,studentEnrollmentId,installmentIds:selectedInstallmentIds,amount:totalPayment,allocations:selectedInstallments.map(installment=>({installmentId:installment.id,amount:paymentAmounts[installment.id]??0})),...(customerPhone?{customerPhone}:{})};
+        const signature=JSON.stringify(payload);
+        if(onlineAttempt.current?.payload!==signature)onlineAttempt.current={key:crypto.randomUUID(),payload:signature};
+        const response=await fetch("/api/v1/online-payments/cashfree/staff/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:onlineAttempt.current.key})});
         const result = (await response.json()) as {
           success: boolean;
           message?: string;
@@ -735,31 +725,18 @@ function PaymentForm({
       /* Submit                                                                */
       /* -------------------------------------------------------------------- */
 
-      const response = await fetch("/api/v1/fee-payments", {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          studentEnrollmentId,
-
-          allocations,
-
-          paymentDate,
-
-          paymentMode,
-
-          referenceNo: referenceNo.trim() || undefined,
-
-          remarks: remarks.trim() || undefined,
-        }),
-      });
-
+      const payload={studentEnrollmentId,allocations,paymentDate,paymentMode,referenceNo:referenceNo.trim()||undefined,remarks:remarks.trim()||undefined};
+      const signature=JSON.stringify(payload);
+      if(manualAttempt.current&&manualAttempt.current.payload!==signature){
+        toast.error("A previous request may have been recorded. Review Payment History before changing the payment details.");
+        return;
+      }
+      manualAttempt.current??={key:crypto.randomUUID(),payload:signature};
+      const response=await fetch("/api/v1/fee-payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:manualAttempt.current.key})});
       const result = await response.json();
 
       if (!response.ok || !result.success) {
+        if(response.status===400||response.status===403||response.status===422)manualAttempt.current=null;
         toast.error(result.message || "Unable to record this payment.");
 
         return;
@@ -780,8 +757,9 @@ function PaymentForm({
     } catch (error) {
       console.error("Fee payment error:", error);
 
-      toast.error("Failed to record the payment. Please try again.");
+      toast.error("Payment result unavailable. Retry the same details or verify Payment History before starting another payment.");
     } finally {
+      submittingRef.current=false;
       setLoading(false);
     }
   }
@@ -1145,7 +1123,7 @@ function PaymentForm({
           {/* DATE */}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Payment Date</label>
+            <label className="text-sm font-medium">Payment Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
             <div className="relative">
               <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -1162,7 +1140,7 @@ function PaymentForm({
           {/* MODE */}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Payment Mode</label>
+            <label className="text-sm font-medium">Payment Mode <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
             <Select value={paymentMode} onValueChange={changePaymentMode}>
               <SelectTrigger>

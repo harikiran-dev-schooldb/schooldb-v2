@@ -2,6 +2,7 @@ import { feePaymentRepository } from "../repositories/fee-payment.repository";
 import type { FeePaymentInput } from "../schemas/fee-payment.schema";
 
 export const feePaymentService = {
+  createManual: feePaymentRepository.createManual,
   create(
     schoolId: string,
     input: FeePaymentInput,
