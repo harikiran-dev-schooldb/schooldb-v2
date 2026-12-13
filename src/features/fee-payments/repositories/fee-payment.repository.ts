@@ -125,7 +125,7 @@ export async function createFeePaymentInTransaction(
     );
   }
 
-  let totalAmount = 0;
+  let totalAmount = new Prisma.Decimal(0);
 
   const allocationData = input.allocations.map((allocation) => {
     const installment = installments.find(
@@ -147,7 +147,7 @@ export async function createFeePaymentInTransaction(
       );
     }
 
-    totalAmount += allocation.amount;
+    totalAmount = totalAmount.plus(amount);
 
     return {
       studentFeeInstallmentId: allocation.studentFeeInstallmentId,
@@ -155,8 +155,8 @@ export async function createFeePaymentInTransaction(
     };
   });
 
-  if (totalAmount <= 0) {
-    throw new Error("Payment amount must be greater than zero.");
+  if (totalAmount.lessThanOrEqualTo(0) || totalAmount.greaterThan("9999999999.99")) {
+    throw new Error("Payment total must be greater than zero and within the supported amount limit.");
   }
 
   const receiptNo = `FEE-${Date.now()}-${randomBytes(6)
@@ -245,6 +245,38 @@ export async function createIdempotentFeePayment(
   } catch (error) {
     // A concurrent insert of the same UUID may surface as a unique constraint
     // conflict rather than a serialization conflict. Replay in a fresh tx.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return execute();
+    throw error;
+  }
+}
+
+// Resolves an uncertain request without racing a late payment submission.
+export async function resolvePendingFeePayment(schoolId: string, userId: string, key: string) {
+  if (!isPaymentRequestKey(key)) throw new ApiError(400, "Idempotency-Key must be a valid UUID.");
+  const id = key.toLowerCase();
+  const abandonedScope = "fee-payment:abandoned";
+  const execute = () => runSerializableTransaction(async tx => {
+    const existing = await tx.offlineMutationReceipt.findUnique({ where: { id } });
+    if (existing) {
+      if (existing.schoolId !== schoolId || existing.userId !== userId || !existing.scope.startsWith("fee-payment:")) {
+        throw new ApiError(409, "This payment request cannot be resolved by this account.");
+      }
+      if (existing.scope === abandonedScope && existing.status === "COMPLETED") return { outcome: "CANCELED" as const };
+      const result = existing.result;
+      if (existing.status !== "COMPLETED" || !result || typeof result !== "object" || Array.isArray(result) || typeof result.paymentId !== "string") {
+        throw new ApiError(409, "Payment request requires manual review.");
+      }
+      const payment = await tx.feePayment.findFirst({ where: { id: result.paymentId, schoolId }, select: { id: true, status: true } });
+      if (!payment) throw new ApiError(409, "Original payment requires manual review.");
+      return { outcome: "RECORDED" as const, paymentId: payment.id, paymentStatus: payment.status };
+    }
+    // Tombstone the UUID. If the original request arrives later, its scope
+    // differs and the normal idempotent payment path refuses to post it.
+    await tx.offlineMutationReceipt.create({ data: { id, schoolId, userId, scope: abandonedScope, status: "COMPLETED", completedAt: new Date() } });
+    return { outcome: "CANCELED" as const };
+  });
+  try { return await execute(); }
+  catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return execute();
     throw error;
   }
