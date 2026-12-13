@@ -1,3 +1,5 @@
+import { CancelledAdmissionsRegister } from "./CancelledAdmissionsRegister";
+import { notFound } from "next/navigation";
 import { finalApprovalError } from "./approval-policy";
 import { AdmissionMeritPanel } from "./AdmissionMeritPanel";
 import { isRouteAllowed,usesStrictModuleAccess } from "@/lib/route-access";
@@ -45,6 +47,7 @@ type AdmissionStatus = (typeof statuses)[number];
 export type AdmissionsPageProps = {
   params: Promise<{ schoolSlug: string }>;
   searchParams: Promise<{
+    view?: string;
     search?: string;
     status?: string;
     classId?: string;
@@ -71,6 +74,11 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
     ? (query.status as AdmissionStatus)
     : undefined;
   const page = Math.max(1, Math.min(10000, Number.parseInt(query.page || "1", 10) || 1));
+  const cancellationAdmin = ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) && hasModuleAccess(actor,"ADMISSIONS","VIEW") && isRouteAllowed(actor.school,"admissions");
+  if (query.view === "cancelled" && !reviewMode) {
+    if (!cancellationAdmin) notFound();
+    return <CancelledAdmissionsRegister schoolId={actor.schoolId} schoolSlug={schoolSlug} page={page} canViewFees={hasModuleAccess(actor,"FEES","VIEW") && isRouteAllowed(actor.school,"fees/payments")} canViewStudents={hasModuleAccess(actor,"STUDENTS","VIEW") && isRouteAllowed(actor.school,"students")} />;
+  }
   const pageSize = 20;
   const years = await prisma.academicYear.findMany({where:{schoolId:actor.schoolId,admissionsEnabled:true},orderBy:{startDate:"desc"},select:{id:true,name:true}});
   const yearId=years.find(y=>y.id===query.year)?.id??years[0]?.id??"";
@@ -170,7 +178,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
           </Button>
         }
       />
-      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions${reviewMode ? "" : "/reviews"}`}>{reviewMode ? "Application register" : "Entrance & Interviews"}</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/intake`}>Enquiries &amp; follow-ups</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/fees`}>Fee Structure</Link></Button></div>
+      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions${reviewMode ? "" : "/reviews"}`}>{reviewMode ? "Application register" : "Entrance & Interviews"}</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/intake`}>Enquiries &amp; follow-ups</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/fees`}>Fee Structure</Link></Button>{cancellationAdmin && <Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions?view=cancelled`}>Cancelled Admissions</Link></Button>}</div>
       <section className="premium-hero p-6 md:p-8">
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
