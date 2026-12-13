@@ -64,6 +64,7 @@ model AcademicPeriod {
 }
 
 model School {
+  confidentialCareAudit          ConfidentialStudentCareAudit[]
   governancePolicies            GovernancePolicy[]
   governanceRequests            GovernanceRequest[]
   businessSubscription          BusinessSubscription?
@@ -4153,4 +4154,20 @@ model ConfidentialStudentConcern {
 
   @@index([schoolId, studentId, createdAt])
   @@index([schoolId, status, followUpDate])
+}
+
+model ConfidentialStudentCareAudit {
+  id String @id @default(cuid())
+  schoolId String
+  studentId String?
+  concernId String?
+  actorUserId String
+  actorName String
+  actorRole String
+  action String @db.VarChar(20)
+  createdAt DateTime @default(now())
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, studentId, createdAt])
+  @@index([schoolId, createdAt])
 }
