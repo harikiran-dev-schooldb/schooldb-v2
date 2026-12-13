@@ -5,9 +5,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.WindowManager
+import com.schooldb.mobile.preferences.AppPreferences
+import java.util.UUID
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,12 +35,40 @@ class MainActivitySmokeTest {
     }
 
     @Test
-    fun signInOffersAllMethodsAndKeepsSchoolCodeForEmail() {
+    fun firstSignInOffersSchoolNameSearchAndAllMethods() {
         composeRule.onNodeWithText("Continue with Google").assertExists()
         composeRule.onNodeWithText("Send WhatsApp code").assertExists()
-        composeRule.onNodeWithText("School code").performTextInput("demo-school")
-        composeRule.onNodeWithText("Sign in with email OTP").performScrollTo().performClick()
-        composeRule.onNodeWithText("Sign in with email").assertExists()
-        composeRule.onNodeWithText("demo-school").assertExists()
+        composeRule.onNodeWithText("Sign in with email OTP").assertExists()
+        composeRule.onNodeWithText("School code").assertDoesNotExist()
+        composeRule.onNodeWithText("Find your school").performClick()
+        composeRule.onNodeWithText("School name").assertExists()
+    }
+
+    @Test
+    fun rememberedSchoolReloadsFromStorageAndPrefillsSignIn() {
+        val application = composeRule.activity.applicationContext
+        val fixtureName = "school-code-test-${UUID.randomUUID()}"
+        val fixture = object : ContextWrapper(application) {
+            override fun getApplicationContext(): Context = this
+            override fun getSharedPreferences(name: String, mode: Int) =
+                application.getSharedPreferences(fixtureName, mode)
+        }
+        try {
+            composeRule.runOnIdle {
+                AppPreferences.initialize(fixture)
+                AppPreferences.rememberSchoolCode("remembered-school", "Remembered School")
+                AppPreferences.reset()
+                AppPreferences.initialize(fixture)
+            }
+            assertEquals("remembered-school", AppPreferences.state.value.lastSchoolCode)
+            composeRule.onNodeWithText("Remembered School").assertExists()
+            composeRule.onNodeWithText("Sign in with email OTP").performScrollTo().performClick()
+            composeRule.onNodeWithText("Sign in with email").assertExists()
+            composeRule.onNodeWithText("Remembered School").assertExists()
+            composeRule.onNodeWithText("School code").assertDoesNotExist()
+        } finally {
+            composeRule.runOnIdle { AppPreferences.initialize(application) }
+            application.deleteSharedPreferences(fixtureName)
+        }
     }
 }

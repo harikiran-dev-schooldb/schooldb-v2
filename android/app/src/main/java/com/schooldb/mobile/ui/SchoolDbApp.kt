@@ -89,12 +89,15 @@ import com.schooldb.mobile.auth.AuthStep
 import com.schooldb.mobile.auth.AuthViewModel
 import com.schooldb.mobile.auth.AccountSwitchScreen
 import com.schooldb.mobile.auth.SchoolAccount
+import com.schooldb.mobile.auth.SchoolDirectory
 import com.schooldb.mobile.teacher.TeacherDashboardScreen
 import com.schooldb.mobile.notifications.PushNotificationManager
 import com.schooldb.mobile.preferences.AppPreferences
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SchoolDbApp(
@@ -105,7 +108,6 @@ fun SchoolDbApp(
 ) {
     val state by authViewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var signInSchool by rememberSaveable { mutableStateOf("") }
     var showAccountSwitcher by rememberSaveable { mutableStateOf(false) }
     var switchingAccount by remember { mutableStateOf(false) }
     var showNotificationSettings by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +118,25 @@ fun SchoolDbApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
+    var signInSchool by rememberSaveable(preferences.lastSchoolCode) {
+        mutableStateOf(preferences.lastSchoolCode)
+    }
+    var signInSchoolName by rememberSaveable(preferences.lastSchoolCode, preferences.lastSchoolName) {
+        mutableStateOf(preferences.lastSchoolName)
+    }
+    var showSchoolPicker by rememberSaveable { mutableStateOf(false) }
+    val directory = remember { SchoolDirectory() }
+    if (showSchoolPicker && (state.step == AuthStep.SignIn || state.step == AuthStep.EmailSignIn)) {
+        SchoolPicker(
+            search = { name -> withContext(Dispatchers.IO) { directory.search(name) } },
+            onSelect = {
+                signInSchool = it.slug
+                signInSchoolName = it.name
+                showSchoolPicker = false
+            },
+            onDismiss = { showSchoolPicker = false },
+        )
+    }
     val unlockLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result -> appLocked = result.resultCode != Activity.RESULT_OK }
@@ -235,7 +256,8 @@ fun SchoolDbApp(
             when (val step = state.step) {
                 AuthStep.SignIn -> SignInScreen(
                     school = signInSchool,
-                    onSchoolChange = { signInSchool = it },
+                    schoolName = signInSchoolName,
+                    onChooseSchool = { showSchoolPicker = true },
                     loading = state.loading,
                     onSendOtp = authViewModel::sendOtp,
                     onUseEmail = authViewModel::showEmailSignIn,
@@ -247,7 +269,8 @@ fun SchoolDbApp(
                 )
                 AuthStep.EmailSignIn -> EmailSignInScreen(
                     school = signInSchool,
-                    onSchoolChange = { signInSchool = it },
+                    schoolName = signInSchoolName,
+                    onChooseSchool = { showSchoolPicker = true },
                     loading = state.loading,
                     onSendOtp = authViewModel::sendEmailOtp,
                     onBack = authViewModel::backToSignIn,
@@ -394,7 +417,8 @@ private fun android.content.Context.schoolDbUnlockIntent(): Intent? =
 @Composable
 private fun SignInScreen(
     school: String,
-    onSchoolChange: (String) -> Unit,
+    schoolName: String,
+    onChooseSchool: () -> Unit,
     loading: Boolean,
     onSendOtp: (String, String) -> Unit,
     onUseEmail: () -> Unit,
@@ -403,27 +427,20 @@ private fun SignInScreen(
     var phone by rememberSaveable { mutableStateOf("") }
     AuthPage(
         title = "Welcome to SchoolDB",
-        subtitle = "Enter your school code and choose how to sign in.",
+        subtitle = "Choose your school and sign in.",
     ) {
-        OutlinedTextField(
-            value = school,
-            onValueChange = { onSchoolChange(it.replace(" ", "-").take(100)) },
-            label = { Text("School code") },
-            placeholder = { Text("e.g. kotak-vsp") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SignInSchoolChoice(school.isNotBlank(), schoolName, !loading, onChooseSchool)
         Spacer(Modifier.height(16.dp))
         OutlinedButton(
             onClick = onUseGoogle,
-            enabled = !loading,
+            enabled = !loading && school.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = MaterialTheme.shapes.medium,
         ) { Text("Continue with Google") }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = onUseEmail,
-            enabled = !loading,
+            enabled = !loading && school.isNotBlank(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
@@ -438,10 +455,11 @@ private fun SignInScreen(
             leadingIcon = { Text("+91", fontWeight = FontWeight.SemiBold) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
+            enabled = school.isNotBlank() && !loading,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send) {
+        PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send, enabled = school.isNotBlank()) {
             onSendOtp(school, phone)
         }
     }
@@ -450,7 +468,8 @@ private fun SignInScreen(
 @Composable
 private fun EmailSignInScreen(
     school: String,
-    onSchoolChange: (String) -> Unit,
+    schoolName: String,
+    onChooseSchool: () -> Unit,
     loading: Boolean,
     onSendOtp: (String, String) -> Unit,
     onBack: () -> Unit,
@@ -461,14 +480,7 @@ private fun EmailSignInScreen(
         subtitle = "Use the student, parent or staff email registered with your school.",
         onBack = onBack,
     ) {
-        OutlinedTextField(
-            value = school,
-            onValueChange = { onSchoolChange(it.replace(" ", "-").take(100)) },
-            label = { Text("School code") },
-            placeholder = { Text("e.g. kotak-vsp") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SignInSchoolChoice(school.isNotBlank(), schoolName, !loading, onChooseSchool)
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
             value = email,
@@ -480,7 +492,7 @@ private fun EmailSignInScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Send email code", loading, Icons.AutoMirrored.Filled.Send) {
+        PrimaryButton("Send email code", loading, Icons.AutoMirrored.Filled.Send, enabled = school.isNotBlank()) {
             onSendOtp(school, email)
         }
         Spacer(Modifier.height(14.dp))
@@ -491,6 +503,19 @@ private fun EmailSignInScreen(
             lineHeight = 18.sp,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+@Composable
+private fun SignInSchoolChoice(selected: Boolean, name: String, enabled: Boolean, onClick: () -> Unit) {
+    if (selected) {
+        Text(name.ifBlank { "Saved school" }, style = MaterialTheme.typography.titleMedium)
+    }
+    OutlinedButton(
+        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Text(if (selected) "Change school" else "Find your school")
     }
 }
 
@@ -653,11 +678,12 @@ private fun PrimaryButton(
     label: String,
     loading: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
-        enabled = !loading,
+        enabled = enabled && !loading,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(

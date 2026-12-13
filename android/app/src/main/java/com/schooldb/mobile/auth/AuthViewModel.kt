@@ -12,6 +12,7 @@ import com.clerk.api.session.Session
 import com.schooldb.mobile.BuildConfig
 import com.schooldb.mobile.notifications.PushNotificationManager
 import com.schooldb.mobile.network.ApiResponseCache
+import com.schooldb.mobile.preferences.AppPreferences
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -51,7 +52,7 @@ class AuthViewModel(
     fun sendOtp(schoolSlug: String, phone: String) {
         val cleanSchool = schoolSlug.trim().lowercase()
         val cleanPhone = phone.filter(Char::isDigit).takeLast(10)
-        if (cleanSchool.isBlank()) return showMessage("Enter your school code.")
+        if (cleanSchool.isBlank()) return showMessage("Choose your school.")
         if (cleanPhone.length != 10) return showMessage("Enter a valid 10-digit mobile number.")
 
         runRequest {
@@ -69,7 +70,7 @@ class AuthViewModel(
     fun startGoogleSignIn(schoolSlug: String, openBrowser: (Uri) -> Unit) {
         if (_uiState.value.loading || _uiState.value.step != AuthStep.SignIn) return
         val school = schoolSlug.trim().lowercase()
-        if (school.length > 100 || !SCHOOL_PATTERN.matches(school)) return showMessage("Enter your school code.")
+        if (school.length > 100 || !SCHOOL_PATTERN.matches(school)) return showMessage("Choose your school.")
         if (BuildConfig.API_BASE_URL != GOOGLE_ORIGIN) {
             return showMessage("Google sign-in is available on the SchoolDB production server. Use email OTP here.")
         }
@@ -104,13 +105,13 @@ class AuthViewModel(
                 else -> "Google sign-in couldn’t be completed. Try again or use email OTP."
             })
         }
-        runRequest { finishSignIn(repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier)) }
+        runRequest { finishSignIn(repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier), attempt.school) }
     }
 
     fun sendEmailOtp(schoolSlug: String, email: String) {
         val cleanSchool = schoolSlug.trim().lowercase()
         val cleanEmail = email.trim().lowercase()
-        if (cleanSchool.isBlank()) return showMessage("Enter your school code.")
+        if (cleanSchool.isBlank()) return showMessage("Choose your school.")
         if (!EMAIL_PATTERN.matches(cleanEmail)) return showMessage("Enter a valid email address.")
 
         runRequest {
@@ -126,7 +127,7 @@ class AuthViewModel(
 
         runRequest {
             when (val result = repository.verifyOtp(current.schoolSlug, current.phone, cleanOtp)) {
-                is VerifyResult.SignedIn -> finishSignIn(result.token)
+                is VerifyResult.SignedIn -> finishSignIn(result.token, current.schoolSlug)
                 is VerifyResult.ChooseAccount -> _uiState.value = AuthUiState(
                     AuthStep.ChooseAccount(
                         current.schoolSlug,
@@ -149,7 +150,7 @@ class AuthViewModel(
                 current.email,
                 cleanOtp,
             )) {
-                is VerifyResult.SignedIn -> finishSignIn(result.token)
+                is VerifyResult.SignedIn -> finishSignIn(result.token, current.schoolSlug)
                 is VerifyResult.ChooseAccount -> _uiState.value = AuthUiState(
                     AuthStep.ChooseAccount(
                         current.schoolSlug,
@@ -169,12 +170,12 @@ class AuthViewModel(
             when (firstResult) {
                 is VerifyResult.SignedIn -> {
                     try {
-                        finishSignIn(firstResult.token)
+                        finishSignIn(firstResult.token, current.schoolSlug)
                     } catch (_: AuthException) {
                         // Clerk tickets are one-time credentials. If redemption is interrupted,
                         // ask the verified challenge for one new Clerk-generated ticket and retry.
                         when (val retry = repository.selectAccount(current.schoolSlug, current.challengeId, accountId)) {
-                            is VerifyResult.SignedIn -> finishSignIn(retry.token)
+                            is VerifyResult.SignedIn -> finishSignIn(retry.token, current.schoolSlug)
                             is VerifyResult.ChooseAccount -> showMessage("Please choose an account.")
                         }
                     }
@@ -242,9 +243,12 @@ class AuthViewModel(
         _uiState.value = _uiState.value.copy(loading = false, message = message)
     }
 
-    private suspend fun finishSignIn(ticket: String) {
+    private suspend fun finishSignIn(ticket: String, schoolCode: String) {
         sessionManager.activate(ticket)
-        _uiState.value = AuthUiState(AuthStep.SignedIn)
+        withContext(Dispatchers.Main.immediate) {
+            AppPreferences.rememberSchoolCode(schoolCode)
+            _uiState.value = AuthUiState(AuthStep.SignedIn)
+        }
     }
 
     private data class GoogleAttempt(val school: String, val verifier: String, val challenge: String)

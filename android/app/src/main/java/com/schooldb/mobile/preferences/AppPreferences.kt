@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 enum class StartTabPreference {
     HOME,
@@ -16,6 +17,8 @@ data class AppPreferenceState(
     val showNoticeBadges: Boolean = true,
     val startTab: StartTabPreference = StartTabPreference.HOME,
     val secureReentry: Boolean = false,
+    val lastSchoolCode: String = "",
+    val lastSchoolName: String = "",
 )
 
 object AppPreferences {
@@ -23,6 +26,9 @@ object AppPreferences {
     private const val KEY_NOTICE_BADGES = "show_notice_badges"
     private const val KEY_START_TAB = "start_tab"
     private const val KEY_SECURE_REENTRY = "secure_reentry"
+    private const val KEY_LAST_SCHOOL_CODE = "last_school_code"
+    private const val KEY_LAST_SCHOOL_NAME = "last_school_name"
+    private val SCHOOL_CODE = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
     private lateinit var sharedPreferences: SharedPreferences
     private val mutableState = MutableStateFlow(AppPreferenceState())
@@ -49,9 +55,26 @@ object AppPreferences {
         mutableState.value = mutableState.value.copy(secureReentry = value)
     }
 
+    fun rememberSchoolCode(code: String, name: String? = null) {
+        if (code.length > 100 || !SCHOOL_CODE.matches(code)) return
+        val previous = mutableState.value
+        val displayName = name?.trim()?.takeIf(String::isNotBlank)
+            ?: previous.lastSchoolName.takeIf { previous.lastSchoolCode == code }.orEmpty()
+        if (previous.lastSchoolCode == code && previous.lastSchoolName == displayName) return
+        preferences().edit {
+            putString(KEY_LAST_SCHOOL_CODE, code)
+            putString(KEY_LAST_SCHOOL_NAME, displayName)
+        }
+        mutableState.update { it.copy(lastSchoolCode = code, lastSchoolName = displayName) }
+    }
+
     fun reset() {
-        preferences().edit { clear() }
-        mutableState.value = AppPreferenceState()
+        preferences().edit {
+            remove(KEY_NOTICE_BADGES)
+            remove(KEY_START_TAB)
+            remove(KEY_SECURE_REENTRY)
+        }
+        mutableState.update { AppPreferenceState(lastSchoolCode = it.lastSchoolCode, lastSchoolName = it.lastSchoolName) }
     }
 
     private fun read(): AppPreferenceState {
@@ -62,6 +85,8 @@ object AppPreferences {
                 ?.let { runCatching { StartTabPreference.valueOf(it) }.getOrNull() }
                 ?: StartTabPreference.HOME,
             secureReentry = values.getBoolean(KEY_SECURE_REENTRY, false),
+            lastSchoolCode = values.getString(KEY_LAST_SCHOOL_CODE, "").orEmpty(),
+            lastSchoolName = values.getString(KEY_LAST_SCHOOL_NAME, "").orEmpty(),
         )
     }
 

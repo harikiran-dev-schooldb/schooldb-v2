@@ -8,7 +8,9 @@ import com.clerk.api.network.serialization.onFailure
 import com.clerk.api.network.serialization.onSuccess
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.ApiResponseCache
+import com.schooldb.mobile.network.SchoolContext
 import com.schooldb.mobile.notifications.PushNotificationManager
+import com.schooldb.mobile.preferences.AppPreferences
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +44,13 @@ class TeacherViewModel(
             else _uiState.value.copy(loading = true, message = null, error = null)
         viewModelScope.launch {
             try {
+                val userId = Clerk.activeUser?.id
                 val context = withContext(Dispatchers.IO) { repository.context(forceRefresh) }
+                if (userId != null && Clerk.activeUser?.id == userId &&
+                    runCatching { SchoolContext.schoolSlug() }.getOrNull() == context.schoolSlug
+                ) {
+                    AppPreferences.rememberSchoolCode(context.schoolSlug, context.schoolName)
+                }
                 _uiState.value = _uiState.value.copy(context = context)
                 val dashboard = if (context.role == "TEACHER") {
                     withContext(Dispatchers.IO) { repository.dashboard(forceRefresh) }
