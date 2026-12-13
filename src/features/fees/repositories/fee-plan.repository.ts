@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/errors";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { hasFeePlanFinancialLinks, sameFeePlanStructure } from "../fee-plan-structure";
 import { customScheduleError } from "../custom-schedule-validation";
 import type { FeePlanInput } from "../schemas/fee-plan.schema";
 
@@ -26,7 +27,7 @@ export const feePlanRepository = {
 
     _count: {
       select: {
-        installments: true,
+        installments: true, customInstallments: true, studentFees: true, studentFeeItems: true,
       },
     },
   },
@@ -63,7 +64,7 @@ export const feePlanRepository = {
     feeCategory: true,
     _count: {
       select: {
-        installments: true,
+        installments: true, customInstallments: true, studentFees: true, studentFeeItems: true,
       },
     },
   },
@@ -100,7 +101,7 @@ export const feePlanRepository = {
 
           _count: {
             select: {
-              installments: true,
+              installments: true, customInstallments: true, studentFees: true, studentFeeItems: true,
             },
           },
         },
@@ -212,7 +213,7 @@ export const feePlanRepository = {
   schoolId: string,
   input: FeePlanInput,
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runSerializableTransaction(async (tx) => {
     const existing = await tx.feePlan.findFirst({
       where: {
         id,
@@ -223,7 +224,7 @@ export const feePlanRepository = {
           include: {
             _count: {
               select: {
-                installments: true,
+                installments: true, customInstallments: true, studentFees: true, studentFeeItems: true,
               },
             },
           },
@@ -235,9 +236,30 @@ export const feePlanRepository = {
       throw new Error("Fee plan not found.");
     }
 
-    const hasInstallments = existing.items.some(
-      (item) => item._count.installments > 0,
-    );
+    const hasInstallments = hasFeePlanFinancialLinks(existing.items);
+    const year = await tx.academicYear.findFirst({ where: { id: input.academicYearId, schoolId } });
+    if (!year) throw new ApiError(400, "Academic year not found.");
+    const classes = [...new Set(input.classIds)];
+    if (!input.appliesToAllClasses && (!classes.length || await tx.class.count({ where: { schoolId, id: { in: classes } } }) !== classes.length)) {
+      throw new ApiError(400, "Select valid classes from this school.");
+    }
+    const categories = [...new Set(input.items.map(item => item.feeCategoryId))];
+    if (categories.length !== input.items.length || await tx.feeCategory.count({ where: { schoolId, id: { in: categories } } }) !== categories.length) {
+      throw new ApiError(400, "Select unique fee categories from this school.");
+    }
+    if (await tx.feePlan.findFirst({ where: { id: { not: id }, schoolId, academicYearId: year.id, name: { equals: input.name, mode: "insensitive" } } })) {
+      throw new ApiError(409, "A fee plan with this name already exists for this academic year.");
+    }
+    if (hasInstallments && (existing.academicYearId !== input.academicYearId || !sameFeePlanStructure(existing.items, input.items) || input.items.some(item => item.customInstallments?.length))) {
+      throw new ApiError(409, "Financial structure is locked because schedules or student fees already exist. Create a new plan instead.");
+    }
+    if (!hasInstallments) {
+      for (const item of input.items) {
+        const error = item.frequency === "CUSTOM" ? customScheduleError(item.customInstallments ?? [], item.amount, year) :
+          item.customInstallments?.length ? "Custom schedules require CUSTOM frequency." : null;
+        if (error) throw new ApiError(400, error);
+      }
+    }
 
     // Always update the plan itself and classes.
     await tx.feePlanClass.deleteMany({
@@ -269,7 +291,7 @@ export const feePlanRepository = {
             input.appliesToAllClasses
               ? undefined
               : {
-                  create: input.classIds.map(
+                  create: classes.map(
                     (classId) => ({
                       classId,
                     }),
@@ -323,7 +345,7 @@ export const feePlanRepository = {
           input.appliesToAllClasses
             ? undefined
             : {
-                create: input.classIds.map(
+                create: classes.map(
                   (classId) => ({
                     classId,
                   }),
@@ -343,6 +365,14 @@ export const feePlanRepository = {
 
               mandatory:
                 item.mandatory ?? true,
+              customInstallments: item.frequency === "CUSTOM" ? {
+                create: (item.customInstallments ?? []).map(row => ({
+                  name: row.name, amount: row.amount, sequence: row.sequence,
+                  dueDate: new Date(row.dueDate + "T00:00:00.000Z"),
+                  periodStart: row.periodStart ? new Date(row.periodStart + "T00:00:00.000Z") : null,
+                  periodEnd: row.periodEnd ? new Date(row.periodEnd + "T00:00:00.000Z") : null,
+                })),
+              } : undefined,
             }),
           ),
         },
