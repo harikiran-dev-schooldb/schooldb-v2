@@ -9,6 +9,9 @@ export function unifiedPermissions(actor:UnifiedActor) {
   const staff=admin||["ACCOUNTANT","RECEPTIONIST"].includes(actor.role);
   return {
     academic:admin&&read("student-follow-ups","LEARNING")&&read("exams","LEARNING"),
+    attendance:admin&&read("student-follow-ups","LEARNING")&&read("attendance/reports/low","ATTENDANCE"),
+    enrollmentIntegrity:admin&&read("students","STUDENTS")&&read("setup","ACADEMICS"),
+    examIntegrity:admin&&read("exams","LEARNING"),
     finance:staff&&read("fees/payments","FEES")&&read("fees/collection","FEES"),
     upi:staff&&read("fees/upi-verification","FEES"),
     admissions:staff&&read("admissions","ADMISSIONS")&&read("admissions/reviews","ADMISSIONS"),
