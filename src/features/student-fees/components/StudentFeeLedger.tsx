@@ -23,6 +23,8 @@ import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { isOutstandingInstallment, visibleFeeInstallments, paymentInstallmentsForEnrollment } from "@/lib/student-fee-view";
+
 import { ConcessionDialog } from "./ConcessionDialog";
 import { RecordFeePaymentDialog } from "./RecordFeePaymentDialog";
 
@@ -207,6 +209,7 @@ function getPaymentProgress(paid: number, payable: number) {
 export function StudentFeeLedger({ studentFeeIds }: Props) {
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showCollected,setShowCollected]=useState(false);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
 
@@ -215,8 +218,8 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
   const [selectedInstallment, setSelectedInstallment] =
     useState<CombinedInstallment | null>(null);
 
-  const [selectedPaymentLedger, setSelectedPaymentLedger] =
-    useState<Ledger | null>(null);
+  const [selectedPaymentEnrollment, setSelectedPaymentEnrollment] = useState<string | null>(null);
+  const [initialPaymentInstallment,setInitialPaymentInstallment]=useState<string | undefined>(undefined);
 
   const params = useParams<{ schoolSlug: string }>();
 
@@ -359,11 +362,14 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
 
   const unpaidInstallments = useMemo(
     () =>
-      installments.filter(
-        (item) => item.status === "PENDING" || item.status === "PARTIAL",
-      ),
+      installments.filter(isOutstandingInstallment),
     [installments],
   );
+
+  const visibleInstallments=useMemo(()=>visibleFeeInstallments(installments,showCollected),[installments,showCollected]);
+  const collectedCount=installments.filter(item=>!isOutstandingInstallment(item)).length;
+  const paymentCandidates=useMemo(()=>unpaidInstallments.filter(item=>item.status==="PENDING"||item.status==="PARTIAL"),[unpaidInstallments]);
+  const paymentRows=useMemo(()=>selectedPaymentEnrollment?paymentInstallmentsForEnrollment(installments,selectedPaymentEnrollment):[],[installments,selectedPaymentEnrollment]);
 
   /* ====================================================================== */
   /* COLLECTION                                                             */
@@ -392,35 +398,13 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
   /* RECORD PAYMENT                                                         */
   /* ====================================================================== */
 
-  function openPaymentDialog() {
-    if (ledgers.length === 0) return;
-
-    /*
-     * If there is only one fee plan, use it directly.
-     *
-     * If there are multiple fee plans, we currently open the first
-     * ledger's payment dialog. The installment list remains consolidated
-     * in the main table.
-     *
-     * This preserves the existing payment API contract, which expects
-     * a single studentFeeId.
-     */
-    const ledger =
-      ledgers.find((item) =>
-        item.installments.some(
-          (installment) =>
-            installment.status === "PENDING" ||
-            installment.status === "PARTIAL",
-        ),
-      ) ?? ledgers[0];
-
-    if (!ledger) return;
-
-    setSelectedPaymentLedger(ledger);
+  function openPaymentDialog(initialId?:string) {
+    const installment=paymentCandidates.find(item=>item.id===initialId)??paymentCandidates[0];
+    if(!installment)return;
+    setSelectedPaymentEnrollment(installment.studentEnrollmentId);
+    setInitialPaymentInstallment(installment.id);
     setPaymentOpen(true);
   }
-
-  const studentEnrollmentId = ledgers[0]?.studentFee.studentEnrollmentId;
 
   /* ====================================================================== */
   /* LOADING                                                                */
@@ -561,8 +545,8 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               </Button>
 
               <Button
-                disabled={unpaidInstallments.length === 0}
-                onClick={openPaymentDialog}
+                disabled={paymentCandidates.length === 0}
+                onClick={()=>openPaymentDialog()}
                 className="w-full rounded-xl bg-slate-950 px-5 shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:bg-slate-800 sm:w-auto"
               >
                 <CreditCard className="mr-2 size-4" />
@@ -638,7 +622,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
 
             <div className="mt-5 flex items-center gap-2 text-xs font-medium text-slate-400">
               <Banknote className="size-3.5" />
-              All assigned fee plans
+              Assigned plans in selected year
             </div>
           </CardContent>
         </Card>
@@ -764,7 +748,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                   </p>
 
                   <p className="text-xs text-slate-500">
-                    Combined payment progress across all fee plans
+                    Payment progress for selected fee plans
                   </p>
                 </div>
               </div>
@@ -858,7 +842,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                 </CardTitle>
 
                 <p className="mt-0.5 text-xs text-slate-500">
-                  All fee plans and installments
+                  {showCollected ? "Outstanding and settled installments" : "Outstanding installments only · includes future dues"}
                 </p>
               </div>
             </div>
@@ -870,9 +854,9 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               </span>
 
               <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600">
-                {installments.length} Installment
-                {installments.length !== 1 ? "s" : ""}
+                {unpaidInstallments.length} Outstanding
               </span>
+              <Button type="button" variant="outline" size="sm" aria-pressed={showCollected} onClick={()=>setShowCollected(v=>!v)}>{showCollected?"Hide collected":`Show collected (${collectedCount})`}</Button>
             </div>
           </div>
         </CardHeader>
@@ -921,7 +905,8 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {installments.map((installment) => {
+                {visibleInstallments.length===0&&<tr><td colSpan={9} className="p-8 text-center text-sm text-muted-foreground">No outstanding installments. Use Show collected to review settled or waived installments.</td></tr>}
+                {visibleInstallments.map((installment) => {
                   const status = getStatusBadge(installment.status);
 
                   const progress = getPaymentProgress(
@@ -1066,11 +1051,13 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                       {/* ACTION */}
 
                       <td className="px-6 py-5 text-right">
+                        <div className="flex flex-wrap justify-end gap-2">
+                        {paymentCandidates.some(row=>row.id===installment.id)&&<Button type="button" size="sm" onClick={()=>openPaymentDialog(installment.id)}>Collect</Button>}
                         <Button
                           variant="outline"
                           size="sm"
                           className="rounded-xl border-slate-200 bg-white font-semibold text-slate-700 shadow-sm hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                          disabled={installment.status === "PAID"}
+                          disabled={!isOutstandingInstallment(installment)}
                           onClick={() => {
                             setSelectedInstallment(installment);
 
@@ -1080,6 +1067,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                           <Gift className="mr-1.5 size-3.5" />
                           Concession
                         </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1094,7 +1082,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                     colSpan={4}
                     className="px-6 py-5 text-right text-xs font-black tracking-wider text-slate-500 uppercase"
                   >
-                    Consolidated Total
+                    Selected year total (all installments)
                   </td>
 
                   <td className="px-6 py-5 text-right font-black text-slate-900">
@@ -1163,7 +1151,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               {unpaidInstallments.length > 0 && (
                 <Button
                   className="mt-6 rounded-xl bg-slate-950 hover:bg-slate-800"
-                  onClick={openPaymentDialog}
+                  onClick={()=>openPaymentDialog()}
                 >
                   <CreditCard className="mr-2 size-4" />
                   Record First Payment
@@ -1331,14 +1319,15 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
       {/* PAYMENT DIALOG                                                     */}
       {/* ================================================================== */}
 
-      {selectedPaymentLedger && (
+      {selectedPaymentEnrollment && paymentOpen && (
         <RecordFeePaymentDialog
           open={paymentOpen}
           onOpenChange={setPaymentOpen}
           schoolSlug={params.schoolSlug}
-          studentEnrollmentId={studentEnrollmentId}
-          installments={unpaidInstallments}
-          onSuccess={loadLedgers}
+          studentEnrollmentId={selectedPaymentEnrollment}
+          installments={paymentRows}
+          initialInstallmentId={initialPaymentInstallment}
+          onSuccess={()=>{setShowCollected(false);void loadLedgers();}}
         />
       )}
     </div>
