@@ -239,21 +239,26 @@ class SchoolDbMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (!PushNotificationManager.shouldDisplay(message.data["schoolSlug"])) return
+        val ticketId = message.data["ticketId"]?.takeIf { it.isNotBlank() && message.data["category"] == "SUPPORT" }
+        val recipient = message.data["recipientClerkUserId"]
+        val school = message.data["schoolSlug"]
+        if (ticketId != null && (recipient.isNullOrBlank() || recipient != Clerk.activeUser?.id || school.isNullOrBlank())) return
+        if (ticketId != null && school != null) com.schooldb.support.EmbeddedSupportActivity.onTicketUpdate(school)
         val title = "SchoolDB update"
         val body = "Open SchoolDB to view your new notification."
         val categoryKey = message.data["category"]?.uppercase() ?: "SCHOOL"
         val category = notificationCategoryLabel(categoryKey)
         val urgent = message.data["priority"]?.uppercase() == "URGENT"
         val announcementId = message.data["announcementId"]
-        val destination = message.data["destination"] ?: categoryKey
+        val destination = if (ticketId != null) "SUPPORT_TICKET|$school|$recipient" else message.data["destination"] ?: categoryKey
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("announcementId", announcementId)
+            putExtra("announcementId", ticketId ?: announcementId)
             putExtra("destination", destination)
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
-            announcementId?.hashCode() ?: 0,
+            (announcementId ?: ticketId)?.hashCode() ?: 0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
