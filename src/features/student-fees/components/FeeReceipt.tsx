@@ -23,6 +23,7 @@ type Allocation = {
 };
 
 type Payment = {
+  identitySource?: string;
   id: string;
   receiptNo: string;
   paymentDate: string;
@@ -378,6 +379,7 @@ export function FeeReceipt({ paymentId }: Props) {
             </section>
 
             {/* PAYMENT ALLOCATIONS */}
+            {payment.identitySource === "BEFORE_CORRECTION" && <p className="mt-3 text-xs text-muted-foreground">Legacy receipt identity preserved from the record immediately before correction; original issue-time identity was not stored.</p>}
             <section className="mt-8">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
