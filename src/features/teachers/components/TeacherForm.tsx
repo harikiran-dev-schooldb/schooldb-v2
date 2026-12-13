@@ -1,5 +1,8 @@
 "use client";
 
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
+import { DateInput } from "@/components/common/forms/DateInput";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +25,7 @@ type Props = {
   mode: "create" | "edit";
   teacherId?: string;
   onSuccess: () => void;
+  onPendingChange?: (dirty: boolean, saving: boolean) => void;
 };
 
 const defaultValues: TeacherFormInput = {
@@ -79,7 +83,7 @@ const accessFieldNames = [
   "marksEntryAccess",
 ] as const;
 
-export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
+export function TeacherForm({ mode, teacherId, onSuccess, onPendingChange }: Props) {
   const { role } = useSchool();
   const canManageProfileImages = canManageRosterProfileImages(role);
   const [loading, setLoading] = useState(false);
@@ -89,6 +93,8 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
     resolver: zodResolver(teacherSchema),
     defaultValues,
   });
+  useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
+
 
   const gender = useWatch({
     control: form.control,
@@ -272,7 +278,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
             label="Date of Birth"
             error={form.formState.errors.dob?.message}
           >
-            <Input type="date" {...form.register("dob")} />
+            <DateInput {...form.register("dob")} />
           </FormField>
 
           <FormField label="Phone" error={form.formState.errors.phone?.message}>
@@ -329,7 +335,7 @@ export function TeacherForm({ mode, teacherId, onSuccess }: Props) {
             label="Joining Date"
             error={form.formState.errors.joiningDate?.message}
           >
-            <Input type="date" {...form.register("joiningDate")} />
+            <DateInput {...form.register("joiningDate")} />
           </FormField>
 
           <FormField

@@ -473,6 +473,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
       <div className="space-y-2">
         <label htmlFor="fee-plan-year" className="text-sm font-medium">Academic Year</label>
 
+        <input type="hidden" {...form.register("academicYearId")} />
         <RemoteCombobox id="fee-plan-year" ariaInvalid={!!form.formState.errors.academicYearId}
           value={selectedYear} options={academicYears.map(year => ({ id: year.id, label: year.name }))}
           disabled={mode === "edit" || loading} placeholder="Select academic year"
@@ -577,6 +578,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
               <div className="space-y-2">
                 <label className="text-sm font-medium">Fee Category</label>
 
+                <input type="hidden" {...form.register(`items.${index}.feeCategoryId`)} />
                 <RemoteCombobox
                   value={watchedItems?.[index]?.feeCategoryId}
                   options={feeCategories.map(category => ({ id: category.id, label: category.name }))}

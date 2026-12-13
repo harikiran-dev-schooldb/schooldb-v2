@@ -1,6 +1,6 @@
 // Only a UUID and a salted fingerprint are stored in this browser tab.
 // No names, admission numbers, payment amounts, references or draft text are stored.
-import { isPaymentRequestKey } from "./payment-request-identity";
+import { isPaymentRequestKey } from "./payment-request-identity.ts";
 
 export type PendingPaymentAttempt = { key: string; fingerprint: string };
 export function parsePendingPaymentAttempt(value: string | null): PendingPaymentAttempt | null {
