@@ -42,6 +42,10 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,6 +63,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -425,43 +431,88 @@ private fun SignInScreen(
     onUseEmail: () -> Unit,
     onUseGoogle: () -> Unit,
 ) {
-    var phone by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable(school) { mutableStateOf("") }
+    var showPhone by rememberSaveable(school) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     AuthPage(
         title = "Welcome to SchoolDB",
-        subtitle = "Choose your school and sign in.",
+        subtitle = "Your school, connected. Choose your school to access your workspace.",
     ) {
         SignInSchoolChoice(school.isNotBlank(), schoolName, !loading, onChooseSchool)
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onUseGoogle,
-            enabled = !loading && school.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) { Text("Continue with Google") }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onUseEmail,
-            enabled = !loading && school.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("Sign in with email OTP", Modifier.padding(start = 8.dp))
-        }
-        Spacer(Modifier.height(20.dp))
-        OutlinedTextField(
-            value = phone,
-            onValueChange = { phone = it.filter(Char::isDigit).take(10) },
-            label = { Text("Mobile number") },
-            leadingIcon = { Text("+91", fontWeight = FontWeight.SemiBold) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            singleLine = true,
-            enabled = school.isNotBlank() && !loading,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(22.dp))
-        PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send, enabled = school.isNotBlank()) {
-            onSendOtp(school, phone)
+        if (school.isBlank()) {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.Lock, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                    Text("Select your school to see sign-in options.", style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant)
+                }
+            }
+        } else {
+            Spacer(Modifier.height(24.dp))
+            Text("SIGN IN", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onUseGoogle,
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Image(painterResource(R.drawable.ic_google_sign_in), contentDescription = null, modifier = Modifier.size(22.dp))
+                Text("Continue with Google", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Use your registered Google email. Shared emails require OTP login.",
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
+                Text("OTHER OPTIONS", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onUseEmail, enabled = !loading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("Sign in with email OTP", Modifier.padding(start = 8.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showPhone = !showPhone }, enabled = !loading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(if (showPhone) "Hide WhatsApp OTP" else "Sign in with WhatsApp OTP", Modifier.padding(start = 8.dp))
+            }
+            if (showPhone) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it.filter(Char::isDigit).take(10) },
+                    label = { Text("Mobile number") },
+                    leadingIcon = { Text("+91", fontWeight = FontWeight.SemiBold) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                )
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send, enabled = phone.length == 10) {
+                    onSendOtp(school, phone)
+                }
+            }
         }
     }
 }
@@ -493,7 +544,7 @@ private fun EmailSignInScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Send email code", loading, Icons.AutoMirrored.Filled.Send, enabled = school.isNotBlank()) {
+        PrimaryButton("Send email code", loading, Icons.AutoMirrored.Filled.Send, enabled = school.isNotBlank() && email.contains("@")) {
             onSendOtp(school, email)
         }
         Spacer(Modifier.height(14.dp))
@@ -509,14 +560,30 @@ private fun EmailSignInScreen(
 
 @Composable
 private fun SignInSchoolChoice(selected: Boolean, name: String, enabled: Boolean, onClick: () -> Unit) {
-    if (selected) {
-        Text(name.ifBlank { "Saved school" }, style = MaterialTheme.typography.titleMedium)
-    }
-    OutlinedButton(
-        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.medium,
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) colors.surfaceContainerLow else colors.primaryContainer,
+        border = BorderStroke(1.dp, if (selected) colors.outlineVariant else colors.primary.copy(alpha = 0.25f)),
     ) {
-        Text(if (selected) "Change school" else "Find your school")
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = MaterialTheme.shapes.medium, color = colors.surface) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    Icon(if (selected) Icons.Default.School else Icons.Default.Search, null, tint = colors.primary)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (selected) name.ifBlank { "Saved school" } else "Find your school",
+                    style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                Text(if (selected) "Change school" else "Search by school name",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(Icons.Default.KeyboardArrowRight, null, tint = colors.primary)
+        }
     }
 }
 
@@ -542,7 +609,7 @@ private fun VerifyScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Verify and continue", loading, Icons.Default.CheckCircle) { onVerify(otp) }
+        PrimaryButton("Verify and continue", loading, Icons.Default.CheckCircle, enabled = otp.length == 6) { onVerify(otp) }
     }
 }
 
@@ -574,7 +641,7 @@ private fun VerifyEmailScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Verify and continue", loading, Icons.Default.CheckCircle) { onVerify(otp) }
+        PrimaryButton("Verify and continue", loading, Icons.Default.CheckCircle, enabled = otp.length == 6) { onVerify(otp) }
     }
 }
 
@@ -630,13 +697,13 @@ private fun AuthPage(
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(colors.primaryContainer, colors.background, colors.background)),
+            Brush.verticalGradient(listOf(colors.primaryContainer, colors.surfaceContainerLow, colors.background)),
         ).statusBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp),
+                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 24.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 20.dp),
@@ -659,14 +726,27 @@ private fun AuthPage(
                         modifier = Modifier.size(44.dp),
                     )
                 }
-                Text("SchoolDB", style = MaterialTheme.typography.titleLarge)
+                Column {
+                    Text("SchoolDB", style = MaterialTheme.typography.titleLarge)
+                    Text("CONNECTED SCHOOL WORKSPACE", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
             }
             WorkspaceCard(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    WorkspaceHeading(title, subtitle, divider = true)
+                    Surface(shape = MaterialTheme.shapes.small, color = colors.tertiaryContainer) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Lock, null, modifier = Modifier.size(14.dp), tint = colors.onTertiaryContainer)
+                            Text("SECURE SIGN-IN", style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
                     Column(content = content)
                 }
             }
