@@ -3,10 +3,6 @@ package com.schooldb.support
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dashboard
@@ -14,8 +10,6 @@ import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,15 +17,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 internal val Ink = Color(0xFF0F172A)
 internal val Muted = Color(0xFF475569)
@@ -44,110 +34,12 @@ internal val SchoolGreen = Color(0xFF008B83)
 internal val SchoolGold = SchoolBrand.accent
 internal val SchoolRed = SchoolBrand.danger
 
-private val UnifiedRoyalBlue = Color(0xFF4338CA)
-private val UnifiedViolet = Color(0xFF7C3AED)
-private val UnifiedInk = Color(0xFF0F172A)
-private val UnifiedMist = Color(0xFFF5F7FA)
-private val UnifiedIce = Color(0xFFEEF2FF)
-
-private val SupportLightColors = lightColorScheme(
-    primary = UnifiedRoyalBlue,
-    onPrimary = Color.White,
-    primaryContainer = UnifiedIce,
-    onPrimaryContainer = Color(0xFF172D84),
-    secondary = UnifiedViolet,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEDE8FF),
-    onSecondaryContainer = Color(0xFF34216E),
-    tertiary = Color(0xFF008B83),
-    background = UnifiedMist,
-    onBackground = UnifiedInk,
-    surface = Color.White,
-    onSurface = UnifiedInk,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFBFCFF),
-    surfaceContainer = Color(0xFFF8FAFF),
-    surfaceContainerHigh = Color.White,
-    surfaceContainerHighest = Color(0xFFF1F4FA),
-    surfaceVariant = Color(0xFFF0F3FA),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFCBD2E1),
-    outlineVariant = Color(0xFFE2E8F0),
-    error = Color(0xFFCF2D3A),
-)
-
-private val SupportDarkColors = darkColorScheme(
-    primary = Color(0xFFA9B4FF),
-    onPrimary = Color(0xFF17205F),
-    primaryContainer = Color(0xFF27336F),
-    onPrimaryContainer = Color(0xFFE0E5FF),
-    secondary = Color(0xFFD4BBFF),
-    onSecondary = Color(0xFF38205F),
-    secondaryContainer = Color(0xFF4A2D78),
-    onSecondaryContainer = Color(0xFFF0E5FF),
-    tertiary = Color(0xFF6EDBD1),
-    background = Color(0xFF070B14),
-    onBackground = Color(0xFFE7EBF5),
-    surface = Color(0xFF0D1420),
-    onSurface = Color(0xFFE7EBF5),
-    surfaceContainerLowest = Color(0xFF080D16),
-    surfaceContainerLow = Color(0xFF0D1420),
-    surfaceContainer = Color(0xFF121B29),
-    surfaceContainerHigh = Color(0xFF172231),
-    surfaceContainerHighest = Color(0xFF1D2939),
-    surfaceVariant = Color(0xFF172231),
-    onSurfaceVariant = Color(0xFFA8B4C7),
-    outline = Color(0xFF536078),
-    outlineVariant = Color(0xFF273349),
-    error = Color(0xFFFFB4AB),
-)
-
-private val SupportTypography = Typography(
-    displaySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-        fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp),
-    headlineLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-        fontSize = 31.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-        fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.25).sp),
-    headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-        fontSize = 23.sp, lineHeight = 30.sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp, lineHeight = 27.sp),
-    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp, lineHeight = 23.sp, letterSpacing = 0.sp),
-    titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 20.sp),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.15.sp),
-)
-
-private val SupportShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
-)
-
 @Composable
 internal fun SupportTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) SupportDarkColors else SupportLightColors,
-        typography = SupportTypography,
-        shapes = SupportShapes,
-        content = content,
-    )
+    com.schooldb.mobile.ui.theme.SchoolDbTheme(darkTheme = darkTheme, content = content)
 }
 
 @Composable
@@ -269,39 +161,15 @@ internal fun SupportEmptyState(title: String, message: String, icon: ImageVector
 
 @Composable
 internal fun SupportNavigationDock(selected: String, admin: Boolean, unread: Int, onSelect: (String) -> Unit) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        NavigationBar(
-            modifier = Modifier.heightIn(min = 64.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-        ) {
-            listOf(
-                "Overview" to Icons.Outlined.Dashboard,
-                "Tickets" to Icons.Outlined.ConfirmationNumber,
-                if (admin) "Analytics" to Icons.Outlined.BarChart else "Updates" to Icons.Outlined.Notifications,
-                "Profile" to Icons.Outlined.Person,
-            ).forEach { (tab, icon) ->
-                NavigationBarItem(
-                    selected = selected == tab,
-                    onClick = { if (selected != tab) onSelect(tab) },
-                    icon = {
-                        BadgedBox(badge = { if (tab == "Updates" && unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                            Icon(icon, contentDescription = null)
-                        }
-                    },
-                    label = { Text(if (tab == "Overview") "Home" else tab, maxLines = 1, fontWeight = if (selected == tab) FontWeight.Bold else FontWeight.Medium) },
-                    alwaysShowLabel = true,
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-            }
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceNavigation(
+        destinations = listOf(
+            com.schooldb.mobile.ui.WorkspaceDestination("Overview", "Home", Icons.Outlined.Dashboard),
+            com.schooldb.mobile.ui.WorkspaceDestination("Tickets", "Tickets", Icons.Outlined.ConfirmationNumber),
+            if (admin) com.schooldb.mobile.ui.WorkspaceDestination("Analytics", "Analytics", Icons.Outlined.BarChart)
+            else com.schooldb.mobile.ui.WorkspaceDestination("Updates", "Updates", Icons.Outlined.Notifications, unread),
+            com.schooldb.mobile.ui.WorkspaceDestination("Profile", "Profile", Icons.Outlined.Person),
+        ),
+        selected = selected,
+        onSelect = onSelect,
+    )
 }
