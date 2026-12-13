@@ -8,6 +8,9 @@ import { NumberInput } from "./NumberInput";
 import { TimeInput } from "./TimeInput";
 
 import { Label } from "@/components/ui/label";
+import { FormFieldContext } from "./form-field-context";
+import { Select } from "@/components/ui/select";
+import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -73,7 +76,7 @@ export function FormField({
             "[&>input]:border-destructive/60 [&>input]:ring-4 [&>input]:ring-destructive/10",
         )}
       >
-        {content}
+        {element && (element.type === Select || element.type === RemoteCombobox) ? <FormFieldContext.Provider value={{ labelId, descriptionId: error || description ? descriptionId : undefined, required, invalid: Boolean(error) }}>{content}</FormFieldContext.Provider> : content}
       </div>
 
       {description && !error && (

@@ -9,12 +9,12 @@ export const ATTENDANCE_MODES = [
 export const academicYearSchema = z.object({
   name: z.string().min(1, "Academic year is required"),
 
-  startDate: z.string(),
+  startDate: z.iso.date(),
 
-  endDate: z.string(),
+  endDate: z.iso.date(),
 
   attendanceMode: z.enum(ATTENDANCE_MODES),
-});
+}).refine(value => value.startDate <= value.endDate, { path: ["endDate"], message: "End date must not precede start date." });
 
 export type AcademicYearFormInput = z.input<
   typeof academicYearSchema

@@ -11,7 +11,7 @@ export const feePaymentSchema = z.object({
 
   allocations: z
     .array(feePaymentAllocationSchema)
-    .min(1, "At least one installment is required.")
+    .min(1, "At least one installment is required.").max(1000)
     .refine(rows => new Set(rows.map(row => row.studentFeeInstallmentId)).size === rows.length, "An installment cannot be selected twice."),
 
   paymentDate: z.string().refine(isCalendarDate, "Enter a valid payment date."),

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 
 import { useForm } from "react-hook-form";
@@ -37,6 +39,7 @@ export function FeeCategoryForm({ mode, feeCategoryId, onSuccess }: Props) {
       active: true,
     },
   });
+  useLegacyFormProtection(form.formState.isDirty, loading || form.formState.isSubmitting);
 
   useEffect(() => {
     if (mode !== "edit" || !feeCategoryId) {

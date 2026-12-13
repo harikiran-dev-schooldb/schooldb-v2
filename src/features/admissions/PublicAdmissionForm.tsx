@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
 import {
   CheckCircle2,
   ChevronRight,
@@ -49,6 +50,8 @@ export function PublicAdmissionForm({
   const [applicationConsent, setApplicationConsent] = useState(false);
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const submissionLock = useRef(false);
   const [error, setError] = useState("");
   const [applicationNo, setApplicationNo] = useState("");
   const [submissionMobile, setSubmissionMobile] = useState("");
@@ -62,13 +65,17 @@ export function PublicAdmissionForm({
   const exactAge = agePolicy && dob ? calculateExactAge(dob, agePolicy.ageAsOfDate) : null;
   const eligibleClasses = school.classes.filter(c => eligibleClassIds(dob, agePolicy).includes(c.id));
 
+  useFormNavigationGuard(!applicationNo && (dirty || Boolean(classId) || Boolean(dob) || gender !== "MALE" || applicationConsent || whatsappOptIn || transportRequired), submitting);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionLock.current) return;
     setError("");
     if (eligibility.status === "INELIGIBLE" || eligibility.status === "INVALID_DATE") {
       setError("Check the date of birth and selected class against the school age limits.");
       return;
     }
+    submissionLock.current = true;
     setSubmitting(true);
     const form = new FormData(event.currentTarget);
     const body = Object.fromEntries(form);
@@ -103,6 +110,7 @@ export function PublicAdmissionForm({
           : "Unable to submit the application.",
       );
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
     }
   }
@@ -134,7 +142,7 @@ export function PublicAdmissionForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} onChange={() => setDirty(true)} className="space-y-6">
       <FormSection
         title="Applying for"
         description={`Admissions for ${academicYear?.name ?? "the active academic year"}`}

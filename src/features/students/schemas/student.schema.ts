@@ -29,7 +29,7 @@ const nullableIncome = z.preprocess(
 const optionalDate = z
   .string()
   .refine(
-    (value) => value === "" || !Number.isNaN(Date.parse(`${value}T00:00:00`)),
+    (value) => value === "" || z.iso.date().safeParse(value).success,
     "Enter a valid date.",
   )
   .transform((value) => value || null);
@@ -45,7 +45,7 @@ export const createStudentSchema = z.object({
     .string()
     .min(1, "Date of birth is required.")
     .refine(
-      (value) => !Number.isNaN(Date.parse(`${value}T00:00:00`)),
+      (value) => z.iso.date().safeParse(value).success,
       "Enter a valid date.",
     ),
   joinedDate: optionalDate,

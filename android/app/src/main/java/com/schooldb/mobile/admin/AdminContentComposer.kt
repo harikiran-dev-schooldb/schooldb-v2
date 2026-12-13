@@ -34,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import com.schooldb.mobile.ui.RequiredFieldLabel
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -303,13 +304,13 @@ internal fun AdminAnnouncementComposerScreen(
     AdminComposerScaffold("Create announcement", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions, allowEmptyOptions = true) {
             item {
-                OutlinedTextField(title, { title = it.take(160) }, label = { Text("Title") },
+                OutlinedTextField(title, { title = it.take(160) }, label = { RequiredFieldLabel("Title") },
                     placeholder = { Text("What should families know?") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
             }
             item {
-                OutlinedTextField(body, { body = it.take(10000) }, label = { Text("Message") },
+                OutlinedTextField(body, { body = it.take(10000) }, label = { RequiredFieldLabel("Message") },
                     placeholder = { Text("Write your announcement") }, minLines = 5,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
@@ -423,7 +424,7 @@ internal fun AdminHomeworkComposerScreen(
     AdminComposerScaffold("Create homework", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions) {
             item {
-                OutlinedTextField(title, { title = it.take(200) }, label = { Text("Title") },
+                OutlinedTextField(title, { title = it.take(200) }, label = { RequiredFieldLabel("Title") },
                     placeholder = { Text("What should students complete?") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
@@ -449,7 +450,7 @@ internal fun AdminHomeworkComposerScreen(
                     enabled = classId.isNotBlank()) { sectionId = it }
             }
             item {
-                OutlinedTextField(description, { description = it.take(2000) }, label = { Text("Instructions") },
+                OutlinedTextField(description, { description = it.take(2000) }, label = { RequiredFieldLabel("Instructions") },
                     placeholder = { Text("Write clear homework instructions") }, minLines = 5,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())

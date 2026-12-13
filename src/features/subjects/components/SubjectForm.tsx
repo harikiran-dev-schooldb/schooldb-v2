@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 
 import { useForm, useWatch } from "react-hook-form";
@@ -46,6 +48,7 @@ export function SubjectForm({ mode, subjectId, onSuccess }: Props) {
     resolver: zodResolver(subjectSchema),
     defaultValues,
   });
+  useLegacyFormProtection(form.formState.isDirty, loading || form.formState.isSubmitting);
 
   // Replace form.watch() with useWatch()
   const subjectType = useWatch({
@@ -187,7 +190,7 @@ export function SubjectForm({ mode, subjectId, onSuccess }: Props) {
         </FormField>
       </div>
 
-      <FormField label="Subject Type">
+      <FormField label="Subject Type" required>
         <Select
           value={subjectType}
           onValueChange={(value) =>

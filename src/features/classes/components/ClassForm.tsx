@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyFormProtection } from "@/components/common/forms/form-protection";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +39,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
     resolver: zodResolver(classSchema),
     defaultValues,
   });
+  useLegacyFormProtection(form.formState.isDirty, loading || form.formState.isSubmitting);
 
   const syllabusId = useWatch({ control: form.control, name: "syllabusId" });
   const branchId = useWatch({ control: form.control, name: "branchId" });
