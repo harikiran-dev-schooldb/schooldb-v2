@@ -3,7 +3,7 @@ import { requireRole, requireTenant } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { validateBody } from "@/lib/validation";
 
-import { feePlanSchema } from "@/features/fees/schemas/fee-plan.schema";
+import { feePlanCreateSchema } from "@/features/fees/schemas/fee-plan.schema";
 import { feePlanService } from "@/features/fees/services/fee-plan.service";
 
 export async function GET() {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       "SCHOOL_ADMIN",
       "ACCOUNTANT",
     ]);
-    const body = await validateBody(req, feePlanSchema);
+    const body = await validateBody(req, feePlanCreateSchema);
     const plan = await feePlanService.create(tenant.schoolId, body);
     return ApiResponse.success(plan, "Fee plan created successfully.", 201);
   });

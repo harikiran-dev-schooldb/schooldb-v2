@@ -1,6 +1,5 @@
 package com.schooldb.mobile.admin
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -174,7 +173,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     var note by rememberSaveable(id) { mutableStateOf("") }
     var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
     pendingStatus?.let { next -> AlertDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
-    BackHandler(onBack = onBack)
+    val requestBack = rememberFormBackAction(note.isNotBlank(), state.saving, onBack)
     LaunchedEffect(id) { viewModel.load(id) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
@@ -182,7 +181,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
             title = "Support ticket",
             subtitle = state.ticket?.number ?: "Loading ticket",
             eyebrow = "SUPPORT DESK",
-            onBack = onBack,
+            onBack = requestBack,
         )
     }) { padding ->
         val ticket = state.ticket

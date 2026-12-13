@@ -5,7 +5,7 @@ import { ApiResponse } from "@/lib/response";
 import { validateBody } from "@/lib/validation";
 
 import { feePaymentSchema } from "@/features/fee-payments/schemas/fee-payment.schema";
-import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
+import { createIdempotentFeePayment } from "@/features/fee-payments/repositories/fee-payment.repository";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordAuditLog } from "@/lib/audit";
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
       "RECEPTIONIST",
     ]);
     const body = await validateBody(req, feePaymentSchema);
-    const payment = await feePaymentService.create(tenant.schoolId, body);
+    const { payment, replayed } = await createIdempotentFeePayment(tenant.schoolId, tenant.userId, body, req.headers.get("Idempotency-Key"));
+    if (replayed) return ApiResponse.success(payment, "Payment was already recorded.", 200);
     await studentActivityService.create({
       schoolId: tenant.schoolId,
       studentId: payment.studentEnrollment.studentId,

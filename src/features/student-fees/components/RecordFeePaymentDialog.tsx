@@ -44,6 +44,7 @@ import {
 
 import { toast } from "sonner";
 import { refreshTable } from "@/lib/table-event";
+import { paymentPayloadIdentity } from "@/features/fee-payments/payment-request-identity";
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -281,6 +282,9 @@ function PaymentForm({
   const [remarks, setRemarks] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
+  const pendingPayment = useRef<{ identity: string; key: string } | null>(null);
+  const pendingOnlineOrder = useRef<{ identity: string; key: string } | null>(null);
 
   const [customerPhone, setCustomerPhone] = useState("");
 
@@ -629,6 +633,7 @@ function PaymentForm({
   /* ------------------------------------------------------------------------ */
 
   async function submit() {
+    if (submitting.current) return;
     if (selectedInstallmentIds.length === 0) {
       toast.error("Select at least one installment.");
 
@@ -676,6 +681,7 @@ function PaymentForm({
       return;
     }
 
+    submitting.current = true;
     try {
       setLoading(true);
 
@@ -689,25 +695,27 @@ function PaymentForm({
           return;
         }
 
-        const response = await fetch(
-          "/api/v1/online-payments/cashfree/staff/orders",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              schoolSlug,
-              studentEnrollmentId,
-              installmentIds: selectedInstallmentIds,
-              amount: totalPayment,
-              allocations: selectedInstallments.map((installment) => ({
-                installmentId: installment.id,
-                amount: paymentAmounts[installment.id] ?? 0,
-              })),
-              idempotencyKey: crypto.randomUUID(),
-              ...(customerPhone ? { customerPhone } : {}),
-            }),
-          },
-        );
+        const orderPayload = {
+          schoolSlug, studentEnrollmentId,
+          installmentIds: selectedInstallmentIds,
+          amount: totalPayment,
+          allocations: selectedInstallments.map(installment => ({
+            installmentId: installment.id, amount: paymentAmounts[installment.id] ?? 0,
+          })),
+          ...(customerPhone ? { customerPhone } : {}),
+        };
+        const identity = JSON.stringify(orderPayload);
+        if (pendingOnlineOrder.current && pendingOnlineOrder.current.identity !== identity) {
+          toast.error("An earlier checkout may still exist. Reopen the payment dialog only after checking its status.");
+          return;
+        }
+        const attempt = pendingOnlineOrder.current ?? { identity, key: crypto.randomUUID() };
+        pendingOnlineOrder.current = attempt;
+        const response = await fetch("/api/v1/online-payments/cashfree/staff/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...orderPayload, idempotencyKey: attempt.key }),
+        });
         const result = (await response.json()) as {
           success: boolean;
           message?: string;
@@ -735,26 +743,22 @@ function PaymentForm({
       /* Submit                                                                */
       /* -------------------------------------------------------------------- */
 
+      const payload = {
+        studentEnrollmentId, allocations, paymentDate, paymentMode,
+        referenceNo: referenceNo.trim() || undefined,
+        remarks: remarks.trim() || undefined,
+      };
+      const identity = paymentPayloadIdentity(payload);
+      if (pendingPayment.current && pendingPayment.current.identity !== identity) {
+        toast.error("An earlier payment may have been recorded. Retry the original details or check Payment History before starting another payment.");
+        return;
+      }
+      const attempt = pendingPayment.current ?? { identity, key: crypto.randomUUID() };
+      pendingPayment.current = attempt;
       const response = await fetch("/api/v1/fee-payments", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          studentEnrollmentId,
-
-          allocations,
-
-          paymentDate,
-
-          paymentMode,
-
-          referenceNo: referenceNo.trim() || undefined,
-
-          remarks: remarks.trim() || undefined,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.key },
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -765,6 +769,7 @@ function PaymentForm({
         return;
       }
 
+      pendingPayment.current = null;
       toast.success("Fee payment recorded successfully.");
       refreshTable("student-fees", "fee-payments", "fee-receipts");
 
@@ -782,6 +787,7 @@ function PaymentForm({
 
       toast.error("Failed to record the payment. Please try again.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }

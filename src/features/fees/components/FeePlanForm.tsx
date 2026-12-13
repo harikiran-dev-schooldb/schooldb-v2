@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -38,6 +38,7 @@ type Props = {
   mode: "create" | "edit";
   feePlanId?: string;
   onSuccess: () => void;
+  onPendingChange?: (pending: boolean, saving: boolean) => void;
 };
 
 type CustomInstallment = {
@@ -74,8 +75,9 @@ const defaultValues: FeePlanFormValues = {
   ],
 };
 
-export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
+export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Props) {
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
 
@@ -94,6 +96,15 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     resolver: zodResolver(feePlanSchema),
     defaultValues,
   });
+
+  const dirty = form.formState.isDirty || Object.values(customInstallments).some(rows => rows.length > 0);
+  useEffect(() => {
+    onPendingChange?.(dirty, loading);
+    if (!dirty && !loading) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, loading, onPendingChange]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -142,9 +153,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
             const activeYear = years.find((year) => year.active);
 
             if (activeYear) {
-              form.setValue("academicYearId", activeYear.id, {
-                shouldValidate: true,
-              });
+              form.resetField("academicYearId", { defaultValue: activeYear.id });
             }
           }
         }
@@ -401,6 +410,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
   }
 
   async function onSubmit(values: FeePlanInput) {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
       if (!validateCustomInstallments(values)) {
         return;
@@ -422,7 +433,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           "Content-Type": "application/json",
         },
 
-        body: JSON.stringify(values),
+        body: JSON.stringify(mode === "create" ? { ...values, items: values.items.map((item, index) => ({ ...item, ...(item.frequency === "CUSTOM" ? { customInstallments: getCustomInstallments(index) } : {}) })) } : values),
       });
 
       const result = await response.json();
@@ -431,60 +442,6 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
         toast.error(result.message || "Failed to save fee plan.");
 
         return;
-      }
-
-      /*
-       * Save custom installments after
-       * creating the fee plan.
-       */
-      if (mode === "create") {
-        const createdPlan = result.data;
-
-        const createdItems = createdPlan?.items ?? [];
-
-        for (let index = 0; index < values.items.length; index++) {
-          const item = values.items[index];
-
-          if (item.frequency !== "CUSTOM") {
-            continue;
-          }
-
-          const installments = getCustomInstallments(index);
-
-          const createdItem = createdItems[index];
-
-          if (!createdItem?.id) {
-            toast.error("Fee plan item was not returned by the server.");
-
-            return;
-          }
-
-          const installmentResponse = await fetch(
-            `/api/v1/fee-plan-items/${createdItem.id}/custom-installments`,
-            {
-              method: "POST",
-
-              headers: {
-                "Content-Type": "application/json",
-              },
-
-              body: JSON.stringify({
-                installments,
-              }),
-            },
-          );
-
-          const installmentResult = await installmentResponse.json();
-
-          if (!installmentResult.success) {
-            toast.error(
-              installmentResult.message ||
-                "Failed to create custom installments.",
-            );
-
-            return;
-          }
-        }
       }
 
       toast.success(
@@ -496,18 +453,21 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
     } catch {
       toast.error("Failed to save fee plan.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={(event) => { void form.handleSubmit(onSubmit)(event); }} className="space-y-4" aria-busy={loading}>
       {/* Academic Year */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Academic Year</label>
+        <label htmlFor="fee-plan-year" className="text-sm font-medium">Academic Year</label>
 
         <select
+          id="fee-plan-year"
+          aria-invalid={!!form.formState.errors.academicYearId}
           disabled={mode === "edit"}
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
           {...form.register("academicYearId")}
@@ -525,17 +485,18 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Name */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Fee Plan Name</label>
+        <label htmlFor="fee-plan-name" className="text-sm font-medium">Fee Plan Name</label>
 
-        <Input placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
+        <Input id="fee-plan-name" aria-invalid={!!form.formState.errors.name} placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
       </div>
 
       {/* Description */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Description</label>
+        <label htmlFor="fee-plan-description" className="text-sm font-medium">Description</label>
 
         <Textarea
+          id="fee-plan-description"
           placeholder="Describe this fee plan..."
           {...form.register("description")}
         />
@@ -882,7 +843,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Validation Error */}
 
       {Object.keys(form.formState.errors).length > 0 && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
           Please complete all required fields.
         </div>
       )}

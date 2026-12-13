@@ -1,6 +1,5 @@
 package com.schooldb.mobile.admin
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -283,7 +282,11 @@ internal fun AdminAnnouncementComposerScreen(
         else -> ""
     }
 
-    BackHandler(enabled = !state.saving, onBack = onBack)
+    val requestBack = rememberFormBackAction(
+        title.isNotBlank() || body.isNotBlank() || category != "GENERAL" ||
+            priority != "NORMAL" || audience != "SCHOOL",
+        state.saving, onBack,
+    )
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -291,7 +294,7 @@ internal fun AdminAnnouncementComposerScreen(
         }
     }
 
-    AdminComposerScaffold("Create announcement", onBack, state.saving) { padding ->
+    AdminComposerScaffold("Create announcement", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions, allowEmptyOptions = true) {
             item {
                 OutlinedTextField(title, { title = it.take(160) }, label = { Text("Title") },
@@ -348,7 +351,7 @@ internal fun AdminAnnouncementComposerScreen(
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving,
+                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && body.isNotBlank() && (audience == "SCHOOL" || targetId.isNotBlank()),
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     Icon(Icons.Default.Campaign, null)
                     Spacer(Modifier.size(8.dp))
@@ -399,7 +402,11 @@ internal fun AdminHomeworkComposerScreen(
     val selectedClass = classes.find { it.id == classId }
     val selectedSection = sections.find { it.id == sectionId }
 
-    BackHandler(enabled = !state.saving, onBack = onBack)
+    val requestBack = rememberFormBackAction(
+        title.isNotBlank() || description.isNotBlank() || branchId.isNotBlank() ||
+            classId.isNotBlank() || sectionId.isNotBlank() || dueDate != LocalDate.now().plusDays(1).toString(),
+        state.saving, onBack,
+    )
     LaunchedEffect(state.completed) {
         if (state.completed) {
             viewModel.consumeCompletion()
@@ -407,7 +414,7 @@ internal fun AdminHomeworkComposerScreen(
         }
     }
 
-    AdminComposerScaffold("Create homework", onBack, state.saving) { padding ->
+    AdminComposerScaffold("Create homework", requestBack, state.saving) { padding ->
         ComposerBody(state, padding, viewModel::loadOptions) {
             item {
                 OutlinedTextField(title, { title = it.take(200) }, label = { Text("Title") },
@@ -443,13 +450,13 @@ internal fun AdminHomeworkComposerScreen(
             }
             item {
                 OutlinedTextField(dueDate, { dueDate = it.take(10) }, label = { Text("Due date") },
-                    supportingText = { Text("YYYY-MM-DD") }, singleLine = true,
+                    supportingText = { Text("YYYY-MM-DD") }, isError = runCatching { LocalDate.parse(dueDate) }.isFailure, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = composerTextFieldColors())
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving,
+                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && description.isNotBlank() && classId.isNotBlank() && runCatching { LocalDate.parse(dueDate) }.isSuccess,
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     if (state.saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.AutoMirrored.Filled.Assignment, null)

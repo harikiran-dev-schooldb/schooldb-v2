@@ -258,6 +258,21 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         }
     }
 
+    var confirmLeaveTicket by remember(school) { mutableStateOf(false) }
+    fun leaveTicketForm() {
+        if (busy) return
+        if (ticketDraft != TicketDraft()) confirmLeaveTicket = true
+        else page = SupportPage.DASHBOARD
+    }
+    if (confirmLeaveTicket && page == SupportPage.CREATE_TICKET) {
+        AlertDialog(
+            onDismissRequest = { confirmLeaveTicket = false },
+            title = { Text("Leave this ticket draft?") },
+            text = { Text("Your unsent draft is kept in this session. You can return to it from New ticket.") },
+            confirmButton = { TextButton(onClick = { confirmLeaveTicket = false; page = SupportPage.DASHBOARD }) { Text("Keep draft and leave") } },
+            dismissButton = { TextButton(onClick = { confirmLeaveTicket = false }) { Text("Keep editing") } },
+        )
+    }
     BackHandler(enabled = page != SupportPage.LOGIN && (page != SupportPage.DASHBOARD || dashboardTab != DashboardTab.OVERVIEW)) {
     when {
         page == SupportPage.DASHBOARD && dashboardTab != DashboardTab.OVERVIEW -> dashboardTab = DashboardTab.OVERVIEW
@@ -266,7 +281,8 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
         SupportPage.EMAIL_LOGIN -> page = SupportPage.LOGIN
         SupportPage.EMAIL_OTP -> page = SupportPage.EMAIL_LOGIN
         SupportPage.ACCOUNTS -> page = accountVerificationPage
-        SupportPage.CREATE_TICKET, SupportPage.TICKET_DETAIL, SupportPage.ADMINS -> page = SupportPage.DASHBOARD
+        SupportPage.CREATE_TICKET -> leaveTicketForm()
+        SupportPage.TICKET_DETAIL, SupportPage.ADMINS -> if (!busy) page = SupportPage.DASHBOARD
         SupportPage.ADMIN_FORM -> page = SupportPage.ADMINS
         else -> page = SupportPage.DASHBOARD
     }
@@ -710,7 +726,7 @@ private fun SupportApp(notificationTicketId: String?, notificationSchool: String
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (page == SupportPage.DASHBOARD) SchoolIdentityMark(identity, Modifier.size(42.dp), loading = !identityCacheLoaded)
                                 else SupportHeaderAction(
-                                    onClick = { page = if (page == SupportPage.ADMIN_FORM) SupportPage.ADMINS else SupportPage.DASHBOARD },
+                                    onClick = { if (page == SupportPage.CREATE_TICKET) leaveTicketForm() else if (!busy) page = if (page == SupportPage.ADMIN_FORM) SupportPage.ADMINS else SupportPage.DASHBOARD },
                                 ) {
                                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = Indigo)
                                 }
