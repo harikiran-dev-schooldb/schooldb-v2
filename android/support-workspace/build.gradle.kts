@@ -95,11 +95,11 @@ android {
     // importing the standalone launcher, Application, provider or FCM service.
     sourceSets {
         getByName("main") {
-            java.srcDir(rootProject.file("../school-support-android/app/src/main/java"))
+            kotlin.directories += "../school-support-android/app/src/main/java".let { rootProject.file(it).absolutePath }
             res.srcDir(rootProject.file("../school-support-android/app/src/main/res"))
         }
         getByName("test") {
-            java.srcDir(rootProject.file("../school-support-android/app/src/test/java"))
+            kotlin.directories += "../school-support-android/app/src/test/java".let { rootProject.file(it).absolutePath }
         }
     }
 
