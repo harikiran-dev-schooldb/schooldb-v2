@@ -334,6 +334,7 @@ fun AdminSectionScreen(
     onBack: () -> Unit,
     onTicket: (String) -> Unit,
     onStudent: (String) -> Unit,
+    onOpenSupport: (() -> Unit)? = null,
 ) {
     val viewModel: AdminSectionViewModel = viewModel(key = "admin-section-$section")
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -484,6 +485,7 @@ fun AdminSectionScreen(
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        Column {
         AdminPremiumPageHeader(
             title = title,
             subtitle = sectionDescriptions[section] ?: "School records in this section",
@@ -495,6 +497,12 @@ fun AdminSectionScreen(
             onAction = { viewModel.load(section, state.page, query, period = period, classId = studentClassId,
                 sectionId = studentSectionId, gender = studentGender, isRte = studentRte, forceRefresh = true) },
         )
+        if (section == "queries" && onOpenSupport != null) {
+            Button(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
+                Text("Open Support Desk")
+            }
+        }
+        }
     }) { padding ->
         PullToRefreshBox(
             isRefreshing = state.loading && state.rows.isNotEmpty(),
