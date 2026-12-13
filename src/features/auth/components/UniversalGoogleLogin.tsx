@@ -83,7 +83,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
         ))}
         {status !== "choose" || error ? isSignedIn
           ? <Link href={activePath} className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Open workspace</Link>
-          : <a href="/api/v1/public/auth/google/start" className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Continue with Google</a> : null}
+          : <button type="button" onClick={() => window.location.assign("/api/v1/public/auth/google/start")} className="block w-full rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Continue with Google</button> : null}
         <Link href="/choose-school" className="block rounded-xl border p-3 text-center font-semibold">School-specific login · Email / WhatsApp OTP</Link>
         <p className="text-xs text-slate-500">Only active, eligible school memberships are available. School privacy settings still apply.</p>
       </section>
