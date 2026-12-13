@@ -1,9 +1,35 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { ApiError } from "@/lib/errors";
+import { paymentPayloadIdentity, isPaymentRequestKey } from "../payment-request-identity";
 
 import { Prisma } from "@/generated/prisma/client";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { findInstallmentSequenceViolation } from "../installment-sequence";
 import type { FeePaymentInput } from "../schemas/fee-payment.schema";
+
+const paymentInclude = {
+      allocations: {
+        include: {
+          studentFeeInstallment: {
+            include: {
+              studentFeeItem: {
+                include: {
+                  feeCategory: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      studentEnrollment: {
+        include: {
+          student: true,
+          class: true,
+          section: true,
+          academicYear: true,
+        },
+      },
+    } satisfies Prisma.FeePaymentInclude;
 
 export async function createFeePaymentInTransaction(
   tx: Prisma.TransactionClient,
@@ -152,29 +178,7 @@ export async function createFeePaymentInTransaction(
         create: allocationData,
       },
     },
-    include: {
-      allocations: {
-        include: {
-          studentFeeInstallment: {
-            include: {
-              studentFeeItem: {
-                include: {
-                  feeCategory: true,
-                },
-              },
-            },
-          },
-        },
-      },
-      studentEnrollment: {
-        include: {
-          student: true,
-          class: true,
-          section: true,
-          academicYear: true,
-        },
-      },
-    },
+    include: paymentInclude,
   });
 
   for (const allocation of input.allocations) {
@@ -201,6 +205,49 @@ export async function createFeePaymentInTransaction(
   }
 
   return payment;
+}
+
+// The payment, allocation balances, and retry receipt commit together. A lost
+// HTTP response cannot leave a committed payment without its retry identity.
+export async function createIdempotentFeePayment(
+  schoolId: string, userId: string, input: FeePaymentInput, key: string | null,
+) {
+  if (key === null) {
+    const payment = await runSerializableTransaction(tx => createFeePaymentInTransaction(tx, schoolId, input));
+    return { payment, replayed: false };
+  }
+  if (!isPaymentRequestKey(key)) throw new ApiError(400, "Idempotency-Key must be a valid UUID.");
+  const id = key.toLowerCase();
+  const scope = "fee-payment:" + createHash("sha256").update(paymentPayloadIdentity(input)).digest("hex");
+  const execute = () => runSerializableTransaction(async tx => {
+    const existing = await tx.offlineMutationReceipt.findUnique({ where: { id } });
+    if (existing) {
+      if (existing.schoolId !== schoolId || existing.userId !== userId || existing.scope !== scope) {
+        throw new ApiError(409, "This payment request key is already in use.");
+      }
+      const result = existing.result;
+      if (existing.status !== "COMPLETED" || !result || typeof result !== "object" || Array.isArray(result) || typeof result.paymentId !== "string") {
+        throw new ApiError(409, "Payment request requires review before retrying.");
+      }
+      const payment = await tx.feePayment.findFirst({ where: { id: result.paymentId, schoolId }, include: paymentInclude });
+      if (!payment) throw new ApiError(409, "Original payment requires review.");
+      return { payment, replayed: true };
+    }
+    await tx.offlineMutationReceipt.create({ data: { id, schoolId, userId, scope } });
+    const payment = await createFeePaymentInTransaction(tx, schoolId, input);
+    await tx.offlineMutationReceipt.update({ where: { id }, data: {
+      status: "COMPLETED", result: { paymentId: payment.id }, completedAt: new Date(),
+    } });
+    return { payment, replayed: false };
+  });
+  try {
+    return await execute();
+  } catch (error) {
+    // A concurrent insert of the same UUID may surface as a unique constraint
+    // conflict rather than a serialization conflict. Replay in a fresh tx.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return execute();
+    throw error;
+  }
 }
 
 export const feePaymentRepository = {

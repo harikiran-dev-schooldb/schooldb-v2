@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { isCalendarDate, isPositiveMoney } from "../../fees/custom-schedule-validation";
 
 export const feePaymentAllocationSchema = z.object({
   studentFeeInstallmentId: z.string().min(1),
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().refine(isPositiveMoney, "Enter a positive amount with at most two decimal places."),
 });
 
 export const feePaymentSchema = z.object({
@@ -12,7 +13,7 @@ export const feePaymentSchema = z.object({
     .array(feePaymentAllocationSchema)
     .min(1, "At least one installment is required."),
 
-  paymentDate: z.string().min(1),
+  paymentDate: z.string().refine(isCalendarDate, "Enter a valid payment date."),
 
   paymentMode: z.enum([
     "CASH",
