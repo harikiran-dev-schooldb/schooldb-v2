@@ -186,9 +186,12 @@ internal data class AdminDashboard(
 internal data class ReportBar(val name: String, val value: Int)
 internal data class ReportDay(val date: String, val absent: Int)
 internal data class DecisionMetric(val label: String, val value: String)
+internal data class ReportYear(val id:String,val name:String,val active:Boolean)
 internal data class AdminReport(
     val available: Boolean,
     val academicYear: String = "",
+    val academicYearId: String = "",
+    val academicYears: List<ReportYear> = emptyList(),
     val from: String = "",
     val to: String = "",
     val students: Int = 0,
@@ -304,16 +307,24 @@ internal class AdminDashboardViewModel : ViewModel() {
         }
     }
 
+    private var selectedReportYear: String? = null
+    fun selectReportYear(yearId:String) {
+        if (mutableState.value.reportLoading) return
+        selectedReportYear = yearId
+        loadReport(forceRefresh = true)
+    }
     fun loadReport(forceRefresh: Boolean = false) {
         if (mutableState.value.reportLoading) return
         mutableState.value = mutableState.value.copy(reportLoading = true, reportError = null)
         viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) {
-                    api.get("api/v1/mobile/admin/reports", cacheTtlMillis = 300_000L,
+                    val path = "api/v1/mobile/admin/reports" + (selectedReportYear?.let { "?academicYearId=" + android.net.Uri.encode(it) } ?: "")
+                    api.get(path, cacheTtlMillis = 300_000L,
                         forceRefresh = forceRefresh)
                 }
-                val report = if (!data.optBoolean("available")) AdminReport(available = false) else {
+                val years = data.optJSONArray("academicYears")?.let { rows -> (0 until rows.length()).map { index -> rows.getJSONObject(index).let { ReportYear(it.optString("id"),it.optString("name"),it.optBoolean("active")) } } } ?: emptyList()
+                val report = if (!data.optBoolean("available")) AdminReport(available = false, academicYears = years) else {
                     val scope = data.getJSONObject("scope")
                     val students = data.getJSONObject("students")
                     val attendance = data.getJSONObject("attendance")
@@ -385,6 +396,8 @@ internal class AdminDashboardViewModel : ViewModel() {
                         multiYearTitle = multiYear?.let { it.optString("previousYear")+" → "+it.optString("currentYear") } ?: "",
                         multiYearMetrics = comparison,
                         academicYear = scope.optString("academicYearName"),
+                        academicYearId = scope.optString("academicYearId"),
+                        academicYears = years,
                         from = scope.optString("from"),
                         to = scope.optString("to"),
                         students = students.optInt("total"),
@@ -623,7 +636,7 @@ fun AdminDashboardScreen(
         ) {
         Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "admin-tabs") { tab ->
             if (tab == "Reports" && hasReports) {
-                ReportsTab(state, Modifier.padding(padding)) { viewModel.loadReport(forceRefresh = true) }
+                ReportsTab(state, Modifier.padding(padding), onSelectYear = viewModel::selectReportYear) { viewModel.loadReport(forceRefresh = true) }
             } else if (tab == "More" || (tab == "Home" && !hasDashboard)) {
                 MoreTab(
                     school = school,
@@ -1317,7 +1330,7 @@ private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> Unit) {
+private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (String) -> Unit, onRetry: () -> Unit) {
     val report = state.report
     if (report == null) {
         if (state.reportLoading || state.reportError == null) {
@@ -1337,7 +1350,8 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> U
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("No active academic year", style = MaterialTheme.typography.titleLarge)
-                Text("Activate an academic year to see reports.")
+                Text("Select a recorded academic year to see reports.")
+                report.academicYears.forEach { year -> TextButton(onClick = { onSelectYear(year.id) }, enabled = !state.reportLoading) { Text(year.name) } }
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = onRetry) { Text("Refresh report") }
             }
@@ -1395,6 +1409,17 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onRetry: () -> U
                     }
                     Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+        }
+        if (report.academicYears.isNotEmpty()) item {
+            ReportPanel("Academic year", "Select a historical or current year") {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    report.academicYears.forEach { year ->
+                        androidx.compose.material3.FilterChip(selected = year.id == report.academicYearId, enabled = !state.reportLoading, onClick = { onSelectYear(year.id) }, label = { Text(year.name + if (year.active) " · Current" else "") })
+                    }
+                }
+                if (state.reportLoading) Text("Loading selected year…", style = MaterialTheme.typography.bodySmall)
+                state.reportError?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = onRetry) { Text("Retry selected year") } }
             }
         }
         if (report.multiYearMetrics.isNotEmpty()) item {
