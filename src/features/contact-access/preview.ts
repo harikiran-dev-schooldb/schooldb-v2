@@ -23,7 +23,7 @@ export function contactPrivacyBoundaryActive(input: {
 export const CONTACT_PHONE_FIELDS = ["phone","alternatePhone","fatherPhone","motherPhone","guardianPhone"] as const;
 export function redactContactPhones<T extends object>(record: T): T {
   const result = { ...record };
-  for (const field of CONTACT_PHONE_FIELDS) {
+  for (const field of [...CONTACT_PHONE_FIELDS, "doctorPhone"] as const) {
     if (Object.prototype.hasOwnProperty.call(result, field)) Object.assign(result, { [field]: null });
   }
   return result;
