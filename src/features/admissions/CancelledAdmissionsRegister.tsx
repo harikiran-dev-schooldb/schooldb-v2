@@ -8,9 +8,12 @@ import { formatSchoolDateTime } from "@/lib/date-time";
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
 function cancellationMetadata(value: unknown) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { feeIds: [] as string[], admissionNo: null as string | null };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { feeIds: [] as string[], admissionNo: null as string | null, originalOutstanding: null as number | null };
   const record = value as Record<string, unknown>;
+  const balance = record.cancellationBalance;
+  const original = balance && typeof balance === "object" && !Array.isArray(balance) ? (balance as Record<string, unknown>).outstandingPaise : null;
   return {
+    originalOutstanding: typeof original === "number" && Number.isSafeInteger(original) ? original / 100 : null,
     feeIds: Array.isArray(record.feeAssignmentIds) ? record.feeAssignmentIds.filter((id): id is string => typeof id === "string") : [],
     admissionNo: typeof record.admissionNoAtCancellation === "string" ? record.admissionNoAtCancellation : null,
   };
@@ -43,7 +46,7 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
     <p className="text-sm text-muted-foreground">Only explicit admission cancellations appear here. Existing inactive, dropped or TC records are not automatically classified as cancellations. Admission numbers remain reserved. Financial figures are current recorded installment balances, not a historical snapshot. An authorized Principal or Super Admin may explicitly waive a remaining balance.</p>
     <div className="premium-card overflow-x-auto rounded-xl">
       <table className="w-full text-left text-sm">
-        <thead className="border-b bg-muted/30"><tr>{["Admission number", "Student", "Class / year", "Cancelled", "Recorded by", "Reason and status", ...(canViewFees ? ["Payable", "Paid", "Recorded balance"] : []), ...(canSettle ? ["Settlement"] : [])].map(label => <th scope="col" key={label} className="whitespace-nowrap p-3 font-semibold">{label}</th>)}</tr></thead>
+        <thead className="border-b bg-muted/30"><tr>{["Admission number", "Student", "Class / year", "Cancelled", "Recorded by", "Reason and status", ...(canViewFees ? ["Payable", "Paid", "At cancellation", "Current balance"] : []), ...(canSettle ? ["Settlement"] : [])].map(label => <th scope="col" key={label} className="whitespace-nowrap p-3 font-semibold">{label}</th>)}</tr></thead>
         <tbody>{rows.map(({ event, metadata, amounts }) => <tr key={event.id} className="border-b align-top last:border-0">
           <td className="p-3 font-medium">{metadata.admissionNo ?? event.student.admissionNo}</td>
           <td className="p-3">{canViewStudents ? <Link className="text-primary underline" href={`/${schoolSlug}/students/${event.student.id}`}>{event.student.fullName ?? "Unnamed student"}</Link> : event.student.fullName ?? "Unnamed student"}</td>
@@ -51,7 +54,7 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
           <td className="whitespace-nowrap p-3">{formatSchoolDateTime(event.createdAt)}</td>
           <td className="p-3">{[event.performedBy?.firstName, event.performedBy?.lastName].filter(Boolean).join(" ") || "Unavailable"}</td>
           <td className="min-w-48 p-3"><p>{event.description}</p><p className="text-xs text-muted-foreground">Current student status: {event.student.status}</p></td>
-          {canViewFees && <><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.payable) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.paid) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.outstanding) : "—"}</td></>}
+          {canViewFees && <><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.payable) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.paid) : "—"}</td><td className="whitespace-nowrap p-3">{metadata.originalOutstanding !== null ? money.format(metadata.originalOutstanding) : "—"}</td><td className="whitespace-nowrap p-3">{amounts ? money.format(amounts.outstanding) : "—"}</td></>}
           {canSettle && <td className="p-3">{amounts && amounts.outstanding > 0 && event.student.status === "INACTIVE" ? <CancellationSettlement cancellationId={event.id} schoolSlug={schoolSlug} outstandingPaise={Math.round(amounts.outstanding * 100)} /> : "—"}</td>}
         </tr>)}</tbody>
       </table>
