@@ -304,7 +304,35 @@ fun FamilyDashboardScreen(
             state.loading && dashboard == null -> LoadingPage(Modifier.padding(padding))
             state.error != null && dashboard == null -> FamilyError(state.error.orEmpty(), viewModel::refresh, Modifier.padding(padding))
             dashboard != null && student != null -> when (tab) {
-                FamilyTab.HOME -> FamilyHome(
+                FamilyTab.HOME -> if (dashboard.role == "STUDENT") {
+                    StudentWebDashboard(
+                        student = student,
+                        state = state,
+                        onRefresh = viewModel::refresh,
+                        modifier = Modifier.padding(padding),
+                        onOpen = { destination ->
+                            when (destination) {
+                                StudentHomeDestination.ATTENDANCE -> tab = FamilyTab.ATTENDANCE
+                                StudentHomeDestination.HOMEWORK -> tab = FamilyTab.HOMEWORK
+                                StudentHomeDestination.RESULTS -> tab = FamilyTab.RESULTS
+                                else -> {
+                                    tab = FamilyTab.MORE
+                                    moreScreen = when (destination) {
+                                        StudentHomeDestination.FEES -> "FEES"
+                                        StudentHomeDestination.TIMETABLE -> "TIMETABLE"
+                                        StudentHomeDestination.EXAMS, StudentHomeDestination.CALENDAR -> "CALENDAR"
+                                        StudentHomeDestination.LEAVE -> "LEAVE"
+                                        StudentHomeDestination.TRANSPORT -> "TRANSPORT"
+                                        StudentHomeDestination.LIBRARY -> "LIBRARY"
+                                        StudentHomeDestination.DOCUMENTS -> "DOCUMENTS"
+                                        StudentHomeDestination.NOTIFICATIONS -> "NOTIFICATIONS"
+                                        else -> "MENU"
+                                    }
+                                }
+                            }
+                        },
+                    )
+                } else FamilyHome(
                     dashboard,
                     student,
                     state,
