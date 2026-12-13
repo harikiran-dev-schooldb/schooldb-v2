@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_internal:
-        description: Upload both signed AABs to Google Play Internal Testing
+        description: Upload the unified SchoolDB AAB to Google Play Internal Testing
         required: true
         default: false
         type: boolean
@@ -43,7 +43,6 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
           SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64 }}
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -52,7 +51,6 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          test -n "$ANDROID_GOOGLE_SERVICES_BASE64"
           test -n "$SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish_internal }}" = "true" ]; then
             test -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"
@@ -64,7 +62,6 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
           SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64 }}
         run: |
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
@@ -75,15 +72,11 @@ jobs:
             "keyPassword=$ANDROID_KEY_PASSWORD" \
             "clerkProductionPublishableKey=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" \
             > android/keystore.properties
-          printf '%s' "$ANDROID_GOOGLE_SERVICES_BASE64" | base64 --decode > android/app/google-services.json
-          printf '%s' "$SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64" | base64 --decode > school-support-android/app/google-services.json
+          printf '%s' "$SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64" | base64 --decode > android/app/google-services.json
+          python3 -c 'import json; d=json.load(open("android/app/google-services.json")); assert any(c["client_info"].get("android_client_info", {}).get("package_name") == "com.schooldb.support" for c in d["client"]), "Firebase config must contain approved package com.schooldb.support"'
 
       - name: Build signed SchoolDB APK and AAB
         working-directory: android
-        run: ./gradlew testDebugUnitTest lintRelease assembleRelease bundleRelease --no-daemon --no-parallel --max-workers=2
-
-      - name: Build signed School Support APK and AAB
-        working-directory: school-support-android
         run: ./gradlew testDebugUnitTest lintRelease assembleRelease bundleRelease --no-daemon --no-parallel --max-workers=2
 
       - name: Upload signed release artifacts
@@ -95,29 +88,15 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
-            school-support-android/app/build/outputs/apk/release/*.apk
-            school-support-android/app/build/outputs/bundle/release/*.aab
 
       - name: Upload SchoolDB to Google Play Internal Testing
         if: github.event_name == 'workflow_dispatch' && inputs.publish_internal
         uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb # v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.schooldb.mobile
+          packageName: com.schooldb.support
           releaseFiles: android/app/build/outputs/bundle/release/*.aab
           track: internal
           status: completed
           whatsNewDirectory: distribution/google-play/schooldb/whatsnew
           mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-
-      - name: Upload School Support to Google Play Internal Testing
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_internal
-        uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb # v1.1.3
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.schooldb.support
-          releaseFiles: school-support-android/app/build/outputs/bundle/release/*.aab
-          track: internal
-          status: completed
-          whatsNewDirectory: distribution/google-play/school-support/whatsnew
-          mappingFile: school-support-android/app/build/outputs/mapping/release/mapping.txt
