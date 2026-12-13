@@ -37,10 +37,12 @@ type Props = {
 
 export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<StudentStatus>(StudentStatus.ACTIVE);
+  const [status, setStatus] = useState<StudentStatus | "CANCEL_ADMISSION">(StudentStatus.ACTIVE);
   const [remarks, setRemarks] = useState("");
 
   async function handleSave() {
+    if (loading) return;
+    if (status === "CANCEL_ADMISSION" && !remarks.trim()) return;
     try {
       setLoading(true);
 
@@ -50,7 +52,8 @@ export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          status,
+          status: status === "CANCEL_ADMISSION" ? "INACTIVE" : status,
+          admissionCancellation: status === "CANCEL_ADMISSION",
           remarks,
         }),
       });
@@ -110,7 +113,7 @@ export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
 
             <Select
               value={status}
-              onValueChange={(value) => setStatus(value as StudentStatus)}
+              onValueChange={(value) => setStatus(value as StudentStatus | "CANCEL_ADMISSION")}
             >
               <SelectTrigger className="h-11 rounded-xl border-border/70 bg-muted/20 font-medium shadow-sm transition-colors hover:border-primary/30">
                 <SelectValue placeholder="Select student status" />
@@ -121,6 +124,7 @@ export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
                   Active
                 </SelectItem>
 
+                <SelectItem value="CANCEL_ADMISSION" className="rounded-lg py-2.5">Cancel admission</SelectItem>
                 <SelectItem value="INACTIVE" className="rounded-lg py-2.5">
                   Inactive
                 </SelectItem>
@@ -148,12 +152,14 @@ export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
             <label className="text-sm font-semibold text-foreground">
               Remarks
               <span className="ml-1 font-normal text-muted-foreground">
-                (optional)
+                {status === "CANCEL_ADMISSION" ? "(required)" : "(optional)"}
               </span>
             </label>
 
             <Textarea
               rows={4}
+              aria-label="Status change reason"
+              maxLength={status === "CANCEL_ADMISSION" ? 500 : undefined}
               placeholder="Add a note about this status change..."
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
@@ -165,14 +171,13 @@ export function StudentStatusDialog({ open, onOpenChange, studentId }: Props) {
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-primary" />
 
             <p className="text-xs leading-5 text-muted-foreground">
-              Changing a student&apos;s status affects how they appear across
-              student records and school operations.
+              {status === "CANCEL_ADMISSION" ? "The active enrollment will close. Existing receipts and balances are retained; no refund, waiver or admission number release occurs automatically." : "Changing a student’s status affects how they appear across student records and school operations."}
             </p>
           </div>
 
           <Button
             className="h-11 w-full rounded-xl font-semibold shadow-lg shadow-primary/15 transition-all hover:-translate-y-0.5 hover:shadow-primary/25"
-            disabled={loading}
+            disabled={loading || (status === "CANCEL_ADMISSION" && !remarks.trim())}
             onClick={handleSave}
           >
             {loading ? (
