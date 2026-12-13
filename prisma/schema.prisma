@@ -696,6 +696,7 @@ model Student {
   statusRemarks                 String?
   whatsappOptIn                 Boolean                        @default(false)
   whatsappOptInAt               DateTime?
+  confidentialConcerns          ConfidentialStudentConcern[]
   admissionApplications         AdmissionApplication[]
   attendance                    Attendance[]
   certificateIssues             CertificateIssue[]
@@ -4133,4 +4134,23 @@ model GovernanceRequest {
   @@index([schoolId, status, dueAt])
   @@index([status, dueAt])
   @@index([schoolId, makerUserId, createdAt])
+}
+
+model ConfidentialStudentConcern {
+  id String @id @default(cuid())
+  schoolId String
+  studentId String
+  category String @db.VarChar(40)
+  observation String @db.VarChar(1000)
+  status String @default("OPEN") @db.VarChar(20)
+  reportedByUserId String
+  reviewedByUserId String?
+  followUpDate DateTime? @db.Date
+  actionNote String? @db.VarChar(1000)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  student Student @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+
+  @@index([schoolId, studentId, createdAt])
+  @@index([schoolId, status, followUpDate])
 }
