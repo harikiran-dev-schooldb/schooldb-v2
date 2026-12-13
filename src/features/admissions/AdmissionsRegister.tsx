@@ -1,3 +1,4 @@
+import { canManageSchoolPrivacy } from "@/features/privacy/privacy-policy-core";
 import { CancelledAdmissionsRegister } from "./CancelledAdmissionsRegister";
 import { notFound } from "next/navigation";
 import { finalApprovalError } from "./approval-policy";
@@ -77,7 +78,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
   const cancellationAdmin = ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) && hasModuleAccess(actor,"ADMISSIONS","VIEW") && isRouteAllowed(actor.school,"admissions");
   if (query.view === "cancelled" && !reviewMode) {
     if (!cancellationAdmin) notFound();
-    return <CancelledAdmissionsRegister schoolId={actor.schoolId} schoolSlug={schoolSlug} page={page} canViewFees={hasModuleAccess(actor,"FEES","VIEW") && isRouteAllowed(actor.school,"fees/payments")} canViewStudents={hasModuleAccess(actor,"STUDENTS","VIEW") && isRouteAllowed(actor.school,"students")} />;
+    return <CancelledAdmissionsRegister schoolId={actor.schoolId} schoolSlug={schoolSlug} page={page} canSettle={canManageSchoolPrivacy(actor) && hasModuleAccess(actor,"ADMISSIONS","MANAGE") && hasModuleAccess(actor,"FEES","MANAGE") && isRouteAllowed(actor.school,"fees/payments")} canViewFees={hasModuleAccess(actor,"FEES","VIEW") && isRouteAllowed(actor.school,"fees/payments")} canViewStudents={hasModuleAccess(actor,"STUDENTS","VIEW") && isRouteAllowed(actor.school,"students")} />;
   }
   const pageSize = 20;
   const years = await prisma.academicYear.findMany({where:{schoolId:actor.schoolId,admissionsEnabled:true},orderBy:{startDate:"desc"},select:{id:true,name:true}});
