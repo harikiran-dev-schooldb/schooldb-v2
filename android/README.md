@@ -1,6 +1,6 @@
 # SchoolDB Android
 
-Native Android client built with Kotlin and Jetpack Compose.
+Native Android client built with Kotlin and Jetpack Compose. The unified app ships under the existing approved Google Play application ID `com.schooldb.support`; the Kotlin namespace remains `com.schooldb.mobile`.
 
 ## Current mobile workspace
 
@@ -40,8 +40,12 @@ SCHOOLDB_API_BASE_URL=https://your-schooldb.example.com/
 ```
 
 Production builds reject cleartext HTTP traffic. Use an HTTPS URL for deployed environments.
-Release signing uses `android/keystore.properties` when present. It is not needed for debug builds; without it, release builds are unsigned.
+Release signing uses the same `android/keystore.properties` previously used by School Support. Verify the upload certificate against the existing Play listing before release. It is not needed for debug builds; without it, release builds are unsigned.
 Debug and release use different signing keys. Switching from an installed debug app to release requires uninstalling the debug app, which clears its local sign-in state.
+
+## Existing Support installations
+
+The unified build replaces the old Support app in place when delivered through the same Play listing with a higher unused version code and matching signing identity. The legacy source directory is not a separate release target. Google sign-in continues to use the existing PKCE-protected `com.schooldb.mobile://auth/google` callback for backend compatibility; a callback URI scheme is independent of the application ID.
 
 ## Offline behavior
 
@@ -72,8 +76,8 @@ The app redeems the short-lived ticket returned by the SchoolDB OTP endpoint thr
 ## Push notifications
 
 Push notifications use Firebase Cloud Messaging installation IDs (FIDs). Add the Android app
-`com.schooldb.mobile` to the Firebase project and download its
-`google-services.json` file into `android/app/`. The file is ignored by Git.
+`com.schooldb.support` to the Firebase project and download its
+`google-services.json` file into `android/app/`. The file is ignored by Git. Replace any old `com.schooldb.mobile` configuration with the approved Support package configuration.
 
 Configure these server environment variables from the same Firebase project's
 service account:
