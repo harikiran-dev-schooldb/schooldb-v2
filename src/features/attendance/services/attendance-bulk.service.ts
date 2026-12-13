@@ -49,7 +49,7 @@ export const attendanceBulkService = {
     const students = await prisma.student.findMany({
       where: {
         schoolId,
-        status: "ACTIVE",
+        status: "ACTIVE", admissionNumberReused: false, archivedAdmissionNo: null,
         OR: admissionNos.map((admissionNo) => ({
           admissionNo: { equals: admissionNo, mode: "insensitive" as const },
         })),

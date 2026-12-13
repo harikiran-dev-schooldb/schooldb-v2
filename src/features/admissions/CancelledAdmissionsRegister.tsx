@@ -25,7 +25,7 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
   const [events, total] = await Promise.all([
     prisma.studentActivity.findMany({
       where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize,
-      select: { id: true, createdAt: true, description: true, metadata: true, enrollmentId: true, student: { select: { id: true, admissionNo: true, fullName: true, status: true } }, enrollment: { select: { academicYear: { select: { name: true } }, class: { select: { name: true } }, section: { select: { name: true } } } }, performedBy: { select: { firstName: true, lastName: true } } },
+      select: { id: true, createdAt: true, description: true, metadata: true, enrollmentId: true, student: { select: { id: true, admissionNo: true, archivedAdmissionNo: true, fullName: true, status: true } }, enrollment: { select: { academicYear: { select: { name: true } }, class: { select: { name: true } }, section: { select: { name: true } } } }, performedBy: { select: { firstName: true, lastName: true } } },
     }),
     prisma.studentActivity.count({ where }),
   ]);
@@ -43,12 +43,12 @@ export async function CancelledAdmissionsRegister({ schoolId, schoolSlug, page, 
   const href = `/${schoolSlug}/admissions?view=cancelled`;
   return <PageContainer>
     <PageHeader title="Cancelled Admissions" description="Explicitly cancelled enrollments and retained historical records." actions={<Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions`}>Application register</Link></Button>} />
-    <p className="text-sm text-muted-foreground">Only explicit admission cancellations appear here. Existing inactive, dropped or TC records are not automatically classified as cancellations. Admission numbers remain reserved. Financial figures are current recorded installment balances, not a historical snapshot. An authorized Principal or Super Admin may explicitly waive a remaining balance.</p>
+    <p className="text-sm text-muted-foreground">Only explicit admission cancellations appear here. Existing inactive, dropped or TC records are not automatically classified as cancellations. A number may be reassigned through a reviewed manual admission conversion; the old record stays archived. Financial figures are current recorded installment balances, not a historical snapshot. An authorized Principal or Super Admin may explicitly waive a remaining balance.</p>
     <div className="premium-card overflow-x-auto rounded-xl">
       <table className="w-full text-left text-sm">
         <thead className="border-b bg-muted/30"><tr>{["Admission number", "Student", "Class / year", "Cancelled", "Recorded by", "Reason and status", ...(canViewFees ? ["Payable", "Paid", "At cancellation", "Current balance"] : []), ...(canSettle ? ["Settlement"] : [])].map(label => <th scope="col" key={label} className="whitespace-nowrap p-3 font-semibold">{label}</th>)}</tr></thead>
         <tbody>{rows.map(({ event, metadata, amounts }) => <tr key={event.id} className="border-b align-top last:border-0">
-          <td className="p-3 font-medium">{metadata.admissionNo ?? event.student.admissionNo}</td>
+          <td className="p-3 font-medium">{metadata.admissionNo ?? event.student.archivedAdmissionNo ?? event.student.admissionNo}{event.student.archivedAdmissionNo && <p className="text-xs text-muted-foreground">Released · archived record</p>}</td>
           <td className="p-3">{canViewStudents ? <Link className="text-primary underline" href={`/${schoolSlug}/students/${event.student.id}`}>{event.student.fullName ?? "Unnamed student"}</Link> : event.student.fullName ?? "Unnamed student"}</td>
           <td className="p-3">{event.enrollment ? `${event.enrollment.class.name} / ${event.enrollment.section.name} · ${event.enrollment.academicYear.name}` : "Unavailable"}</td>
           <td className="whitespace-nowrap p-3">{formatSchoolDateTime(event.createdAt)}</td>

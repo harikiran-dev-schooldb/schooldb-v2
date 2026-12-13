@@ -1,3 +1,5 @@
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireTenant } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -35,7 +37,7 @@ export async function GET(request: Request) {
       );
 
     return ApiResponse.success(
-      enrollments,
+      await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(enrollments) : enrollments,
     );
   });
 }

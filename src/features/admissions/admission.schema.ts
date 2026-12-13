@@ -61,6 +61,7 @@ export const admissionStatusSchema = z.object({
 
 export const convertAdmissionSchema = z.object({
   admissionNo: z.string().trim().max(50),
+  reuse: z.object({ cancellationId: z.string().min(1).max(128), reason: z.string().trim().min(5).max(500) }).strict().optional(),
   sectionId: z.string().cuid(),
   feePlanId: z.string().cuid().optional(),
   isRte: z.boolean().optional(),

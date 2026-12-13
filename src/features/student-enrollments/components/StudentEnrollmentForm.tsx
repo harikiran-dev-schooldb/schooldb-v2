@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 
 import {
   studentEnrollmentSchema,
@@ -59,6 +60,7 @@ type ClassChangePreview = {
     pendingDirectUpiSubmissions: number;
     messages: string[];
   };
+  paidCorrection?: { fingerprint: string; receiptCount: number; totalPaidPaise: number; transferredPaise: number; transferCount: number } | null;
   canChange: boolean;
 };
 
@@ -96,6 +98,7 @@ export function StudentEnrollmentForm({
   const [pendingUpdate, setPendingUpdate] =
     useState<StudentEnrollmentFormOutput | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [correctionReason, setCorrectionReason] = useState("");
 
   const form = useForm<StudentEnrollmentFormInput>({
     resolver: zodResolver(studentEnrollmentSchema),
@@ -285,6 +288,7 @@ export function StudentEnrollmentForm({
         return;
       }
 
+      setCorrectionReason("");
       setPendingUpdate(payload);
       setClassChangePreview(result.data);
       setConfirmationOpen(true);
@@ -298,8 +302,10 @@ export function StudentEnrollmentForm({
   async function confirmClassChange() {
     if (!pendingUpdate || !classChangePreview?.canChange) return;
 
+    const approval = classChangePreview.paidCorrection;
+    if (approval && correctionReason.trim().length < 5) return;
     setConfirmationOpen(false);
-    await saveEnrollment(pendingUpdate);
+    await saveEnrollment({ ...pendingUpdate, ...(approval ? { paidClassCorrection: { fingerprint: approval.fingerprint, reason: correctionReason.trim() } } : {}) });
   }
 
   return (
@@ -484,9 +490,8 @@ export function StudentEnrollmentForm({
                       />
                     )}
 
-                    <p className="text-xs">
-                      Existing valid receipts must be preserved. Paid class corrections remain blocked until financial reconciliation is supported.
-                    </p>
+                    {classChangePreview.paidCorrection && <div className="space-y-2 rounded-xl border p-3"><p className="font-semibold">Existing receipts: {classChangePreview.paidCorrection.receiptCount} · {formatAmount(classChangePreview.paidCorrection.totalPaidPaise / 100)}</p><p>Eligible allocation transfer: {formatAmount(classChangePreview.paidCorrection.transferredPaise / 100)} across {classChangePreview.paidCorrection.transferCount} allocations. No new payment, void or refund is recorded.</p><Textarea aria-label="Paid class correction reason" value={correctionReason} onChange={event => setCorrectionReason(event.target.value)} maxLength={500} placeholder="Required approval reason" /></div>}
+                    <p className="text-xs">Receipt amounts and numbers are preserved. Provider-linked transfers, ambiguous installment matches and excess credit require separate reconciliation.</p>
                   </>
                 )}
               </div>
@@ -498,7 +503,7 @@ export function StudentEnrollmentForm({
 
             <AlertDialogAction
               type="button"
-              disabled={!classChangePreview?.canChange || loading}
+              disabled={!classChangePreview?.canChange || loading || (!!classChangePreview.paidCorrection && correctionReason.trim().length < 5)}
               onClick={() => void confirmClassChange()}
             >
               Confirm class change

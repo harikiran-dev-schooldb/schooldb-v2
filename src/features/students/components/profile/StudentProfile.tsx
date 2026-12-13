@@ -50,6 +50,8 @@ export type StudentProfileData = {
   contactPrivacyPreview?: boolean;
   id: string;
   admissionNo: string;
+  archivedAdmissionNo?: string | null;
+  admissionNumberReused?: boolean;
   fullName: string | null;
   gender: string;
   dob: string;

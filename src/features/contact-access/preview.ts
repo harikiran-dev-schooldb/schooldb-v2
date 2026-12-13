@@ -23,8 +23,21 @@ export function contactPrivacyBoundaryActive(input: {
 export const CONTACT_PHONE_FIELDS = ["phone","alternatePhone","fatherPhone","motherPhone","guardianPhone"] as const;
 export function redactContactPhones<T extends object>(record: T): T {
   const result = { ...record };
-  for (const field of CONTACT_PHONE_FIELDS) {
+  for (const field of [...CONTACT_PHONE_FIELDS, "doctorPhone"] as const) {
     if (Object.prototype.hasOwnProperty.call(result, field)) Object.assign(result, { [field]: null });
   }
   return result;
+}
+
+/** JSON response projections may contain nested student records. Do not mutate
+ * database objects or Decimal/Date instances during legacy phone redaction.
+ * The five revealable fields and the medical contact are never returned here.
+ */
+const RESPONSE_PHONE_FIELDS = new Set<string>([...CONTACT_PHONE_FIELDS, "doctorPhone"]);
+export function redactContactPhonesDeep<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(item => redactContactPhonesDeep(item)) as T;
+  if (value === null || typeof value !== "object") return value;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, RESPONSE_PHONE_FIELDS.has(key) ? null : redactContactPhonesDeep(item)])) as T;
 }

@@ -1,3 +1,5 @@
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { apiHandler } from "@/lib/api";
 import { requireRole, requireTeacherFeatureAccess, requireTeacherStudent, requireTenant } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -29,7 +31,7 @@ export async function GET(req: Request) {
       studentId,
     );
 
-    return ApiResponse.success(fees);
+    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(fees) : fees);
   });
 }
 
@@ -53,7 +55,7 @@ export async function POST(req: Request) {
     );
 
     return ApiResponse.success(
-      fee,
+      await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(fee) : fee,
       "Fee plan assigned to student successfully.",
       201,
     );

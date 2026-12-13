@@ -1,3 +1,5 @@
+import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
+import { redactContactPhonesDeep } from "@/features/contact-access/preview";
 import { NextRequest } from "next/server";
 
 import { apiHandler } from "@/lib/api";
@@ -44,6 +46,6 @@ export async function PATCH(
       metadata: { status: data.status, hasRemarks: Boolean(data.remarks), admissionCancellation: Boolean(data.admissionCancellation) },
     });
 
-    return ApiResponse.success(data.admissionCancellation ? { id: student.id, status: student.status } : student, data.admissionCancellation ? "Admission cancelled. Existing receipts retained." : "Student status updated successfully.");
+    return ApiResponse.success(data.admissionCancellation ? { id: student.id, status: student.status } : await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhonesDeep(student) : student, data.admissionCancellation ? "Admission cancelled. Existing receipts retained." : "Student status updated successfully.");
   });
 }

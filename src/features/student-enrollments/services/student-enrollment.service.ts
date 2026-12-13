@@ -1,4 +1,4 @@
-import { ListQuery } from "@/types/query";
+import type { ListQuery } from "@/types/query";
 import { Prisma } from "@/generated/prisma/client";
 
 import { studentEnrollmentRepository } from "../repositories/student-enrollment.repository";
@@ -7,12 +7,12 @@ import { academicYearRepository } from "@/features/academic-years/repositories/a
 import { classRepository } from "@/features/classes/repositories/class.repository";
 import { sectionRepository } from "@/features/sections/repositories/section.repository";
 
-import {
-  StudentEnrollmentFormOutput,
-} from "../schemas/student-enrollment.schema";
+import type { StudentEnrollmentFormOutput } from "../schemas/student-enrollment.schema";
 
 import { studentActivityService } from "@/features/students/services/student-activity.service";
 import { prisma } from "@/lib/prisma";
+import { freezeLegacyReceiptContext } from "@/features/fee-payments/receipt-context";
+import { inspectPaidClassCorrection, applyPaidClassCorrection } from "../paid-class-correction";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { withTransactionRetry } from "@/lib/transaction-retry";
 import { promotionYearError } from "../enrollment-rules";
@@ -145,12 +145,6 @@ async function classChangePaymentBlockers(
 
   const messages: string[] = [];
 
-  if (successfulPayments > 0) {
-    messages.push(
-      `${successfulPayments} successful fee payment${successfulPayments === 1 ? "" : "s"} exist. A paid-class correction requires a reviewed financial reconciliation. Do not void a valid receipt simply to change class.`,
-    );
-  }
-
   if (pendingCashfreeOrders > 0) {
     messages.push(
       `Resolve ${pendingCashfreeOrders} pending Cashfree order${pendingCashfreeOrders === 1 ? "" : "s"} before changing the class.`,
@@ -181,6 +175,7 @@ async function reconcileFeesForClassChange(
     studentId,
     isRte,
     performedByUserId,
+    paidApproval,
   }: {
     schoolId: string;
     enrollmentId: string;
@@ -189,6 +184,7 @@ async function reconcileFeesForClassChange(
     studentId: string;
     isRte: boolean;
     performedByUserId?: string;
+    paidApproval?: { fingerprint: string; reason: string };
   },
 ) {
   const blockers = await classChangePaymentBlockers(tx, schoolId, enrollmentId);
@@ -233,6 +229,11 @@ async function reconcileFeesForClassChange(
   }
 
   const applicablePlanIds = applicablePlans.map((plan) => plan.id);
+  const scope = { schoolId, enrollmentId, academicYearId, targetClassId, isRte };
+  const correction = await inspectPaidClassCorrection(tx, scope);
+  if (correction.errors.length) throw new Error(correction.errors.join(" "));
+  if (correction.receiptCount > 0 && (!paidApproval || paidApproval.fingerprint !== correction.fingerprint || !performedByUserId)) throw new Error("Review and approve the current paid-class reconciliation before saving.");
+  if (correction.receiptCount > 0) await freezeLegacyReceiptContext(tx, schoolId, [enrollmentId]);
 
   await tx.studentFee.updateMany({
     where: {
@@ -246,7 +247,7 @@ async function reconcileFeesForClassChange(
     data: { active: false },
   });
 
-  if (applicablePlans.length === 0) return;
+  if (applicablePlans.length === 0 && !correction.receiptCount) return;
 
   const existingAssignments = await tx.studentFee.findMany({
     where: {
@@ -326,6 +327,10 @@ async function reconcileFeesForClassChange(
         metadata: { studentFeeId: studentFee.id, feePlanId: plan.id },
       },
     });
+  }
+  if (correction.receiptCount > 0) {
+    const transfers = await applyPaidClassCorrection(tx, scope, correction);
+    await tx.studentActivity.create({ data: { schoolId, studentId, enrollmentId, performedByUserId, type: "ENROLLMENT_CHANGED", title: "Paid class correction approved", description: "Existing receipt amounts retained; eligible allocations reconciled to the corrected class.", sourceType: "PAID_CLASS_CORRECTION", sourceId: correction.fingerprint, metadata: { reason: paidApproval!.reason, targetClassId, receiptCount: correction.receiptCount, totalPaidPaise: correction.totalPaidPaise, transferredPaise: correction.transferPaise, transfers } } });
   }
 }
 
@@ -448,7 +453,7 @@ async function preparePromotionImport(
       where: {
         schoolId,
         status: "ACTIVE",
-        admissionNo: { in: admissionNumbers },
+        admissionNo: { in: admissionNumbers }, admissionNumberReused: false, archivedAdmissionNo: null,
       },
       select: {
         id: true,
@@ -1213,9 +1218,11 @@ export const studentEnrollmentService = {
 
       return [];
     });
+    const correction = await inspectPaidClassCorrection(prisma, { schoolId, enrollmentId: enrollment.id, academicYearId: enrollment.academicYearId, targetClassId, isRte: enrollment.student.isRte });
     const blockerMessages = [
       ...paymentBlockers.messages,
       ...configurationMessages,
+      ...correction.errors,
     ];
 
     return {
@@ -1231,6 +1238,7 @@ export const studentEnrollmentService = {
           paymentBlockers.pendingDirectUpiSubmissions,
         messages: blockerMessages,
       },
+      paidCorrection: correction.receiptCount > 0 ? { fingerprint: correction.fingerprint, receiptCount: correction.receiptCount, totalPaidPaise: correction.totalPaidPaise, transferredPaise: correction.transferPaise, transferCount: correction.moves.length } : null,
       canChange: blockerMessages.length === 0,
     };
   },
@@ -1288,6 +1296,7 @@ export const studentEnrollmentService = {
         const conflict = await enrollmentConflictMessage(tx, schoolId, input, id);
         if (conflict) throw new Error(conflict);
 
+        if (current.classId !== input.classId || current.sectionId !== input.sectionId) await freezeLegacyReceiptContext(tx, schoolId, [id]);
         if (enrollment.classId !== input.classId) {
           await reconcileFeesForClassChange(tx, {
             schoolId,
@@ -1297,6 +1306,7 @@ export const studentEnrollmentService = {
             studentId: enrollment.studentId,
             isRte: enrollment.student.isRte,
             performedByUserId,
+            paidApproval: input.paidClassCorrection,
           });
         }
 
