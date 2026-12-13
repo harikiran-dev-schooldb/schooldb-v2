@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
+import { writeAuditLog } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createSchoolReportWorkbook, safeReportFilename } from "@/lib/reports/excel";
@@ -48,6 +49,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const includedKeys = new Set(studentRows.map(row => row.key));
   const rows = allocations.filter(row => includedKeys.has(JSON.stringify([row.studentId, row.term])));
   const title=`Fee Term Summary${installmentName ? ` - ${installmentName}` : ""}${paymentStatus === "ALL" ? "" : ` - installment ${paymentStatus}`}${studentStatus === "ALL" ? "" : ` - student ${studentStatus}`}`;
+  if (q.get("format") === "print") {
+    await writeAuditLog(prisma, { actor: tenant, module: "FEES", action: "EXPORT", entityType: "FEE_TERM_REPORT", summary: "Opened private fee term report for printing." });
+    const escape = (value: unknown) => String(value ?? "").replace(/[&<>"\']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"\': "&quot;", "\'": "&#39;" }[ch] ?? ch));
+    const amount = (value: number) => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    const body = studentRows.map(row => "<tr>" + [row.admissionNo,row.student,row.className,row.sectionName,row.term,amount(row.payable),amount(row.paid),amount(row.outstanding),row.status].map(value => "<td>" + escape(value) + "</td>").join("") + "</tr>").join("");
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:6px;text-align:left}thead{background:#eee}tr{break-inside:avoid}@media print{body{margin:0;font-size:10px}.screen{display:none}thead{display:table-header-group}}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>${escape(school.name)}</h1><h2>${escape(title)}</h2><p>Academic year: ${escape(year.name)} · Current balances · ${studentRows.length} student-term rows</p><p class="screen">Use your browser Print command and select Save as PDF if needed.</p><table><thead><tr>${["Admission No","Student","Class","Section","Term","Payable","Paid","Outstanding","Status"].map(value=>"<th scope=\"col\">"+value+"</th>").join("")}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+    return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; frame-ancestors \'none\'" } });
+  }
   const workbook=await createSchoolReportWorkbook({auditActor:tenant,schoolName:school.name,reportName:title,periodLabel:`Academic Year: ${year.name}`,sheetName:"Student Allocations",rows,columns:[
     {header:"S.No",key:"serial",width:8,value:(_r,i)=>i+1},{header:"Admission No",key:"admission",width:16,value:r=>r.admissionNo},{header:"Student Name",key:"student",width:30,value:r=>r.student},
     {header:"Class",key:"class",width:12,value:r=>r.className},{header:"Section",key:"section",width:10,value:r=>r.sectionName},{header:"Roll No",key:"roll",width:10,value:r=>r.rollNo},
