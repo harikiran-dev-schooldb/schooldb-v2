@@ -7,7 +7,8 @@ import { isRouteAllowed } from "@/lib/route-access";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { ApiError } from "@/lib/errors";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
-import { writeAuditLog } from "@/lib/audit";
+import type { AuditActor } from "@/lib/audit";
+function auditActor(actor: AuditActor) { return { schoolId: actor.schoolId, actorUserId: actor.userId, actorName: [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff", actorRole: actor.role }; }
 import { canReviewStudentConcern, canSubmitStudentConcern, CONCERN_CATEGORIES, CONCERN_STATUSES } from "@/features/students/confidential-care-policy";
 
 type Props = { params: Promise<{ id: string }> };
@@ -34,8 +35,9 @@ export async function GET(_request: Request, { params }: Props) {
       const student = await tx.student.findFirst({ where: { id, schoolId: actor.schoolId }, select: { id: true } });
       if (!student) throw new ApiError(404, "Student not found.");
       const concerns = await tx.confidentialStudentConcern.findMany({ where: { schoolId: actor.schoolId, studentId: id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 101, select: { id: true, category: true, observation: true, status: true, followUpDate: true, actionNote: true, createdAt: true, updatedAt: true } });
-      await writeAuditLog(tx, { actor, module: "STUDENTS", action: "VIEW", entityType: "CONFIDENTIAL_STUDENT_CARE", entityId: id, summary: "Viewed confidential student care records." });
-      return { concerns: concerns.slice(0, 100), hasMore: concerns.length > 100 };
+      await tx.confidentialStudentCareAudit.create({ data: { ...auditActor(actor), studentId: id, action: "VIEW" } });
+      const audit = await tx.confidentialStudentCareAudit.findMany({ where: { schoolId: actor.schoolId, studentId: id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 30, select: { id: true, action: true, actorName: true, actorRole: true, concernId: true, createdAt: true } });
+      return { concerns: concerns.slice(0, 100), hasMore: concerns.length > 100, audit };
     });
     return ApiResponse.success(rows);
   });
@@ -50,7 +52,7 @@ export async function POST(request: Request, { params }: Props) {
       const student = await tx.student.findFirst({ where: { id, schoolId: actor.schoolId, status: "ACTIVE" }, select: { id: true } });
       if (!student) throw new ApiError(404, "Active student not found.");
       const row = await tx.confidentialStudentConcern.create({ data: { schoolId: actor.schoolId, studentId: id, category: input.category, observation: input.observation, reportedByUserId: actor.userId }, select: { id: true } });
-      await writeAuditLog(tx, { actor, module: "STUDENTS", action: "CREATE", entityType: "CONFIDENTIAL_STUDENT_CARE", entityId: row.id, summary: "Submitted a confidential student concern." });
+      await tx.confidentialStudentCareAudit.create({ data: { ...auditActor(actor), studentId: id, concernId: row.id, action: "CREATE" } });
     });
     return ApiResponse.success(null, "Concern submitted privately.", 201);
   });
@@ -64,7 +66,7 @@ export async function PATCH(request: Request, { params }: Props) {
     await runSerializableTransaction(async tx => {
       const result = await tx.confidentialStudentConcern.updateMany({ where: { id: input.concernId, schoolId: actor.schoolId, studentId: id }, data: { status: input.status, followUpDate: input.followUpDate ? new Date(input.followUpDate + "T00:00:00Z") : null, actionNote: input.actionNote, reviewedByUserId: actor.userId } });
       if (result.count !== 1) throw new ApiError(404, "Concern not found.");
-      await writeAuditLog(tx, { actor, module: "STUDENTS", action: "UPDATE", entityType: "CONFIDENTIAL_STUDENT_CARE", entityId: input.concernId, summary: "Updated confidential student care follow-up." });
+      await tx.confidentialStudentCareAudit.create({ data: { ...auditActor(actor), studentId: id, concernId: input.concernId, action: "UPDATE" } });
     });
     return ApiResponse.success(null, "Follow-up updated.");
   });
