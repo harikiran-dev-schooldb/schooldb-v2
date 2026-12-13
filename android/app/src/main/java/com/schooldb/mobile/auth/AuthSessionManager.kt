@@ -6,10 +6,15 @@ import com.clerk.api.network.serialization.onFailure
 import com.clerk.api.network.serialization.onSuccess
 import com.clerk.api.signin.SignIn
 import com.schooldb.mobile.BuildConfig
+import com.schooldb.mobile.network.AuthenticatedApiClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import kotlinx.coroutines.flow.first
 
 class AuthSessionManager {
-    suspend fun activate(ticket: String) {
+    suspend fun activate(ticket: String, switchProof: String? = null) {
         if (BuildConfig.CLERK_PUBLISHABLE_KEY.isBlank()) {
             throw AuthException("Add CLERK_PUBLISHABLE_KEY to your Gradle properties before signing in.")
         }
@@ -54,6 +59,25 @@ class AuthSessionManager {
 
         if (!activated) {
             throw AuthException(errorMessage ?: "Clerk could not create a session.")
+        }
+
+        if (switchProof != null) {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    AuthenticatedApiClient().post(
+                        "api/v1/account-switch",
+                        JSONObject().put("action", "bind-google").put("proof", switchProof),
+                    )
+                }
+                if (!response.optBoolean("bound")) throw AuthException("Google switching could not be enabled.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Do not continue in a newly issued Google session without its
+                // verified contact authorization.
+                Clerk.auth.signOut()
+                throw AuthException("Google account switching could not be enabled. Sign in again.")
+            }
         }
     }
 }
