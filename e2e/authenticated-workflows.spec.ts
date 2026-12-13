@@ -119,6 +119,36 @@ test.describe("authenticated school workflows", () => {
     await expect(page.getByLabel("Status",{exact:true})).toBeDisabled();
   });
 
+  test("student date fields stay aligned on mobile and retain native dates", async ({ page }) => {
+    await expectEnabledWorkflowPage(page, "students", /Students/i);
+    const add = page.getByRole("button", { name: "Add Student", exact: true }).first();
+    test.skip(!(await add.isVisible()), "Student creation permission is required.");
+    await add.click();
+    const dialog = page.getByRole("dialog");
+    const admission = dialog.getByLabel("Admission No", { exact: true });
+    const dob = dialog.getByLabel("Date of Birth", { exact: true });
+    const joined = dialog.getByLabel("Joined Date", { exact: true });
+    await expect(dob).toHaveAttribute("type", "date");
+    await expect(joined).toHaveAttribute("type", "date");
+    for (const date of [dob, joined]) {
+      await date.scrollIntoViewIfNeeded();
+      const field = await date.boundingBox();
+      const reference = await admission.boundingBox();
+      expect(field).not.toBeNull();
+      expect(reference).not.toBeNull();
+      expect(Math.abs(field!.width - reference!.width)).toBeLessThanOrEqual(2);
+      expect(Math.abs(field!.height - reference!.height)).toBeLessThanOrEqual(2);
+      const viewport = page.viewportSize();
+      expect(field!.x + field!.width).toBeLessThanOrEqual(viewport!.width + 1);
+    }
+    await expect(dialog.locator(".schooldb-date-field").filter({ has: dob }).getByText("Select date")).toBeVisible();
+    await dob.fill("2016-06-12");
+    await expect(dob).toHaveValue("2016-06-12");
+    await joined.fill("2026-06-12");
+    await expect(joined).toHaveValue("2026-06-12");
+    // No form submission: this test does not create a student.
+  });
+
   test("dashboard and attendance workspace load", async ({ page }) => {
     await expectUsablePage(page, `/${schoolSlug}/dashboard`);
     await expect(page).not.toHaveURL(/\/login/);

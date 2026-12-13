@@ -42,7 +42,7 @@ export function FormField({
     "aria-describedby": [supported.props["aria-describedby"], error || description ? descriptionId : undefined].filter(Boolean).join(" ") || undefined,
   }) : children;
   return (
-    <div role={supported ? undefined : "group"} aria-labelledby={supported ? undefined : labelId} aria-describedby={!supported && (error || description) ? descriptionId : undefined} className={cn("space-y-2", className)}>
+    <div role={supported ? undefined : "group"} aria-labelledby={supported ? undefined : labelId} aria-describedby={!supported && (error || description) ? descriptionId : undefined} className={cn("min-w-0 space-y-2", className)}>
       <div className="flex items-center justify-between gap-3">
         <Label id={labelId} htmlFor={inputId}
           className={cn(
@@ -68,7 +68,7 @@ export function FormField({
 
       <div
         className={cn(
-          "transition-all duration-200",
+          "min-w-0 transition-all duration-200",
           error &&
             "[&>input]:border-destructive/60 [&>input]:ring-4 [&>input]:ring-destructive/10",
         )}
