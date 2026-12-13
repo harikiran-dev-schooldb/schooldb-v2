@@ -13,6 +13,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const q = request.nextUrl.searchParams;
   const academicYearId = q.get("academicYearId") || undefined;
   const installmentName = q.get("installmentName")?.trim() || undefined;
+  const paymentStatus = q.get("paymentStatus") || "ALL";
+  if (!["ALL", "OUTSTANDING", "PENDING", "PARTIAL"].includes(paymentStatus)) return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
 
@@ -26,6 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const where: Prisma.StudentFeeInstallmentWhereInput = {
     ...(installmentName ? { name: installmentName } : {}),
+    ...(paymentStatus === "OUTSTANDING" ? { status: { in: ["PENDING", "PARTIAL"] } } : paymentStatus === "PENDING" ? { status: "PENDING" } : paymentStatus === "PARTIAL" ? { status: "PARTIAL" } : {}),
     studentFeeItem: { studentFee: { schoolId: tenant.schoolId, active: true, feePlan: { academicYearId: year.id }, studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } } },
   };
   const installments = await prisma.studentFeeInstallment.findMany({
@@ -37,7 +40,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const limitResponse=exportRowLimitResponse(installments.length);
   if(limitResponse)return limitResponse;
   const rows=installments.map(i=>{const e=i.studentFeeItem.studentFee.studentEnrollment;const payable=Number(i.payableAmount),paid=Number(i.paidAmount);return {admissionNo:e.student.admissionNo,student:e.student.fullName,className:e.class.name,sectionName:e.section.name,rollNo:e.rollNo,term:i.name,sequence:i.sequence,dueDate:i.dueDate,category:i.studentFeeItem.feeCategory.name,plan:i.studentFeeItem.studentFee.feePlan.name,amount:Number(i.amount),rteWaiver:Number(i.rteWaiver),concession:Number(i.concession),payable,paid,outstanding:Math.max(0,payable-paid),status:i.status};});
-  const title=installmentName?`Fee Term Summary - ${installmentName}`:"Fee Term Summary";
+  const title=`Fee Term Summary${installmentName ? ` - ${installmentName}` : ""}${paymentStatus === "ALL" ? "" : ` - ${paymentStatus}`}`;
   const workbook=await createSchoolReportWorkbook({auditActor:tenant,schoolName:school.name,reportName:title,periodLabel:`Academic Year: ${year.name}`,sheetName:"Student Allocations",rows,columns:[
     {header:"S.No",key:"serial",width:8,value:(_r,i)=>i+1},{header:"Admission No",key:"admission",width:16,value:r=>r.admissionNo},{header:"Student Name",key:"student",width:30,value:r=>r.student},
     {header:"Class",key:"class",width:12,value:r=>r.className},{header:"Section",key:"section",width:10,value:r=>r.sectionName},{header:"Roll No",key:"roll",width:10,value:r=>r.rollNo},
