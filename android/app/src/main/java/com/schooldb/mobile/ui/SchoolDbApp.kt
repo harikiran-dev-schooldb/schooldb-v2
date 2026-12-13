@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,8 +39,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,8 +59,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -581,7 +582,6 @@ private fun AccountScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthPage(
     title: String,
@@ -589,83 +589,49 @@ private fun AuthPage(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().imePadding()) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(colors.primaryContainer, colors.background, colors.background)),
+        ).statusBarsPadding(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp),
         ) {
-            if (onBack != null) {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                )
-            } else {
-                Spacer(Modifier.height(24.dp))
-            }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Card(shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Image(painter = painterResource(R.drawable.schooldb_logo_light),
-                        contentDescription = "SchoolDB", modifier = Modifier.size(54.dp))
-                }
-                Spacer(Modifier.size(12.dp))
-                Column {
-                    Text("SchoolDB", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold)
-                    Text("Your school workspace",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Surface(shape = CircleShape, color = Color(0xFFECFDF5),
-                    border = BorderStroke(1.dp, Color(0xFFA7F3D0))) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null,
-                            tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(7.dp))
-                        Text("OTP SIGN-IN", color = Color(0xFF047857),
-                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                if (onBack != null) {
+                    SchoolDbHeaderAction(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
-                Spacer(Modifier.height(14.dp))
-                Text(title, style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold, lineHeight = 38.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp)
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.outlineVariant),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.schooldb_logo_light),
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                Text("SchoolDB", style = MaterialTheme.typography.titleLarge)
             }
-            Spacer(Modifier.height(18.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .94f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            ) {
-                Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {
-                    content()
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    WorkspaceHeading(title, subtitle, divider = true)
+                    Column(content = content)
                 }
             }
-            Spacer(Modifier.height(22.dp))
-            Text(
-                "Use the contact details registered with your school.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-            Spacer(Modifier.height(28.dp))
         }
     }
 }
@@ -680,8 +646,8 @@ private fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = !loading,
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,

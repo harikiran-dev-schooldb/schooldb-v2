@@ -63,7 +63,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val ResultsIndigo = Color(0xFF4F46E5)
 private val ResultsIndigoSoft = Color(0xFFEEF2FF)
-private val ResultsBackground = Color(0xFFF8FAFC)
 private val ResultsSlate900 = Color(0xFF0F172A)
 private val ResultsSlate600 = Color(0xFF475569)
 private val ResultsSlate500 = Color(0xFF64748B)
@@ -121,7 +120,7 @@ private fun ResultsScheduleList(
     onOpen: (ResultSchedule) -> Unit,
 ) {
     Scaffold(
-        containerColor = ResultsBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -145,7 +144,7 @@ private fun ResultsScheduleList(
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ResultsBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -205,8 +204,8 @@ private fun ScheduleCard(schedule: ResultSchedule, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, ResultsSlate200),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,7 +275,7 @@ private fun MarksEntryScreen(
     canEnterMarks: Boolean,
 ) {
     Scaffold(
-        containerColor = ResultsBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -304,7 +303,7 @@ private fun MarksEntryScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ResultsBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -401,8 +400,8 @@ private fun MarkStudentCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, ResultsSlate200),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(17.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -473,8 +472,8 @@ private fun MarkStudentCard(
 private fun ResultsInfoCard(message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, ResultsSlate200),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(18.dp),
     ) {
         Text(message, modifier = Modifier.padding(22.dp), color = ResultsSlate600)

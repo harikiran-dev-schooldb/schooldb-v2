@@ -1,6 +1,10 @@
 package com.schooldb.mobile.admin
 
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceActionRow
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
+import com.schooldb.mobile.ui.WorkspaceMetric
 import com.schooldb.mobile.ui.WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.compose.animation.Crossfade
@@ -51,6 +55,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -1322,17 +1327,8 @@ private fun SectionHeading(title: String) {
 }
 
 @Composable
-private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier) =
+    WorkspaceMetric(label, value.toString(), modifier)
 
 @Composable
 private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (String) -> Unit, onRetry: () -> Unit) {
@@ -1368,38 +1364,33 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            val shape = RoundedCornerShape(24.dp)
-            Box(Modifier.fillMaxWidth()
-                .shadow(12.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = .06f))
-                .clip(shape)
-                .background(Brush.linearGradient(listOf(
-                    Color.White, Color(0xFFF1F3FF), Color(0xFFF5F3FF),
-                )))
-                .border(1.dp, Color(0xFFE0E7FF), shape)) {
-                Box(Modifier.size(150.dp).align(Alignment.TopEnd).offset(x = 42.dp, y = (-48).dp)
-                    .background(Color(0xFF818CF8).copy(alpha = .09f), CircleShape))
-                Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(17.dp), color = Color(0xFF4F46E5),
-                        shadowElevation = 5.dp) {
-                        Icon(Lucide.ChartNoAxesColumnIncreasing, null, tint = Color.White,
-                            modifier = Modifier.padding(13.dp).size(25.dp))
-                    }
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text("OFFICIAL SCHOOL REPORT", color = Color(0xFF4F46E5),
-                            fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.15.sp)
-                        Text(report.academicYear, color = Color(0xFF0F172A),
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                        Text("${report.from} to ${report.to} · All classes",
-                            color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = .86f),
-                        border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-                        Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.End) {
-                            Text(formatPercent(report.attendancePercentage), color = Color(0xFF4F46E5),
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                            Text("Attendance", color = Color(0xFF64748B), fontSize = 10.sp)
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WorkspaceHeading(
+                            report.academicYear,
+                            "${report.from} to ${report.to} · All classes",
+                            Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onRetry, enabled = !state.reportLoading) {
+                            Text("Refresh")
                         }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Attendance", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            formatPercent(report.attendancePercentage),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
                     }
                 }
             }
@@ -1919,15 +1910,8 @@ private fun CommandHeroChip(label: String) {
 }
 
 @Composable
-private fun PremiumSectionTitle(title: String, subtitle: String) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    Column(Modifier.padding(top = 6.dp, bottom = 1.dp)) {
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
-            color = if (darkTheme) Color.White else Color(0xFF121A2A), letterSpacing = (-.2).sp)
-        Text(subtitle, Modifier.padding(top = 2.dp), fontSize = 12.sp,
-            color = if (darkTheme) Color(0xFF8F9BB3) else Color(0xFF68758C))
-    }
-}
+private fun PremiumSectionTitle(title: String, subtitle: String) =
+    WorkspaceHeading(title, subtitle, Modifier.padding(top = 6.dp), divider = true)
 
 @Composable
 private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
@@ -2005,42 +1989,8 @@ private fun PremiumAdminTool(tool: AdminTool, modifier: Modifier = Modifier, onS
 
 @Composable
 private fun WideAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(22.dp)
-    Surface(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
-        modifier = Modifier.fillMaxWidth(), shape = shape,
-        color = Color.Transparent, border = BorderStroke(1.dp,
-            if (darkTheme) Color.White.copy(alpha = .10f) else Color(0xFFD7DFEC))) {
-        Box(Modifier.fillMaxWidth().background(
-            Brush.linearGradient(if (darkTheme) listOf(Color(0xFF151F30), Color(0xFF0B121E))
-            else listOf(Color.White, Color(0xFFF0F4FA))),
-        )) {
-            Box(Modifier.fillMaxWidth().height(34.dp).align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(
-                    Color.White.copy(alpha = if (darkTheme) .07f else .90f), Color.Transparent,
-                ))))
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlossyLucideIcon(tool.icon, tool.colors, 49.dp)
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(tool.eyebrow, color = if (darkTheme) tool.colors.first() else tool.colors.last(),
-                        fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = .9.sp)
-                    Text(tool.label, color = if (darkTheme) Color.White else Color(0xFF172033),
-                        fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(tool.description,
-                        color = if (darkTheme) Color(0xFF9AA6BB) else Color(0xFF667085), fontSize = 10.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Surface(shape = CircleShape,
-                    color = if (darkTheme) Color.White.copy(alpha = .07f) else Color(0xFFE7EDF6),
-                    border = BorderStroke(1.dp, if (darkTheme) Color.White.copy(alpha = .08f)
-                        else Color(0xFFD7DFEC))) {
-                    Icon(Lucide.ArrowRight, null, modifier = Modifier.padding(9.dp).size(17.dp),
-                        tint = if (darkTheme) Color(0xFFB4BED0) else Color(0xFF657187))
-                }
-            }
-        }
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        WorkspaceActionRow(tool.icon, tool.label, tool.description) { onSection(tool.destination) }
     }
 }
 
@@ -2078,27 +2028,14 @@ private fun GlossyLucideIcon(
 }
 
 @Composable
-private fun ReportMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-        Column(Modifier.fillMaxWidth().padding(15.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary, maxLines = 1)
-            Text(label, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun ReportMetric(label: String, value: String, modifier: Modifier = Modifier) =
+    WorkspaceMetric(label, value, modifier)
 
 @Composable
 private fun ReportPanel(title: String, subtitle: String, content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WorkspaceHeading(title, subtitle, divider = true)
             content()
         }
     }

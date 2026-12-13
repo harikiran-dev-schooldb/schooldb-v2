@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.schooldb.mobile.ui.WorkspaceHeading
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -101,7 +102,7 @@ fun PremiumNotificationFilters(
                         } else filter.label,
                     )
                 },
-                shape = RoundedCornerShape(50),
+                shape = MaterialTheme.shapes.medium,
             )
         }
     }
@@ -127,7 +128,7 @@ fun PremiumNotificationCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         color = container,
         border = BorderStroke(
             1.dp,
@@ -142,7 +143,7 @@ fun PremiumNotificationCard(
         Box {
             if (!item.read) {
                 Box(
-                    Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)).background(
+                    Modifier.matchParentSize().clip(MaterialTheme.shapes.large).background(
                         Brush.linearGradient(listOf(accent.copy(alpha = .08f), Color.Transparent)),
                     ),
                 )
@@ -213,14 +214,7 @@ fun PremiumNotificationCard(
 
 @Composable
 fun NotificationDayHeading(label: String, modifier: Modifier = Modifier) {
-    Text(
-        label.uppercase(Locale.ROOT),
-        modifier = modifier.padding(start = 3.dp, top = 7.dp, bottom = 1.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.1.sp,
-    )
+    WorkspaceHeading(label, modifier = modifier.padding(top = 8.dp), divider = true)
 }
 
 @Composable

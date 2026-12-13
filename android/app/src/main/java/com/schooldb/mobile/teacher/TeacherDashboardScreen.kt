@@ -1,6 +1,10 @@
 package com.schooldb.mobile.teacher
 
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceActionRow
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
+import com.schooldb.mobile.ui.WorkspaceMetric
 import com.schooldb.mobile.ui.WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
 
@@ -810,114 +814,15 @@ private fun TeacherTimetableScreen(
 }
 
 @Composable
-private fun MoreSectionTitle(
-    title: String,
-) {
-    Text(
-        text = title,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.6.sp,
-        color = SchoolDbSlate400,
-        modifier = Modifier.padding(
-            horizontal = 4.dp,
-        ),
-    )
-}
+private fun MoreSectionTitle(title: String) = WorkspaceHeading(title, divider = true)
 
 @Composable
-private fun MoreMenuCard(
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White,
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = SchoolDbSlate200,
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp,
-        ),
-    ) {
-        Column(
-            content = content,
-        )
-    }
-}
+private fun MoreMenuCard(content: @Composable ColumnScope.() -> Unit) =
+    WorkspaceCard(Modifier.fillMaxWidth(), content)
 
 @Composable
-private fun MoreMenuItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClick = onClick,
-            )
-            .padding(
-                horizontal = 16.dp,
-                vertical = 15.dp,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .background(
-                    color = SchoolDbIndigoSoft,
-                    shape = RoundedCornerShape(12.dp),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = SchoolDbIndigo,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(
-                    start = 14.dp,
-                ),
-        ) {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SchoolDbSlate800,
-            )
-
-            Spacer(
-                modifier = Modifier.height(2.dp),
-            )
-
-            Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = SchoolDbSlate400,
-            )
-        }
-
-        Text(
-            text = "›",
-            fontSize = 24.sp,
-            color = SchoolDbSlate300,
-        )
-    }
-}
+private fun MoreMenuItem(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) =
+    WorkspaceActionRow(icon, title, subtitle, onClick)
 
 @Composable
 private fun SchoolDbMenuDivider() {
@@ -1379,63 +1284,20 @@ private fun DashboardContent(
     ) {
 
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                ),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                ) {
-                    Text(
-                        text = "TODAY’S WORKSPACE",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                            alpha = 0.8f,
-                        ),
-                    )
-
-                    Text(
-                        text = dashboard.teacherName,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-
-                    Spacer(
-                        modifier = Modifier.height(14.dp),
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        SummaryLabel(
-                            icon = Icons.Default.Schedule,
-                            value = "$itemCount",
-                            label = when {
-                                dashboard.attendanceMode == "MORNING_AFTERNOON" -> "Registers"
-                                dashboard.periods.isEmpty() && assignedClassCount > 0 -> "Assigned classes"
-                                else -> "Classes"
-                            },
-                        )
-
-                        if (attendanceEnabled) {
-                            SummaryLabel(
-                                icon = Icons.Default.CheckCircle,
-                                value = "$completed",
-                                label = "Marked",
-                            )
-                        } else {
-                            SummaryLabel(
-                                icon = Icons.Default.School,
-                                value = dashboard.academicYearName ?: "—",
-                                label = "Academic year",
-                            )
-                        }
-                    }
+            WorkspaceHeading(dashboard.teacherName, "Today’s workspace", divider = true)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val classLabel = when {
+                    dashboard.attendanceMode == "MORNING_AFTERNOON" -> "Registers"
+                    dashboard.periods.isEmpty() && assignedClassCount > 0 -> "Assigned classes"
+                    else -> "Classes"
+                }
+                WorkspaceMetric(classLabel, itemCount.toString(), Modifier.weight(1f), icon = Icons.Default.Schedule)
+                if (attendanceEnabled) {
+                    WorkspaceMetric("Attendance marked", completed.toString(), Modifier.weight(1f), icon = Icons.Default.CheckCircle)
+                } else {
+                    WorkspaceMetric("Academic year", dashboard.academicYearName ?: "—", Modifier.weight(1f), icon = Icons.Default.School)
                 }
             }
         }
@@ -1816,43 +1678,6 @@ private fun UpcomingPeriodCard(
     }
 }
 
-@Composable
-private fun SummaryLabel(
-    icon: ImageVector,
-    value: String,
-    label: String,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(22.dp),
-        )
-
-        Column(
-            modifier = Modifier.padding(
-                start = 9.dp,
-            ),
-        ) {
-            Text(
-                text = value,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                    alpha = 0.75f,
-                ),
-                fontSize = 12.sp,
-            )
-        }
-    }
-}
 
 @Composable
 private fun PeriodCard(

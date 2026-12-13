@@ -554,18 +554,12 @@ private fun ComposerBody(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Surface(shape = RoundedCornerShape(20.dp), color = Color.White,
-                    border = BorderStroke(1.dp, AdminWebBorder)) {
-                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-                        Color.White, AdminWebTint, Color(0xFFF5F3FF),
-                    ))).padding(16.dp)) {
-                        Text("CONTENT DETAILS", color = AdminWebIndigo,
-                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                        Text("Choose the audience and add clear information.", color = AdminWebNavy,
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("The selected syllabus, branch, class and section control who receives it.",
-                            color = AdminWebSlate, style = MaterialTheme.typography.bodySmall)
-                    }
+                com.schooldb.mobile.ui.WorkspaceCard(Modifier.fillMaxWidth()) {
+                    com.schooldb.mobile.ui.WorkspaceHeading(
+                        "Audience",
+                        "The selected syllabus, branch, class and section control who receives this.",
+                        Modifier.padding(16.dp),
+                    )
                 }
             }
             content()

@@ -9,6 +9,9 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
+import com.schooldb.mobile.ui.WorkspaceMetric
 import com.schooldb.mobile.ui.WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -715,12 +718,8 @@ private fun StudentHero(student: FamilyStudent) {
 }
 
 @Composable
-private fun StudentSectionHeading(title: String, subtitle: String) {
-    Column(Modifier.padding(horizontal = 12.dp)) {
-        Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-    }
-}
+private fun StudentSectionHeading(title: String, subtitle: String) =
+    WorkspaceHeading(title, subtitle, Modifier.padding(horizontal = 16.dp), divider = true)
 
 @Composable
 private fun StudentMetrics(student: FamilyStudent) {
@@ -737,25 +736,8 @@ private fun StudentMetrics(student: FamilyStudent) {
 }
 
 @Composable
-private fun StudentMetricCard(label: String, value: String, detail: String, icon: ImageVector, accent: Color, modifier: Modifier) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .7f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Box(Modifier.size(34.dp).background(accent.copy(alpha = .1f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-            }
-            Spacer(Modifier.height(13.dp))
-            Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
+private fun StudentMetricCard(label: String, value: String, detail: String, icon: ImageVector, accent: Color, modifier: Modifier) =
+    WorkspaceMetric(label, value, modifier, description = detail, icon = icon, accent = accent)
 
 @Composable
 private fun StudentEmptyState(icon: ImageVector, title: String, detail: String) {
@@ -2480,47 +2462,22 @@ private fun StudentPageHeader(
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            .shadow(8.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = .05f),
-                spotColor = Color(0xFF0F172A).copy(alpha = .07f))
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF2F5FF), Color(0xFFF8F3FF))))
-            .border(1.dp, Color(0xFFE0E7FF), shape),
-    ) {
-        Box(Modifier.size(92.dp).align(Alignment.TopEnd)
-            .background(FamilyIndigo.copy(alpha = .06f), CircleShape))
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (onBack != null) {
-                Surface(
-                    onClick = onBack,
-                    modifier = Modifier.size(43.dp),
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = .9f),
-                    border = BorderStroke(1.dp, Color(0xFFD8E0FF)),
-                    shadowElevation = 2.dp,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back",
-                            modifier = Modifier.size(21.dp), tint = FamilyIndigo)
-                    }
+                SchoolDbHeaderAction(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
-                Spacer(Modifier.width(13.dp))
             }
-            Column(Modifier.weight(1f)) {
-                Text("STUDENT SPACE", color = FamilyIndigo, fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-.4).sp)
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (action != null) {
-                Spacer(Modifier.width(10.dp))
-                action()
-            }
+            WorkspaceHeading(title, subtitle, Modifier.weight(1f).padding(vertical = 6.dp))
+            if (action != null) action()
         }
+        androidx.compose.material3.HorizontalDivider(
+            Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant,
+        )
     }
 }
 
@@ -2951,25 +2908,14 @@ private fun HomeworkSummaryCard(item: FamilyHomework) = ColumnCard {
 
 @Composable
 private fun RowCard(content: @Composable RowScope.() -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp)) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
 
 @Composable
 private fun ColumnCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp)) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }

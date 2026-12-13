@@ -61,7 +61,6 @@ import java.util.Locale
 
 private val StudentsIndigo = Color(0xFF4F46E5)
 private val StudentsIndigoSoft = Color(0xFFEEF2FF)
-private val StudentsBackground = Color(0xFFF8FAFC)
 private val StudentsSlate900 = Color(0xFF0F172A)
 private val StudentsSlate600 = Color(0xFF475569)
 private val StudentsSlate500 = Color(0xFF64748B)
@@ -120,7 +119,7 @@ fun TeacherStudentsScreen(
     }
 
     Scaffold(
-        containerColor = StudentsBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -147,7 +146,7 @@ fun TeacherStudentsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = StudentsBackground,
+                    containerColor = MaterialTheme.colorScheme.background,
                 ),
             )
         },
@@ -382,7 +381,7 @@ private fun StudentRow(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
         border = BorderStroke(
             width = 1.dp,
@@ -444,7 +443,7 @@ private fun StudentDetailSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
@@ -550,7 +549,7 @@ private fun EmptyStudentsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
         border = BorderStroke(
             width = 1.dp,

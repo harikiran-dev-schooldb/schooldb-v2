@@ -14,22 +14,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RoyalBlue = Color(0xFF3C36B5)
-private val ElectricViolet = Color(0xFF65478D)
-private val Ink = Color(0xFF141B2D)
-private val Mist = Color(0xFFF4F6FB)
-private val Ice = Color(0xFFEAEAFF)
+// Match the application tokens in src/app/globals.css.
+private val RoyalBlue = Color(0xFF4338CA)
+private val Ink = Color(0xFF0F172A)
+private val Mist = Color(0xFFF5F7FA)
+private val Ice = Color(0xFFEEF2FF)
 
 private val LightColors = lightColorScheme(
     primary = RoyalBlue,
     onPrimary = Color.White,
     primaryContainer = Ice,
     onPrimaryContainer = Color(0xFF172D84),
-    secondary = ElectricViolet,
+    secondary = Color(0xFF172D84),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEDE8FF),
-    onSecondaryContainer = Color(0xFF34216E),
-    tertiary = Color(0xFF008B83),
+    secondaryContainer = Ice,
+    onSecondaryContainer = Color(0xFF172D84),
+    tertiary = Color(0xFF075E59),
+    tertiaryContainer = Color(0xFFE0F3F1),
+    onTertiaryContainer = Color(0xFF075E59),
     background = Mist,
     onBackground = Ink,
     surface = Color.White,
@@ -56,6 +58,8 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = Color(0xFF4A2D78),
     onSecondaryContainer = Color(0xFFF0E5FF),
     tertiary = Color(0xFF6EDBD1),
+    tertiaryContainer = Color(0xFF163B40),
+    onTertiaryContainer = Color(0xFF6EDBD1),
     background = Color(0xFF070B14),
     onBackground = Color(0xFFE7EBF5),
     surface = Color(0xFF0D1420),

@@ -45,6 +45,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -262,13 +264,8 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.fillMaxWidth()) { content() }
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        content()
     }
 }
 
@@ -279,10 +276,7 @@ private fun SettingsHeader(icon: ImageVector, title: String, subtitle: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
-        Column(Modifier.padding(start = 13.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        WorkspaceHeading(title, subtitle, Modifier.padding(start = 13.dp))
     }
 }
 

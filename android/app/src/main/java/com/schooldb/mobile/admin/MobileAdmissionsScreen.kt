@@ -1,5 +1,8 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -86,8 +89,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             TextButton(onClick = onBack) { Text("Back") }
             TextButton(onClick = { refresh++ }, enabled = !busy) { Text("Refresh") }
         }
-        Text("Admissions", style = MaterialTheme.typography.headlineSmall)
-        Text(school.schoolName, style = MaterialTheme.typography.bodySmall)
+        WorkspaceHeading("Admissions", school.schoolName, divider = true)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
@@ -123,7 +125,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             } else if (view == "fees") {
                 items(classes) { cls ->
                     val fee=activeYear?.optJSONObject("planning")?.optJSONObject(cls.string("id"))
-                    ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+                    WorkspaceCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
                         Text(cls.string("name"),style=MaterialTheme.typography.titleMedium)
                         Text("Term fee: "+(fee?.takeIf{it.has("termFee")}?.optString("termFee")?.let{"₹"+it}?:"Not configured"))
                         Text("Annual fees: "+(fee?.takeIf{it.has("annualFees")}?.optString("annualFees")?.let{"₹"+it}?:"Not configured"))

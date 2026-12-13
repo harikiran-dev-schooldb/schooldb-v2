@@ -61,7 +61,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val ProfileIndigo = Color(0xFF4F46E5)
 private val ProfileIndigoSoft = Color(0xFFEEF2FF)
-private val ProfileBackground = Color(0xFFF8FAFC)
 private val ProfileSlate900 = Color(0xFF0F172A)
 private val ProfileSlate600 = Color(0xFF475569)
 private val ProfileSlate500 = Color(0xFF64748B)
@@ -78,7 +77,7 @@ fun ProfileScreen(
     BackHandler(onBack = onBack)
 
     Scaffold(
-        containerColor = ProfileBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("My Profile", fontWeight = FontWeight.Bold) },
@@ -92,7 +91,7 @@ fun ProfileScreen(
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ProfileBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -250,7 +249,7 @@ private fun ProfileStat(value: String, label: String, icon: ImageVector, modifie
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -275,7 +274,7 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
         rows.forEachIndexed { index, row ->
@@ -306,7 +305,7 @@ private fun AllocationCard(allocation: ProfileAllocation) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -348,7 +347,7 @@ private fun ProfileSectionTitle(text: String) {
 private fun ProfileEmptyCard(message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
         shape = RoundedCornerShape(17.dp),
     ) {

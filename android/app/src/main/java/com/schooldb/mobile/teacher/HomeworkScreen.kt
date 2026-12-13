@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
+import com.schooldb.mobile.ui.WorkspaceCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -272,10 +273,7 @@ private fun HomeworkFormScreen(
 
 @Composable
 private fun HomeworkCard(item: HomeworkItem, onEdit: (HomeworkItem) -> Unit) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -306,7 +304,7 @@ private fun HomeworkCard(item: HomeworkItem, onEdit: (HomeworkItem) -> Unit) {
 
 @Composable
 private fun InfoCard(message: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Text(message, modifier = Modifier.fillMaxWidth().padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

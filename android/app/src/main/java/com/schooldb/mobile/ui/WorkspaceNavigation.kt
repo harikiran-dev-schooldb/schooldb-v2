@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,26 +47,27 @@ internal fun <T> WorkspaceNavigation(
         ) {
             destinations.forEach { item ->
                 val active = selected == item.key
+                val tabShape = MaterialTheme.shapes.medium
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).clip(tabShape)
+                        .background(if (active) colors.primaryContainer else colors.surface)
                         .selectable(selected = active, role = Role.Tab) {
                             if (!active) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(item.key)
                             }
-                        }.heightIn(min = 56.dp).padding(vertical = 4.dp),
+                        }.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Box(
-                        Modifier.size(width = 48.dp, height = 30.dp)
-                            .background(if (active) colors.primaryContainer else colors.surface, MaterialTheme.shapes.medium),
+                        Modifier.heightIn(min = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         BadgedBox(badge = {
                             if (item.badge > 0) Badge { Text(if (item.badge > 99) "99+" else item.badge.toString()) }
                         }) {
-                            Icon(item.icon, contentDescription = null, tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                            Icon(item.icon, contentDescription = null, tint = if (active) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
                         }
                     }
                     Spacer(Modifier.height(3.dp))
