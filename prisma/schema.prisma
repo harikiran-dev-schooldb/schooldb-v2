@@ -64,6 +64,7 @@ model AcademicPeriod {
 }
 
 model School {
+  feeTermBalanceSnapshots        FeeTermBalanceSnapshot[]
   confidentialCareAudit          ConfidentialStudentCareAudit[]
   governancePolicies            GovernancePolicy[]
   governanceRequests            GovernanceRequest[]
@@ -4170,4 +4171,19 @@ model ConfidentialStudentCareAudit {
 
   @@index([schoolId, studentId, createdAt])
   @@index([schoolId, createdAt])
+}
+
+model FeeTermBalanceSnapshot {
+  id             String   @id @default(cuid())
+  schoolId       String
+  academicYearId String
+  academicYearName String
+  termName       String
+  capturedAt     DateTime @default(now())
+  capturedByUserId String
+  rows           Json
+  rowCount       Int
+  school         School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, academicYearId, termName, capturedAt])
 }
