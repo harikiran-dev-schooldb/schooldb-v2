@@ -63,7 +63,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -726,7 +725,7 @@ private fun AuthPage(
                         modifier = Modifier.size(44.dp),
                     )
                 }
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text("SchoolDB", style = MaterialTheme.typography.titleLarge)
                     Text("CONNECTED SCHOOL WORKSPACE", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
