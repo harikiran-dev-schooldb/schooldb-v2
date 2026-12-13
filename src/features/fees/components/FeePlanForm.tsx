@@ -459,7 +459,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" aria-busy={loading}>
+    <form onSubmit={(event) => { void form.handleSubmit(onSubmit)(event); }} className="space-y-4" aria-busy={loading}>
       {/* Academic Year */}
 
       <div className="space-y-2">
