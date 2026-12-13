@@ -259,11 +259,13 @@ export async function getSchoolReport(
    * ---------------------------------------------------------
    */
 
+  // Closed years describe their recorded cohort, not today's active student roster.
+  const historical = academicYear.endDate < startOfDay(new Date());
+  const currentEnrollmentScope = historical ? {} : { active: true, student: { status: "ACTIVE" as const } };
   const enrollmentWhere = {
     schoolId,
     academicYearId: academicYear.id,
-    active: true,
-    student: { status: "ACTIVE" as const },
+    ...currentEnrollmentScope,
 
     ...(classId ? { classId } : {}),
     ...(sectionId ? { sectionId } : {}),
@@ -291,8 +293,7 @@ export async function getSchoolReport(
 
   const feeEnrollmentWhere = {
     academicYearId: academicYear.id,
-    active: true,
-    student: { status: "ACTIVE" as const },
+    ...currentEnrollmentScope,
 
     ...(classId ? { classId } : {}),
     ...(sectionId ? { sectionId } : {}),
@@ -309,7 +310,7 @@ export async function getSchoolReport(
     : Prisma.empty;
 
   const examSectionFilter = sectionId
-    ? Prisma.sql`AND es."sectionId" = ${sectionId} AND se."sectionId" = ${sectionId}`
+    ? Prisma.sql`AND (es."sectionId" IS NULL OR es."sectionId" = ${sectionId}) AND se."sectionId" = ${sectionId}`
     : Prisma.empty;
 
   /*
@@ -349,7 +350,7 @@ export async function getSchoolReport(
 
       where: {
         schoolId,
-        status: "ACTIVE",
+        ...(historical?{}:{status:"ACTIVE" as const}),
 
         enrollments: {
           some: enrollmentWhere,
@@ -400,7 +401,8 @@ export async function getSchoolReport(
       JOIN "Student" student ON student."id" = a."studentId"
       WHERE a."schoolId" = ${schoolId}
         AND s."schoolId" = ${schoolId}
-        AND student."status"::text = 'ACTIVE'
+        AND student."schoolId" = ${schoolId}
+        AND (${historical} OR student."status"::text = 'ACTIVE')
         AND s."academicYearId" = ${academicYear.id}
         AND s."attendanceDate" >= ${from}
         AND s."attendanceDate" <= ${to}
@@ -518,8 +520,10 @@ export async function getSchoolReport(
       WHERE m."schoolId" = ${schoolId}
         AND se."schoolId" = ${schoolId}
         AND se."academicYearId" = ${academicYear.id}
-        AND se."active" = true
-        AND student."status"::text = 'ACTIVE'
+        AND student."schoolId" = ${schoolId}
+        AND exam."schoolId" = ${schoolId}
+        AND es."schoolId" = ${schoolId}
+        AND (${historical} OR (se."active" = true AND student."status"::text = 'ACTIVE'))
         AND exam."academicYearId" = ${academicYear.id}
         AND es."examDate" >= ${from}
         AND es."examDate" <= ${to}
@@ -597,7 +601,7 @@ export async function getSchoolReport(
       by: ["status"],
       where: {
         schoolId,
-        student: { status: "ACTIVE" },
+        ...(historical?{}:{student:{status:"ACTIVE" as const}}),
         session: {
           academicYearId: academicYear.id,
           attendanceDate: { gte: previousFrom, lte: previousTo },

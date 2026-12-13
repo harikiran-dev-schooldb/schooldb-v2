@@ -12,7 +12,7 @@ async function finance(scope:DecisionScope, asOf:string) {
  FROM "StudentFeeInstallment" i JOIN "StudentFeeItem" fi ON fi.id=i."studentFeeItemId" JOIN "StudentFee" f ON f.id=fi."studentFeeId"
  JOIN "StudentEnrollment" en ON en.id=f."studentEnrollmentId" AND en."schoolId"=f."schoolId"
  JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
- WHERE f."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND f.active AND en.active AND st.status='ACTIVE'
+ WHERE f."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND f.active AND (EXISTS (SELECT 1 FROM "AcademicYear" ay WHERE ay.id=en."academicYearId" AND ay."schoolId"=en."schoolId" AND ay."endDate"::date<CURRENT_DATE) OR (en.active AND st.status='ACTIVE'))
  AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null})
 ) SELECT count(*)::int AS installments,coalesce(sum(payable),0)::float8 AS payable,coalesce(sum(paid),0)::float8 AS paid,
  coalesce(sum(rte),0)::float8 AS "rteWaivers",
