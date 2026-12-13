@@ -40,6 +40,8 @@ type Props = OptionSource & {
   placeholder?: string;
 
   ariaLabel?: string;
+  id?: string;
+  ariaInvalid?: boolean;
 
   searchPlaceholder?: string;
 
@@ -55,6 +57,8 @@ export function RemoteCombobox({
   disabled,
   placeholder = "Select...",
   ariaLabel,
+  id,
+  ariaInvalid,
   searchPlaceholder = "Search...",
   emptyMessage = "No records found.",
   onChange,
@@ -114,7 +118,9 @@ export function RemoteCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
+          id={id}
           role="combobox"
+          aria-invalid={ariaInvalid}
           aria-label={ariaLabel ?? placeholder}
           aria-expanded={open}
           aria-controls={listboxId}
@@ -155,7 +161,8 @@ export function RemoteCombobox({
                   {visibleOptions.map((option) => (
                     <CommandItem
                       key={option.id}
-                      value={option.label}
+                      value={option.id}
+                      keywords={[option.label]}
                       onSelect={() => {
                         onChange(option.id);
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
+import { DateInput } from "@/components/common/forms/DateInput";
+
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +14,6 @@ import {
   StudentEnrollmentFormOutput,
 } from "../schemas/student-enrollment.schema";
 
-import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +38,7 @@ type Props = {
   mode: "create" | "edit";
   enrollmentId?: string;
   onSuccess: () => void;
+  onPendingChange?: (dirty: boolean, saving: boolean) => void;
 };
 
 type FeePlanPreview = {
@@ -81,6 +84,7 @@ export function StudentEnrollmentForm({
   mode,
   enrollmentId,
   onSuccess,
+  onPendingChange,
 }: Props) {
   const [loading, setLoading] = useState(false);
 
@@ -97,6 +101,8 @@ export function StudentEnrollmentForm({
     resolver: zodResolver(studentEnrollmentSchema),
     defaultValues,
   });
+  useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
+
 
   const studentId = useWatch({
     control: form.control,
@@ -399,7 +405,7 @@ export function StudentEnrollmentForm({
         label="Admission Date"
         error={form.formState.errors.admissionDate?.message}
       >
-        <Input type="date" {...form.register("admissionDate")} />
+        <DateInput {...form.register("admissionDate")} />
       </FormField>
 
       <div className="md:col-span-2">

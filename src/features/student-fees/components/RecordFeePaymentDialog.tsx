@@ -45,6 +45,7 @@ import {
 import { toast } from "sonner";
 import { refreshTable } from "@/lib/table-event";
 import { paymentPayloadIdentity } from "@/features/fee-payments/payment-request-identity";
+import { paymentAttemptSlot, getPaymentAttempt, parsePendingPaymentAttempt, clearPaymentAttempt } from "@/features/fee-payments/pending-payment-attempt";
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -283,7 +284,6 @@ function PaymentForm({
 
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
-  const pendingPayment = useRef<{ identity: string; key: string } | null>(null);
   const pendingOnlineOrder = useRef<{ identity: string; key: string } | null>(null);
 
   const [customerPhone, setCustomerPhone] = useState("");
@@ -632,6 +632,33 @@ function PaymentForm({
   /* Submit                                                                   */
   /* ------------------------------------------------------------------------ */
 
+  async function resolvePendingPayment() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setLoading(true);
+    try {
+      const slot = await paymentAttemptSlot(schoolSlug ?? "", studentEnrollmentId);
+      const attempt = parsePendingPaymentAttempt(sessionStorage.getItem(slot));
+      if (!attempt) { toast.info("No pending manual payment in this browser tab."); return; }
+      if (!window.confirm("Recover the original receipt if payment succeeded, or safely cancel the unresolved request if it did not?")) return;
+      const response = await fetch("/api/v1/fee-payments/resolve-pending", { method: "POST", headers: { "Idempotency-Key": attempt.key } });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || "Unable to resolve payment.");
+      clearPaymentAttempt(sessionStorage, slot, attempt.key);
+      if (result.data.outcome === "RECORDED") {
+        toast.success("Original payment found. Status: " + result.data.paymentStatus);
+        refreshTable("student-fees", "fee-payments", "fee-receipts");
+        onOpenChange(false);
+        await onSuccess();
+        if (schoolSlug) router.push(`/${schoolSlug}/fees/receipts/${result.data.paymentId}`);
+      } else {
+        toast.success("Pending request canceled safely. You may enter a new payment.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to resolve payment.");
+    } finally { submitting.current = false; setLoading(false); }
+  }
+
   async function submit() {
     if (submitting.current) return;
     if (selectedInstallmentIds.length === 0) {
@@ -686,6 +713,11 @@ function PaymentForm({
       setLoading(true);
 
       if (paymentMode === "ONLINE") {
+        const slot = await paymentAttemptSlot(schoolSlug ?? "", studentEnrollmentId);
+        if (parsePendingPaymentAttempt(sessionStorage.getItem(slot))) {
+          toast.error("Resolve the pending manual payment before starting an online checkout.");
+          return;
+        }
         if (!schoolSlug) {
           toast.error("Online payments are unavailable on this page.");
           return;
@@ -748,13 +780,8 @@ function PaymentForm({
         referenceNo: referenceNo.trim() || undefined,
         remarks: remarks.trim() || undefined,
       };
-      const identity = paymentPayloadIdentity(payload);
-      if (pendingPayment.current && pendingPayment.current.identity !== identity) {
-        toast.error("An earlier payment may have been recorded. Retry the original details or check Payment History before starting another payment.");
-        return;
-      }
-      const attempt = pendingPayment.current ?? { identity, key: crypto.randomUUID() };
-      pendingPayment.current = attempt;
+      const slot = await paymentAttemptSlot(schoolSlug ?? "", studentEnrollmentId);
+      const attempt = await getPaymentAttempt(sessionStorage, slot, paymentPayloadIdentity(payload));
       const response = await fetch("/api/v1/fee-payments", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.key },
@@ -769,7 +796,7 @@ function PaymentForm({
         return;
       }
 
-      pendingPayment.current = null;
+      clearPaymentAttempt(sessionStorage, slot, attempt.key);
       toast.success("Fee payment recorded successfully.");
       refreshTable("student-fees", "fee-payments", "fee-receipts");
 
@@ -785,7 +812,7 @@ function PaymentForm({
     } catch (error) {
       console.error("Fee payment error:", error);
 
-      toast.error("Failed to record the payment. Please try again.");
+      toast.error(error instanceof Error ? error.message : "Failed to record the payment. Resolve any pending request before retrying.");
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -1151,12 +1178,13 @@ function PaymentForm({
           {/* DATE */}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Payment Date</label>
+            <label htmlFor="record-payment-date" className="text-sm font-medium">Payment Date</label>
 
             <div className="relative">
               <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <Input
+                id="record-payment-date"
                 type="date"
                 value={paymentDate}
                 onChange={(event) => setPaymentDate(event.target.value)}
@@ -1168,10 +1196,10 @@ function PaymentForm({
           {/* MODE */}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Payment Mode</label>
+            <label htmlFor="record-payment-mode" className="text-sm font-medium">Payment Mode</label>
 
             <Select value={paymentMode} onValueChange={changePaymentMode}>
-              <SelectTrigger>
+              <SelectTrigger id="record-payment-mode">
                 <SelectValue />
               </SelectTrigger>
 
@@ -1196,7 +1224,7 @@ function PaymentForm({
 
         {paymentMode !== "CASH" && paymentMode !== "ONLINE" && (
           <div className="space-y-2">
-            <label className="text-sm font-medium">Reference Number</label>
+            <label htmlFor="record-payment-reference" className="text-sm font-medium">Reference Number</label>
 
             <div className="relative">
               <Landmark className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -1207,6 +1235,7 @@ function PaymentForm({
                     ? "Cheque number"
                     : "Transaction reference number"
                 }
+                id="record-payment-reference"
                 value={referenceNo}
                 onChange={(event) => setReferenceNo(event.target.value)}
                 className="pl-9"
@@ -1227,6 +1256,7 @@ function PaymentForm({
                 inputMode="numeric"
                 maxLength={10}
                 placeholder="Uses student or parent number when blank"
+                aria-label="Payer mobile number"
                 value={customerPhone}
                 onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
                 className="pl-9"
@@ -1250,6 +1280,7 @@ function PaymentForm({
 
           <Textarea
             placeholder="Add any notes about this payment..."
+            aria-label="Payment remarks"
             value={remarks}
             onChange={(event) => setRemarks(event.target.value)}
             className="min-h-24 resize-none"
@@ -1261,7 +1292,11 @@ function PaymentForm({
       {/* ACTIONS                                                              */}
       {/* ==================================================================== */}
 
-      <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <p className="text-xs text-muted-foreground">If a manual payment was interrupted, recover its receipt or cancel the pending request before collecting again.</p>
+        <Button type="button" variant="outline" size="sm" disabled={loading || Boolean(cashfreeOrder)} onClick={resolvePendingPayment}>Resolve pending payment</Button>
+      </div>
+      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"

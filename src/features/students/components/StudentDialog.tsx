@@ -1,5 +1,7 @@
 "use client";
 
+import { useGuardedDialog } from "@/components/common/forms/useFormNavigationGuard";
+
 import {
   Dialog,
   DialogContent,
@@ -18,10 +20,11 @@ type Props = {
 };
 
 export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
+  const guard = useGuardedDialog(onOpenChange);
   const isCreate = mode === "create";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={guard.changeOpen}>
       <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto rounded-3xl border-border/70 bg-card p-0 shadow-2xl sm:rounded-3xl">
         <DialogHeader className="border-b border-border/60 bg-muted/30 px-6 py-6 sm:px-8">
           <div className="inline-flex w-fit items-center rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
@@ -43,7 +46,8 @@ export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
           <StudentForm
             mode={mode}
             studentId={studentId}
-            onSuccess={() => onOpenChange(false)}
+            onPendingChange={guard.onPendingChange}
+          onSuccess={guard.closeSaved}
           />
         </div>
       </DialogContent>

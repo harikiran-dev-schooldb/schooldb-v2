@@ -1,5 +1,7 @@
 "use client";
 
+import { useGuardedDialog } from "@/components/common/forms/useFormNavigationGuard";
+
 import { useRouter } from "next/navigation";
 
 import {
@@ -19,15 +21,16 @@ type Props = {
 };
 
 export function TeacherDialog({ open, onOpenChange, mode, teacherId }: Props) {
+  const guard = useGuardedDialog(onOpenChange);
   const router = useRouter();
 
   function handleSuccess() {
-    onOpenChange(false);
+    guard.closeSaved();
     router.refresh();
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={guard.changeOpen}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>
@@ -38,6 +41,7 @@ export function TeacherDialog({ open, onOpenChange, mode, teacherId }: Props) {
         <TeacherForm
           mode={mode}
           teacherId={teacherId}
+          onPendingChange={guard.onPendingChange}
           onSuccess={handleSuccess}
         />
       </DialogContent>

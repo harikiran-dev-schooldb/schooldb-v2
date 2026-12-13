@@ -1,5 +1,8 @@
 "use client";
 
+import { useFormNavigationGuard } from "@/components/common/forms/useFormNavigationGuard";
+import { DateInput } from "@/components/common/forms/DateInput";
+
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -34,6 +37,7 @@ type Props = {
   mode: "create" | "edit";
   studentId?: string;
   onSuccess: () => void;
+  onPendingChange?: (dirty: boolean, saving: boolean) => void;
 };
 
 type TextField = {
@@ -225,7 +229,7 @@ function FormSection({
   );
 }
 
-export function StudentForm({ mode, studentId, onSuccess }: Props) {
+export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Props) {
   const { role } = useSchool();
   const canManageProfileImages = canManageRosterProfileImages(role);
   const [loading, setLoading] = useState(false);
@@ -237,6 +241,8 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
     resolver: zodResolver(createStudentSchema),
     defaultValues,
   });
+  useFormNavigationGuard(form.formState.isDirty, loading || form.formState.isSubmitting, onPendingChange);
+
 
   const gender = useWatch({ control: form.control, name: "gender" });
   const status = useWatch({ control: form.control, name: "status" });
@@ -364,7 +370,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
             />
           </FormField>
           <FormField label="Date of Birth" required error={errorFor("dob")}>
-            <Input type="date" className="h-11 bg-background" {...form.register("dob")} />
+            <DateInput className="h-11 bg-background" {...form.register("dob")} />
           </FormField>
           {renderFields(identityFields)}
           <FormField label="Student Status" required error={errorFor("status")}>
