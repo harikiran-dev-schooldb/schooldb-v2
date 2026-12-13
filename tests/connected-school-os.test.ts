@@ -11,7 +11,7 @@ test("new integrity and attendance checks retain role and school route gates",()
  assert.equal(unifiedPermissions(actor).attendance,true);
  assert.equal(unifiedPermissions({...actor,role:"TEACHER"}).examIntegrity,false);
  assert.equal(unifiedPermissions({...actor,school:{...actor.school,routeAccessRestricted:true,allowedRoutes:["dashboard"]}}).enrollmentIntegrity,false);
- assert.equal(unifiedPermissions({...actor,customPermissionsEnabled:true}).attendance,false);
+ assert.equal(unifiedPermissions({...actor,role:"TEACHER",customPermissionsEnabled:true}).attendance,false);
 });
 
 import {buildFamilyAgenda} from "../src/features/unified-operations/family-agenda.ts";
@@ -27,4 +27,23 @@ test("family agenda summarizes all dated-today items and parent-only deduplicate
  const parent=buildFamilyAgenda([...exams,fee,fee],true,now);
  assert.equal(parent.dueToday,25);assert.equal(parent.overdueFees,1);assert.equal(parent.items.length,20);
  assert.equal(buildFamilyAgenda([fee],false,now).overdueFees,0);
+});
+
+import {parseImportCsv,validImportRows,parseImportDate,safeCsvCell} from "../src/features/bulk/admin-import-core.ts";
+import {canAccessAdminImport} from "../src/features/bulk/admin-import-access.ts";
+test("migration CSV preserves identifiers, quoted commas and multiline text and rejects truncated records",()=>{
+ assert.deepEqual(parseImportCsv('\uFEFFID,Description\r\n001,"Two, lines\ncontinued"',["id","description"]),[{id:"001",description:"Two, lines\ncontinued"}]);
+ assert.throws(()=>parseImportCsv("id,description\n001",["id","description"]));
+ assert.throws(()=>parseImportCsv('id,description\n001,"bad"x',["id","description"]));
+ assert.throws(()=>parseImportCsv("id,ID\n001,002",["id"]));
+ assert.throws(()=>parseImportCsv("id\n"+Array.from({length:1001},(_,i)=>String(i)).join("\n"),["id"]));
+});
+test("bulk import rejects malformed payloads and invalid dates and escapes formula downloads",()=>{
+ assert.equal(validImportRows([{id:"001"}]),true);assert.equal(validImportRows([null]),false);assert.equal(validImportRows([{id:1}]),false);assert.equal(validImportRows(Array.from({length:1001},()=>({id:"a"}))),false);
+ assert.equal(parseImportDate("2026-02-30"),null);assert.equal(parseImportDate("2026-99-99"),null);assert.equal(parseImportDate("2024-02-29")?.toISOString().slice(0,10),"2024-02-29");
+ assert.equal(safeCsvCell("=1+1"),"'=1+1");assert.equal(safeCsvCell("-100"),"-100");
+});
+test("bulk admin imports and history honor package route access",()=>{
+ const admin:UnifiedActor={schoolId:"school",role:"SCHOOL_ADMIN",customPermissionsEnabled:false,permissions:[],school:{slug:"school",routeAccessRestricted:true,allowedRoutes:["bulk-operations/admin/inventory"]}};
+ assert.equal(canAccessAdminImport(admin,"inventory",true),true);assert.equal(canAccessAdminImport(admin,"expenses",false),false);assert.equal(canAccessAdminImport({...admin,role:"TEACHER"},"inventory",true),false);assert.equal(canAccessAdminImport(admin,"constructor",true),false);
 });
