@@ -1,3 +1,4 @@
+import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
 import { GOOGLE_SELECTION_COOKIE, eligibleGoogleStudentChoices, openGoogleSelection } from "@/features/auth/google-account-selection";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -39,10 +40,12 @@ export async function POST(request: NextRequest) {
       const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
       await recordAuthenticationEvent({ schoolId: school.id, userId: selected.id, method: "GOOGLE" });
       const expires = Date.now() + 60_000;
+      const switchProof = createGoogleSwitchProof({ schoolSlug: selection.schoolSlug, userId: selected.id, email: selection.email }, config.signingSecret);
       const response = selection.androidChallenge
-        ? NextResponse.json({ status: "android", challenge: selection.androidChallenge, code: encryptAndroidGoogleHandoff({ schoolSlug: selection.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: selection.androidChallenge, expires }, config.signingSecret) }, { headers })
+        ? NextResponse.json({ status: "android", challenge: selection.androidChallenge, code: encryptAndroidGoogleHandoff({ schoolSlug: selection.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: selection.androidChallenge, expires, switchProof }, config.signingSecret) }, { headers })
         : NextResponse.json({ status: "ready" }, { headers });
       if (!selection.androidChallenge) {
+        response.cookies.set(GOOGLE_SWITCH_COOKIE, switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
         response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: selection.schoolSlug, ticket: ticket.token, role: selected.role, expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
       }
       response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
@@ -72,7 +75,7 @@ export async function POST(request: NextRequest) {
       await client.users.updateUserMetadata(membership.user.clerkUserId, {
         publicMetadata: { schoolSlug: input.data.schoolSlug, role: membership.role },
       });
-      return NextResponse.json({ token: handoff.ticket }, { headers });
+      return NextResponse.json({ token: handoff.ticket, switchProof: handoff.switchProof }, { headers });
     } catch {
       return NextResponse.json({ error: "Google sign-in is temporarily unavailable." }, { status: 503, headers });
     }
@@ -81,7 +84,7 @@ export async function POST(request: NextRequest) {
   const ticket = ticketSchema.safeParse(unseal(request.cookies.get(GOOGLE_TICKET_COOKIE)?.value, config.signingSecret));
   const allowed = ticket.success && ticket.data.expires > Date.now() && ticket.data.schoolSlug === body?.schoolSlug && !(await auth()).userId;
   const response = allowed && ticket.success
-    ? NextResponse.json({ token: ticket.data.ticket, role: ticket.data.role })
+    ? NextResponse.json({ token: ticket.data.ticket, role: ticket.data.role, bindGoogleSwitch: !!request.cookies.get(GOOGLE_SWITCH_COOKIE)?.value })
     : NextResponse.json({ error: "Google sign-in expired. Try again." }, { status: 401 });
   response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
   response.headers.set("Cache-Control", "no-store");
