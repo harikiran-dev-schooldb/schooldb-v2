@@ -38,7 +38,7 @@ type Props = {
   mode: "create" | "edit";
   feePlanId?: string;
   onSuccess: () => void;
-  onPendingChange?: (pending: boolean) => void;
+  onPendingChange?: (pending: boolean, saving: boolean) => void;
 };
 
 type CustomInstallment = {
@@ -99,7 +99,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
 
   const dirty = form.formState.isDirty || Object.values(customInstallments).some(rows => rows.length > 0);
   useEffect(() => {
-    onPendingChange?.(dirty || loading);
+    onPendingChange?.(dirty, loading);
     if (!dirty && !loading) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
