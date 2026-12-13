@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Match the application tokens in src/app/globals.css.
+// Match the application tokens in src/app/globals.css and web rounded-xl/2xl cards.
 private val RoyalBlue = Color(0xFF4338CA)
 private val Ink = Color(0xFF0F172A)
 private val Mist = Color(0xFFF5F7FA)
@@ -94,7 +94,7 @@ private val PremiumTypography = Typography(
     bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
         fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 21.sp),
+        fontSize = 14.sp, lineHeight = 22.sp),
     bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
         fontSize = 12.sp, lineHeight = 18.sp),
     labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
@@ -106,10 +106,10 @@ private val PremiumTypography = Typography(
 )
 
 private val PremiumShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(9.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 
