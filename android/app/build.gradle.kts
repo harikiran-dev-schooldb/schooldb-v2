@@ -154,6 +154,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":support-workspace"))
+
     val composeBom = platform("androidx.compose:compose-bom:2026.08.00")
     val firebaseBom = platform("com.google.firebase:firebase-bom:34.19.0")
 
