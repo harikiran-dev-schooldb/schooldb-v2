@@ -128,9 +128,9 @@ fun AccountSwitchScreen(
                                     account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            }
-                            if (account.detail.isNotBlank()) {
-                                Text(account.detail, style = MaterialTheme.typography.bodySmall)
+                                if (account.detail.isNotBlank()) {
+                                    Text(account.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             when {
                                 state.switchingId == account.id -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
