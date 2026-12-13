@@ -7,6 +7,7 @@ import {
   managedClerkIdentifiers,
   normalizeLoginEmail,
   phoneHash,
+  shouldUseSchoolDbStudentIdentifiers,
 } from "../src/features/auth/otp-identifiers.ts";
 
 test("normalizes registered login email addresses", () => {
@@ -65,4 +66,19 @@ test("SchoolDB OTP staff phones do not require Clerk phone identifiers", () => {
     managedClerkPhoneIdentifier("98765 43210", "CLERK"),
     "9876543210",
   );
+});
+
+test("new student accounts use SchoolDB verified contact flows", () => {
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "STUDENT" }), true);
+  const identifiers = managedClerkIdentifiers({ externalId: "schooldb:school:student:student-id" });
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "STUDENT", existingEmails: identifiers.emails, existingPhones: [] }), true);
+  assert.deepEqual(identifiers.phones, []);
+  assert.equal(identifiers.emails.length, 1);
+});
+
+test("legacy native student identifiers and staff behavior are preserved", () => {
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "STUDENT", existingEmails: ["native@example.org"] }), false);
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "STUDENT", existingPhones: ["+919876543210"] }), false);
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "TEACHER" }), false);
+  assert.equal(shouldUseSchoolDbStudentIdentifiers({ role: "SCHOOL_ADMIN" }), false);
 });
