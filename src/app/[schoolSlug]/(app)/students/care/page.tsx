@@ -6,7 +6,6 @@ import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { canReviewStudentConcern } from "@/features/students/confidential-care-policy";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
-import { writeAuditLog } from "@/lib/audit";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 
@@ -29,7 +28,7 @@ export default async function StudentCareQueue({ params, searchParams }: { param
       tx.student.count({ where: { schoolId: actor.schoolId, confidentialConcerns: { some: where } } }),
       tx.confidentialStudentConcern.findMany({ where, orderBy: [{ followUpDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 20, take: 20, select: { id: true, category: true, status: true, followUpDate: true, student: { select: { id: true, fullName: true, admissionNo: true } } } }),
     ]);
-    await writeAuditLog(tx, { actor, module: "STUDENTS", action: "VIEW", entityType: "CONFIDENTIAL_STUDENT_CARE", summary: "Viewed confidential student care queue." });
+    await tx.confidentialStudentCareAudit.create({ data: { schoolId: actor.schoolId, actorUserId: actor.userId, actorName: [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff", actorRole: actor.role, action: "VIEW_QUEUE" } });
     return { open, followUp, resolved, overdue, students, rows };
   });
   const href = `/${schoolSlug}/students/care`;
