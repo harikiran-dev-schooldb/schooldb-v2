@@ -646,7 +646,7 @@ export default function DashboardPage() {
 
       <PersonalWorkspaceShortcuts />
       <ContactAccessWorkspace key={dashboardCacheKey} />
-      {canReviewStudentConcern(membership) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/students`, school.slug) && <section className="premium-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 print:hidden"><div><h2 className="font-semibold">Confidential Student Care</h2><p className="text-xs text-muted-foreground">Private concerns and follow-up queue.</p></div><Button asChild variant="outline"><Link href={`/${school.slug}/students/care`}>Review confidential care</Link></Button></section>}
+      {canReviewStudentConcern(membership) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/students`, school.slug) && <section className="premium-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 print:hidden"><div><h2 className="font-semibold">Confidential Student Care</h2><p className="text-xs text-muted-foreground">Private concerns and follow-up queue.</p></div><Button asChild variant="outline"><Link prefetch={false} href={`/${school.slug}/students/care`}>Review confidential care</Link></Button></section>}
       {role !== "TEACHER" && <UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
