@@ -1,6 +1,6 @@
 "use client";
 
-import { useSignIn, useUser } from "@clerk/nextjs";
+import { useClerk, useSignIn, useUser } from "@clerk/nextjs";
 import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 import Link from "next/link";
@@ -120,6 +120,7 @@ function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; 
 }
 
 export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status }: { schoolSlug: string; schoolName: string; schoolLogo: string | null; status: string }) {
+  const clerk = useClerk();
   const { signIn, fetchStatus } = useSignIn();
   const { isLoaded, isSignedIn } = useUser();
   const started = useRef(false);
@@ -163,11 +164,17 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
           const final = await signIn.finalize({
             navigate: async ({ decorateUrl }) => {
               if (data.bindGoogleSwitch) {
-                const bound = await fetch("/api/v1/account-switch", {
-                  method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug },
-                  body: JSON.stringify({ action: "bind-google" }), cache: "no-store",
-                });
-                if (!bound.ok) throw new Error("Google account switching could not be enabled.");
+                try {
+                  const token = await clerk.session?.getToken();
+                  const bound = await fetch("/api/v1/account-switch", {
+                    method: "POST", headers: { "Content-Type": "application/json", "x-school-slug": schoolSlug, ...(token ? { Authorization: "Bearer " + token } : {}) },
+                    body: JSON.stringify({ action: "bind-google" }), cache: "no-store",
+                  });
+                  if (!bound.ok) throw new Error("Google account switching could not be enabled.");
+                } catch (error) {
+                  await clerk.session?.end().catch(() => undefined);
+                  throw error;
+                }
               }
               setVerified(true);
               navigateAfterSchoolBrand(decorateUrl(destination));
@@ -183,7 +190,7 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [status, isLoaded, isSignedIn, fetchStatus, schoolSlug, signIn]);
+  }, [status, isLoaded, isSignedIn, fetchStatus, schoolSlug, signIn, clerk]);
 
   const message = status === "ambiguous"
     ? "This email is associated with multiple accounts. Use OTP to choose your account."
