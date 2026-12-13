@@ -110,6 +110,13 @@ android {
     }
 }
 
+    // Reuse the exact original main SchoolDB theme and navigation in legacy builds.
+    sourceSets {
+        getByName("main") {
+            kotlin.directories += rootProject.file("../android/support-workspace/src/main/java/com/schooldb/mobile").absolutePath
+        }
+    }
+
     buildFeatures { buildConfig = true; compose = true; resValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -19,7 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal data class WorkspaceDestination<T>(
+data class WorkspaceDestination<T>(
     val key: T,
     val label: String,
     val icon: ImageVector,
@@ -28,7 +28,7 @@ internal data class WorkspaceDestination<T>(
 
 /** One permission-aware navigation presentation for every role. Destinations are owned by the caller. */
 @Composable
-internal fun <T> WorkspaceNavigation(
+fun <T> WorkspaceNavigation(
     destinations: List<WorkspaceDestination<T>>,
     selected: T,
     onSelect: (T) -> Unit,

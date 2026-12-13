@@ -1,4 +1,6 @@
-# School Support Android
+# School Support Android — legacy workspace source
+
+> **Unified release:** The approved `com.schooldb.support` Play Store package now builds from `../android/` using the original main SchoolDB UI, role dashboards and integrated Support workspace. Do not install or publish an APK built directly from this legacy project as the unified release. Open `android/` in Android Studio, or run `../android/gradlew -p ../android :app:assembleRelease` from this directory. The release APK is at `../android/app/build/outputs/apk/release/app-release.apk`; the AAB is at `../android/app/build/outputs/bundle/release/app-release.aab` after `:app:bundleRelease`. The instructions below describe the retained legacy standalone build for testing only.
 
 One shared internal ticketing app for staff and administrators across every SchoolDB school. Users enter their school code at sign-in, followed by the same WhatsApp OTP and Clerk flow as the main Android app. The support app keeps its own session.
 
