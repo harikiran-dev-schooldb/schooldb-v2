@@ -7,3 +7,13 @@ export function schoolNameSearchTerm(value: string) {
   if (characters < 3) return { equals: literal, mode: "insensitive" as const };
   return { contains: literal, mode: "insensitive" as const };
 }
+
+/** Exact school codes are also accepted; do not broaden into slug enumeration. */
+export function schoolDirectorySearchFilters(value: string) {
+  const name = schoolNameSearchTerm(value);
+  if (!name) return null;
+  const code = value.trim().toLowerCase();
+  const filters: Array<{ name: NonNullable<ReturnType<typeof schoolNameSearchTerm>> } | { slug: { equals: string } }> = [{ name }];
+  if (/^[a-z0-9][a-z0-9-]{0,99}$/.test(code)) filters.push({ slug: { equals: code } });
+  return filters;
+}
