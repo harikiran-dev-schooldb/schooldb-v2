@@ -37,21 +37,25 @@ const followUpApi = "/api/v1/student-follow-ups";
 const selectClassName = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/15 sm:h-10";
 const statusVariants = { OPEN: "warning", IN_PROGRESS: "info", COMPLETED: "success" } as const;
 
-export function StudentFollowUpsPage({ schoolSlug, origin }: {
+export function StudentFollowUpsPage({ schoolSlug, origin, initialAction = false }: {
   schoolSlug: string;
   origin?: FollowUpOrigin;
+  initialAction?: boolean;
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<FollowUpStatus | "">("");
+  const [actionOnly,setActionOnly]=useState(initialAction);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const path = `/${schoolSlug}/student-follow-ups`;
   const query = new URLSearchParams({ page: String(page) });
-  if (filter) query.set("status", filter);
+  if (actionOnly) query.set("scope","action");
+  else if (filter) query.set("status", filter);
   const result = useFollowUpData<FollowUpList>(`${followUpApi}?${query}`, revision);
 
   function created() {
     setFilter("");
+    setActionOnly(false);
     setPage(1);
     setRevision((value) => value + 1);
     router.replace(path, { scroll: false });
@@ -89,12 +93,14 @@ export function StudentFollowUpsPage({ schoolSlug, origin }: {
             {result?.data?.isTeacher ? "My follow-ups" : "Follow-ups"}
             {result?.data && <span className="ml-2 text-sm font-normal text-muted-foreground">({result.data.total})</span>}
           </h2>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Button type="button" size="sm" variant={actionOnly?"default":"outline"} aria-pressed={actionOnly} onClick={()=>{setActionOnly(value=>!value);setFilter("");setPage(1);refresh();}}>Due and overdue</Button>
             <Label htmlFor="follow-up-status-filter">Status</Label>
             <select
               id="follow-up-status-filter"
               className={selectClassName}
               value={filter}
+              disabled={actionOnly}
               onChange={(event) => {
                 setFilter(event.target.value as FollowUpStatus | "");
                 setPage(1);
@@ -120,7 +126,7 @@ export function StudentFollowUpsPage({ schoolSlug, origin }: {
                 <CardContent className="flex items-start gap-3 p-5 text-sm">
                   <ClipboardList aria-hidden="true" className="mt-0.5 size-5 text-muted-foreground" />
                   <div>
-                    <p className="font-semibold">No follow-ups {filter ? "with this status" : "yet"}.</p>
+                    <p className="font-semibold">No follow-ups {actionOnly ? "due in this action window" : filter ? "with this status" : "yet"}.</p>
                     <p className="mt-1 text-muted-foreground">{filter ? "Choose another status to see more." : "Follow-ups created from the reports appear here."}</p>
                   </div>
                 </CardContent>

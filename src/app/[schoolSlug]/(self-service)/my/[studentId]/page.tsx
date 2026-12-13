@@ -191,6 +191,7 @@ export default async function StudentOverviewPage({
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3" aria-label="Seven day school agenda">
         <header><h2 className="text-xl font-bold">Next 7 days</h2><p className="text-xs text-muted-foreground">{agenda.asOf} – {agenda.through} (IST) · Published exams, homework deadlines and school events{membership.role==="PARENT"?", plus outstanding fee installments":""}. Homework due dates are not completion status.</p></header>
+        <div className="flex flex-wrap items-center gap-3 text-sm"><span className="rounded-lg border px-3 py-2 font-medium">{agenda.dueToday} dated today</span>{membership.role==="PARENT"&&agenda.overdueFees>0&&<Link href={agendaRoutes.FEE} className="rounded-lg border border-amber-500/40 px-3 py-2 font-medium text-foreground">{agenda.overdueFees} overdue fee installments · Review fees</Link>}</div>
         {agenda.total===0?<p className="text-sm text-muted-foreground">No dated items in this window.</p>:<div className="grid gap-2 sm:grid-cols-2">{agenda.items.map(item=><Link key={item.id} href={agendaRoutes[item.kind]} className="rounded-xl border p-3 hover:bg-muted/40"><p className="text-xs font-semibold text-muted-foreground">{item.date} · {item.kind}</p><p className="text-sm font-medium break-words">{item.title}</p></Link>)}</div>}
         {agenda.total>agenda.items.length&&<p className="text-xs text-muted-foreground">Showing {agenda.items.length} of {agenda.total} items. Open each workspace for all records.</p>}
       </section>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { SCHOOL_TIME_ZONE } from "../../lib/date-time.ts";
+import { schoolDay } from "../unified-operations/core.ts";
 
 export const FOLLOW_UP_SOURCES = ["EXAM_FAILURE", "LOW_ATTENDANCE"] as const;
 export const FOLLOW_UP_STATUSES = ["OPEN", "IN_PROGRESS", "COMPLETED"] as const;
@@ -39,7 +40,7 @@ export const updateFollowUpSchema = z.strictObject({
 
 export const listFollowUpsSchema = z.object({
   status: z.enum(FOLLOW_UP_STATUSES).optional(),
-  scope: z.literal("week").optional(),
+  scope: z.enum(["week", "action"]).optional(),
   source: z.enum(FOLLOW_UP_SOURCES).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
@@ -63,4 +64,11 @@ export function schoolWeek(now = new Date()) {
   const nextMonday = new Date(monday);
   nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
   return { gte: monday, lt: nextMonday };
+}
+
+/** Overdue plus next seven calendar days (today inclusive), based on IST. */
+export function schoolActionWindow(now = new Date()) {
+ const end = followUpDate(schoolDay(now));
+ end.setUTCDate(end.getUTCDate() + 7);
+ return {lt:end};
 }

@@ -111,6 +111,8 @@ internal fun FamilyTodayPanel(
                         Text("Agenda date has changed. Refresh for the current week.",style=MaterialTheme.typography.bodySmall)
                         TextButton(onClick=onRefresh) { Text("Refresh agenda") }
                     } else {
+                        agenda.dueToday?.let { Text("$it dated today",style=MaterialTheme.typography.bodySmall,fontWeight=FontWeight.SemiBold) }
+                        if(isParent && (agenda.overdueFees ?: 0)>0) TextButton(onClick={onOpen(FamilyTimelineDestination.FEES)}) { Text("${agenda.overdueFees} overdue fee installments · Review fees") }
                         val visible=agenda.items.filter { isParent || it.kind!="FEE" }
                         if(visible.isEmpty()) Text("No dated items in this window.",style=MaterialTheme.typography.bodySmall)
                         visible.take(6).forEachIndexed { index, entry ->

@@ -12,14 +12,16 @@ export function buildFamilyAgenda(entries:readonly Entry[],parent:boolean,now=ne
   const through=last.toISOString().slice(0,10);
   const seen=new Set<string>();
   const rows:FamilyAgendaItem[]=[];
+  const overdueFees=new Set<string>();
   for(const e of entries) {
     if(!e.date || !Number.isFinite(e.date.getTime()) || (!parent && e.kind==="FEE")) continue;
     const day=e.date.toISOString().slice(0,10);
     const key=e.kind+":"+e.id;
+    if(day<today&&e.kind==="FEE"&&parent)overdueFees.add(key);
     if(day<today||day>through||seen.has(key))continue;
     seen.add(key);
     rows.push({id:key,title:e.title,date:day,kind:e.kind});
   }
   rows.sort((a,b)=>a.date.localeCompare(b.date)||priority[a.kind]-priority[b.kind]||a.id.localeCompare(b.id));
-  return {asOf:today,through,total:rows.length,items:rows.slice(0,20)};
+  return {asOf:today,through,total:rows.length,dueToday:rows.filter(row=>row.date===today).length,overdueFees:overdueFees.size,items:rows.slice(0,20)};
 }

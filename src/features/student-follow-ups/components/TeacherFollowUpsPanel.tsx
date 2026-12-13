@@ -11,7 +11,7 @@ import { useFollowUpData } from "../use-follow-up-data";
 
 export function TeacherFollowUpsPanel({ schoolSlug }: { schoolSlug: string }) {
   const [revision, setRevision] = useState(0);
-  const result = useFollowUpData<FollowUpList>("/api/v1/student-follow-ups?scope=week", revision);
+  const result = useFollowUpData<FollowUpList>("/api/v1/student-follow-ups?scope=action", revision);
   const due = result?.data?.followUps.slice(0, 5) ?? [];
 
   return (
@@ -20,10 +20,10 @@ export function TeacherFollowUpsPanel({ schoolSlug }: { schoolSlug: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <ClipboardList aria-hidden="true" className="size-5 text-primary" />
-            Student follow-ups due this week
+            Student follow-ups overdue or due in the next 7 days
           </h2>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/${schoolSlug}/student-follow-ups`}>View my follow-ups<ArrowRight aria-hidden="true" className="size-4" /></Link>
+            <Link href={`/${schoolSlug}/student-follow-ups?scope=action`}>View my follow-ups<ArrowRight aria-hidden="true" className="size-4" /></Link>
           </Button>
         </div>
         {!result ? (
@@ -34,10 +34,10 @@ export function TeacherFollowUpsPanel({ schoolSlug }: { schoolSlug: string }) {
             <Button type="button" variant="ghost" size="sm" onClick={() => setRevision((value) => value + 1)}>Try again</Button>
           </div>
         ) : due.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No open follow-ups due this week.</p>
+          <p className="mt-3 text-sm text-muted-foreground">No open follow-ups overdue or due in the next 7 days.</p>
         ) : (
           <>
-            <ul className="mt-3 list-none divide-y" aria-label="Follow-ups due this week">
+            <ul className="mt-3 list-none divide-y" aria-label="Follow-ups overdue or due in the next 7 days">
               {due.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export function TeacherFollowUpsPanel({ schoolSlug }: { schoolSlug: string }) {
               ))}
             </ul>
             {result.data && result.data.total > due.length && (
-              <p className="mt-1 text-sm text-muted-foreground">Showing {due.length} of {result.data.total} due this week.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Showing {due.length} of {result.data.total} overdue or due in the next 7 days.</p>
             )}
           </>
         )}

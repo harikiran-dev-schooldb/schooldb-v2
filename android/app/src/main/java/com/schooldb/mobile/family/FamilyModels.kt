@@ -274,7 +274,7 @@ data class FamilyDocument(
 )
 
 data class FamilyAgendaItem(val id:String,val title:String,val date:String,val kind:String)
-data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>)
+data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>,val dueToday:Int? = null,val overdueFees:Int? = null)
 
 data class FamilyStudentDetails(
     val attendanceAcademicYears: List<FamilyAcademicYear>,

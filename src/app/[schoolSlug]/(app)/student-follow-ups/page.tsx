@@ -23,5 +23,5 @@ export default async function Page({ params, searchParams }: Props) {
       }
     : undefined;
 
-  return <StudentFollowUpsPage schoolSlug={schoolSlug} origin={origin} />;
+  return <StudentFollowUpsPage key={`${schoolSlug}:${first(filters.scope) ?? ""}`} schoolSlug={schoolSlug} origin={origin} initialAction={first(filters.scope)==="action"} />;
 }

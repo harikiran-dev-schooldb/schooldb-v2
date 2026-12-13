@@ -459,7 +459,8 @@ class FamilyRepository(
                 repeat(entries.length()) { i -> entries.optJSONObject(i)?.let { entry ->
                     add(FamilyAgendaItem(entry.optString("id"),entry.optString("title"),entry.optString("date"),entry.optString("kind")))
                 } }
-            })
+            }, if (summary.has("dueToday")) summary.optInt("dueToday") else null,
+            if (summary.has("overdueFees")) summary.optInt("overdueFees") else null)
         }
         return FamilyStudentDetails(
             attendanceAcademicYears = attendanceAcademicYears,
