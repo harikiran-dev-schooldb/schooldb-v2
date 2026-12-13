@@ -300,7 +300,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
     };
   }, [mode, studentId, form]);
 
-  async function onSubmit(values: StudentFormOutput) {
+  async function onSubmit() {
     try {
       setLoading(true);
       const isCreate = mode === "create";
@@ -309,7 +309,7 @@ export function StudentForm({ mode, studentId, onSuccess }: Props) {
         {
           method: isCreate ? "POST" : "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(values),
+          body: JSON.stringify(form.getValues()),
         },
       );
       const result = await res.json();

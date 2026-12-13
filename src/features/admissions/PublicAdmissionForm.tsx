@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import {FormField} from "@/components/common/forms";
+import {useFormProtection} from "@/components/common/forms/form-protection";
 import {
   CheckCircle2,
   ChevronRight,
@@ -11,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -49,9 +50,12 @@ export function PublicAdmissionForm({
   const [applicationConsent, setApplicationConsent] = useState(false);
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dirty,setDirty]=useState(false);
+  const submittingRef=useRef(false);
   const [error, setError] = useState("");
   const [applicationNo, setApplicationNo] = useState("");
   const [submissionMobile, setSubmissionMobile] = useState("");
+  useFormProtection(!applicationNo&&(dirty||Boolean(classId)||Boolean(dob)),submitting);
   const sections = useMemo(
     () => school.classes.find((item) => item.id === classId)?.sections ?? [],
     [classId, school.classes],
@@ -64,11 +68,13 @@ export function PublicAdmissionForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(submittingRef.current)return;
     setError("");
     if (eligibility.status === "INELIGIBLE" || eligibility.status === "INVALID_DATE") {
       setError("Check the date of birth and selected class against the school age limits.");
       return;
     }
+    submittingRef.current=true;
     setSubmitting(true);
     const form = new FormData(event.currentTarget);
     const body = Object.fromEntries(form);
@@ -103,6 +109,7 @@ export function PublicAdmissionForm({
           : "Unable to submit the application.",
       );
     } finally {
+      submittingRef.current=false;
       setSubmitting(false);
     }
   }
@@ -134,13 +141,14 @@ export function PublicAdmissionForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} onChange={()=>setDirty(true)} className="space-y-6">
+      <p className="text-xs text-muted-foreground"><span className="text-red-600 dark:text-red-400">*</span> Mandatory fields</p>
       <FormSection
         title="Applying for"
         description={`Admissions for ${academicYear?.name ?? "the active academic year"}`}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Class" required>
+          <FormField label="Class" required>
             <Select
               value={classId}
               onValueChange={(value) => {
@@ -160,8 +168,8 @@ export function PublicAdmissionForm({
                 ))}
               </SelectContent>
             </Select>
-          </Field>
-          <Field label="Preferred section (optional)">
+          </FormField>
+          <FormField label="Preferred section (optional)">
             <Select
               value={sectionId}
               onValueChange={setSectionId}
@@ -178,7 +186,7 @@ export function PublicAdmissionForm({
                 ))}
               </SelectContent>
             </Select>
-          </Field>
+          </FormField>
         </div>
       </FormSection>
       <FormSection
@@ -186,10 +194,10 @@ export function PublicAdmissionForm({
         description="Enter details exactly as shown on official records."
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Student full name" required>
+          <FormField label="Student full name" required>
             <Input name="studentName" required className="h-12 bg-white" />
-          </Field>
-          <Field label="Date of birth" required>
+          </FormField>
+          <FormField label="Date of birth" required>
             <Input name="dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} required className="h-12 bg-white" />
             {exactAge && <p className="text-xs text-slate-600">Age: {exactAge.years}y {exactAge.months}m {exactAge.days}d · Eligible classes: {eligibleClasses.map(c=>c.name).join(", ") || "No matching configured rule"}</p>}
             {dob && classId && agePolicy && eligibility.status !== "UNCONFIGURED" && (
@@ -198,8 +206,8 @@ export function PublicAdmissionForm({
                 {eligibility.status === "ELIGIBLE" ? "Meets class age limits." : "Does not meet class age limits. Contact the school."}
               </p>
             )}
-          </Field>
-          <Field label="Gender" required>
+          </FormField>
+          <FormField label="Gender" required>
             <Select value={gender} onValueChange={setGender}>
               <SelectTrigger className="h-12 bg-white">
                 <SelectValue />
@@ -210,21 +218,21 @@ export function PublicAdmissionForm({
                 <SelectItem value="OTHER">Other</SelectItem>
               </SelectContent>
             </Select>
-          </Field>
-          <Field label="Previous school (optional)">
+          </FormField>
+          <FormField label="Previous school (optional)">
             <Input name="previousSchool" className="h-12 bg-white" />
-          </Field>
-          <Field label="Aadhaar number (optional)">
+          </FormField>
+          <FormField label="Aadhaar number (optional)">
             <Input
               name="studentAadhar"
               inputMode="numeric"
               maxLength={12}
               className="h-12 bg-white"
             />
-          </Field>
-          <Field label="APAAR ID (optional)">
+          </FormField>
+          <FormField label="APAAR ID (optional)">
             <Input name="apaarId" className="h-12 bg-white" />
-          </Field>
+          </FormField>
         </div>
       </FormSection>
       <FormSection
@@ -232,10 +240,10 @@ export function PublicAdmissionForm({
         description="At least one parent or guardian name and 10-digit mobile number is required."
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Father name">
+          <FormField label="Father name">
             <Input name="fatherName" className="h-12 bg-white" />
-          </Field>
-          <Field label="Father mobile">
+          </FormField>
+          <FormField label="Father mobile">
             <Input
               name="fatherPhone"
               type="tel"
@@ -243,11 +251,11 @@ export function PublicAdmissionForm({
               maxLength={10}
               className="h-12 bg-white"
             />
-          </Field>
-          <Field label="Mother name">
+          </FormField>
+          <FormField label="Mother name">
             <Input name="motherName" className="h-12 bg-white" />
-          </Field>
-          <Field label="Mother mobile">
+          </FormField>
+          <FormField label="Mother mobile">
             <Input
               name="motherPhone"
               type="tel"
@@ -255,11 +263,11 @@ export function PublicAdmissionForm({
               maxLength={10}
               className="h-12 bg-white"
             />
-          </Field>
-          <Field label="Guardian name">
+          </FormField>
+          <FormField label="Guardian name">
             <Input name="guardianName" className="h-12 bg-white" />
-          </Field>
-          <Field label="Guardian mobile">
+          </FormField>
+          <FormField label="Guardian mobile">
             <Input
               name="guardianPhone"
               type="tel"
@@ -267,13 +275,13 @@ export function PublicAdmissionForm({
               maxLength={10}
               className="h-12 bg-white"
             />
-          </Field>
-          <Field label="Guardian relationship">
+          </FormField>
+          <FormField label="Guardian relationship">
             <Input name="guardianRelation" className="h-12 bg-white" />
-          </Field>
-          <Field label="Email (optional)">
+          </FormField>
+          <FormField label="Email (optional)">
             <Input name="email" type="email" className="h-12 bg-white" />
-          </Field>
+          </FormField>
         </div>
       </FormSection>
       <FormSection
@@ -281,29 +289,29 @@ export function PublicAdmissionForm({
         description="These details help the school prepare the admission record."
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Address">
+          <FormField label="Address">
             <Textarea name="address" className="min-h-24 bg-white" />
-          </Field>
-          <Field label="Medical conditions (optional)">
+          </FormField>
+          <FormField label="Medical conditions (optional)">
             <Textarea name="medicalConditions" className="min-h-24 bg-white" />
-          </Field>
-          <Field label="City">
+          </FormField>
+          <FormField label="City">
             <Input name="city" className="h-12 bg-white" />
-          </Field>
-          <Field label="District">
+          </FormField>
+          <FormField label="District">
             <Input name="district" className="h-12 bg-white" />
-          </Field>
-          <Field label="State">
+          </FormField>
+          <FormField label="State">
             <Input name="state" className="h-12 bg-white" />
-          </Field>
-          <Field label="PIN code">
+          </FormField>
+          <FormField label="PIN code">
             <Input
               name="pincode"
               inputMode="numeric"
               maxLength={6}
               className="h-12 bg-white"
             />
-          </Field>
+          </FormField>
         </div>
         <label className="mt-5 flex items-center gap-3 rounded-xl border bg-white p-4 text-sm font-medium">
           <Checkbox
@@ -389,22 +397,4 @@ function FormSection({
   );
 }
 
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label className="text-sm font-bold text-slate-700">
-        {label}
-        {required && <span className="text-red-500"> *</span>}
-      </Label>
-      {children}
-    </div>
-  );
-}
+

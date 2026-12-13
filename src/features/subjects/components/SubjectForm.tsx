@@ -191,7 +191,7 @@ export function SubjectForm({ mode, subjectId, onSuccess }: Props) {
         </FormField>
       </div>
 
-      <FormField label="Subject Type">
+      <FormField label="Subject Type" required>
         <Select
           value={subjectType}
           onValueChange={(value) =>

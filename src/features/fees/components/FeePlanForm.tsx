@@ -203,6 +203,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           ) ?? false;
 
         setHasGeneratedInstallments(hasInstallments);
+        setCustomInstallments(Object.fromEntries((plan.items??[]).map((item:{customInstallments?:Array<{name:string;amount:string|number;dueDate:string;sequence:number;periodStart:string|null;periodEnd:string|null}>},index:number)=>[index,(item.customInstallments??[]).map(row=>({...row,amount:Number(row.amount),dueDate:row.dueDate.slice(0,10),periodStart:row.periodStart?.slice(0,10)??"",periodEnd:row.periodEnd?.slice(0,10)??""}))])));
 
         form.reset({
           academicYearId: plan.academicYearId,
@@ -406,7 +407,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
   async function onSubmit(values: FeePlanInput) {
     try {
-      if (mode==="create" && !validateCustomInstallments(values)) {
+      if (!hasGeneratedInstallments && !validateCustomInstallments(values)) {
         return;
       }
 
@@ -426,7 +427,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           "Content-Type": "application/json",
         },
 
-        body: JSON.stringify(mode==="create"?{...values,items:values.items.map((item,index)=>({...item,customInstallments:item.frequency==="CUSTOM"?getCustomInstallments(index):undefined}))}:values),
+        body: JSON.stringify(!hasGeneratedInstallments?{...values,items:values.items.map((item,index)=>({...item,customInstallments:item.frequency==="CUSTOM"?getCustomInstallments(index):undefined}))}:values),
       });
 
       const result = await response.json();
@@ -456,9 +457,9 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Academic Year */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Academic Year <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+        <label htmlFor="fee-plan-academic-year" className="text-sm font-medium">Academic Year <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
-        <select
+        <select id="fee-plan-academic-year" aria-required="true"
           disabled={mode === "edit"}
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
           {...form.register("academicYearId")}
@@ -476,18 +477,18 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
       {/* Name */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Fee Plan Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+        <label htmlFor="fee-plan-name" className="text-sm font-medium">Fee Plan Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
-        <Input placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
+        <Input id="fee-plan-name" aria-required="true" aria-invalid={Boolean(form.formState.errors.name)} placeholder="LKG Fee Plan 2026-27" {...form.register("name")} />
       </div>
 
       {/* Description */}
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Description</label>
+        <label htmlFor="fee-plan-description" className="text-sm font-medium">Description</label>
 
         <Textarea
-          placeholder="Describe this fee plan..."
+          id="fee-plan-description" placeholder="Describe this fee plan..."
           {...form.register("description")}
         />
       </div>
@@ -529,7 +530,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
           <p className="font-medium">🔒 Fee structure locked</p>
 
           <p className="mt-1 text-muted-foreground">
-            Installments have already been generated for this fee plan. Fee
+            Installments have already been configured or generated for this fee plan. Fee
             category, frequency, amount, and mandatory status cannot be changed.
           </p>
         </div>
@@ -568,12 +569,12 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
               {/* Category */}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Fee Category <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                <label htmlFor={`fee-item-${field.id}-category`} className="text-sm font-medium">Fee Category <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                 <select
                   disabled={hasGeneratedInstallments}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  {...form.register(`items.${index}.feeCategoryId`)}
+                  id={`fee-item-${field.id}-category`} aria-required="true" {...form.register(`items.${index}.feeCategoryId`)}
                 >
                   <option value="">Select category</option>
 
@@ -588,12 +589,12 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
               {/* Frequency */}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Frequency <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                <label htmlFor={`fee-item-${field.id}-frequency`} className="text-sm font-medium">Frequency <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                 <select
                   disabled={hasGeneratedInstallments}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  {...form.register(`items.${index}.frequency`)}
+                  id={`fee-item-${field.id}-frequency`} aria-required="true" {...form.register(`items.${index}.frequency`)}
                 >
                   {frequencies.map((frequencyOption) => (
                     <option
@@ -610,14 +611,14 @@ export function FeePlanForm({ mode, feePlanId, onSuccess }: Props) {
 
               {frequency !== "CUSTOM" && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
+                  <label htmlFor={`fee-item-${field.id}-amount`} className="text-sm font-medium">Amount <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span></label>
 
                   <Input
                     type="number"
                     min="0"
                     step="0.01"
                     disabled={hasGeneratedInstallments}
-                    {...form.register(`items.${index}.amount`, {
+                    id={`fee-item-${field.id}-amount`} aria-required="true" {...form.register(`items.${index}.amount`, {
                       valueAsNumber: true,
                     })}
                   />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import {useFormProtection} from "@/components/common/forms/form-protection";
 import Script from "next/script";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -298,6 +299,7 @@ function PaymentForm({
   const submittingRef=useRef(false);
   const manualAttempt=useRef<{key:string;payload:string}|null>(null);
   const onlineAttempt=useRef<{key:string;payload:string}|null>(null);
+  useFormProtection(Boolean(referenceNo||remarks||cashfreeOrder),loading||checkingCashfree||openingCashfree);
 
   /* ------------------------------------------------------------------------ */
   /* Selected installments                                                    */

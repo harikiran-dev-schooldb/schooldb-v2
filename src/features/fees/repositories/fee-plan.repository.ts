@@ -61,6 +61,7 @@ export const feePlanRepository = {
         items: {
   include: {
     feeCategory: true,
+    customInstallments: {orderBy:{sequence:"asc"}},
     _count: {
       select: {
         installments: true,
@@ -195,7 +196,7 @@ export const feePlanRepository = {
   schoolId: string,
   input: FeePlanInput,
 ) {
-  return prisma.$transaction(async (tx) => {
+  return runSerializableTransaction(async (tx) => {
     const existing = await tx.feePlan.findFirst({
       where: {
         id,
@@ -223,6 +224,9 @@ export const feePlanRepository = {
       (item) => item._count.installments > 0||item._count.customInstallments>0,
     );
 
+    const year=await tx.academicYear.findFirst({where:{id:input.academicYearId,schoolId},select:{startDate:true,endDate:true}});
+    if(!year)throw Error("Academic year not found.");
+    if(hasInstallments&&existing.academicYearId!==input.academicYearId)throw Error("The academic year of a configured fee plan cannot be changed.");
     // Always update the plan itself and classes.
     await tx.feePlanClass.deleteMany({
       where: {
@@ -327,6 +331,7 @@ export const feePlanRepository = {
 
               mandatory:
                 item.mandatory ?? true,
+              customInstallments:item.frequency==="CUSTOM"?{create:validatedCustomSchedule(item.customInstallments??[],item.amount,year)}:undefined,
             }),
           ),
         },
