@@ -12,7 +12,7 @@ import {
   managedClerkIdentifiers,
   normalizeIndianMobile,
   normalizeLoginEmail,
-  useSchoolDbStudentIdentifiers,
+  shouldUseSchoolDbStudentIdentifiers,
 } from "./otp-identifiers";
 
 type ManagedRole = "STUDENT" | "TEACHER";
@@ -82,7 +82,7 @@ async function ensureManagedAccount(input: ManagedAccountInput) {
   // Student contacts may be shared by siblings or an existing staff account.
   // SchoolDB verifies those contacts before issuing the student-specific Clerk
   // sign-in ticket. Never claim another Clerk user's email or phone.
-  const schoolDbStudentIdentity = useSchoolDbStudentIdentifiers({
+  const schoolDbStudentIdentity = shouldUseSchoolDbStudentIdentifiers({
     role: input.role,
     existingEmails: clerkUser?.emailAddresses.map((item) => item.emailAddress),
     existingPhones: clerkUser?.phoneNumbers.map((item) => item.phoneNumber),
