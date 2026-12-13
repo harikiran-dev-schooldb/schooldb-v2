@@ -39,7 +39,7 @@ class AuthViewModel(
                 combine(Clerk.isInitialized, Clerk.sessionFlow) { initialized, session ->
                     initialized to (session?.status == Session.SessionStatus.ACTIVE)
                 }.collect { (initialized, signedIn) ->
-                    if (signedIn) {
+                    if (signedIn && !_uiState.value.loading) {
                         _uiState.value = AuthUiState(AuthStep.SignedIn)
                     } else if (initialized && _uiState.value.step is AuthStep.SignedIn) {
                         _uiState.value = AuthUiState()
@@ -105,7 +105,10 @@ class AuthViewModel(
                 else -> "Google sign-in couldn’t be completed. Try again or use email OTP."
             })
         }
-        runRequest { finishSignIn(repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier), attempt.school) }
+        runRequest {
+            val result = repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier)
+            finishSignIn(result.token, attempt.school, result.switchProof)
+        }
     }
 
     fun sendEmailOtp(schoolSlug: String, email: String) {
@@ -243,8 +246,8 @@ class AuthViewModel(
         _uiState.value = _uiState.value.copy(loading = false, message = message)
     }
 
-    private suspend fun finishSignIn(ticket: String, schoolCode: String) {
-        sessionManager.activate(ticket)
+    private suspend fun finishSignIn(ticket: String, schoolCode: String, switchProof: String? = null) {
+        sessionManager.activate(ticket, switchProof)
         withContext(Dispatchers.Main.immediate) {
             AppPreferences.rememberSchoolCode(schoolCode)
             _uiState.value = AuthUiState(AuthStep.SignedIn)
