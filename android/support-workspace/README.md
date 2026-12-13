@@ -13,3 +13,7 @@ The unified Android app uses the production-approved application ID `com.schoold
 - Keep the currently published Support app available until the unified update passes all release gates.
 
 Do not release solely on the basis of source changes; passing builds and device tests are required.
+
+## Shared UI
+
+The original main SchoolDB Material theme and workspace navigation now live in `src/main/java/com/schooldb/mobile/`. The main Android app imports those same components, and Support delegates to them instead of maintaining a second theme and navigation implementation. Legacy Support tests compile the same shared files. Build the unified app only from `android/`.
