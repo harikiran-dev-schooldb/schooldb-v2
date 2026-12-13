@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const houseCodeMap=new Map(houses.filter(h=>h.code).map(h=>[h.code!,h.id]));
 
     const admissionNos=[...new Set(normalized.map(r=>r.admissionNo))];
-    const students=await prisma.student.findMany({where:{schoolId:tenant.schoolId,status:"ACTIVE",admissionNo:{in:admissionNos}},select:{id:true,admissionNo:true}});
+    const students=await prisma.student.findMany({where:{schoolId:tenant.schoolId,status:"ACTIVE",admissionNumberReused:false,archivedAdmissionNo:null,admissionNo:{in:admissionNos}},select:{id:true,admissionNo:true}});
     const studentMap=new Map(students.map(s=>[s.admissionNo,s.id]));
 
     const errors:string[]=[];
