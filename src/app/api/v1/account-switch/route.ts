@@ -11,6 +11,7 @@ import { requireMembership } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 const switchSchema = z.object({ accountId: z.string().min(1).max(128) });
 const bindSchema = z.object({ action: z.literal("bind-google"), proof: z.string().max(2500).optional() });
@@ -116,6 +117,15 @@ export async function POST(request: NextRequest) {
     const parsed = switchSchema.safeParse(body);
     if (!parsed.success) throw new ApiError(400, "Choose an account to continue.");
     const { membership, accounts, google } = await availableAccounts();
+    if (google) {
+      const origin = request.headers.get("origin");
+      if ((origin !== null && origin !== GOOGLE_ORIGIN) ||
+        (origin === null && !request.headers.get("authorization")?.startsWith("Bearer "))) throw expired();
+      const { sessionId } = await auth();
+      if (!sessionId || !(await consumeRateLimit("google-account-switch", sessionId, 30, 60_000)).allowed) {
+        throw new ApiError(429, "Too many account switches. Try again shortly.");
+      }
+    }
     const account = accounts.find(item => item.id === parsed.data.accountId);
     if (!account) throw new ApiError(403, "You cannot switch to this account.");
     if (account.id === membership.userId) return ApiResponse.success({ current: true, token: null });
@@ -129,6 +139,15 @@ export async function POST(request: NextRequest) {
     const switchProof = google ? createGoogleSwitchProof({
       schoolSlug: membership.school.slug, userId: account.id, email: google.email, grantExpires: google.expires,
     }, google.secret) : undefined;
+    if (google) {
+      await prisma.auditLog.create({ data: {
+        schoolId: membership.schoolId, actorUserId: membership.userId,
+        actorName: [membership.user.firstName, membership.user.lastName].filter(Boolean).join(" ") || "Student",
+        actorRole: membership.role, module: "SYSTEM", action: "UPDATE",
+        entityType: "GOOGLE_ACCOUNT_SWITCH", entityId: account.id,
+        summary: "Student account switched using a session-bound verified Google email.",
+      } }).catch(() => console.error("Google account switch audit write failed"));
+    }
     const response = ApiResponse.success({ current: false, token: ticket.token, switchProof });
     response.headers.set("Cache-Control", "no-store");
     return response;
