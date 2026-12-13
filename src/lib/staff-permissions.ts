@@ -284,6 +284,9 @@ export function permissionPolicyForRequest(
     return permissionModule ? { modules: [permissionModule], required, route } : null;
   }
 
+  // A concern submission does not grant write access to the student profile.
+  // The care handler independently enforces role, tenant, and assigned-student checks.
+  if (method === "POST" && /^\/api\/v1\/students\/[^/]+\/care$/.test(pathname)) return { modules: ["STUDENTS" as const], required: "VIEW" as const, route: null };
   const rule = API_ACCESS_RULES.find(({ prefix }) => matchesApiPrefix(pathname, prefix));
   if (!rule) return null;
   const readOnly = !method || method === "GET" || method === "HEAD";
