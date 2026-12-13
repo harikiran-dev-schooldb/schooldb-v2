@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
+import { chooseFeeEnrollment } from "@/lib/fee-academic-year";
 
 export async function GET(req: Request) {
   return apiHandler(async () => {
@@ -40,11 +41,7 @@ export async function GET(req: Request) {
       return ApiResponse.error("Active or alumni student not found.", 404);
     }
 
-    const enrollment = requestedYear
-      ? student.enrollments.find(row => row.academicYearId === requestedYear)
-      : student.enrollments.find(row => row.active && row.academicYear.active)
-        ?? student.enrollments.find(row => row.academicYear.active)
-        ?? student.enrollments[0];
+    const enrollment = chooseFeeEnrollment(student.enrollments, requestedYear);
 
     if (!enrollment) {
       return ApiResponse.error(

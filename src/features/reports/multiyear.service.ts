@@ -20,7 +20,7 @@ export async function getMultiYearComparison(schoolId:string,scope:Scope,permiss
  if(!current||!previous)return null;
  const metrics:ComparisonRow[]=[];
  function add(label:string,prior:number|null,next:number|null,unit=""){metrics.push({label,previous:prior,current:next,change:difference(next,prior),unit});}
- if(permissions.students)add("Enrollment strength (year roster)",previous.students.total,current.students.total);
+ if(permissions.students)add("Enrollment strength (recorded past / active current)",previous.students.total,current.students.total);
  if(permissions.attendance)add("Attendance",previous.attendance.total?previous.attendance.percentage:null,current.attendance.total?current.attendance.percentage:null,"%");
  if(permissions.academics){add("Average numeric marks",previous.academics.marks?previous.academics.averagePercentage:null,current.academics.marks?current.academics.averagePercentage:null,"%");add("Subject mark pass rate",previous.academics.marks?previous.academics.passPercentage:null,current.academics.marks?current.academics.passPercentage:null,"%");}
  if(permissions.finance){add("Successful receipts in period",previous.fees.payments,current.fees.payments);add("Collected in period",previous.fees.collected,current.fees.collected,"INR");add("Year ledger payable (current snapshot)",previous.fees.payable,current.fees.payable,"INR");add("Year ledger balance (current snapshot)",previous.fees.outstanding,current.fees.outstanding,"INR");}
