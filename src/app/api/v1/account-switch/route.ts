@@ -30,10 +30,10 @@ async function availableAccounts() {
   const secret = process.env.CLERK_SECRET_KEY;
   if (!secret) throw new ApiError(503, "Account switching is unavailable.");
   const grant = await prisma.googleAccountSwitchGrant.findUnique({
-    where: { schoolId_sessionHash: { schoolId: membership.schoolId, sessionHash: switchDigest(secret, "session", sessionId) } },
+    where: { sessionHash: switchDigest(secret, "session", sessionId) },
   });
   if (grant) {
-    if (grant.userId !== membership.userId || membership.role !== "STUDENT" ||
+    if (grant.schoolId !== membership.schoolId || grant.userId !== membership.userId || membership.role !== "STUDENT" ||
       grant.expiresAt.getTime() <= Date.now() || !(await googleAllowed(membership.schoolId))) throw expired();
     const student = await prisma.student.findFirst({
       where: { schoolId: membership.schoolId, clerkId: membership.user.clerkUserId, status: "ACTIVE" },
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
       if ((origin !== null && origin !== GOOGLE_ORIGIN) ||
         (origin === null && !request.headers.get("authorization")?.startsWith("Bearer "))) throw expired();
       const { sessionId } = await auth();
-      if (!sessionId || !(await consumeRateLimit("google-account-switch", sessionId, 30, 60_000)).allowed) {
+      if (!sessionId || !(await consumeRateLimit("google-account-switch", membership.schoolId + ":" + switchDigest(google.secret, "email", google.email), 30, 60_000)).allowed) {
         throw new ApiError(429, "Too many account switches. Try again shortly.");
       }
     }
