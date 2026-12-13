@@ -52,7 +52,7 @@ export function ConfidentialStudentCare({ studentId, schoolSlug, canReview, acti
     } catch { toast.error("Unable to save. Check permissions and try again."); return false; }
     finally { setBusy(false); }
   }
-  return <div className="space-y-4">
+  return <div className="space-y-4 print:hidden">
     {active && <form className="premium-card space-y-3 rounded-xl p-4" onSubmit={async event => {
       event.preventDefault();
       if (await save("POST", { category, observation: observation.trim() })) setObservation("");
