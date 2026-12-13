@@ -15,6 +15,7 @@ export function ConfidentialStudentCare({ studentId, schoolSlug, canReview, acti
   const [category, setCategory] = useState<string>("ATTENDANCE");
   const [observation, setObservation] = useState("");
   const [rows, setRows] = useState<Concern[]>([]);
+  const [audit, setAudit] = useState<{ id: string; actorName: string; actorRole: string; action: string; createdAt: string }[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(canReview);
@@ -28,9 +29,9 @@ export function ConfidentialStudentCare({ studentId, schoolSlug, canReview, acti
       const result = await response.json();
       if (signal?.aborted) return;
       if (!response.ok || !result.success) throw new Error("Unable to load confidential records.");
-      setRows(result.data.concerns); setHasMore(Boolean(result.data.hasMore));
+      setRows(result.data.concerns); setAudit(result.data.audit ?? []); setHasMore(Boolean(result.data.hasMore));
     } catch {
-      if (!signal?.aborted) { setRows([]); setError("Unable to load confidential records. Try again."); }
+      if (!signal?.aborted) { setRows([]); setAudit([]); setError("Unable to load confidential records. Try again."); }
     } finally { if (!signal?.aborted) setLoading(false); }
   }, [canReview, schoolSlug, url]);
   useEffect(() => {
@@ -67,6 +68,7 @@ export function ConfidentialStudentCare({ studentId, schoolSlug, canReview, acti
       <div className="flex items-center justify-between"><h3 className="font-semibold">Confidential care history</h3><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void load()}>Refresh</Button></div>
       {loading ? <p role="status">Loading confidential records…</p> : error ? <p role="alert">{error}</p> : !rows.length ? <p className="text-sm text-muted-foreground">No concerns recorded.</p> : rows.map(row => <ConcernEditor key={row.id + row.status + row.actionNote + row.followUpDate} row={row} busy={busy} save={data => save("PATCH", data)} />)}
       {hasMore && <p className="text-sm text-muted-foreground">Showing latest 100 concerns; older records are retained.</p>}
+      {!error && !loading && <details className="premium-card rounded-xl p-4"><summary className="cursor-pointer font-semibold">Recent private access history</summary><div className="mt-2 space-y-2">{audit.map(entry => <p key={entry.id} className="text-sm">{entry.actorName} · {label(entry.action)} · {new Date(entry.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>)}</div></details>}
     </section>}
   </div>;
 }
