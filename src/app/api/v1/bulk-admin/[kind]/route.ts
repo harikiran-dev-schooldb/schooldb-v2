@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api";
-import { recordAuditLog } from "@/lib/audit";
+import { writeAuditLog } from "@/lib/audit";
+import { canAccessAdminImport } from "@/features/bulk/admin-import-access";
+import { validImportRows, MAX_IMPORT_BYTES, safeCsvCell, parseImportDate } from "@/features/bulk/admin-import-core";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ApiResponse } from "@/lib/response";
@@ -9,16 +11,12 @@ type Context = { params: Promise<{ kind: string }> };
 type Row = Record<string, string>;
 const kinds = new Set(["inventory", "expenses", "calendar", "parent-links", "salary-structures"]);
 const paymentModes = new Set(["CASH", "UPI", "CARD", "BANK_TRANSFER", "CHEQUE", "ONLINE"]);
-const date = (value: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return parsed.toISOString().slice(0, 10) === value ? parsed : null;
-};
+const date = parseImportDate;
 const number = (value: string) => value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 const csv = (rows: Row[]) => {
   if (!rows.length) return "";
-  const headers = Object.keys(rows[0]); const escape = (v: string) => /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
-  return [headers.join(","), ...rows.map((row) => headers.map((h) => escape(row[h] ?? "")).join(","))].join("\n");
+  const headers = Object.keys(rows[0]);
+  return [headers.join(","), ...rows.map(row=>headers.map(h=>safeCsvCell(row[h]??"")).join(","))].join("\n");
 };
 
 async function validate(kind: string, rows: Row[], schoolId: string) {
@@ -43,9 +41,16 @@ export async function POST(request: Request, { params }: Context) {
   return apiHandler(async () => {
     const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]); const { kind } = await params;
     if (!kinds.has(kind)) return ApiResponse.error("Unsupported import type.", 404);
-    const body = await request.json() as { rows?: Row[]; dryRun?: boolean }; const rows = Array.isArray(body.rows) ? body.rows : [];
+    if(!canAccessAdminImport(member,kind,true))return ApiResponse.error("Import not enabled for this school.",403);
+    const raw=await request.text();
+    if(new TextEncoder().encode(raw).length>MAX_IMPORT_BYTES)return ApiResponse.error("Import payload exceeds 2 MB.",413);
+    let body:unknown;
+    try{body=JSON.parse(raw);}catch{return ApiResponse.error("Invalid import JSON.",400);}
+    if(!body||typeof body!=="object"||Array.isArray(body)||!("rows" in body)||!validImportRows(body.rows)||("dryRun" in body&&typeof body.dryRun!=="boolean"))return ApiResponse.error("Invalid import rows. Use 1–1,000 rows with bounded text cells.",400);
+    const rows=body.rows;
+    const dryRun="dryRun" in body&&body.dryRun===true;
     const errors = await validate(kind, rows, member.schoolId);
-    if (body.dryRun) return ApiResponse.success({ valid: errors.length === 0, errors, total: rows.length });
+    if (dryRun) return ApiResponse.success({ valid: errors.length === 0, errors, total: rows.length });
     if (errors.length) return ApiResponse.error(`Import validation failed on ${errors.length} row(s). Run a dry run for details.`, 400);
     const ids = await prisma.$transaction(async (tx) => {
       const created: string[] = [];
@@ -56,15 +61,16 @@ export async function POST(request: Request, { params }: Context) {
         if (kind === "parent-links") { const parent = await tx.user.findFirstOrThrow({ where: { email: { equals: r.parentEmail.trim(), mode: "insensitive" }, memberships: { some: { schoolId: member.schoolId, role: "PARENT", isActive: true } } }, select: { id: true } }); const student = await tx.student.findFirstOrThrow({ where: { schoolId: member.schoolId, admissionNo: { equals: r.admissionNo.trim(), mode: "insensitive" } }, select: { id: true } }); created.push((await tx.parentStudentLink.create({ data: { schoolId: member.schoolId, parentUserId: parent.id, studentId: student.id, relationship: r.relationship?.trim() || null } })).id); }
         if (kind === "salary-structures") { const teacher = await tx.teacher.findFirstOrThrow({ where: { schoolId: member.schoolId, employeeId: { equals: r.employeeId.trim(), mode: "insensitive" } }, select: { id: true } }); created.push((await tx.salaryStructure.create({ data: { schoolId: member.schoolId, teacherId: teacher.id, effectiveFrom: date(r.effectiveFrom)!, basicSalary: Number(r.basicSalary), allowances: JSON.parse(r.allowances || "{}"), deductions: JSON.parse(r.deductions || "{}"), createdBy: member.userId } })).id); }
       }
+      await writeAuditLog(tx,{ actor: member, module: "SYSTEM", action: "IMPORT", entityType: kind, summary: `Imported ${created.length} ${kind} records.`, metadata: { kind, createdIds: created, created: created.length, snapshotAt: new Date().toISOString(), rollbackAvailable: true, bulkAdmin: true } });
       return created;
-    }, { timeout: 30_000 });
-    await recordAuditLog({ actor: member, module: "SYSTEM", action: "IMPORT", entityType: kind, summary: `Imported ${ids.length} ${kind} records.`, metadata: { kind, createdIds: ids, created: ids.length, rollbackAvailable: true, bulkAdmin: true } });
+    }, { timeout: 30_000, isolationLevel:"Serializable" });
     return ApiResponse.success({ created: ids.length }, `${ids.length} records imported.`);
   });
 }
 
 export async function GET(_request: Request, { params }: Context) {
   const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]); const { kind } = await params; if (!kinds.has(kind)) return new NextResponse("Unsupported export", { status: 404 });
+  if(!canAccessAdminImport(member,kind,false))return new NextResponse("Export not enabled for this school.",{status:403});
   let rows: Row[] = [];
   if (kind === "inventory") rows = (await prisma.inventoryItem.findMany({ where: { schoolId: member.schoolId }, orderBy: { assetCode: "asc" } })).map((r) => ({ assetCode: r.assetCode, name: r.name, category: r.category, location: r.location ?? "", quantity: String(r.quantity), reorderLevel: String(r.reorderLevel), unitCost: r.unitCost?.toString() ?? "", condition: r.condition, custodian: r.custodian ?? "" }));
   if (kind === "expenses") rows = (await prisma.expense.findMany({ where: { schoolId: member.schoolId }, orderBy: { expenseDate: "desc" } })).map((r) => ({ category: r.category, description: r.description, vendor: r.vendor ?? "", amount: r.amount.toString(), expenseDate: r.expenseDate.toISOString().slice(0, 10), paymentMode: r.paymentMode, referenceNo: r.referenceNo ?? "", remarks: r.remarks ?? "" }));

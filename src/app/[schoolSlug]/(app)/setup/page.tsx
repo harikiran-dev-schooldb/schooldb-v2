@@ -204,6 +204,7 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
         </CardContent>
       </Card>
 
+      {canOpen("bulk-operations")&&<Card><CardContent className="space-y-3 p-5"><h2 className="font-semibold">Bring an existing school into SchoolDB</h2><p className="text-sm text-muted-foreground">Work in dependency order. Download templates, validate a small batch, compare counts and confirm before importing more records. Never upload a real school file to a demo workspace.</p><div className="grid gap-2 sm:grid-cols-2">{[["bulk-operations/classes","1 · Classes and sections"],["bulk-operations/subjects","2 · Subjects"],["bulk-operations/teachers","3 · Teachers"],["bulk-operations/students","4 · Student records"],["bulk-operations/fee-plans","5 · Fee plans"],["bulk-operations/fee-assignments","6 · Fee assignments"],["bulk-operations/admin/parent-links","7 · Verified parent links"]].filter(([route])=>canOpen(route)).map(([route,label])=><Link key={route} href={linkTo(route)} className="rounded-lg border p-3 text-sm font-medium hover:bg-muted/40">{label}</Link>)}</div></CardContent></Card>}
       {checks.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {checks.map((check) => (

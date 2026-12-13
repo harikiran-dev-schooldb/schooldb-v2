@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { enrollmentIntegrity, examIntegrity } from "../src/features/unified-operations/integrity.ts";
 import { financialEvidence, repeatedFailures } from "../src/features/unified-operations/queries.ts";
 import { readImprovementEvidence } from "../src/features/student-follow-ups/improvement-query.ts";
 
@@ -53,6 +54,12 @@ try {
   await client.query("BEGIN");
   const a=await schoolFixture("Unified A",3);
   const b=await schoolFixture("Unified B",1);
+  assert.deepEqual(await enrollmentIntegrity(query,a.schoolId),{placement:0,promotion:0,missing:0});
+  assert.equal(await examIntegrity(query,a.schoolId),0);
+  await client.query('UPDATE "StudentExamMark" SET "marksObtained"=120 WHERE "studentEnrollmentId"=$1 AND "examScheduleId"=$2',[b.enrollments[0],b.schedules[0]]);
+  assert.equal(await examIntegrity(query,a.schoolId),0);
+  assert.equal(await examIntegrity(query,b.schoolId),1);
+  await client.query('UPDATE "StudentExamMark" SET "marksObtained"=20 WHERE "studentEnrollmentId"=$1 AND "examScheduleId"=$2',[b.enrollments[0],b.schedules[0]]);
   await followup(a,2);
   assert.equal(await repeatedFailures(query,a.schoolId,day),1,"missing marks and open support are excluded");
   assert.equal(await repeatedFailures(query,b.schoolId,day),1,"other school remains independent");

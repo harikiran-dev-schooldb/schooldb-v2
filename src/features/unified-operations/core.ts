@@ -15,3 +15,8 @@ export function dateWindow(now=new Date()) {
   const day=schoolDay(now);
   return {day,date:new Date(day+"T00:00:00Z"),instant:new Date(day+"T00:00:00+05:30")};
 }
+
+/** Count checks, not people. Missing evidence must never be shown as healthy. */
+export function summarizeReviewChecks(signals:readonly ActionSignal[]){
+ return {checked:signals.length,clear:signals.filter(s=>s.count===0).length,attention:signals.filter(s=>s.count!==null&&s.count>0).length,urgent:signals.filter(s=>s.severity==="urgent"&&s.count!==null&&s.count>0).length,unavailable:signals.filter(s=>s.count===null).length};
+}

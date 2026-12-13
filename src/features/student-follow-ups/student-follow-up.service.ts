@@ -14,6 +14,7 @@ import {
   FOLLOW_UP_SOURCES,
   followUpDate,
   schoolWeek,
+  schoolActionWindow,
   type FollowUpSource,
   type createFollowUpSchema,
   type followUpContextSchema,
@@ -230,12 +231,18 @@ function enrollmentPlacement(enrollment: Placement): Placement {
 export async function listFollowUps(access: FollowUpAccess, input: z.infer<typeof listFollowUpsSchema>) {
   if (input.source && !access.sources.includes(input.source)) throw new ApiError(403, "Follow-up source not available.");
   const size = 25;
+  const visible = await visibleFollowUps(prisma, access);
   const where: Prisma.StudentFollowUpWhereInput = {
-    ...await visibleFollowUps(prisma, access),
-    ...(input.source ? {source: input.source} : {}),
-    ...(input.scope === "week"
-      ? { dueDate: schoolWeek(), status: { not: "COMPLETED" } }
-      : { status: input.status }),
+    AND: [visible, {
+      ...(input.source ? {source: input.source} : {}),
+      ...(input.scope === "action" ? {
+        dueDate: schoolActionWindow(),
+        status: { in: ["OPEN","IN_PROGRESS"] },
+        enrollment: {schoolId:access.tenant.schoolId,active:true,academicYear:{schoolId:access.tenant.schoolId,active:true},student:{schoolId:access.tenant.schoolId,status:"ACTIVE"}},
+      } : input.scope === "week"
+        ? { dueDate: schoolWeek(), status: { not: "COMPLETED" } }
+        : { status: input.status }),
+    }],
   };
   const [rows, total] = await Promise.all([
     prisma.studentFollowUp.findMany({

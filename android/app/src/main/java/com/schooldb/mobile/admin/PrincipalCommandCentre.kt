@@ -147,6 +147,16 @@ internal fun PrincipalCommandCentre(
                     Text("Priority operations review", style = MaterialTheme.typography.titleMedium)
                     Text("Live evidence · ${unified.optString("asOf")} IST · Review only", style = MaterialTheme.typography.bodySmall)
                 }
+                unified.optJSONObject("reviewSummary")?.let { summary -> item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Evidence review coverage",fontWeight=FontWeight.SemiBold)
+                            Text("Clear: ${summary.optInt("clear")} · Needs review: ${summary.optInt("attention")}")
+                            Text("Priority: ${summary.optInt("urgent")} · Unavailable: ${summary.optInt("unavailable")}",style=MaterialTheme.typography.bodySmall)
+                            Text("Counts represent checks, not student counts.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } }
                 unified.optJSONObject("finance")?.let { finance -> item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
