@@ -49,3 +49,17 @@ export function emailHash(schoolId: string, email: string) {
     .update(`${schoolId}:email:${email}`)
     .digest("hex");
 }
+
+/** New student identities use SchoolDB's verified OTP/Google flow, not
+ * globally unique Clerk contact identifiers. Preserve legacy native accounts. */
+export function useSchoolDbStudentIdentifiers(input: {
+  role: string;
+  existingEmails?: readonly string[];
+  existingPhones?: readonly string[];
+}) {
+  if (input.role !== "STUDENT") return false;
+  return !(input.existingPhones ?? []).length &&
+    (input.existingEmails ?? []).every((email) =>
+      /^account_[a-f0-9]{20}@schooldb\.example\.com$/i.test(email),
+    );
+}
