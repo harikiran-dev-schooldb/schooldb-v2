@@ -4189,5 +4189,5 @@ model FeeTermBalanceSnapshot {
   rowCount       Int
   school         School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
-  @@index([schoolId, academicYearId, termName, capturedAt])
+  @@index([schoolId, academicYearId, termName, capturedAt], map: "fee_term_snapshot_scope_idx")
 }
