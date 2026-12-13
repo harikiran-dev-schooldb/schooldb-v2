@@ -37,8 +37,8 @@ export function ConfidentialStudentCare({ studentId, schoolSlug, canReview, acti
   useEffect(() => {
     if (!canReview) return;
     const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
+    const timeoutId = window.setTimeout(() => { void load(controller.signal); }, 0);
+    return () => { window.clearTimeout(timeoutId); controller.abort(); };
   }, [canReview, load]);
   async function save(method: "POST" | "PATCH", data: Record<string, unknown>) {
     if (busy) return false;
