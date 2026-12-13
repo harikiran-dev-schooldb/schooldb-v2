@@ -18,3 +18,15 @@ test("an Android Google handoff is bound to its school, verifier and expiry", ()
   assert.equal(redeemAndroidGoogleHandoff({ ...input, schoolSlug: "another-school" }, key, 0), null);
   assert.equal(redeemAndroidGoogleHandoff({ ...input, verifier: randomBytes(32).toString("base64url") }, key, 0), null);
 });
+
+test("Android handoff transports Google switch proof only with the correct verifier", () => {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const schoolSlug = "demo";
+  const secret = "test-key";
+  const code = encryptAndroidGoogleHandoff({ schoolSlug, userId: "student", ticket: "ticket", challenge, expires: 1000, switchProof: "encrypted-proof" }, secret);
+  assert.deepEqual(redeemAndroidGoogleHandoff({ schoolSlug, code, verifier }, secret, 999), {
+    userId: "student", ticket: "ticket", switchProof: "encrypted-proof",
+  });
+  assert.equal(redeemAndroidGoogleHandoff({ schoolSlug, code, verifier: randomBytes(32).toString("base64url") }, secret, 999), null);
+});
