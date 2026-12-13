@@ -9,11 +9,13 @@ import {
   Plus,
   Search,
   Shield,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageContainer } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -164,6 +166,7 @@ export default function StudentHousesPage() {
   }, [data.enrollments, search, houseFilter]);
   const allChecked =
     visible.length > 0 && visible.every((e) => selected.includes(e.id));
+  const allocatedCount = data.enrollments.filter((item) => item.houseAssignment).length;
 
   async function createHouse() {
     if (!name.trim()) return toast.error("Enter house name.");
@@ -255,11 +258,21 @@ export default function StudentHousesPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
+    <PageContainer>
       <PageHeader
+        eyebrow="Student community"
         title="Student Houses"
         description="Create school houses and allocate students house-wise for each academic year."
       />
+      <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div className="max-w-2xl"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><Sparkles className="size-4"/>Belonging and participation</p><h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">Give every student a visible house community.</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Create a distinct identity for each house, review membership, and make year-specific allocations from one controlled workspace.</p></div>
+          <div className="grid grid-cols-3 gap-2 sm:min-w-96">
+            {[{label:"Houses",value:data.houses.length},{label:"Allocated",value:allocatedCount},{label:"Unallocated",value:Math.max(0,data.enrollments.length-allocatedCount)}].map(item=><div key={item.label} className="rounded-2xl border border-border/70 bg-background/75 p-3 shadow-sm backdrop-blur"><p className="text-2xl font-black tabular-nums">{loading?"—":item.value}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item.label}</p></div>)}
+          </div>
+        </div>
+      </section>
       <SegmentedSwitch
         value={view}
         onChange={setView}
@@ -275,7 +288,7 @@ export default function StudentHousesPage() {
         {data.houses.map((h) => (
           <Card
             key={h.id}
-            className={`cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md ${houseFilter === h.id ? "ring-2 ring-primary/40" : ""}`}
+            className={`premium-card cursor-pointer rounded-2xl border-border/70 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md ${houseFilter === h.id ? "ring-2 ring-primary/40" : ""}`}
             onClick={() => setHouseFilter(h.id)}
           >
             <CardContent className="flex items-center gap-4 p-5">
@@ -316,7 +329,7 @@ export default function StudentHousesPage() {
           </Card>
         ))}
       </div>
-      <Card className={cn(view !== "create" && "hidden")}>
+      <Card className={cn("premium-card rounded-3xl border-border/70", view !== "create" && "hidden")}>
         <CardContent className="p-5">
           <div className="mb-4 flex items-center gap-2 font-semibold">
             <Plus className="size-4" />
@@ -344,7 +357,7 @@ export default function StudentHousesPage() {
           </div>
         </CardContent>
       </Card>
-      <Card className={cn(view !== "allocate" && "hidden")}>
+      <Card className={cn("premium-card rounded-3xl border-border/70", view !== "allocate" && "hidden")}>
         <CardContent className="p-5">
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end">
             <div className="min-w-48">
@@ -480,8 +493,8 @@ export default function StudentHousesPage() {
               Loading students...
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-2xl border border-border/70">
+              <table className="w-full min-w-[760px] text-sm">
                 <thead className="bg-muted/50">
                   <tr>
                     <th className="w-12 p-3">
@@ -680,6 +693,6 @@ export default function StudentHousesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }
