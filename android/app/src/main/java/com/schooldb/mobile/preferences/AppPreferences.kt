@@ -37,6 +37,21 @@ object AppPreferences {
     fun initialize(applicationContext: Context) {
         sharedPreferences = applicationContext.applicationContext
             .getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        // Retain the previously selected school and privacy preference when the
+        // unified app replaces an installed School Support release.
+        if (!sharedPreferences.getBoolean("support_upgrade_preferences_v1", false)) {
+            val legacy = applicationContext.getSharedPreferences("support_session", Context.MODE_PRIVATE)
+            val school = legacy.getString("school", "").orEmpty()
+            sharedPreferences.edit {
+                if (!sharedPreferences.contains(KEY_LAST_SCHOOL_CODE) && school.length <= 100 && SCHOOL_CODE.matches(school)) {
+                    putString(KEY_LAST_SCHOOL_CODE, school)
+                }
+                if (!sharedPreferences.contains(KEY_SECURE_REENTRY) && legacy.getBoolean("secure_reentry", false)) {
+                    putBoolean(KEY_SECURE_REENTRY, true)
+                }
+                putBoolean("support_upgrade_preferences_v1", true)
+            }
+        }
         mutableState.value = read()
     }
 
