@@ -58,7 +58,7 @@ export async function inspectPaidClassCorrection(client: Client, scope: Scope) {
   const sources: Source[] = fees.flatMap(fee => fee.items.flatMap(item => item.installments.map(i => ({ id: i.id, planId: fee.feePlanId, active: fee.active, categoryId: item.feeCategoryId, term: i.name, payablePaise: paise(i.payableAmount), paidPaise: paise(i.paidAmount) }))));
   const allocations: Allocation[] = payments.flatMap(payment => payment.allocations.map(row => ({ id: row.id, paymentId: payment.id, installmentId: row.studentFeeInstallmentId, amountPaise: paise(row.amount), providerLinked: payment.paymentMode === "ONLINE" || !!payment.cashfreeOrder || !!payment.directUpiSubmission })));
   const existing = new Map(fees.map(fee => [fee.feePlanId,fee]));
-  const targets: Target[] = plans.flatMap(plan => {
+  const targets = plans.flatMap<Target>(plan => {
     const fee = existing.get(plan.id);
     return fee ? fee.items.flatMap(item => item.installments.map(i => ({ key: "existing:"+i.id, id: i.id, planId: plan.id, categoryId: item.feeCategoryId, term: i.name, payablePaise: paise(i.payableAmount), paidPaise: paise(i.paidAmount) }))) : plan.items.flatMap(item => item.installments.map(i => ({ key: "template:"+i.id, templateId: i.id, planId: plan.id, categoryId: item.feeCategoryId, term: i.name, payablePaise: scope.isRte ? 0 : paise(i.amount), paidPaise: 0 })));
   });
