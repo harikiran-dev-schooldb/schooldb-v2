@@ -456,6 +456,8 @@ fun FamilyDashboardScreen(
                     NotificationsTab(
                         state = state,
                         onOpen = viewModel::markNotificationRead,
+                        onFilter = viewModel::selectNotificationFilter,
+                        onPage = viewModel::selectNotificationPage,
                         onRefresh = viewModel::refreshNotifications,
                         onBack = { moreScreen = "MENU" },
                         modifier = Modifier.padding(padding),
@@ -1536,11 +1538,13 @@ private fun StudentMoreAction(
 private fun NotificationsTab(
     state: FamilyUiState,
     onOpen: (String) -> Unit,
+    onFilter: (String) -> Unit,
+    onPage: (Int) -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
-    var filter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
+    val filter = NotificationFilter.entries.firstOrNull { it.name == state.notificationFilter } ?: NotificationFilter.ALL
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     val visible = state.notifications.filter { notification ->
         PremiumNotificationData(
@@ -1575,7 +1579,7 @@ private fun NotificationsTab(
             PremiumNotificationFilters(
                 selected = filter,
                 unreadCount = state.unreadNotificationCount,
-                onSelect = { filter = it },
+                onSelect = { onFilter(it.name) },
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
@@ -1612,6 +1616,13 @@ private fun NotificationsTab(
                         )
                     }
                 }
+            }
+        }
+        if (state.notificationPage > 1 || state.notificationsHasNext) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                OutlinedButton(onClick = { onPage(state.notificationPage - 1) }, enabled = state.notificationPage > 1 && !state.notificationsLoading) { Text("Previous") }
+                Text("Page " + state.notificationPage)
+                OutlinedButton(onClick = { onPage(state.notificationPage + 1) }, enabled = state.notificationsHasNext && !state.notificationsLoading) { Text("Next") }
             }
         }
     }
