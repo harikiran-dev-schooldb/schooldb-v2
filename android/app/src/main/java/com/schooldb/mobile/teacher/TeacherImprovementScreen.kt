@@ -1,10 +1,12 @@
 package com.schooldb.mobile.teacher
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,27 +92,37 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            TextButton(onClick = onBack) { Text("Back") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onBack) { Text("Back") }
+                TextButton(onClick = { revision++ }, enabled = !loading && saving == null) { Text("Refresh") }
+            }
             Text("Academic improvement", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Your assigned academic follow-ups. Review targets and later assessment marks; contact parents only through approved school channels.", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { revision++ }, enabled = !loading && saving == null) { Text("Refresh") }
+            Spacer(Modifier.height(4.dp))
+            Text("Your assigned academic follow-ups. Review targets and later assessment marks; contact parents only through approved school channels.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         summary?.let { data ->
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("My learning plans", fontWeight = FontWeight.SemiBold)
-                        Text("Plans ${data.optInt("plans")} · Reassessed ${data.optInt("reassessed")} · Improved ${data.optInt("improved")}")
-                        Text("Target met ${data.optInt("targetMet")} · Parent contacted ${data.optInt("parentContacted")}")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LearningMetric("Plans", data.optInt("plans"), Modifier.weight(1f))
+                            LearningMetric("Reassessed", data.optInt("reassessed"), Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LearningMetric("Improved", data.optInt("improved"), Modifier.weight(1f))
+                            LearningMetric("Target met", data.optInt("targetMet"), Modifier.weight(1f))
+                        }
+                        Text("Parent contacted: ${data.optInt("parentContacted")}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-        if (!loading && rows.isEmpty() && error == null) item { Text("No academic follow-ups on this page.") }
+        if (!loading && rows.isEmpty() && error == null) item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { Text("No academic follow-ups on this page.", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         items(rows, key = { it.id }) { item ->
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(item.student, fontWeight = FontWeight.Bold)
                     Text("${item.status.replace('_', ' ')} · Review ${item.dueDate}", style = MaterialTheme.typography.bodySmall)
@@ -131,6 +143,16 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                 Text("Page $page", modifier = Modifier.padding(top = 12.dp))
                 TextButton(onClick = { page++ }, enabled = hasMore && !loading && saving == null) { Text("Next") }
             }
+        }
+    }
+}
+
+@Composable
+private fun LearningMetric(label: String, count: Int, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(count.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
