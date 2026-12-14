@@ -212,13 +212,10 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
 
 @Composable
 private fun AdmissionChoice(title:String, value:String, options:List<Pair<String,String>>, onChange:(String)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){Text("$title: "+(options.find{it.first==value}?.second?:"Select"))}
-        DropdownMenu(expanded=open,onDismissRequest={open=false}) {
-            options.forEach{(id,name)->DropdownMenuItem(text={Text(name)},onClick={onChange(id);open=false})}
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = title, value = value, options = options, onSelect = onChange,
+        placeholder = "Select",
+    )
 }
 
 @Composable
