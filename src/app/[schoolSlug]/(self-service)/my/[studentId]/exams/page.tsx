@@ -1,4 +1,6 @@
 import { CalendarClock, ClipboardList, Clock3, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { schoolExamToday, selectStudentExam } from "@/features/exams/services/student-exam-selection";
 
 import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { Badge } from "@/components/ui/badge";
@@ -9,41 +11,59 @@ import { requireStudentAccess } from "@/lib/student-access";
 
 export default async function StudentExamsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ exam?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
   const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
-  const schedules = enrollment
-    ? await studentExamService.listSchedule(membership.schoolId, enrollment)
+  const options = enrollment ? await studentExamService.listScheduleExams(membership.schoolId, enrollment) : [];
+  const query = await searchParams;
+  const selected = selectStudentExam(options, query.exam);
+  const schedules = enrollment && selected
+    ? await studentExamService.listSchedule(membership.schoolId, enrollment, selected.id)
     : [];
-  const orderedSchedules = [...schedules].sort(
-    (a, b) => a.examDate.getTime() - b.examDate.getTime(),
-  );
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const nextExam = orderedSchedules.find((schedule) => schedule.examDate >= today);
+  const orderedSchedules = schedules;
+  const today = schoolExamToday();
+  const nextExam = orderedSchedules.find(schedule => schedule.exam.status === "PUBLISHED" && schedule.examDate >= today);
 
   return (
     <SelfServicePage
       title="Exams"
-      description="Published and completed examination schedules for the active enrollment."
+      description="Choose an examination to see its subject-wise schedule."
     >
-      {schedules.length ? (
+      {options.length > 0 && (
+        <section className="rounded-[24px] border border-border/60 bg-card p-4 sm:p-5">
+          <h2 className="font-bold">Select examination</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Latest examination selected by default. Choose an earlier assessment to view its timetable.</p>
+          <nav aria-label="Examination filter" className="mt-4 flex flex-wrap gap-2">
+            {options.map((exam, index) => (
+              <Link key={exam.id} href={"?exam=" + encodeURIComponent(exam.id)} prefetch={false}
+                aria-current={selected?.id === exam.id ? "page" : undefined}
+                className={"rounded-xl border px-4 py-2.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-primary " + (selected?.id === exam.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted")}>
+                {exam.name}{index === 0 && <span className="ml-2 text-[10px] opacity-80">Latest</span>}
+              </Link>
+            ))}
+          </nav>
+        </section>
+      )}
+      {schedules.length && selected ? (
         <>
           <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-indigo-50/80 to-amber-100/70 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
             <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-amber-300/25 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-indigo-300/20 blur-3xl" />
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-700"><Sparkles className="size-4" />Next examination</p>
-                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{nextExam?.subject.name || "Schedule complete"}</h3>
-                <p className="mt-2 text-sm text-slate-600">{nextExam ? `${nextExam.exam.name} · ${formatDate(nextExam.examDate)}` : "There are no upcoming exams in the published schedule."}</p>
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-700"><Sparkles className="size-4" />{nextExam ? "Next examination" : "Selected examination"}</p>
+                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{nextExam?.subject.name || selected.name}</h3>
+                <p className="mt-2 text-sm text-slate-600">{nextExam ? `${selected.name} · ${formatDate(nextExam.examDate)}` : selected.status === "COMPLETED" ? "This examination is completed. Review its subject schedule below." : "No upcoming subjects in this examination."}</p>
               </div>
               {nextExam && <div className="rounded-2xl border border-white/80 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-xl"><p className="text-xs font-semibold text-slate-500">Exam time</p><p className="mt-1 text-xl font-black text-slate-950">{nextExam.startTime || "To be announced"}{nextExam.endTime ? ` – ${nextExam.endTime}` : ""}</p></div>}
             </div>
           </section>
 
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{selected.name} schedule</h2><p className="text-sm text-muted-foreground">{orderedSchedules.length} scheduled subjects</p></div>
           <div className="grid gap-4 md:grid-cols-2">
             {orderedSchedules.map((schedule) => (
               <article key={schedule.id} className="rounded-[24px] border border-border/60 bg-card/90 p-5 shadow-[0_16px_45px_rgba(15,23,42,0.055)]">
@@ -62,7 +82,7 @@ export default async function StudentExamsPage({
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border/60 pt-4 text-sm">
                   <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 text-primary" />{schedule.startTime || "Time pending"}{schedule.endTime ? ` – ${schedule.endTime}` : ""}</p>
-                  <p className="flex items-center justify-end gap-2 font-semibold"><CalendarClock className="size-4 text-primary" />{Number(schedule.maxMarks)} marks</p>
+                  <p className="flex items-center justify-end gap-2 font-semibold"><CalendarClock className="size-4 text-primary" />{schedule.assessmentType === "GRADE" ? "Grade assessment" : `${Number(schedule.maxMarks)} marks`}</p>
                 </div>
               </article>
             ))}
@@ -73,8 +93,8 @@ export default async function StudentExamsPage({
           <CardContent className="p-0">
             <SelfServiceEmptyState
               icon={ClipboardList}
-              title="No published exams"
-              description="Exam schedules will appear here after publication."
+              title={selected ? "No schedule available" : "No published exams"}
+              description={selected ? "No subjects are currently scheduled for this examination." : "Exam schedules will appear here after publication."}
             />
           </CardContent>
         </Card>
