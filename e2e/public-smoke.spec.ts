@@ -16,6 +16,32 @@ test.describe("public and PWA smoke checks", () => {
   });
 
   for (const theme of ["light", "dark"] as const) {
+    test(`Universal login matches the branded sign-in shell (${theme})`, async ({ page }, testInfo) => {
+      await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+      await expectUsablePage(page, "/login", "Welcome to SchoolDB");
+      await expect(page.locator("html")).toHaveClass(new RegExp("(?:^| )" + theme + "(?: |$)"));
+      const heading = page.getByRole("heading", { level: 1, name: "Welcome to SchoolDB" });
+      await expect(heading).toBeVisible();
+      await expect(page.getByRole("link", { name: /SchoolDB Smarter schools/ })).toBeVisible();
+      const google = page.getByRole("button", { name: "Continue with Google" });
+      const otp = page.getByRole("link", { name: /School-specific login/ });
+      await expect(google).toBeEnabled();
+      await expect(otp).toHaveAttribute("href", "/choose-school");
+      for (const action of [google, otp]) {
+        const rect = await action.boundingBox();
+        expect(rect).not.toBeNull();
+        expect(rect!.height).toBeGreaterThanOrEqual(44);
+      }
+      const hero = page.getByRole("region", { name: "Connected school platform" });
+      if (await page.evaluate(() => window.innerWidth >= 1280)) await expect(hero).toBeVisible();
+      else await expect(hero).toBeHidden();
+      await testInfo.attach(`universal-login-${theme}`, { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+      // Intercept the navigation so no real Google login is initiated.
+      await page.route("**/api/v1/public/auth/google/start", route => route.fulfill({ contentType: "text/html", body: "<h1>Mock Google handoff</h1>" }));
+      await google.click();
+      await expect(page.getByRole("heading", { name: "Mock Google handoff" })).toBeVisible();
+    });
+
     test(`Google workspace chooser has a responsive, themed account layout (${theme})`, async ({ page }, testInfo) => {
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
       await page.route("**/api/v1/public/auth/google/redeem", async route => {
