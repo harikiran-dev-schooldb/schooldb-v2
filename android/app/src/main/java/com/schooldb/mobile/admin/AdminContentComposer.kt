@@ -576,40 +576,11 @@ private fun ComposerPicker(
     enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val filtered = options.filter { it.label.contains(query.trim(), ignoreCase = true) }
-    val selected = options.find { it.id == selectedId }
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(6.dp))
-        Box {
-            OutlinedButton(
-                onClick = { query = ""; expanded = true },
-                enabled = enabled && options.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (enabled) Color(0xFFC7D2FE) else Color(0xFFE2E8F0)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White,
-                    disabledContainerColor = Color(0xFFF8FAFC),
-                ),
-            ) {
-                Text(selected?.label ?: "Select ${label.lowercase()}", color = if (enabled) AdminWebNavy else AdminWebSlate,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                if (options.size > 6) OutlinedTextField(query, { query = it }, label = { Text("Search " + label.lowercase()) }, singleLine = true, modifier = Modifier.padding(8.dp))
-                if (filtered.isEmpty()) Text("No matching options", Modifier.padding(12.dp))
-                filtered.forEach { option ->
-                    DropdownMenuItem(text = { Text(option.label) }, onClick = {
-                        onSelect(option.id); expanded = false
-                    })
-                }
-            }
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = label, value = selectedId, options = options.map { it.id to it.label },
+        modifier = modifier, enabled = enabled, onSelect = onSelect,
+        placeholder = "Select " + label.lowercase(),
+    )
 }
 
 @Composable
