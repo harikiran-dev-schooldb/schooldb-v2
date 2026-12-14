@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { BellRing, Download, RefreshCw, Share, WifiOff, X } from "lucide-react";
+import { BellRing, Download, Info, LoaderCircle, RefreshCw, Share, WifiOff, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -281,27 +282,71 @@ export function PwaRegistration() {
       )}
 
       <Dialog open={pushDialogOpen} onOpenChange={setPushDialogOpen}>
-        <DialogContent className="max-w-md rounded-3xl">
-          <DialogHeader>
-            <span className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <BellRing className="size-6" />
-            </span>
-            <DialogTitle>Stay updated by your school</DialogTitle>
-            <DialogDescription className="leading-6">
+        <DialogContent
+          showCloseButton={false}
+          overlayClassName="bg-slate-950/60 backdrop-blur-[2px]"
+          className="isolate max-w-[640px] gap-5 overflow-x-hidden rounded-[28px] border-primary/20 bg-card p-5 text-card-foreground shadow-[0_24px_80px_-20px_rgb(49_46_129_/_0.45)] sm:rounded-[32px] sm:p-8"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-48 overflow-hidden rounded-t-[inherit]"
+          >
+            <div className="absolute inset-0 bg-linear-to-bl from-primary/15 via-primary/5 to-transparent" />
+            <div className="absolute -right-20 -top-36 h-72 w-96 -rotate-12 rounded-[45%] border border-primary/10 bg-linear-to-br from-indigo-500/15 to-violet-500/10" />
+          </div>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close"
+              className="absolute right-3 top-3 size-11 rounded-full border border-border/70 bg-card/85 text-foreground shadow-sm hover:bg-muted sm:right-5 sm:top-5"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
+          </DialogClose>
+          <DialogHeader className="gap-0 pr-0 text-left">
+            <div className="mb-5 flex min-w-0 items-center gap-3 pr-12 sm:mb-6 sm:gap-4">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-600 to-violet-700 text-white shadow-lg shadow-indigo-600/25 sm:size-16">
+                <BellRing className="size-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xl font-extrabold tracking-tight">SchoolDB</p>
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Notifications</p>
+              </div>
+            </div>
+            <DialogTitle className="text-2xl font-extrabold leading-tight tracking-tight sm:text-[28px]">
+              Stay updated by your school
+            </DialogTitle>
+            <DialogDescription className="mt-2 text-sm leading-6 sm:text-[15px]">
               Allow SchoolDB to notify you about homework, attendance, fees, exams, leave decisions, and urgent announcements.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-2xl border border-border/70 bg-muted/35 p-4 text-sm leading-6 text-muted-foreground">
-            You can choose notification categories and inspect app status from the notification settings page.
+          <div className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/[0.06] p-3.5 text-sm leading-6 text-foreground sm:items-center sm:p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Info className="size-5" aria-hidden="true" />
+            </span>
+            <p className="min-w-0 border-l border-primary/20 pl-3">
+              You can choose notification categories and inspect app status from the notification settings page.
+            </p>
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="ghost" onClick={snoozeNotifications}>Not now</Button>
+          <DialogFooter className="gap-2 pt-1 sm:flex-wrap sm:items-center sm:gap-3">
+            <Button type="button" variant="ghost" className="min-h-11 rounded-full sm:mr-auto" onClick={snoozeNotifications}>
+              Not now
+            </Button>
             {schoolSlug && (
-              <Button asChild type="button" variant="outline">
+              <Button asChild variant="outline" className="min-h-11 rounded-full border-primary/20 px-4">
                 <Link href={`/${schoolSlug}/pwa`} onClick={() => setPushDialogOpen(false)}>Notification settings</Link>
               </Button>
             )}
-            <Button type="button" disabled={pushBusy || pushState !== "available"} onClick={() => void enableNotifications()}>
+            <Button
+              type="button"
+              disabled={pushBusy || pushState !== "available"}
+              aria-busy={pushBusy}
+              className="min-h-11 rounded-full bg-linear-to-r from-indigo-600 to-violet-700 px-5 text-white shadow-lg shadow-indigo-600/20 hover:brightness-110"
+              onClick={() => void enableNotifications()}
+            >
+              {pushBusy && <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />}
               {pushBusy ? "Enabling…" : "Enable notifications"}
             </Button>
           </DialogFooter>
