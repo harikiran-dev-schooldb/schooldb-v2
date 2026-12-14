@@ -1,0 +1,44 @@
+package com.schooldb.mobile.family
+
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+internal data class FamilyWorkspaceQuery(
+    val view: String = "HOME",
+    val year: String? = null,
+    val month: String? = null,
+    val exam: String? = null,
+    val status: String = "ALL",
+    val subject: String? = null,
+    val type: String? = null,
+    val category: String? = null,
+    val period: String = "UPCOMING",
+    val page: Int = 1,
+) {
+    fun forView(next: String) = if (view == next) this else FamilyWorkspaceQuery(
+        view = next, status = if (next == "LIBRARY") "BORROWED" else "ALL",
+    )
+    fun forYear(value: String) = copy(year = value, month = null, exam = null, subject = null, page = 1)
+    fun withFilter(name: String, value: String) = when (name) {
+        "month" -> copy(month = value, page = 1)
+        "exam" -> copy(exam = value, page = 1)
+        "status" -> copy(status = value, page = 1)
+        "subject" -> copy(subject = value.takeUnless { it == "ALL" }, page = 1)
+        "type" -> copy(type = value.takeUnless { it == "ALL" }, page = 1)
+        "category" -> copy(category = value.takeUnless { it == "ALL" }, page = 1)
+        "period" -> copy(period = value, category = null, page = 1)
+        else -> this
+    }
+}
+
+internal fun familyWorkspaceView(tab: String, more: String): String = when (tab) {
+    "ATTENDANCE", "HOMEWORK", "RESULTS", "FEES" -> tab
+    "MORE" -> when (more) {
+        "EXAMS", "REPORT_CARD", "TIMETABLE", "FEES", "LEAVE", "CALENDAR", "TRANSPORT", "LIBRARY", "DOCUMENTS" -> more
+        else -> "HOME"
+    }
+    else -> "HOME"
+}
+
+internal fun familySchoolMonth() = YearMonth.from(LocalDate.now(ZoneId.of("Asia/Kolkata")))

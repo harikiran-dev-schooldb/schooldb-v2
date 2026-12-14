@@ -1,4 +1,9 @@
 import { buildFamilyAgenda } from "@/features/unified-operations/family-agenda";
+import { studentAttendanceSummary, studentAttendanceMonth } from "@/features/attendance/services/student-attendance-self-service";
+import { boundedAttendanceMonth } from "@/features/attendance/services/student-attendance-month";
+import { schoolExamToday } from "@/features/exams/services/student-exam-selection";
+import { familyWorkspaceQuery, familyViewIncludes, chooseFamilyOption, familyPageItems, type FamilyView } from "@/features/family/mobile-workspace-policy";
+import type { Prisma, StudentDocumentType } from "@/generated/prisma/client";
 import { attendanceService } from "@/features/attendance/services/attendance.service";
 import { studentExamService } from "@/features/exams/services/student-exam.service";
 import { getStudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
@@ -38,31 +43,75 @@ export async function GET(
       studentId,
     );
 
+    const queryParams = new URL(request.url).searchParams;
+    const query = familyWorkspaceQuery(queryParams);
+    if (queryParams.has("view") && !query.view) throw new ApiError(400, "Invalid workspace view.");
+    const scoped = query.view !== null;
+    const includes = (...views: FamilyView[]) => familyViewIncludes(query.view, ...views);
+    const today = schoolExamToday();
     const attendanceAcademicYears = await prisma.studentEnrollment.findMany({
-      where: { schoolId: membership.schoolId, studentId },
+      where: { schoolId: membership.schoolId, studentId, academicYear: { schoolId: membership.schoolId } },
       orderBy: { academicYear: { startDate: "desc" } },
       distinct: ["academicYearId"],
       select: {
         academicYearId: true,
         academicYear: {
-          select: { name: true, startDate: true, endDate: true, active: true },
+          select: { name: true, startDate: true, endDate: true, active: true, attendanceMode: true },
         },
       },
     });
-    const requestedAcademicYearId = new URL(request.url).searchParams.get(
-      "academicYearId",
-    );
+    const requestedAcademicYearId = query.view === "HOME" || query.view === "TRANSPORT" ? enrollment?.academicYearId : query.year;
     const selectedAttendanceAcademicYear =
       attendanceAcademicYears.find(
         (item) => item.academicYearId === requestedAcademicYearId,
       ) ??
-      attendanceAcademicYears.find((item) => item.academicYear.active) ??
       attendanceAcademicYears.find(
         (item) => item.academicYearId === enrollment?.academicYearId,
       ) ??
+      attendanceAcademicYears.find((item) => item.academicYear.active) ??
       attendanceAcademicYears[0] ??
       null;
 
+    const year = selectedAttendanceAcademicYear;
+    const selectedEnrollment = scoped && year ? await prisma.studentEnrollment.findFirst({
+      where: { schoolId: membership.schoolId, studentId, academicYearId: year.academicYearId },
+      orderBy: [{ active: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
+      select: { id: true, academicYearId: true, classId: true, sectionId: true },
+    }) : enrollment;
+    const month = scoped && year ? boundedAttendanceMonth(query.month, year.academicYear.startDate, year.academicYear.endDate) : null;
+    const examOptions = scoped && selectedEnrollment && includes("EXAMS", "RESULTS", "HOME") ? 
+      (await studentExamService.listScheduleExams(membership.schoolId, selectedEnrollment))
+        .filter(option => query.view === "EXAMS" || option.status === "COMPLETED") : [];
+    const selectedExam = chooseFamilyOption(examOptions, query.exam);
+    const homeworkScope: Prisma.HomeworkWhereInput = selectedEnrollment && year ? {
+      schoolId: membership.schoolId, active: true, classId: selectedEnrollment.classId,
+      AND: [
+        { OR: [{ sectionId: selectedEnrollment.sectionId }, { sectionId: null }] },
+        { OR: [{ academicYearId: selectedEnrollment.academicYearId }, { academicYearId: null, assignedDate: { gte: year.academicYear.startDate, lt: new Date(year.academicYear.endDate.getTime() + 86400000) } }] },
+      ],
+    } : { id: { in: [] } };
+    const subjectRows = scoped && query.view === "HOMEWORK" ? await prisma.homework.findMany({
+      where: homeworkScope, distinct: ["subjectId"], select: { subjectId: true, subject: { select: { name: true } } },
+    }) : [];
+    const subjectOptions = subjectRows.map(row => ({ id: row.subjectId ?? "GENERAL", name: row.subject?.name ?? "General" }));
+    const subject = subjectOptions.find(option => option.id === query.subject)?.id;
+    const homeworkWhere: Prisma.HomeworkWhereInput = { AND: [
+      homeworkScope,
+      ...(subject ? [{ subjectId: subject === "GENERAL" ? null : subject }] : []),
+      ...(query.status === "CURRENT" || query.view === "HOME" ? [{ OR: [{ dueDate: null }, { dueDate: { gte: today } }] }] : query.status === "PAST" ? [{ dueDate: { lt: today } }] : []),
+    ] };
+    const documentScope = { schoolId: membership.schoolId, studentId, visibleToFamily: true };
+    const documentTypes = scoped && query.view === "DOCUMENTS" ? await prisma.studentDocument.findMany({ where: documentScope, distinct: ["type"], select: { type: true } }) : [];
+    const documentType = documentTypes.find(item => item.type === query.type)?.type as StudentDocumentType | undefined;
+    const eventScope = { schoolId: membership.schoolId, archived: false, OR: audienceVisibility([student]) };
+    const eventPeriod = query.view === "HOME" || query.period === "UPCOMING" ? { gte: today } : { lt: today };
+    const eventCategories = scoped && query.view === "CALENDAR" ? await prisma.schoolCalendarEvent.findMany({ where: { ...eventScope, endDate: eventPeriod }, distinct: ["category"], select: { category: true } }) : [];
+    const eventCategory = eventCategories.find(item => item.category === query.category)?.category;
+    const pageOptions = (legacyLimit: number, paginate = scoped): { skip: number; take: number } => ({ skip: paginate ? query.skip : 0, take: paginate ? query.take + 1 : legacyLimit });
+    const monthlyAttendance = scoped && query.view === "ATTENDANCE" && year && month ? await Promise.all([
+      studentAttendanceSummary(membership.schoolId, studentId, year.academicYearId, year.academicYear.attendanceMode),
+      studentAttendanceMonth(membership.schoolId, studentId, year.academicYearId, month),
+    ]) : null;
     const [
       attendance,
       homework,
@@ -77,46 +126,42 @@ export async function GET(
       documents,
       yearlyPerformance,
     ] = await Promise.all([
-      selectedAttendanceAcademicYear
+      !scoped && selectedAttendanceAcademicYear
         ? attendanceService.studentAttendanceReport(
             membership.schoolId,
             studentId,
             selectedAttendanceAcademicYear.academicYearId,
           )
         : null,
-      enrollment
-        ? homeworkService.studentList(membership.schoolId, enrollment)
+      includes("HOME", "HOMEWORK") && selectedEnrollment
+        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
         : [],
-      studentFeeService.list(membership.schoolId, studentId),
-      enrollment
-        ? studentExamService.listResults(membership.schoolId, enrollment)
+      includes("HOME", "FEES") ? scoped && query.view === "FEES" ? selectedEnrollment ? prisma.studentFee.findMany({ where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: selectedEnrollment.academicYearId } }, select: { id: true } }) : [] : studentFeeService.list(membership.schoolId, studentId) : [],
+      includes("HOME", "RESULTS") && selectedEnrollment && (!scoped || selectedExam)
+        ? studentExamService.listResults(membership.schoolId, selectedEnrollment, scoped ? selectedExam?.id : undefined)
         : [],
-      enrollment
+      includes("HOME", "TIMETABLE") && selectedEnrollment
         ? timetableService.classView(
             membership.schoolId,
-            enrollment.academicYearId,
-            enrollment.classId,
-            enrollment.sectionId,
+            selectedEnrollment.academicYearId,
+            selectedEnrollment.classId,
+            selectedEnrollment.sectionId,
           )
         : [],
-      prisma.leaveRequest.findMany({
-        where: { schoolId: membership.schoolId, studentId },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-      }),
-      prisma.schoolCalendarEvent.findMany({
-        where: {
-          schoolId: membership.schoolId,
-          archived: false,
-          OR: audienceVisibility([student]),
-        },
-        orderBy: [{ startDate: "asc" }, { title: "asc" }],
-        take: 500,
-      }),
-      enrollment
-        ? studentExamService.listSchedule(membership.schoolId, enrollment)
+      includes("LEAVE") ? prisma.leaveRequest.findMany({
+        where: { schoolId: membership.schoolId, studentId, ...(scoped ? { enrollment: { schoolId: membership.schoolId, academicYearId: year?.academicYearId ?? "__none__" }, status: (["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const).find(status => status === query.status) } : {}) },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        ...pageOptions(100),
+      }) : [],
+      includes("HOME", "CALENDAR") ? prisma.schoolCalendarEvent.findMany({
+        where: { ...eventScope, ...(scoped ? { endDate: eventPeriod, ...(eventCategory ? { category: eventCategory } : {}) } : {}) },
+        orderBy: [{ startDate: scoped && query.period === "PAST" && query.view === "CALENDAR" ? "desc" : "asc" }, { id: "asc" }],
+        ...pageOptions(500, query.view === "CALENDAR"),
+      }) : [],
+      includes("HOME", "EXAMS") && selectedEnrollment && (query.view !== "EXAMS" || selectedExam)
+        ? studentExamService.listSchedule(membership.schoolId, selectedEnrollment, query.view === "EXAMS" ? selectedExam?.id : undefined, query.view === "HOME" ? today : undefined)
         : [],
-      enrollment
+      includes("TRANSPORT") && enrollment
         ? prisma.studentTransportAssignment.findFirst({
             where: {
               schoolId: membership.schoolId,
@@ -173,13 +218,14 @@ export async function GET(
             },
           })
         : null,
-      prisma.libraryLoan.findMany({
+      includes("LIBRARY") ? prisma.libraryLoan.findMany({
         where: {
           schoolId: membership.schoolId,
-          studentEnrollment: { studentId },
+          studentEnrollment: { schoolId: membership.schoolId, studentId },
+          ...(scoped && query.status === "BORROWED" ? { returnedAt: null } : scoped && query.status === "RETURNED" ? { returnedAt: { not: null } } : {}),
         },
-        orderBy: { createdAt: "desc" },
-        take: 50,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        ...pageOptions(50),
         select: {
           id: true,
           issuedAt: true,
@@ -194,15 +240,11 @@ export async function GET(
             },
           },
         },
-      }),
-      prisma.studentDocument.findMany({
-        where: {
-          schoolId: membership.schoolId,
-          studentId,
-          visibleToFamily: true,
-        },
-        orderBy: { createdAt: "desc" },
-        take: 100,
+      }) : [],
+      includes("DOCUMENTS") ? prisma.studentDocument.findMany({
+        where: { ...documentScope, ...(documentType ? { type: documentType } : {}) },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        ...pageOptions(100),
         select: {
           id: true,
           type: true,
@@ -213,12 +255,12 @@ export async function GET(
           notes: true,
           createdAt: true,
         },
-      }),
-      getStudentYearlyPerformance(
+      }) : [],
+      includes("REPORT_CARD") ? getStudentYearlyPerformance(
         membership.schoolId,
         studentId,
         selectedAttendanceAcademicYear?.academicYearId,
-      ),
+      ) : null,
     ]);
 
     const ledgers = (
@@ -238,7 +280,10 @@ export async function GET(
       { payable: 0, paid: 0, outstanding: 0 },
     );
 
-    const combinedCalendarEvents = [...publishedCalendarEvents.map((event) => ({
+    const pageRows = query.view === "HOMEWORK" ? homework : query.view === "LEAVE" ? leaveRequests : query.view === "LIBRARY" ? libraryLoans : query.view === "DOCUMENTS" ? documents : query.view === "CALENDAR" ? publishedCalendarEvents : [];
+    const hasNext = scoped && pageRows.length > query.take;
+    const pageSlice = <T,>(items: T[], view: FamilyView) => query.view === view ? familyPageItems(items, query.take).items : items;
+    const combinedCalendarEvents = [...pageSlice(publishedCalendarEvents, "CALENDAR").map((event) => ({
       id: `school:${event.id}`,
       title: event.title,
       description: event.description,
@@ -276,7 +321,7 @@ export async function GET(
         endDate: installment.dueDate,
         targetLabel: "Fees",
       }] : [];
-    })].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+    })].sort((a, b) => (query.view === "CALENDAR" && query.period === "PAST" ? -1 : 1) * (a.startDate.getTime() - b.startDate.getTime()));
 
     const agenda=buildFamilyAgenda([
       ...homework.map(item=>({id:item.id,title:item.title,date:item.dueDate,kind:"HOMEWORK" as const})),
@@ -285,7 +330,15 @@ export async function GET(
       ...ledgers.flatMap(ledger=>ledger.installments.filter(item=>item.outstanding>0).map(item=>({id:item.id,title:item.name,date:item.dueDate,kind:"FEE" as const}))),
     ],membership.role==="PARENT");
     return ApiResponse.success({
-      agenda,
+      agenda: !scoped || query.view === "HOME" ? agenda : null,
+      ...(scoped ? {
+        workspace: { view: query.view, month, page: query.page, hasNext, selectedExamId: selectedExam?.id ?? null,
+          currentAcademicYearId: enrollment?.academicYearId ?? null,
+          canPay: !!enrollment && selectedEnrollment?.id === enrollment.id,
+          examOptions: examOptions.map(option => ({ id: option.id, name: option.name })),
+          subjectOptions, documentTypes: documentTypes.map(item => item.type), eventCategories: eventCategories.map(item => item.category) },
+        examSchedules: query.view === "EXAMS" ? examSchedule.map(item => ({ id: item.id, subjectName: item.subject.name, examName: item.exam.name, date: item.examDate, startTime: item.startTime, endTime: item.endTime, maxMarks: Number(item.maxMarks), assessmentType: item.assessmentType, status: item.exam.status })) : [],
+      } : {}),
       attendanceAcademicYears: attendanceAcademicYears.map((item) => ({
         id: item.academicYearId,
         name: item.academicYear.name,
@@ -295,7 +348,7 @@ export async function GET(
       })),
       selectedAttendanceAcademicYearId:
         selectedAttendanceAcademicYear?.academicYearId ?? null,
-      attendance: attendance
+      attendance: monthlyAttendance ? { summary: monthlyAttendance[0].summary, records: monthlyAttendance[1].map(record => ({ id: record.id, date: record.date, sessionType: record.session, subjectName: record.subject, status: record.status, remarks: record.remarks })) } : attendance
         ? {
             summary: attendance.summary,
             records: attendance.records.map((record) => ({
@@ -308,7 +361,7 @@ export async function GET(
             })),
           }
         : null,
-      homework: homework.map((item) => ({
+      homework: pageSlice(homework, "HOMEWORK").map((item) => ({
         id: item.id,
         title: item.title,
         description: item.description,
@@ -355,6 +408,8 @@ export async function GET(
           subjectName: subject.subject.name,
           examDate: subject.examDate,
           marksObtained: subject.marksObtained,
+          assessmentType: subject.assessmentType,
+          grade: subject.grade,
           maxMarks: subject.maxMarks,
           passMarks: subject.passMarks,
           status: subject.status,
@@ -377,7 +432,7 @@ export async function GET(
           }
         : null,
       timetable: timetable
-        .filter((entry) => entry.active && entry.teacherAllocation.active)
+        .filter((entry) => entry.active && entry.teacherAllocation.active && (!scoped || query.view !== "TIMETABLE" || !query.day || entry.day === query.day))
         .map((entry) => ({
           id: entry.id,
           day: entry.day,
@@ -388,7 +443,7 @@ export async function GET(
           subjectName: entry.teacherAllocation.subject.name,
           teacherName: entry.teacherAllocation.teacher.fullName,
         })),
-      leaveRequests: leaveRequests.map((request) => ({
+      leaveRequests: pageSlice(leaveRequests, "LEAVE").map((request) => ({
         id: request.id,
         startDate: request.startDate,
         endDate: request.endDate,
@@ -419,7 +474,7 @@ export async function GET(
             stops: transport.route.stops,
           }
         : null,
-      libraryLoans: libraryLoans.map((loan) => ({
+      libraryLoans: pageSlice(libraryLoans, "LIBRARY").map((loan) => ({
         id: loan.id,
         title: loan.copy.book.title,
         author: loan.copy.book.author,
@@ -436,7 +491,7 @@ export async function GET(
             ? "OVERDUE"
             : "BORROWED",
       })),
-      documents,
+      documents: pageSlice(documents, "DOCUMENTS"),
     });
   });
 }

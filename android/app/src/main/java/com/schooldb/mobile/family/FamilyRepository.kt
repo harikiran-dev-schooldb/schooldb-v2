@@ -114,15 +114,24 @@ class FamilyRepository(
         )
     }
 
-    suspend fun details(
+    internal suspend fun details(
         studentId: String,
         forceRefresh: Boolean = false,
         attendanceAcademicYearId: String? = null,
+        workspace: FamilyWorkspaceQuery? = null,
     ): FamilyStudentDetails {
-        val attendanceQuery = attendanceAcademicYearId
-            ?.takeIf(String::isNotBlank)
-            ?.let { "?academicYearId=$it" }
-            .orEmpty()
+        val query = android.net.Uri.Builder()
+        (workspace?.year ?: attendanceAcademicYearId)?.let { query.appendQueryParameter("academicYearId", it) }
+        workspace?.let {
+            query.appendQueryParameter("view", it.view)
+            query.appendQueryParameter("page", it.page.toString())
+            query.appendQueryParameter("status", it.status)
+            query.appendQueryParameter("period", it.period)
+            listOf("month" to it.month, "exam" to it.exam, "subject" to it.subject, "type" to it.type, "category" to it.category).forEach { (name, value) ->
+                value?.let { text -> query.appendQueryParameter(name, text) }
+            }
+        }
+        val attendanceQuery = query.build().encodedQuery?.let { "?$it" }.orEmpty()
         val data = api.get(
             "api/v1/mobile/family/student/$studentId/details$attendanceQuery",
             cacheTtlMillis = DETAILS_CACHE_MILLIS,
@@ -259,6 +268,8 @@ class FamilyRepository(
                                     passMarks = if (subject.isNull("passMarks")) null else subject.optDouble("passMarks"),
                                     status = subject.optString("status", "PENDING"),
                                     remarks = subject.optionalText("remarks"),
+                                    assessmentType = subject.optString("assessmentType", "MARKS"),
+                                    grade = subject.optionalText("grade"),
                                 ))
                             }
                         },
@@ -462,6 +473,24 @@ class FamilyRepository(
             }, if (summary.has("dueToday")) summary.optInt("dueToday") else null,
             if (summary.has("overdueFees")) summary.optInt("overdueFees") else null)
         }
+        val metadata = data.optJSONObject("workspace")?.let { meta ->
+            fun options(key: String): List<FamilyOption> = buildList {
+                val rows = meta.optJSONArray(key) ?: JSONArray()
+                repeat(rows.length()) { i -> rows.optJSONObject(i)?.let { add(FamilyOption(it.getString("id"), it.optString("name"))) } }
+            }
+            fun strings(key: String): List<String> = buildList {
+                val rows = meta.optJSONArray(key) ?: JSONArray()
+                repeat(rows.length()) { i -> add(rows.getString(i)) }
+            }
+            FamilyWorkspaceMetadata(meta.optString("view"), meta.optionalText("month"), meta.optionalText("selectedExamId"), meta.optionalText("currentAcademicYearId"), meta.optBoolean("canPay"), meta.optInt("page", 1), meta.optBoolean("hasNext"), options("examOptions"), options("subjectOptions"), strings("documentTypes"), strings("eventCategories"))
+        }
+        if (workspace != null && metadata?.view != workspace.view) throw java.io.IOException("Workspace response does not match the requested view.")
+        val examSchedules = buildList {
+            val rows = data.optJSONArray("examSchedules") ?: JSONArray()
+            repeat(rows.length()) { i -> rows.getJSONObject(i).let { row ->
+                add(FamilyExamSchedule(row.getString("id"), row.optString("subjectName"), row.optString("examName"), row.optString("date"), row.optionalText("startTime"), row.optionalText("endTime"), row.optDouble("maxMarks"), row.optString("assessmentType", "MARKS"), row.optString("status")))
+            } }
+        }
         return FamilyStudentDetails(
             attendanceAcademicYears = attendanceAcademicYears,
             selectedAttendanceAcademicYearId = data.optionalText("selectedAttendanceAcademicYearId"),
@@ -477,6 +506,8 @@ class FamilyRepository(
             libraryLoans = libraryLoans,
             documents = documents,
             agenda = agenda,
+            workspace = metadata,
+            examSchedules = examSchedules,
         )
     }
 
@@ -497,9 +528,9 @@ class FamilyRepository(
         )
     }
 
-    suspend fun notifications(forceRefresh: Boolean = false): Pair<Int, List<FamilyNotification>> {
+    suspend fun notifications(forceRefresh: Boolean = false, filter: String = "ALL", page: Int = 1): FamilyNotificationPage {
         val data = api.get(
-            "api/v1/mobile/family/notifications",
+            "api/v1/mobile/family/notifications?page=$page&filter=$filter",
             cacheTtlMillis = NOTIFICATIONS_CACHE_MILLIS,
             forceRefresh = forceRefresh,
             useStaleCacheOnFailure = true,
@@ -522,7 +553,7 @@ class FamilyRepository(
                 )
             }
         }
-        return data.optInt("unreadCount") to items
+        return FamilyNotificationPage(data.optInt("unreadCount"), items, data.optInt("page", 1), data.optBoolean("hasNext"))
     }
 
     suspend fun markNotificationRead(id: String) {
