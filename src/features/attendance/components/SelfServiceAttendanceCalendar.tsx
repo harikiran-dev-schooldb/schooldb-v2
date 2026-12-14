@@ -38,7 +38,9 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
     }
     return map;
   }, [records]);
-  const [selected, setSelected] = useState(() => [...grouped.keys()].sort().at(-1) ?? (today.startsWith(month) ? today : month + "-01"));
+  const defaultDate = [...grouped.keys()].filter(date => date.startsWith(month + "-")).sort().at(-1) ?? (today.startsWith(month) ? today : month + "-01");
+  const [chosenDate, setSelected] = useState<string | null>(null);
+  const selected = chosenDate?.startsWith(month + "-") ? chosenDate : defaultDate;
   const selectedRecords = grouped.get(selected) ?? [];
   const months: { value: string; label: string }[] = [];
   for (let value = firstMonth; value <= lastMonth && months.length < 60; value = shiftMonth(value, 1)) months.push({ value, label: monthLabel(value) });
@@ -48,7 +50,7 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
   const navClass = "inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-card shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
   return (
     <section className="overflow-hidden rounded-[20px] border border-border/80 bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 px-4 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-3 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><CalendarDays className="size-5" /></span>
           <div><h2 className="font-bold tracking-tight">Attendance calendar</h2><p className="mt-0.5 text-xs text-muted-foreground">Monthly overview · select a date for details</p></div>
@@ -64,7 +66,7 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
         {(Object.keys(palette) as CalendarStatus[]).map(status => {
           const style = palette[status];
           const Icon = style.icon;
-          return <div key={status} className="flex items-center gap-3 rounded-xl border border-border/70 bg-background/50 p-3">
+          return <div key={status} className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/50 p-2.5 sm:p-3">
             <span className={"grid size-9 shrink-0 place-items-center rounded-lg " + style.pill + " " + style.text}><Icon className="size-4" /></span>
             <div><p className="text-xs font-medium text-muted-foreground">{style.label}</p><p className="text-xl font-bold tabular-nums">{records.filter(record => record.status === status).length}</p></div>
           </div>;
@@ -94,7 +96,7 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
                   (active ? " ring-2 ring-inset ring-primary" : "")}>
                 {style && <span className={"absolute inset-x-0 top-0 h-0.5 " + style.dot} />}
                 <span className={"text-sm font-bold tabular-nums sm:text-lg " + (isToday ? "grid size-6 place-items-center rounded-full bg-primary text-primary-foreground sm:size-7" : "text-foreground")}>{Number(date.slice(-2))}</span>
-                {style && Icon ? <span className={"inline-flex max-w-full items-center gap-0.5 rounded-md px-1 py-0.5 text-[9px] font-semibold sm:gap-1 sm:px-1.5 sm:text-[10px] " + style.pill + " " + style.text}>
+                {style && Icon ? <span className={"inline-flex max-w-full items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-semibold sm:gap-1 sm:px-1.5 sm:text-[10px] " + style.pill + " " + style.text}>
                   <Icon className="hidden size-3 shrink-0 sm:block" /><span className="hidden truncate lg:inline">{style.label}</span><span className="lg:hidden">{style.short}</span>{mixed && "+"}
                 </span> : <span className="text-xs text-muted-foreground/65">—</span>}
               </button>;
