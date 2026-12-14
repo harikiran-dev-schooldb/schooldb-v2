@@ -15,7 +15,7 @@ export function AuthOrbitHero() {
           <Sparkles className="size-3.5" aria-hidden="true" /> One connected school ecosystem
         </p>
         <h2 className="mt-5 text-[clamp(2.75rem,4vw,5rem)] font-black leading-[0.98] tracking-[-0.06em] text-foreground">
-          Every school day,<span className="schooldb-gradient-text block dark:!bg-none dark:!text-primary">in one orbit.</span>
+          Every school day,<span className="schooldb-gradient-text block dark:bg-none! dark:text-primary!">in one orbit.</span>
         </h2>
         <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
           Attendance, fees, academics, communication, and student records move together in one secure workspace.
