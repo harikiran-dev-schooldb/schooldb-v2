@@ -8,8 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { studentAttendanceSummary, studentAttendanceMonth } from "@/features/attendance/services/student-attendance-self-service";
 import { attendanceMonthKey, boundedAttendanceMonth } from "@/features/attendance/services/student-attendance-month";
 import { SelfServiceAttendanceCalendar } from "@/features/attendance/components/SelfServiceAttendanceCalendar";
-import { academicYearRepository } from "@/features/academic-years/repositories/academic-year.repository";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
+import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 
 
 export default async function StudentAttendancePage({
@@ -17,16 +17,12 @@ export default async function StudentAttendancePage({
   searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<{ month?: string | string[]; academicYearId?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
-  const { membership, enrollment } = await requireStudentAccess(
-    schoolSlug,
-    studentId,
-  );
-
-  const academicYear = enrollment ? await academicYearRepository.findById(enrollment.academicYearId, membership.schoolId) : null;
   const query = await searchParams;
+  const { membership, enrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
+  const academicYear = enrollment?.academicYear ?? null;
   const month = academicYear ? boundedAttendanceMonth(query.month, academicYear.startDate, academicYear.endDate) : null;
   const [report, records] = academicYear && month
     ? await Promise.all([
@@ -40,6 +36,7 @@ export default async function StudentAttendancePage({
       title="Attendance"
       description="Academic year totals and monthly attendance details."
     >
+      {years.length > 0 && <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam", "month", "subject", "status"] }]} />}
       {report && academicYear && month ? (
         <>
           <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-indigo-50/80 to-emerald-100/65 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
@@ -74,7 +71,8 @@ export default async function StudentAttendancePage({
           </section>
 
           <SelfServiceAttendanceCalendar
-            key={month}
+            key={academicYear.id + ":" + month}
+            academicYearId={academicYear.id}
             month={month}
             firstMonth={attendanceMonthKey(academicYear.startDate)}
             lastMonth={attendanceMonthKey(academicYear.endDate)}
@@ -87,7 +85,7 @@ export default async function StudentAttendancePage({
           <CardContent className="p-0">
             <SelfServiceEmptyState
               icon={CalendarCheck2}
-              title="No active enrollment"
+              title="No enrollment"
               description="Attendance becomes available after enrollment."
             />
           </CardContent>
