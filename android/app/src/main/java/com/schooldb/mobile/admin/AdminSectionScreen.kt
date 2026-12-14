@@ -862,50 +862,10 @@ private fun StudentFilterDropdown(
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate,
-            fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(5.dp))
-        Box {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, AdminWebBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White,
-                    contentColor = AdminWebNavy,
-                ),
-            ) {
-                Text(selectedLabel, modifier = Modifier.weight(1f), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, color = AdminWebNavy)
-                Icon(Lucide.ChevronDown, contentDescription = null,
-                    tint = AdminWebSlate, modifier = Modifier.size(17.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.heightIn(max = 320.dp),
-                containerColor = Color.White,
-            ) {
-                options.forEach { (value, optionLabel) ->
-                    DropdownMenuItem(
-                        text = { Text(optionLabel) },
-                        onClick = {
-                            expanded = false
-                            onSelect(value)
-                        },
-                        trailingIcon = {
-                            if (selected == value) Icon(Lucide.Check, contentDescription = null,
-                                tint = AdminWebIndigo, modifier = Modifier.size(17.dp))
-                        },
-                    )
-                }
-            }
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = label, value = selected, options = options, modifier = modifier,
+        onSelect = onSelect, placeholder = options.firstOrNull()?.second ?: "Not available",
+    )
 }
 
 @Composable
