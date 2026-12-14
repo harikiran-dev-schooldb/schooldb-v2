@@ -4,31 +4,20 @@ import {
   SelfServiceEmptyState,
   SelfServicePage,
 } from "@/components/self-service/SelfServicePage";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { attendanceService } from "@/features/attendance/services/attendance.service";
-import { formatDate } from "@/lib/self-service-format";
+import { studentAttendanceSummary, studentAttendanceMonth } from "@/features/attendance/services/student-attendance-self-service";
+import { attendanceMonthKey, boundedAttendanceMonth } from "@/features/attendance/services/student-attendance-month";
+import { SelfServiceAttendanceCalendar } from "@/features/attendance/components/SelfServiceAttendanceCalendar";
+import { academicYearRepository } from "@/features/academic-years/repositories/academic-year.repository";
 import { requireStudentAccess } from "@/lib/student-access";
 
-const statusVariant = {
-  PRESENT: "success",
-  ABSENT: "destructive",
-  LATE: "warning",
-  LEAVE: "info",
-} as const;
 
 export default async function StudentAttendancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ month?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
   const { membership, enrollment } = await requireStudentAccess(
@@ -36,20 +25,22 @@ export default async function StudentAttendancePage({
     studentId,
   );
 
-  const report = enrollment
-    ? await attendanceService.studentAttendanceReport(
-        membership.schoolId,
-        studentId,
-        enrollment.academicYearId,
-      )
-    : null;
+  const academicYear = enrollment ? await academicYearRepository.findById(enrollment.academicYearId, membership.schoolId) : null;
+  const query = await searchParams;
+  const month = academicYear ? boundedAttendanceMonth(query.month, academicYear.startDate, academicYear.endDate) : null;
+  const [report, records] = academicYear && month
+    ? await Promise.all([
+        studentAttendanceSummary(membership.schoolId, studentId, academicYear.id, academicYear.attendanceMode),
+        studentAttendanceMonth(membership.schoolId, studentId, academicYear.id, month),
+      ])
+    : [null, []] as const;
 
   return (
     <SelfServicePage
       title="Attendance"
-      description="Attendance recorded for the active academic year."
+      description="Academic year totals and monthly attendance details."
     >
-      {report ? (
+      {report && academicYear && month ? (
         <>
           <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-indigo-50/80 to-emerald-100/65 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
             <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-emerald-300/25 blur-3xl" />
@@ -69,8 +60,8 @@ export default async function StudentAttendancePage({
                 {[
                   { label: "Present", value: report.summary.present, icon: CheckCircle2, color: "text-emerald-600" },
                   { label: "Absent", value: report.summary.absent, icon: CalendarCheck2, color: "text-rose-600" },
-                  { label: "Late", value: report.summary.late, icon: Clock3, color: "text-amber-600" },
-                  { label: "Leave", value: report.summary.leave, icon: ShieldCheck, color: "text-blue-600" },
+                  { label: "Late", value: report.summary.late, icon: Clock3, color: "text-orange-600" },
+                  { label: "Leave", value: report.summary.leave, icon: ShieldCheck, color: "text-yellow-600" },
                 ].map(({ label, value, icon: Icon, color }) => (
                   <div key={label} className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl">
                     <Icon className={`size-4 ${color}`} />
@@ -82,48 +73,14 @@ export default async function StudentAttendancePage({
             </div>
           </section>
 
-          <Card className="overflow-hidden rounded-[26px] border-border/60 bg-card/90 shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
-            <div className="border-b border-border/60 px-5 py-5 sm:px-6">
-              <h3 className="font-black tracking-[-0.02em]">Attendance history</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Every recorded school session in the active academic year.</p>
-            </div>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Session</TableHead>
-                    <TableHead>Subject</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Remarks</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.records.length ? (
-                    report.records.map((record) => (
-                      <TableRow key={record.id}>
-                        <TableCell>{formatDate(record.session.attendanceDate)}</TableCell>
-                        <TableCell>{record.session.sessionType || "Daily"}</TableCell>
-                        <TableCell>{record.session.subject?.name || "—"}</TableCell>
-                        <TableCell>
-                          <Badge variant={statusVariant[record.status]}>{record.status}</Badge>
-                        </TableCell>
-                        <TableCell className="max-w-64 whitespace-normal text-muted-foreground">
-                          {record.remarks || "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                        No attendance has been recorded yet.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <SelfServiceAttendanceCalendar
+            key={month}
+            month={month}
+            firstMonth={attendanceMonthKey(academicYear.startDate)}
+            lastMonth={attendanceMonthKey(academicYear.endDate)}
+            currentMonth={boundedAttendanceMonth(undefined, academicYear.startDate, academicYear.endDate)}
+            records={[...records]}
+          />
         </>
       ) : (
         <Card>
