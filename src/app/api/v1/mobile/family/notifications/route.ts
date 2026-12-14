@@ -17,13 +17,19 @@ async function familyNotificationContext() {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   return apiHandler(async () => {
     const { membership, where } = await familyNotificationContext();
+    const query = new URL(request.url).searchParams;
+    const scoped = query.has("page");
+    const page = Math.max(1, Math.min(10000, /^\d{1,5}$/.test(query.get("page") ?? "") ? Number(query.get("page")) : 1));
+    const unreadWhere = { ...where, reads: { none: { userId: membership.userId } } };
+    const filtered = query.get("filter") === "UNREAD" ? unreadWhere : query.get("filter") === "IMPORTANT" ? { ...where, priority: { in: ["HIGH", "URGENT"] as ("HIGH" | "URGENT")[] } } : where;
     const rows = await prisma.announcement.findMany({
-      where,
+      where: scoped ? filtered : where,
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-      take: 50,
+      take: scoped ? 26 : 50,
+      skip: scoped ? (page - 1) * 25 : 0,
       select: {
         id: true,
         title: true,
@@ -35,12 +41,13 @@ export async function GET() {
         reads: { where: { userId: membership.userId }, select: { id: true } },
       },
     });
-    const items = rows
+    const items = (scoped ? rows.slice(0, 25) : rows)
       .map(({ reads, ...item }) => ({ ...item, read: reads.length > 0 }))
-      .sort((a, b) => Number(a.read) - Number(b.read));
+      .sort((a, b) => scoped ? 0 : Number(a.read) - Number(b.read));
 
     return ApiResponse.success({
-      unreadCount: items.filter((item) => !item.read).length,
+      unreadCount: await prisma.announcement.count({ where: unreadWhere }),
+      ...(scoped ? { page, hasNext: rows.length > 25 } : {}),
       items,
     });
   });
