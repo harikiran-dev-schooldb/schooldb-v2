@@ -20,7 +20,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { WorkspaceMetricCard } from "@/components/common/WorkspaceMetricCard";
 import { SelfServiceEmptyState } from "@/components/self-service/SelfServicePage";
 import { Button } from "@/components/ui/button";
-import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { studentAttendanceSummary } from "@/features/attendance/services/student-attendance-self-service";
 import { listVisibleCalendarEvents } from "@/features/calendar/service";
 import { studentExamService } from "@/features/exams/services/student-exam.service";
 import { homeworkService } from "@/features/homework/services/homework.service";
@@ -107,10 +107,11 @@ export default async function StudentOverviewPage({
 
   const [attendance, homework, exams, events, feeSummary] = await Promise.all([
     enrollment
-      ? attendanceService.studentAttendanceReport(
+      ? studentAttendanceSummary(
           membership.schoolId,
           studentId,
           enrollment.academicYearId,
+          enrollment.academicYear.attendanceMode,
         )
       : null,
     enrollment ? homeworkService.studentList(membership.schoolId, enrollment) : [],
