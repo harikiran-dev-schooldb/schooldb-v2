@@ -11,6 +11,8 @@ import {
 } from "../schemas/fee-plan.schema";
 
 import { Input } from "@/components/ui/input";
+import { selectTriggerClasses } from "@/components/ui/select-styles";
+import { LockKeyhole } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
@@ -467,7 +469,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
   }
 
   return (
-    <form onSubmit={(event) => { void form.handleSubmit(onSubmit)(event); }} className="space-y-4" aria-busy={loading}>
+    <form onSubmit={(event) => { void form.handleSubmit(onSubmit)(event); }} className="min-w-0 space-y-4" aria-busy={loading}>
       {/* Academic Year */}
 
       <div className="space-y-2">
@@ -511,7 +513,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
         </label>
 
         {!appliesToAllClasses && (
-          <div className="grid grid-cols-2 gap-2 rounded-md border p-3">
+          <div className="grid gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-2">
             {classes.map((schoolClass) => (
               <label
                 key={schoolClass.id}
@@ -533,8 +535,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
       {/* Locked Notice */}
 
       {mode === "edit" && hasGeneratedInstallments && (
-        <div className="rounded-md border bg-muted/30 p-3 text-sm">
-          <p className="font-medium">🔒 Fee structure locked</p>
+        <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm">
+          <p className="flex items-center gap-2 font-semibold"><LockKeyhole aria-hidden="true" className="size-4 text-muted-foreground" />Fee structure locked</p>
 
           <p className="mt-1 text-muted-foreground">
             Schedules or assigned fees already exist for this fee plan. Fee
@@ -546,7 +548,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
       {/* Fee Items */}
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Fee Items</h3>
 
           <Button
@@ -572,7 +574,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
           const installments = getCustomInstallments(index);
 
           return (
-            <div key={field.id} className="space-y-4 rounded-lg border p-4">
+            <div key={field.id} className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
               {/* Category */}
 
               <div className="space-y-2">
@@ -597,7 +599,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                 <select
                   id={`fee-frequency-${field.id}`}
                   disabled={hasGeneratedInstallments || loading}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className={selectTriggerClasses}
                   {...form.register(`items.${index}.frequency`)}
                 >
                   {frequencies.map((frequencyOption) => (
@@ -633,7 +635,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
               {/* Termly */}
 
               {frequency === "TERMLY" && (
-                <div className="rounded-md border bg-muted/30 p-4">
+                <div className="rounded-xl border border-border bg-muted/30 p-3">
                   <p className="text-sm font-medium">Termly Installments</p>
 
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -654,8 +656,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
 
               {frequency === "CUSTOM" && hasGeneratedInstallments && <p className="text-sm text-muted-foreground">Existing custom schedule is preserved. Open installments to review it.</p>}
               {frequency === "CUSTOM" && !hasGeneratedInstallments && (
-                <div className="space-y-4 rounded-md border bg-muted/30 p-4">
-                  <div className="flex items-center justify-between">
+                <div className="min-w-0 space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-medium">Custom Installments</p>
 
@@ -678,9 +680,9 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                   {installments.map((installment, installmentIndex) => (
                     <div
                       key={`${field.id}-${installmentIndex}`}
-                      className="space-y-3 rounded-md border bg-background p-3"
+                      className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-medium">
                           Installment {installment.sequence}
                         </p>
@@ -698,8 +700,8 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                         </Button>
                       </div>
 
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="space-y-1">
+                      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                        <div className="min-w-0 space-y-1">
                           <label className="text-xs font-medium">Name</label>
 
                           <Input
@@ -718,7 +720,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                           />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="min-w-0 space-y-1">
                           <label className="text-xs font-medium">Amount</label>
 
                           <Input
@@ -740,7 +742,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                           />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="min-w-0 space-y-1">
                           <label className="text-xs font-medium">
                             Due Date
                           </label>
@@ -761,7 +763,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                           />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="min-w-0 space-y-1">
                           <label className="text-xs font-medium">
                             Period Start
                           </label>
@@ -782,7 +784,7 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
                           />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="min-w-0 space-y-1">
                           <label className="text-xs font-medium">
                             Period End
                           </label>
