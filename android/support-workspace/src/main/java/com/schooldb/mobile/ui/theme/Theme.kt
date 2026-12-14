@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 // Match the application tokens in src/app/globals.css and web rounded-xl/2xl cards.
 private val RoyalBlue = Color(0xFF4338CA)
 private val Ink = Color(0xFF0F172A)
-private val Mist = Color(0xFFF5F7FA)
+private val Mist = Color(0xFFF3F5F8)
 private val Ice = Color(0xFFEEF2FF)
 
 private val LightColors = lightColorScheme(

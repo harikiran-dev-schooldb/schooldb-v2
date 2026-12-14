@@ -2,6 +2,7 @@ package com.schooldb.mobile.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,9 +49,12 @@ fun <T> WorkspaceNavigation(
             destinations.forEach { item ->
                 val active = selected == item.key
                 val tabShape = MaterialTheme.shapes.medium
+                val textColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
+                val border = if (active) Modifier.border(1.dp, colors.outlineVariant, tabShape) else Modifier
                 Column(
                     Modifier.weight(1f).clip(tabShape)
                         .background(if (active) colors.primaryContainer else colors.surface)
+                        .then(border)
                         .selectable(selected = active, role = Role.Tab) {
                             if (!active) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -67,11 +71,11 @@ fun <T> WorkspaceNavigation(
                         BadgedBox(badge = {
                             if (item.badge > 0) Badge { Text(if (item.badge > 99) "99+" else item.badge.toString()) }
                         }) {
-                            Icon(item.icon, contentDescription = null, tint = if (active) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                            Icon(item.icon, contentDescription = null, tint = textColor, modifier = Modifier.size(22.dp))
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(item.label, modifier = Modifier.fillMaxWidth(), color = if (active) colors.primary else colors.onSurfaceVariant,
+                    Text(item.label, modifier = Modifier.fillMaxWidth(), color = textColor,
                         style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)

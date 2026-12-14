@@ -27,7 +27,7 @@ export function DataGridColumnHeader<TData, TValue>({
       type="button"
       onClick={column.getToggleSortingHandler()}
       className={cn(
-        "group flex items-center gap-1.5 text-left transition-colors hover:text-foreground",
+        "group flex items-center gap-1.5 rounded-sm text-left transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
         className,
       )}
     >
@@ -38,7 +38,7 @@ export function DataGridColumnHeader<TData, TValue>({
       {sorted === "desc" && <ChevronDown className="size-3.5 text-primary" />}
 
       {!sorted && (
-        <ChevronsUpDown className="size-3.5 text-muted-foreground/40 opacity-0 transition-opacity group-hover:opacity-100" />
+        <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted-foreground/65 transition-colors group-hover:text-primary group-focus-visible:text-primary" />
       )}
     </button>
   );

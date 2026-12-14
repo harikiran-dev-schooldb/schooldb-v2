@@ -48,37 +48,51 @@ internal fun ObserveConnectivity(content: @Composable () -> Unit) {
     val hasNetworkPath by produceState(initialValue = true, manager) {
         if (manager == null) return@produceState
         callbackFlow {
+            var observedNetwork: Network? = null
+            var receivedCallback = false
             val callback = object : ConnectivityManager.NetworkCallback() {
-                private var defaultNetwork: Network? = null
-
                 override fun onAvailable(network: Network) {
-                    defaultNetwork = network
+                    receivedCallback = true
+                    observedNetwork = network
                 }
 
                 override fun onLost(network: Network) {
-                    if (defaultNetwork != network) return
-                    defaultNetwork = null
+                    receivedCallback = true
+                    if (observedNetwork != network) return
+                    observedNetwork = null
                     trySend(false)
                 }
 
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                    if (defaultNetwork == network) {
+                    if (observedNetwork == network) {
                         trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
                     }
                 }
             }
+            val handler = Handler(Looper.getMainLooper())
             try {
                 // Serialize registration and the initial snapshot with subsequent callbacks.
-                manager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
+                manager.registerDefaultNetworkCallback(callback, handler)
             } catch (_: SecurityException) {
                 trySend(true)
                 close()
                 return@callbackFlow
             }
-            val active = manager.activeNetwork
-            trySend(active != null && manager.getNetworkCapabilities(active)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != false)
-            awaitClose { manager.unregisterNetworkCallback(callback) }
+            val initialSnapshot = Runnable {
+                if (!receivedCallback) {
+                    val active = manager.activeNetwork
+                    val capabilities = active?.let(manager::getNetworkCapabilities)
+                    observedNetwork = active
+                    if (active == null || capabilities != null) {
+                        trySend(capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
+                    }
+                }
+            }
+            handler.post(initialSnapshot)
+            awaitClose {
+                handler.removeCallbacks(initialSnapshot)
+                manager.unregisterNetworkCallback(callback)
+            }
         }.collectLatest { reachable ->
             // Give Wi-Fi/cellular handoffs time to announce their replacement network.
             if (!reachable) delay(400)

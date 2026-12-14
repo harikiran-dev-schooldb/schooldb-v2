@@ -4,10 +4,10 @@ import com.schooldb.mobile.privacy.ProtectedContactPanel
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,15 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,18 +37,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Lucide
@@ -62,6 +54,9 @@ import com.composables.icons.lucide.WalletCards
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.StudentAvatar
+import com.schooldb.mobile.ui.WorkspaceBadge
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
 import java.io.IOException
 import java.text.NumberFormat
 import java.util.Locale
@@ -289,8 +284,10 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun StudentProfileContent(student: AdminStudent, studentId: String) {
     val currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
+    val colors = MaterialTheme.colorScheme
     var selectedTab by rememberSaveable(student.admissionNo) {
         mutableStateOf(AdminStudentTab.OVERVIEW)
     }
@@ -299,58 +296,64 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Card(shape = RoundedCornerShape(26.dp),
-                border = BorderStroke(1.dp, AdminWebBorder),
-                colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-                    Color.White, AdminWebTint, Color(0xFFF5F3FF),
-                ))).padding(20.dp)) {
-                    Column {
-                        StudentAvatar(
-                            name = student.name,
-                            imageUrl = student.imageUrl,
-                            size = 68.dp,
-                            backgroundColor = AdminWebIndigo,
-                            contentColor = Color.White,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(student.name, color = AdminWebNavy, fontSize = 26.sp, lineHeight = 30.sp,
-                            fontWeight = FontWeight.ExtraBold)
-                        Text("${student.admissionNo} · ${student.status.replace('_', ' ')}",
-                            color = AdminWebSlate)
-                        if (student.className.isNotBlank()) {
-                            Spacer(Modifier.height(10.dp))
-                            Surface(shape = RoundedCornerShape(50.dp), color = Color.White.copy(alpha = .86f),
-                                border = BorderStroke(1.dp, AdminWebBorder)) {
-                                Text("${student.className} · ${student.sectionName}",
-                                    Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                    color = AdminWebIndigo, fontWeight = FontWeight.Bold)
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    StudentAvatar(
+                        name = student.name,
+                        imageUrl = student.imageUrl,
+                        size = 52.dp,
+                        backgroundColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(student.name, style = MaterialTheme.typography.headlineSmall)
+                        Text(student.admissionNo, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (student.status.isNotBlank()) WorkspaceBadge(student.status.replace('_', ' '))
+                            val enrollment = listOf(student.className, student.sectionName).filter(String::isNotBlank)
+                            if (enrollment.isNotEmpty()) {
+                                WorkspaceBadge(enrollment.joinToString(" · "))
                             }
+                        }
+                        if (student.academicYear.isNotBlank()) {
+                            Text(student.academicYear, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
         }
         item {
-            PrimaryScrollableTabRow(
-                selectedTabIndex = selectedTab.ordinal,
-                modifier = Modifier.fillMaxWidth(),
-                edgePadding = 0.dp,
-                containerColor = Color.Transparent,
-                contentColor = AdminWebIndigo,
-                divider = {},
-            ) {
-                AdminStudentTab.entries.forEach { tab ->
-                    Tab(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        text = {
-                            Text(
-                                tab.label,
-                                fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        },
-                    )
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                PrimaryScrollableTabRow(
+                    selectedTabIndex = selectedTab.ordinal,
+                    edgePadding = 4.dp,
+                    containerColor = colors.surface,
+                    indicator = {},
+                    divider = {},
+                ) {
+                    AdminStudentTab.entries.forEach { tab ->
+                        val selected = selectedTab == tab
+                        Tab(
+                            selected = selected,
+                            onClick = { selectedTab = tab },
+                            modifier = Modifier
+                                .padding(vertical = 4.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(if (selected) colors.primaryContainer else colors.surface),
+                            selectedContentColor = colors.primary,
+                            unselectedContentColor = colors.onSurfaceVariant,
+                            text = {
+                                Text(tab.label, style = MaterialTheme.typography.labelLarge)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -407,17 +410,37 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
                     item { AdminYearlyPerformanceCard(report) }
                 }
                 if (student.results.isEmpty()) item { EmptyStudentCard("No exam results have been entered.") }
-                items(student.results, key = { it.id }) { result ->
-                    Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp,
-                        border = BorderStroke(1.dp, AdminWebBorder)) {
-                        Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(result.subject, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(result.exam, style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
+                if (student.results.isNotEmpty()) item {
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        WorkspaceHeading("Subject results", modifier = Modifier.padding(16.dp))
+                        Surface(color = colors.surfaceContainer, contentColor = colors.onSurfaceVariant) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                Text("Subject / exam", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                                Text("Marks / status", style = MaterialTheme.typography.labelMedium)
                             }
-                            Text(if (result.obtained == null) result.status.replace('_', ' ')
-                                else "${result.obtained.asMarks()} / ${result.maximum.asMarks()}",
-                                color = AdminWebIndigo, fontWeight = FontWeight.Bold)
+                        }
+                        student.results.forEach { result ->
+                            HorizontalDivider(color = colors.outlineVariant)
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(result.subject, style = MaterialTheme.typography.titleSmall)
+                                    Text(result.exam, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                }
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    result.obtained?.let {
+                                        Text("${it.asMarks()} / ${result.maximum.asMarks()}",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                                    }
+                                    if (result.status.isNotBlank()) {
+                                        WorkspaceBadge(result.status.replace('_', ' '),
+                                            isError = result.status == "FAIL" || result.status == "ABSENT")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -428,43 +451,36 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
 
 @Composable
 private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
-    Surface(
-        color = Color(0xFFF5F3FF),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, Color(0xFFDDD6FE)),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(14.dp), color = AdminWebIndigo) {
-                    Text(report.grade, Modifier.padding(horizontal = 13.dp, vertical = 10.dp), color = Color.White, fontWeight = FontWeight.ExtraBold)
+    val colors = MaterialTheme.colorScheme
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WorkspaceHeading("Yearly academic performance", report.academicYear)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (report.grade.isNotBlank()) WorkspaceBadge("Grade ${report.grade}")
+                if (report.status.isNotBlank()) WorkspaceBadge(report.status, isError = report.status == "FAIL")
+            }
+            listOf(
+                "Annual average" to (report.percentage?.let { "${it.asMarks()}%" } ?: "—"),
+                "Total marks" to "${report.obtained.asMarks()} / ${report.maximum.asMarks()}",
+                "Attendance" to (report.attendancePercentage?.let { "${it.asMarks()}%" } ?: "—"),
+            ).forEach { (label, value) ->
+                HorizontalDivider(color = colors.outlineVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                 }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Yearly academic performance", fontWeight = FontWeight.Bold, color = AdminWebNavy)
-                    Text(report.academicYear, style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
-                }
-                Text(report.status, color = if (report.status == "PASS") Color(0xFF059669) else Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Annual average", color = AdminWebSlate)
-                Text(report.percentage?.let { "${it.asMarks()}%" } ?: "—", fontWeight = FontWeight.ExtraBold, color = AdminWebNavy)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Aggregate", color = AdminWebSlate)
-                Text("${report.obtained.asMarks()} / ${report.maximum.asMarks()}", fontWeight = FontWeight.Bold)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Attendance", color = AdminWebSlate)
-                Text(report.attendancePercentage?.let { "${it.asMarks()}%" } ?: "—", fontWeight = FontWeight.Bold)
             }
             report.subjects.forEach { subject ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                HorizontalDivider(color = colors.outlineVariant)
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Text(subject.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Text(subject.percentage?.let { "${it.asMarks()}%" } ?: subject.grade, fontWeight = FontWeight.Bold)
-                    Text(subject.status, Modifier.padding(start = 10.dp), color = if (subject.status == "PASS") Color(0xFF059669) else Color(0xFFDC2626), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(subject.percentage?.let { "${it.asMarks()}%" } ?: subject.grade,
+                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                    if (subject.status.isNotBlank()) WorkspaceBadge(subject.status, isError = subject.status == "FAIL")
                 }
             }
             if (report.observation.isNotBlank()) {
-                Text(report.observation, color = AdminWebSlate, style = MaterialTheme.typography.bodySmall)
+                Text(report.observation, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -473,23 +489,14 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
 private fun Double.asMarks(): String = if (this % 1.0 == 0.0) toInt().toString() else String.format(Locale.US, "%.1f", this)
 
 @Composable
-private fun StudentRoundButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.size(46.dp), shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f)) {
-        Box(contentAlignment = Alignment.Center) { content() }
-    }
-}
-
-@Composable
 private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<String, String>>) {
     val visible = values.filter { it.second.isNotBlank() }
-    Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, AdminWebBorder)) {
+    val colors = MaterialTheme.colorScheme
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEEF2FF),
-                    border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                    Icon(icon, contentDescription = null, tint = AdminWebIndigo,
+                Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
+                    Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer,
                         modifier = Modifier.padding(8.dp).size(18.dp))
                 }
                 Spacer(Modifier.size(10.dp))
@@ -497,8 +504,9 @@ private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<
             }
             if (visible.isEmpty()) Text("No details added", color = MaterialTheme.colorScheme.onSurfaceVariant)
             visible.forEach { (label, value) ->
+                HorizontalDivider(color = colors.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, Modifier.weight(0.42f), color = AdminWebSlate,
+                    Text(label, Modifier.weight(0.42f), color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall)
                     Text(value, Modifier.weight(0.58f), fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
@@ -509,28 +517,25 @@ private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<
 
 @Composable
 private fun StudentMetricCard(title: String, icon: ImageVector, main: String, detail: String) {
-    Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, AdminWebBorder)) {
+    val colors = MaterialTheme.colorScheme
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFEEF2FF),
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                Icon(icon, contentDescription = null, tint = AdminWebIndigo,
+            Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
+                Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer,
                     modifier = Modifier.padding(9.dp).size(20.dp))
             }
             Spacer(Modifier.height(12.dp))
-            Text(main, color = AdminWebNavy, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(title, style = MaterialTheme.typography.labelLarge, color = AdminWebNavy)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = AdminWebSlate,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(main, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun EmptyStudentCard(message: String) {
-    Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, AdminWebBorder)) {
-        Text(message, Modifier.fillMaxWidth().padding(18.dp), color = AdminWebSlate)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Text(message, Modifier.fillMaxWidth().padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

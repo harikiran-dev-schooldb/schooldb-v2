@@ -25,7 +25,7 @@ export function StudentContextHeader({
     .join("");
 
   return (
-    <section aria-label="Current student" className="rounded-[20px] border border-sidebar-border bg-sidebar p-3.5 shadow-sm lg:p-4">
+    <section aria-label="Current student" className="premium-card p-4">
       <div className="flex min-w-0 items-start gap-3">
         <div
           className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary bg-cover bg-center font-bold text-secondary-foreground"
@@ -38,7 +38,7 @@ export function StudentContextHeader({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="break-words text-sm font-semibold text-foreground">
+            <p className="break-words text-base leading-snug font-semibold text-foreground">
               {student.fullName || "Student"}
             </p>
             {student.relationship && student.relationship !== "Self" && (

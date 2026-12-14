@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 const externalBaseUrl = process.env.E2E_BASE_URL?.trim();
 const baseURL = externalBaseUrl || "http://localhost:3000";
 const authState = process.env.E2E_AUTH_STATE?.trim();
+const studentAuthState = process.env.E2E_STUDENT_AUTH_STATE?.trim();
 const isLocalBaseUrl = !externalBaseUrl || /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/i.test(externalBaseUrl);
 const useProductionServer = process.env.E2E_PRODUCTION_SERVER === "true";
 const localServerUrl = isLocalBaseUrl ? new URL(baseURL) : null;
@@ -111,6 +112,34 @@ export default defineConfig({
               isMobile: true,
               hasTouch: true,
               storageState: authState,
+            },
+          },
+        ]
+      : []),
+    ...(studentAuthState
+      ? [
+          {
+            name: "student-desktop",
+            testMatch: /student-workspace\.spec\.ts/,
+            use: {
+              ...devices["Desktop Chrome"],
+              ...(localMac ? { channel: "chromium" as const } : {}),
+              storageState: studentAuthState,
+              screenshot: "off" as const,
+              trace: "off" as const,
+              video: "off" as const,
+            },
+          },
+          {
+            name: "student-iphone",
+            testMatch: /student-workspace\.spec\.ts/,
+            use: {
+              ...devices["iPhone 15 Pro"],
+              viewport: { width: 393, height: 852 },
+              storageState: studentAuthState,
+              screenshot: "off" as const,
+              trace: "off" as const,
+              video: "off" as const,
             },
           },
         ]

@@ -1,6 +1,4 @@
-"use client";
-
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type Props = {
   title: string;
@@ -16,10 +14,10 @@ export function PageHeader({
   title,
   description,
   actions,
-  eyebrow = "School Workspace",
+  eyebrow,
 }: Props) {
   return (
-    <header className="flex min-w-0 flex-col items-start gap-3 border-b border-border/60 pb-3 sm:flex-row sm:items-end sm:justify-between sm:pb-3">
+    <header className="workspace-page-header flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-border/60 pb-3">
       <div className="min-w-0">
         {eyebrow && (
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -27,19 +25,19 @@ export function PageHeader({
           </p>
         )}
 
-        <h1 className="break-words text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]">
+        <h1 className="wrap-break-word text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-[1.75rem]">
           {title}
         </h1>
 
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm leading-5 text-muted-foreground">
+          <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}
       </div>
 
       {actions && (
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.HorizontalDivider
@@ -40,9 +41,23 @@ internal fun WorkspaceCard(
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant),
-        shadowElevation = 2.dp,
+        shadowElevation = 1.dp,
     ) {
         Column(content = content)
+    }
+}
+
+@Composable
+internal fun WorkspaceBadge(label: String, modifier: Modifier = Modifier, isError: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = if (isError) colors.error.copy(alpha = 0.10f) else colors.primaryContainer,
+        contentColor = if (isError) colors.error else colors.onPrimaryContainer,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
     }
 }
 

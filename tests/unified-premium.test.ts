@@ -6,7 +6,7 @@ test("web and both native apps use the same core palette",()=>{
   const css=read("src/app/globals.css").toUpperCase();
   const main=read("android/support-workspace/src/main/java/com/schooldb/mobile/ui/theme/Theme.kt");
   const support=read("school-support-android/app/src/main/java/com/schooldb/support/SupportDesign.kt");
-  for(const hex of ["4338CA","F5F7FA","0F172A","EEF2FF","070B14","0D1420","A9B4FF","E7EBF5","273349"]){
+  for(const hex of ["4338CA","F3F5F8","0F172A","EEF2FF","070B14","0D1420","A9B4FF","E7EBF5","273349"]){
     assert.ok(css.includes("#"+hex),hex);
     assert.ok(main.includes("0xFF"+hex),hex);
 

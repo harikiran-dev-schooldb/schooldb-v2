@@ -2,6 +2,7 @@ package com.schooldb.mobile.admin
 
 import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.ui.WorkspaceActionRow
+import com.schooldb.mobile.ui.WorkspaceBadge
 import com.schooldb.mobile.ui.WorkspaceCard
 import com.schooldb.mobile.ui.WorkspaceHeading
 import com.schooldb.mobile.ui.WorkspaceMetric
@@ -58,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -1016,16 +1018,6 @@ private fun AdminHomeTab(
         else -> "Good evening"
     }
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val heroColors = if (darkTheme) {
-        listOf(Color(0xFF171719), Color(0xFF202024))
-    } else {
-        listOf(Color.White, Color(0xFFEEF2FF))
-    }
-    val heroTitleColor = MaterialTheme.colorScheme.onSurface
-    val heroBodyColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val heroAccent = if (darkTheme) MaterialTheme.colorScheme.primary else Color(0xFF4F46E5)
-    val heroChipColor = if (darkTheme) Color(0xFF222B40) else Color.White.copy(alpha = 0.88f)
-    val heroChipBorder = if (darkTheme) MaterialTheme.colorScheme.outlineVariant else Color(0xFFE0E7FF)
     val urgentCardColor = if (darkTheme) Color(0xFF351923) else Color(0xFFFFECEE)
     val urgentIconColor = if (darkTheme) Color(0xFF4A202B) else Color(0xFFFFD6DB)
     val urgentTint = if (darkTheme) Color(0xFFFFA1AC) else Color(0xFFB42335)
@@ -1035,53 +1027,14 @@ private fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            val heroShape = MaterialTheme.shapes.large
-            Box(
-                Modifier.fillMaxWidth()
-                    .clip(heroShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, heroShape)
-                    .background(Brush.linearGradient(heroColors)),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlossyLucideIcon(Lucide.Activity,
-                            listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)), 48.dp)
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(Lucide.Sparkles, contentDescription = null,
-                                    tint = heroAccent, modifier = Modifier.size(13.dp))
-                                Text("SCHOOL OPERATIONS", color = heroAccent,
-                                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.4.sp)
-                            }
-                            Text("$greeting, ${school.userName}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold, color = heroTitleColor,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Text("Today at ${school.schoolName}", color = heroTitleColor,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("A live view of school activity, announcements and items that need attention.",
-                        color = heroBodyColor, style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Surface(shape = RoundedCornerShape(14.dp), color = heroChipColor,
-                            border = BorderStroke(1.dp, heroChipBorder), shadowElevation = 2.dp) {
-                            Text(dashboard.academicYear ?: "No active year",
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                color = heroAccent, style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold)
-                        }
-                        Surface(shape = RoundedCornerShape(14.dp), color = heroChipColor,
-                            border = BorderStroke(1.dp, heroChipBorder), shadowElevation = 2.dp) {
-                            Text("${dashboard.openTickets + dashboard.inProgressTickets} active tickets",
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                color = heroBodyColor, style = MaterialTheme.typography.labelMedium)
-                        }
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WorkspaceHeading("$greeting, ${school.userName}")
+                    dashboard.academicYear?.let { WorkspaceBadge(it) }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WorkspaceMetric("Active tickets", (dashboard.openTickets + dashboard.inProgressTickets).toString(), Modifier.weight(1f))
+                        WorkspaceMetric("Pending leave", dashboard.pendingLeaveRequests.toString(), Modifier.weight(1f))
                     }
                 }
             }
@@ -1379,7 +1332,7 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                             "${report.from} to ${report.to} · All classes",
                             Modifier.weight(1f),
                         )
-                        TextButton(onClick = onRetry, enabled = !state.reportLoading) {
+                        OutlinedButton(onClick = onRetry, enabled = !state.reportLoading, shape = MaterialTheme.shapes.medium) {
                             Text("Refresh")
                         }
                     }
@@ -1400,7 +1353,7 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
             }
         }
         if (state.reportFromOfflineCopy || state.reportError != null) item {
-            ReportPanel("Report freshness", state.reportError ?: "Showing the last saved report. SchoolDB could not refresh it.") {
+            ReportPanel("Last saved report", state.reportError ?: "The latest report is unavailable. Refresh to try again.") {
                 TextButton(onClick = onRetry, enabled = !state.reportLoading) { Text("Refresh report") }
             }
         }
@@ -1408,9 +1361,11 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
             ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
                 if (decisionExpanded) Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     report.decisionMetrics.forEach { metric ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            Text(metric.value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            Text(metric.value, fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
                         }
                     }
                     Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1511,27 +1466,12 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            val shape = RoundedCornerShape(24.dp)
-            Box(Modifier.fillMaxWidth().clip(shape)
-                .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF1F3FF), Color(0xFFF5F3FF))))
-                .border(1.dp, Color(0xFFE0E7FF), shape)) {
-                Box(Modifier.size(120.dp).align(Alignment.TopEnd).offset(x = 35.dp, y = (-38).dp)
-                    .background(Color(0xFFA78BFA).copy(alpha = .09f), CircleShape))
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFEEF2FF),
-                        border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                        Icon(Lucide.MessageSquareText, null, tint = Color(0xFF4F46E5),
-                            modifier = Modifier.padding(12.dp).size(24.dp))
-                    }
-                    Column(Modifier.padding(start = 14.dp)) {
-                        Text("SUPPORT CENTER", color = Color(0xFF4F46E5), fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
-                        Text("Support attention", color = Color(0xFF0F172A),
-                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                        Text("Track school and parent requests in one place.", color = Color(0xFF64748B),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                WorkspaceHeading(
+                    "Support overview",
+                    "Review school and parent requests.",
+                    modifier = Modifier.padding(16.dp),
+                )
             }
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1544,15 +1484,12 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
         } }
         item { SectionHeading("Latest tickets") }
         if (dashboard.recentTickets.isEmpty()) item {
-            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-                Text("No tickets yet", Modifier.padding(18.dp), color = Color(0xFF64748B))
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Text("No tickets yet", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         items(dashboard.recentTickets, key = { it.id }) { ticket ->
-            Card(onClick = { onTicket(ticket.id) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
+            WorkspaceCard(Modifier.fillMaxWidth().clickable { onTicket(ticket.id) }) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(ticket.number + if (ticket.parentQuery) " · Parent query" else "",
@@ -1560,9 +1497,8 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
                             color = MaterialTheme.colorScheme.primary)
                         Text(ticket.subject, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(ticket.status.replace('_', ' ') + " · " + ticket.priority,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        WorkspaceBadge(ticket.status.replace('_', ' ') + " · " + ticket.priority,
+                            modifier = Modifier.padding(top = 5.dp))
                     }
                     Icon(Lucide.ArrowRight,
                         contentDescription = "Open ticket")
@@ -1591,7 +1527,6 @@ private fun MoreTab(
         StaffToolsTab(school, dashboard, modifier, onSection, onSwitchAccount, onSignOut)
         return
     }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val tools = listOf(
         AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences and daily status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Students", "PEOPLE", "Profiles, enrollment and records", Lucide.UserRoundSearch, "students", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
@@ -1618,12 +1553,7 @@ private fun MoreTab(
     var search by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     val filteredTools = enabledTools.filter { search.isBlank() || it.label.contains(search.trim(), true) || it.description.contains(search.trim(), true) }
     LazyColumn(
-        modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                if (darkTheme) listOf(Color(0xFF060A13), Color(0xFF09101D), Color(0xFF060A13))
-                else listOf(Color(0xFFF8FAFC), Color(0xFFF4F6FF), Color(0xFFF8FAFC)),
-            ),
-        ),
+        modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -1631,7 +1561,14 @@ private fun MoreTab(
             SchoolCommandHero(school, dashboard, enabledTools.size)
         }
         if (dashboard != null && school.staffModules.containsAll(listOf("CALENDAR", "SUPPORT", "COMMUNICATION"))) item { DecisionCommandPanel(dashboard, onSection) }
-        item { OutlinedTextField(value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Find a school tool") }, leadingIcon = { Icon(Lucide.Search, contentDescription = null) }) }
+        item {
+            OutlinedTextField(
+                value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, shape = MaterialTheme.shapes.medium,
+                label = { Text("Find a school tool") },
+                leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
+            )
+        }
         items(filteredTools, key = { it.destination }) { tool ->
             WideAdminTool(tool) { destination ->
                 when (destination) {
@@ -1676,14 +1613,8 @@ private fun StaffToolsTab(
         if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))))
         if ("SUPPORT" in modules) add(AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))))
     }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     LazyColumn(
-        modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                if (darkTheme) listOf(Color(0xFF060A13), Color(0xFF09101D), Color(0xFF060A13))
-                else listOf(Color(0xFFF8FAFC), Color(0xFFF4F6FF), Color(0xFFF8FAFC)),
-            ),
-        ),
+        modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -1786,120 +1717,33 @@ private data class AdminTool(
 
 @Composable
 private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?, toolCount: Int) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("SCHOOL WORKSPACE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            Text(school.schoolName, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(school.userName, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelMedium)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WorkspaceHeading(school.schoolName, school.userName)
+            WorkspaceBadge("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""))
         }
     }
 }
 
 @Composable
-private fun DecisionCommandPanel(dashboard: AdminDashboard?, onSection: (String) -> Unit) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val pendingLeave = dashboard?.pendingLeaveRequests ?: 0
-    val supportAttention = dashboard?.let { it.urgentTickets + it.openTickets + it.inProgressTickets } ?: 0
-    val unread = dashboard?.unreadAnnouncements ?: 0
-    val totalAttention = pendingLeave + supportAttention
-    val shape = RoundedCornerShape(27.dp)
-    Surface(
-        modifier = Modifier.fillMaxWidth().shadow(16.dp, shape,
-            ambientColor = Color.Black.copy(alpha = if (darkTheme) .45f else .10f)),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, if (darkTheme) Color.White.copy(alpha = .11f)
-            else Color(0xFFD5DDEA)),
-    ) {
-        Box(
-            Modifier.fillMaxWidth().background(
-                Brush.linearGradient(if (darkTheme)
-                    listOf(Color(0xFF182133), Color(0xFF101725), Color(0xFF101B28))
-                else listOf(Color(0xFFFFFFFF), Color(0xFFF2F6FD), Color(0xFFEAF1FA))),
-            ),
-        ) {
-            Box(
-                Modifier.fillMaxWidth().height(50.dp).align(Alignment.TopCenter)
-                    .background(Brush.verticalGradient(listOf(
-                        if (darkTheme) Color.White.copy(alpha = .08f) else Color.White.copy(alpha = .80f),
-                        Color.Transparent,
-                    ))),
+private fun DecisionCommandPanel(dashboard: AdminDashboard, onSection: (String) -> Unit) {
+    val supportAttention = dashboard.urgentTickets + dashboard.openTickets + dashboard.inProgressTickets
+    val totalAttention = dashboard.pendingLeaveRequests + supportAttention
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WorkspaceHeading(
+                "Decision brief",
+                if (totalAttention == 0) "No open approvals or support tickets" else "$totalAttention items need attention",
             )
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (totalAttention == 0) Color(0xFF15C993).copy(alpha = .16f)
-                            else Color(0xFFFFB84D).copy(alpha = .16f),
-                        border = BorderStroke(1.dp, if (totalAttention == 0) Color(0xFF15C993).copy(alpha = .35f)
-                            else Color(0xFFFFB84D).copy(alpha = .35f)),
-                    ) {
-                        Icon(
-                            if (totalAttention == 0) Lucide.Activity else Lucide.CircleAlert,
-                            null,
-                            tint = if (totalAttention == 0) Color(0xFF059669) else Color(0xFFD97706),
-                            modifier = Modifier.padding(10.dp).size(20.dp),
-                        )
-                    }
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text("DECISION DECK", color = Color(0xFF7F91B2), fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(if (totalAttention == 0) "All systems clear" else "$totalAttention items need attention",
-                            color = if (darkTheme) Color.White else Color(0xFF152033),
-                            fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Surface(shape = RoundedCornerShape(50.dp),
-                        color = if (darkTheme) Color.White.copy(alpha = .07f) else Color(0xFFE4F7F0)) {
-                        Text("LIVE", Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            color = Color(0xFF047857), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    DecisionSignal("Approvals", pendingLeave, Color(0xFFFFBE55), Modifier.weight(1f)) {
-                        onSection("leave")
-                    }
-                    DecisionSignal("Support", supportAttention, Color(0xFF9B86FF), Modifier.weight(1f)) {
-                        onSection("queries")
-                    }
-                    DecisionSignal("Unread", unread, Color(0xFF51C7F2), Modifier.weight(1f), onClick = null)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WorkspaceMetric("Approvals", dashboard.pendingLeaveRequests.toString(), Modifier.weight(1f))
+                WorkspaceMetric("Support", supportAttention.toString(), Modifier.weight(1f))
+                WorkspaceMetric("Unread", dashboard.unreadAnnouncements.toString(), Modifier.weight(1f))
             }
-        }
-    }
-}
-
-@Composable
-private fun DecisionSignal(
-    label: String,
-    value: Int,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)?,
-) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    Surface(
-        onClick = { onClick?.invoke() },
-        enabled = onClick != null,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = if (darkTheme) Color.White.copy(alpha = .055f) else Color.White.copy(alpha = .72f),
-        border = BorderStroke(1.dp, if (darkTheme) Color.White.copy(alpha = .075f)
-            else Color(0xFFD8E0ED)),
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Text(value.toString(), color = if (value > 0) accent
-                else if (darkTheme) Color.White else Color(0xFF172033),
-                fontSize = 22.sp, fontWeight = FontWeight.Black)
-            Text(label, color = if (darkTheme) Color(0xFFA1ACC0) else Color(0xFF667085),
-                fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { onSection("leave") }) { Text("View approvals") }
+                TextButton(onClick = { onSection("queries") }) { Text("View queries") }
+            }
         }
     }
 }

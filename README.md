@@ -415,6 +415,14 @@ E2E_LOGIN_EMAIL="your-test-account@example.com" npm run test:e2e:auth
 
 Use a dedicated non-production test account and rotate it regularly.
 
+For the student web workspace, sign in as an active test student and save a
+separate Playwright state to `playwright/.auth/student.json`. Set
+`E2E_STUDENT_AUTH_STATE=playwright/.auth/student.json` and use the same
+`E2E_BASE_URL` and `E2E_SCHOOL_SLUG` settings. Run
+`npm run test:e2e:student` to check the dashboard, navigation and homework
+filters on desktop Chromium and iPhone WebKit. These projects disable browser
+recordings and screenshots.
+
 The demo seeder refuses remote databases unless `--allow-remote` is explicitly
 provided. It creates fictional records without phone numbers, notification jobs,
 or external payments. Run `npm run demo:check -- --strict` afterward to verify

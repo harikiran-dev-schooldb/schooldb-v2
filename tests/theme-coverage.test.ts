@@ -67,9 +67,9 @@ test("shared workspace chrome retains dark contrast", () => {
   const sidebar = read("src/components/layout/AppSidebar.tsx");
   const css = read("src/app/globals.css");
 
-  assert.match(header, /dark:from-indigo-600/);
-  assert.match(header, /dark:border-white\/\[0\.08\]/);
-  assert.match(css, /\.dark \.schooldb-header-workspace-mark/);
+  assert.match(header, /border-border bg-card\/95/);
+  assert.match(header, /bg-secondary text-primary/);
+  assert.match(css, /\.dark\s*\{[^}]*--card:[^}]*--primary:[^}]*--secondary:/);
   assert.match(sidebar, /dark:text-slate-300/);
   assert.match(sidebar, /dark:text-slate-400/);
 });

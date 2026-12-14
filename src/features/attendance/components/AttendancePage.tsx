@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { DayPicker } from "react-day-picker";
 import { toast } from "sonner";
 
+import { PageHeader } from "@/components/common/layout/PageHeader";
 import {
   AcademicBranchSelect,
   AcademicYearSelect,
@@ -21,8 +22,6 @@ import {
   ChevronRight,
   Clock3,
   Loader2,
-  Sparkles,
-  UserCheck,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -408,51 +407,34 @@ export function AttendancePage() {
      ========================================================================== */
 
   return (
-    <div className="min-h-screen w-full space-y-6 bg-[linear-gradient(180deg,rgba(238,242,255,0.55),transparent_24rem)] p-4 pb-12 sm:p-6">
-      {/* ======================================================================
-          PAGE HEADER
-          ====================================================================== */}
-
-      <div className="relative overflow-hidden rounded-[28px] border border-indigo-100/80 bg-white px-5 py-6 shadow-[0_24px_70px_-38px_rgba(30,41,59,0.35)] sm:px-7 sm:py-7">
-        <div className="pointer-events-none absolute right-0 top-0 h-full w-2/5 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.13),transparent_68%)]" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/20">
-              <UserCheck className="size-5" />
-            </div>
-            <div className="max-w-2xl">
-              <div className="flex items-center gap-2 text-indigo-600">
-                <Sparkles className="size-3.5" />
-                <span className="text-[10px] font-bold tracking-[0.2em] uppercase">Attendance workspace</span>
-              </div>
-              <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Attendance register</h1>
-              <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-500">Set the register date and class, then record attendance with a clear, guided workflow.</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2 lg:justify-end">
+    <div className="min-w-0 space-y-5">
+      <PageHeader
+        title="Attendance register"
+        description="Choose a date and class to record attendance."
+        actions={
+          <>
             {selectedAcademicYear && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
-                <p className="text-[9px] font-bold tracking-[0.14em] text-slate-400 uppercase">Academic year</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-800">{selectedAcademicYear.label}</p>
+              <div className="rounded-xl border bg-muted/40 px-3 py-2">
+                <p className="text-xs font-medium text-muted-foreground">Academic year</p>
+                <p className="text-sm font-semibold tabular-nums">{selectedAcademicYear.label}</p>
               </div>
             )}
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5">
-              <p className="text-[9px] font-bold tracking-[0.14em] text-indigo-400 uppercase">Register mode</p>
-              <p className="mt-0.5 text-sm font-bold text-indigo-700">{getModeLabel(attendanceMode)}</p>
+            <div className="rounded-xl border bg-secondary px-3 py-2 text-secondary-foreground">
+              <p className="text-xs font-medium">Register mode</p>
+              <p className="text-sm font-semibold">{getModeLabel(attendanceMode)}</p>
             </div>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* ======================================================================
           ATTENDANCE SETUP
           ====================================================================== */}
 
-      <Card className="overflow-hidden rounded-[24px] border-slate-200/80 bg-white shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)]">
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           <div className="grid xl:grid-cols-[0.82fr_1.35fr]">
-            <div className="border-b border-indigo-100 bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/50 p-5 sm:p-6 xl:border-b-0 xl:border-r">
+            <div className="border-b bg-muted/35 p-5 sm:p-6 xl:border-b-0 xl:border-r">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-500 uppercase">Register date</p>
@@ -568,7 +550,7 @@ export function AttendancePage() {
           STEP 1 — FULL PRESENT
           ====================================================================== */}
 
-      <Card className="overflow-hidden rounded-[24px] border-slate-200/80 bg-white shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)]">
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           <div className="grid lg:grid-cols-[1.35fr_0.65fr]">
             <div className="p-5 sm:p-6">

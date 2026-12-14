@@ -77,6 +77,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
+import com.schooldb.mobile.ui.WorkspaceBadge
+import com.schooldb.mobile.ui.WorkspaceCard
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -665,33 +667,18 @@ fun AdminSectionScreen(
                         "students" -> Modifier.clickable { onStudent(row.id) }
                         else -> Modifier
                     }
-                    Surface(modifier = rowModifier,
-                        color = Color.White,
-                        shadowElevation = 1.dp,
-                        border = BorderStroke(1.dp, AdminWebBorder),
-                        shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(17.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(row.title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                    WorkspaceCard(rowModifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (row.status.isNotBlank()) {
-                                    Surface(
-                                        color = Color(0xFFEEF2FF),
-                                        contentColor = AdminWebIndigo,
-                                        shape = RoundedCornerShape(50),
-                                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
-                                    ) {
-                                        Text(
-                                            row.status.replace('_', ' '),
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    }
+                                    WorkspaceBadge(row.status.replace('_', ' '))
                                 }
                             }
                             if (row.subtitle.isNotBlank()) Text(row.subtitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AdminWebSlate)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (row.detail.isNotBlank()) {
                                 Spacer(Modifier.height(7.dp))
                                 Text(row.detail, style = MaterialTheme.typography.bodyMedium,
@@ -812,44 +799,46 @@ internal fun StudentDirectoryFilters(
         val label = if (classId.isBlank() && !className.isNullOrBlank()) "$className · ${section.name}" else section.name
         section.id to label
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            StudentFilterDropdown(
-                label = "Class",
-                options = listOf("" to "All classes") + state.studentClasses.map { it.id to it.name },
-                selected = classId,
-                onSelect = onClass,
-                modifier = Modifier.weight(1f),
-            )
-            StudentFilterDropdown(
-                label = "Section",
-                options = listOf("" to "All sections") + sectionOptions,
-                selected = sectionId,
-                onSelect = onSection,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            StudentFilterDropdown(
-                label = "Gender",
-                options = listOf("" to "All genders", "MALE" to "Male", "FEMALE" to "Female", "OTHER" to "Other"),
-                selected = gender,
-                onSelect = onGender,
-                modifier = Modifier.weight(1f),
-            )
-            StudentFilterDropdown(
-                label = "RTE status",
-                options = listOf("" to "All students", "true" to "RTE", "false" to "Non-RTE"),
-                selected = rte,
-                onSelect = onRte,
-                modifier = Modifier.weight(1f),
-            )
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                StudentFilterDropdown(
+                    label = "Class",
+                    options = listOf("" to "All classes") + state.studentClasses.map { it.id to it.name },
+                    selected = classId,
+                    onSelect = onClass,
+                    modifier = Modifier.weight(1f),
+                )
+                StudentFilterDropdown(
+                    label = "Section",
+                    options = listOf("" to "All sections") + sectionOptions,
+                    selected = sectionId,
+                    onSelect = onSection,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                StudentFilterDropdown(
+                    label = "Gender",
+                    options = listOf("" to "All genders", "MALE" to "Male", "FEMALE" to "Female", "OTHER" to "Other"),
+                    selected = gender,
+                    onSelect = onGender,
+                    modifier = Modifier.weight(1f),
+                )
+                StudentFilterDropdown(
+                    label = "RTE status",
+                    options = listOf("" to "All students", "true" to "RTE", "false" to "Non-RTE"),
+                    selected = rte,
+                    onSelect = onRte,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

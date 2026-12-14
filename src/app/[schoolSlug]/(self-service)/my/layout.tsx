@@ -32,7 +32,7 @@ export default async function SelfServiceLayout({
   );
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background">
+    <div className="schooldb-workspace min-h-screen overflow-x-clip bg-background">
       <a href="#workspace-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:border focus:bg-card focus:p-3">Skip to workspace content</a>
       <WorkspaceEntryTransition
         schoolSlug={schoolSlug}
@@ -47,7 +47,7 @@ export default async function SelfServiceLayout({
         showStudentPicker={students.length > 1}
         unreadCount={unreadCount}
       />
-      <main id="workspace-main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1920px] px-3 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-4 sm:pt-4 md:px-5 xl:px-6 xl:py-4 2xl:px-8">
+      <main id="workspace-main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1920px] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:px-7 xl:pt-6 2xl:px-10 print:max-w-none print:p-0">
         {children}
       </main>
     </div>
