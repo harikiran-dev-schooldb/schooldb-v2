@@ -809,7 +809,7 @@ private fun AttendanceTab(
     val actions = LocalFamilyWorkspaceActions.current
     DetailList(modifier, dashboard, student, "Attendance", state, onSelect, onRefresh) { loaded ->
         val year = loaded.attendanceAcademicYears.firstOrNull { it.id == loaded.selectedAttendanceAcademicYearId }
-        val month = runCatching { YearMonth.parse(loaded.workspace?.month) }.getOrDefault(defaultAttendanceMonth(year))
+        val month = loaded.workspace?.month?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: defaultAttendanceMonth(year)
         val attendance = loaded.attendance
         if (attendance == null) item { EmptyMessage("Attendance becomes available after enrollment.") }
         else {
@@ -2309,6 +2309,7 @@ private fun DetailList(
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 34.dp)) {
         item { FamilyPageIntro(dashboard, student, title, onSelect, onBack) }
+        item { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = onRefresh, enabled = !state.detailsLoading) { Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Refresh") } } }
         when {
             state.detailsLoading && state.details == null -> item { LoadingBlock() }
             state.detailsError != null && state.details == null -> item { InlineError(state.detailsError, onRefresh) }
@@ -2783,7 +2784,7 @@ private fun writeResultPdf(
     result.subjects.take(20).forEachIndexed { index, subject ->
         val y = 226f + index * 28f
         canvas.drawText(subject.subjectName.take(42), 44f, y, value)
-        canvas.drawText(subject.marksObtained?.let { "${number(it)} / ${number(subject.maxMarks)}" } ?: "—", 390f, y, value)
+        canvas.drawText(if (subject.assessmentType == "GRADE") subject.grade ?: "—" else subject.marksObtained?.let { "${number(it)} / ${number(subject.maxMarks)}" } ?: "—", 390f, y, value)
         canvas.drawText(subject.status, 480f, y, label)
     }
     canvas.drawText("Generated securely by SchoolDB", 44f, 800f, label)
