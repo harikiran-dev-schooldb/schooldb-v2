@@ -125,6 +125,19 @@ class FamilyViewModel(
         if (studentId != null) viewModelScope.launch { loadDetails(studentId, false) }
     }
 
+    fun selectNotificationFilter(filter: String) {
+        if (filter == _uiState.value.notificationFilter) return
+        changeNotificationPage(filter, 1)
+    }
+
+    fun selectNotificationPage(page: Int) = changeNotificationPage(_uiState.value.notificationFilter, page.coerceAtLeast(1))
+
+    private fun changeNotificationPage(filter: String, page: Int) {
+        notificationRequests.next()
+        _uiState.value = _uiState.value.copy(notificationFilter = filter, notificationPage = page, notifications = emptyList(), notificationsHasNext = false, notificationsLoading = true, notificationsError = null)
+        viewModelScope.launch { loadNotifications(true) }
+    }
+
     fun refreshNotifications() {
         _uiState.value = _uiState.value.copy(
             notificationsLoading = true,
@@ -142,7 +155,9 @@ class FamilyViewModel(
             unreadNotificationCount = (_uiState.value.unreadNotificationCount - 1).coerceAtLeast(0),
         )
         viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) { repository.markNotificationRead(id) } }
+            val result = runCatching { withContext(Dispatchers.IO) { repository.markNotificationRead(id) } }
+            if (result.isFailure) refreshNotifications()
+            else refreshNotifications()
         }
     }
 
@@ -270,6 +285,7 @@ class FamilyViewModel(
         studentId: String,
         forceRefresh: Boolean,
     ) {
+        if (_uiState.value.selectedStudentId != studentId) return
         val requestId = detailsRequests.next()
         val requested = workspaceQuery
         try {
@@ -309,13 +325,17 @@ class FamilyViewModel(
     private suspend fun loadNotifications(forceRefresh: Boolean) {
         val requestId = notificationRequests.next()
         try {
-            val (unreadCount, notifications) = withContext(Dispatchers.IO) {
-                repository.notifications(forceRefresh)
+            val filter = _uiState.value.notificationFilter
+            val page = _uiState.value.notificationPage
+            val result = withContext(Dispatchers.IO) {
+                repository.notifications(forceRefresh, filter, page)
             }
             if (!notificationRequests.isCurrent(requestId)) return
             _uiState.value = _uiState.value.copy(
-                notifications = notifications,
-                unreadNotificationCount = unreadCount,
+                notifications = result.items,
+                unreadNotificationCount = result.unreadCount,
+                notificationPage = result.page,
+                notificationsHasNext = result.hasNext,
                 notificationsLoading = false,
                 notificationsError = null,
             )
