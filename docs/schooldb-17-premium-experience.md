@@ -34,3 +34,15 @@ The new Android picker instrumentation tests cover search, selection, cancel, em
 ## Remaining work
 
 This branch covers recent and high-impact shared components but is not evidence of a screen-by-screen visual audit. Remaining administrator, teacher, student, and support screens need device-level review, including forms, dashboards, receipt/print layouts and permission-dependent empty states. Capture and approve visual baselines on representative devices before declaring 17.0 complete. The screenshot attachments are review evidence, not approved pixel-comparison baselines.
+
+## Universal sign-in and shared primitive follow-up
+
+- Universal Google login now shares the existing school sign-in orbit illustration, SchoolDB logo, indigo/violet visual language and themed authentication card. The illustration uses descriptive module labels, not fabricated live school statistics. At narrow viewport widths the decorative hero is omitted to prioritize the form. The original Google start, workspace redemption, Android callback and school-specific OTP paths are retained.
+- Tenant and school chooser authentication surfaces and WhatsApp fields use semantic colors. The existing Google mark is shared. No login policy or tenant branding logic changed.
+- Shared web primitives: compact table cells and bounded scroll containers, viewport-bounded dropdowns and minimum mobile targets, reduced-motion dialog transitions, destructive button dark contrast, textarea validation state, and shrinkable cards. These changes affect screens already using these primitives; they are not proof of a complete screen-level audit.
+- Main Android sign-in scrolls with the keyboard inset and exposes heading semantics. Standalone support headings expose accessibility semantics and status pills retain their colored indicators while using readable theme text.
+- New public Playwright checks cover light/dark universal login, responsive hero visibility, action geometry, school-specific URL and mocked Google navigation. Test results are pending; captured screenshots must be reviewed on the actual test run. Do not treat earlier CI success as verification of later commits.
+
+## Manual verification
+
+Use the existing CI workflow on branch `schooldb-17-premium-experience` with `run_android_emulators=true`. Configure the staging test account and base URL for the exact candidate; never use production student data for the authenticated tests. Ensure the self-hosted Linux and macOS runners are available and the dedicated emulator ports are free. Review the full CI stage summary and compare light/dark screenshots before merging. The full role-by-role screen audit remains open until device-level review is completed.
