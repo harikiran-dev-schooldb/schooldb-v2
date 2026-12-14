@@ -58,9 +58,11 @@ internal fun FamilyWorkspaceControls(state: FamilyUiState, details: FamilyStuden
                     Text("Filters", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     if (meta.view in yearViews) {
                         val yearName = details.attendanceAcademicYears.firstOrNull { it.id == details.selectedAttendanceAcademicYearId }?.name
-                        val examName = meta.examOptions.firstOrNull { it.id == meta.selectedExamId }?.name
+                        val examName = if (meta.view in setOf("EXAMS", "RESULTS")) meta.examOptions.firstOrNull { it.id == meta.selectedExamId }?.name else null
                         Text(listOfNotNull(yearName, examName).joinToString(" · ").ifBlank { "Choose academic year" },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text(if (showFilters) "Choose options" else "Show available options", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 IconButton(onClick = { showFilters = !showFilters }) {
@@ -69,29 +71,29 @@ internal fun FamilyWorkspaceControls(state: FamilyUiState, details: FamilyStuden
                 }
             }
             if (showFilters) {
-            if (meta.view in yearViews) WorkspaceDropdown(
-                "Academic year", details.selectedAttendanceAcademicYearId,
-                details.attendanceAcademicYears.map { FamilyOption(it.id, it.name + if (it.id == meta.currentAcademicYearId) " · Active" else "") },
-                actions.year,
-            )
-            if (meta.view in setOf("EXAMS", "RESULTS")) WorkspaceDropdown("Examination", meta.selectedExamId,
-                meta.examOptions.mapIndexed { index, option -> if (index == 0) option.copy(name = option.name + " · Latest") else option },
-                { actions.filter("exam", it) })
-            if (meta.view == "HOMEWORK") {
-                WorkspaceDropdown("Subject", state.workspaceSubject, listOf(FamilyOption("ALL", "All subjects")) + meta.subjectOptions, { actions.filter("subject", it) })
-                WorkspaceDropdown("Due date", state.workspaceStatus, listOf(FamilyOption("ALL", "All assignments"), FamilyOption("CURRENT", "Upcoming / no due date"), FamilyOption("PAST", "Past due date")), { actions.filter("status", it) })
-            }
-            if (meta.view == "LEAVE") WorkspaceDropdown("History status", state.workspaceStatus,
-                listOf("ALL", "PENDING", "APPROVED", "REJECTED", "CANCELLED").map { FamilyOption(it, if (it == "ALL") "All statuses" else familyReadable(it)) }, { actions.filter("status", it) })
-            if (meta.view == "LIBRARY") WorkspaceDropdown("Loan status", state.workspaceStatus,
-                listOf(FamilyOption("BORROWED", "Currently borrowed"), FamilyOption("RETURNED", "Return history"), FamilyOption("ALL", "All loans")), { actions.filter("status", it) })
-            if (meta.view == "DOCUMENTS") WorkspaceDropdown("Document type", state.workspaceType,
-                listOf(FamilyOption("ALL", "All documents")) + meta.documentTypes.map { FamilyOption(it, familyReadable(it)) }, { actions.filter("type", it) })
-            if (meta.view == "CALENDAR") {
-                WorkspaceDropdown("Period", state.workspacePeriod, listOf(FamilyOption("UPCOMING", "Upcoming events"), FamilyOption("PAST", "Past events")), { actions.filter("period", it) })
-                WorkspaceDropdown("Category", state.workspaceCategory, listOf(FamilyOption("ALL", "All categories")) + meta.eventCategories.map { FamilyOption(it, familyReadable(it)) }, { actions.filter("category", it) })
-            }
-            Spacer(Modifier.height(4.dp))
+                if (meta.view in yearViews) WorkspaceDropdown(
+                    "Academic year", details.selectedAttendanceAcademicYearId,
+                    details.attendanceAcademicYears.map { FamilyOption(it.id, it.name + if (it.id == meta.currentAcademicYearId) " · Active" else "") },
+                    actions.year,
+                )
+                if (meta.view in setOf("EXAMS", "RESULTS")) WorkspaceDropdown("Examination", meta.selectedExamId,
+                    meta.examOptions.mapIndexed { index, option -> if (index == 0) option.copy(name = option.name + " · Latest") else option },
+                    { actions.filter("exam", it) })
+                if (meta.view == "HOMEWORK") {
+                    WorkspaceDropdown("Subject", state.workspaceSubject, listOf(FamilyOption("ALL", "All subjects")) + meta.subjectOptions, { actions.filter("subject", it) })
+                    WorkspaceDropdown("Due date", state.workspaceStatus, listOf(FamilyOption("ALL", "All assignments"), FamilyOption("CURRENT", "Upcoming / no due date"), FamilyOption("PAST", "Past due date")), { actions.filter("status", it) })
+                }
+                if (meta.view == "LEAVE") WorkspaceDropdown("History status", state.workspaceStatus,
+                    listOf("ALL", "PENDING", "APPROVED", "REJECTED", "CANCELLED").map { FamilyOption(it, if (it == "ALL") "All statuses" else familyReadable(it)) }, { actions.filter("status", it) })
+                if (meta.view == "LIBRARY") WorkspaceDropdown("Loan status", state.workspaceStatus,
+                    listOf(FamilyOption("BORROWED", "Currently borrowed"), FamilyOption("RETURNED", "Return history"), FamilyOption("ALL", "All loans")), { actions.filter("status", it) })
+                if (meta.view == "DOCUMENTS") WorkspaceDropdown("Document type", state.workspaceType,
+                    listOf(FamilyOption("ALL", "All documents")) + meta.documentTypes.map { FamilyOption(it, familyReadable(it)) }, { actions.filter("type", it) })
+                if (meta.view == "CALENDAR") {
+                    WorkspaceDropdown("Period", state.workspacePeriod, listOf(FamilyOption("UPCOMING", "Upcoming events"), FamilyOption("PAST", "Past events")), { actions.filter("period", it) })
+                    WorkspaceDropdown("Category", state.workspaceCategory, listOf(FamilyOption("ALL", "All categories")) + meta.eventCategories.map { FamilyOption(it, familyReadable(it)) }, { actions.filter("category", it) })
+                }
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
