@@ -185,8 +185,6 @@ private fun HomeworkFormScreen(
     var dueDate by rememberSaveable(editingItem?.id) {
         mutableStateOf(editingItem?.dueDate ?: LocalDate.now().plusDays(1).toString())
     }
-    var menuOpen by remember { mutableStateOf(false) }
-    val selection = state.allocations.find { it.id == allocationId }
     val requestBack = rememberProtectedFormBack(title != editingItem?.title.orEmpty() || description != editingItem?.description.orEmpty() || allocationId != editingItem?.allocationId || dueDate != (editingItem?.dueDate ?: LocalDate.now().plusDays(1).toString()), state.saving, onBack)
 
     Scaffold(
@@ -208,26 +206,14 @@ private fun HomeworkFormScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Box {
-                    OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            selection?.label ?: "Choose class, section and subject",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        state.allocations.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    allocationId = option.id
-                                    menuOpen = false
-                                },
-                            )
-                        }
-                    }
-                }
+                com.schooldb.mobile.ui.WorkspaceOptionPicker(
+                    label = "Class, section and subject",
+                    value = allocationId,
+                    options = state.allocations.map { it.id to it.label },
+                    enabled = !state.saving,
+                    placeholder = "Choose class, section and subject",
+                    onSelect = { allocationId = it },
+                )
             }
             item {
                 OutlinedTextField(
