@@ -49,23 +49,23 @@ export default async function StudentResultsPage({
       ]} />
       {results.length ? (
         <>
-          <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-violet-50/80 to-fuchsia-100/70 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
-            <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-fuchsia-300/25 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-violet-300/20 blur-3xl" />
+          <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-violet-50/80 to-fuchsia-100/70 p-6 text-foreground shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
+            
+            
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-violet-700"><Sparkles className="size-4" />Academic progress</p>
                 <h3 className="mt-4 text-3xl font-black tracking-[-0.04em]">{results[0].name}</h3>
-                <p className="mt-2 text-sm text-slate-600">{results[0].subjects.length} subjects · {enrollment?.academicYear.name}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{results[0].subjects.length} subjects · {enrollment?.academicYear.name}</p>
               </div>
-              <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl">
+              <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm backdrop-blur-xl">
                 <Award className="size-5 text-amber-600" />
-                <div><p className="text-xs text-slate-500">Selected exam percentage</p><p className="text-2xl font-black text-slate-950">{results[0].percentage}%</p></div>
+                <div><p className="text-xs text-muted-foreground">Selected exam percentage</p><p className="text-2xl font-black text-foreground">{results[0].percentage}%</p></div>
               </div>
             </div>
           </section>
           {results.map((result) => (
-          <Card key={result.id} className="rounded-[26px] border-border/60 bg-card/90 shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+          <Card key={result.id} className="rounded-[20px] border-border/70 bg-card shadow-sm">
             <CardHeader>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>

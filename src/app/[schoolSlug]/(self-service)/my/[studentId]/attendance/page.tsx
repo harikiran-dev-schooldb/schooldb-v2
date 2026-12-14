@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { studentAttendanceSummary, studentAttendanceMonth } from "@/features/attendance/services/student-attendance-self-service";
 import { attendanceMonthKey, boundedAttendanceMonth } from "@/features/attendance/services/student-attendance-month";
 import { SelfServiceAttendanceCalendar } from "@/features/attendance/components/SelfServiceAttendanceCalendar";
+import { schoolExamToday } from "@/features/exams/services/student-exam-selection";
 import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 
@@ -71,7 +72,7 @@ export default async function StudentAttendancePage({
           <SelfServiceAttendanceCalendar
             key={academicYear.id + ":" + month}
             academicYearId={academicYear.id}
-            today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
+            today={schoolExamToday().toISOString().slice(0, 10)}
             month={month}
             firstMonth={attendanceMonthKey(academicYear.startDate)}
             lastMonth={attendanceMonthKey(academicYear.endDate)}

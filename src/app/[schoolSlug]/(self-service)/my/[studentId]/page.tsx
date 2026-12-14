@@ -197,7 +197,7 @@ export default async function StudentOverviewPage({
           <WorkspaceMetricCard
             label="Fee balance"
             value={<span className="text-xl sm:text-3xl">{balanceFormatter.format(feeSummary.outstanding)}</span>}
-            helper={feeSummary.outstanding > 0 ? "Outstanding balance" : "No outstanding balance"}
+            helper={feeSummary.outstanding > 0 ? "Outstanding across fee plans" : "No outstanding balance"}
             icon={IndianRupee}
             tone={feeSummary.outstanding > 0 ? "warning" : "success"}
             className="h-full"
