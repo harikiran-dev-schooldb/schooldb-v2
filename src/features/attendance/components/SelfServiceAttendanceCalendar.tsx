@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, CalendarMinus, CheckCircle2, ChevronLeft, ChevronRight, Clock3, XCircle } from "lucide-react";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
-import { attendanceMonthBounds, attendanceMonthCells, primaryAttendanceStatus, type CalendarStatus } from "../services/student-attendance-month";
+import { attendanceMonthBounds, attendanceMonthCells, primaryAttendanceStatus, selectedAttendanceDate, type CalendarStatus } from "../services/student-attendance-month";
 
 type RecordItem = { id: string; date: string; session: string; subject: string | null; status: CalendarStatus; remarks: string | null };
 const palette = {
@@ -38,9 +38,8 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
     }
     return map;
   }, [records]);
-  const defaultDate = [...grouped.keys()].filter(date => date.startsWith(month + "-")).sort().at(-1) ?? (today.startsWith(month) ? today : month + "-01");
   const [chosenDate, setSelected] = useState<string | null>(null);
-  const selected = chosenDate?.startsWith(month + "-") ? chosenDate : defaultDate;
+  const selected = selectedAttendanceDate(month, chosenDate, grouped.keys(), today);
   const selectedRecords = grouped.get(selected) ?? [];
   const months: { value: string; label: string }[] = [];
   for (let value = firstMonth; value <= lastMonth && months.length < 60; value = shiftMonth(value, 1)) months.push({ value, label: monthLabel(value) });
