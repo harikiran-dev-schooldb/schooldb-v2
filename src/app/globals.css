@@ -1888,3 +1888,10 @@
     }
   }
 }
+
+/* Keep the public authentication scenes on the same semantic dark surface. */
+.dark .schooldb-auth-scene,
+.dark .schooldb-choose-scene {
+  background-color: var(--background);
+  background-image: radial-gradient(ellipse at 15% 20%, rgb(99 102 241 / 0.13), transparent 45%), radial-gradient(ellipse at 85% 75%, rgb(139 92 246 / 0.11), transparent 45%);
+}
