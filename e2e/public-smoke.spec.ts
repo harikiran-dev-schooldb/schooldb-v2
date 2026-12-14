@@ -27,7 +27,7 @@ test.describe("public and PWA smoke checks", () => {
         ] } });
       });
       await expectUsablePage(page, "/login?status=choose", "Choose your workspace");
-      await expect(page.locator("html")).toHaveClass(new RegExp("\\\\b" + theme + "\\\\b"));
+      await expect(page.locator("html")).toHaveClass(new RegExp("(?:^| )" + theme + "(?: |$)"));
       const option = page.getByRole("button", { name: /Sample Student With A Longer Display Name/ });
       await expect(option).toBeVisible();
       await expect(option).toBeEnabled();
