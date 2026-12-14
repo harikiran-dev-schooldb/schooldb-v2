@@ -2,8 +2,6 @@ package com.schooldb.mobile.family
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -11,14 +9,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 internal data class FamilyWorkspaceActions(
@@ -38,62 +33,10 @@ internal fun WorkspaceDropdown(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val selected = options.firstOrNull { it.id == value }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(
-            onClick = { query = ""; expanded = true },
-            enabled = options.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .semantics { contentDescription = label + ": " + (selected?.name ?: "Not available") },
-            shape = MaterialTheme.shapes.medium,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Text(selected?.name ?: "Not available", Modifier.weight(1f), maxLines = 2,
-                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (expanded) {
-        val visible = options.filter { it.name.contains(query.trim(), ignoreCase = true) }
-        AlertDialog(
-            onDismissRequest = { expanded = false },
-            title = { Text(label) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = query, onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Search " + label.lowercase()) },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        shape = MaterialTheme.shapes.medium,
-                    )
-                    if (visible.isEmpty()) Text("No matching options", style = MaterialTheme.typography.bodyMedium)
-                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                        items(visible, key = { it.id }) { option ->
-                            Surface(
-                                onClick = { expanded = false; if (option.id != value) onSelect(option.id) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = MaterialTheme.shapes.medium,
-                                color = if (option.id == value) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                            ) {
-                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(option.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (option.id == value) FontWeight.SemiBold else FontWeight.Normal)
-                                    if (option.id == value) Icon(Icons.Default.Check, "Selected")
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { expanded = false }) { Text("Close") } },
-        )
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = label, value = value, options = options.map { it.id to it.name },
+        onSelect = onSelect, modifier = modifier,
+    )
 }
 
 @Composable
