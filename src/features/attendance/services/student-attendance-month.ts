@@ -38,3 +38,11 @@ export type CalendarStatus = "PRESENT" | "ABSENT" | "LEAVE" | "LATE";
 export function primaryAttendanceStatus(statuses: readonly CalendarStatus[]) {
   return (["ABSENT", "LATE", "LEAVE", "PRESENT"] as const).find(status => statuses.includes(status)) ?? null;
 }
+
+/** Keep the selected day inside the currently displayed calendar month. */
+export function selectedAttendanceDate(month: string, chosenDate: string | null, recordedDates: Iterable<string>, today: string) {
+  const dates = attendanceMonthCells(month).filter((date): date is string => date !== null);
+  const allowed = new Set(dates);
+  if (chosenDate && allowed.has(chosenDate)) return chosenDate;
+  return [...recordedDates].filter(date => allowed.has(date)).sort().at(-1) ?? (allowed.has(today) ? today : dates[0]);
+}
