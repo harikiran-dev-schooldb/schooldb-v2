@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { attendanceMonthBounds, attendanceMonthCells, primaryAttendanceStatus, type CalendarStatus } from "../services/student-attendance-month";
@@ -21,8 +22,8 @@ function shiftMonth(month: string, delta: number) {
   return from.toISOString().slice(0, 7);
 }
 
-export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, currentMonth, records }: {
-  month: string; firstMonth: string; lastMonth: string; currentMonth: string; records: RecordItem[];
+export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, currentMonth, records, academicYearId }: {
+  month: string; firstMonth: string; lastMonth: string; currentMonth: string; records: RecordItem[]; academicYearId: string;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const grouped = new Map<string, RecordItem[]>();
@@ -32,6 +33,9 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
     grouped.set(record.date, entries);
   }
   const selectedRecords = selected ? grouped.get(selected) ?? [] : [];
+  const monthHref = (value: string) => "?" + new URLSearchParams({ academicYearId, month: value }).toString();
+  const months: { value: string; label: string }[] = [];
+  for (let value = firstMonth; value <= lastMonth && months.length < 24; value = shiftMonth(value, 1)) months.push({ value, label: monthLabel(value) });
   const previous = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
   const navClass = "inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -40,13 +44,14 @@ export function SelfServiceAttendanceCalendar({ month, firstMonth, lastMonth, cu
       <div className="flex flex-wrap items-center justify-between gap-4 border-b px-4 py-5 sm:px-6">
         <div><h2 className="flex items-center gap-2 font-bold"><CalendarDays className="size-5 text-primary" /> Attendance calendar</h2><p className="mt-1 text-sm text-muted-foreground">Only the selected month is loaded. Select a date for session details.</p></div>
         <div className="flex items-center gap-2">
-          {previous >= firstMonth ? <Link className={navClass} href={"?month=" + previous} prefetch={false} aria-label="Previous month"><ChevronLeft className="size-5" /></Link> : <span className={navClass + " opacity-40"} aria-disabled="true"><ChevronLeft className="size-5" /></span>}
+          {previous >= firstMonth ? <Link className={navClass} href={monthHref(previous)} prefetch={false} aria-label="Previous month"><ChevronLeft className="size-5" /></Link> : <span className={navClass + " opacity-40"} aria-disabled="true"><ChevronLeft className="size-5" /></span>}
           <h3 className="min-w-32 text-center text-sm font-bold">{monthLabel(month)}</h3>
-          {next <= lastMonth ? <Link className={navClass} href={"?month=" + next} prefetch={false} aria-label="Next month"><ChevronRight className="size-5" /></Link> : <span className={navClass + " opacity-40"} aria-disabled="true"><ChevronRight className="size-5" /></span>}
-          {month !== currentMonth && <Link href={"?month=" + currentMonth} prefetch={false} className="rounded-lg px-2 py-2 text-xs font-semibold text-primary">Current month</Link>}
+          {next <= lastMonth ? <Link className={navClass} href={monthHref(next)} prefetch={false} aria-label="Next month"><ChevronRight className="size-5" /></Link> : <span className={navClass + " opacity-40"} aria-disabled="true"><ChevronRight className="size-5" /></span>}
+          {month !== currentMonth && <Link href={monthHref(currentMonth)} prefetch={false} className="rounded-lg px-2 py-2 text-xs font-semibold text-primary">Latest month</Link>}
         </div>
       </div>
       <div className="p-3 sm:p-6">
+        <div className="mb-4"><WorkspaceFilters filters={[{ name: "month", label: "Month", value: month, options: months }]} /></div>
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Object.entries(styles).map(([status, style]) => <div key={status} className={"rounded-xl px-3 py-2 " + style.background + " " + style.color}><span className="block text-xs">{style.label}</span><strong className="text-xl tabular-nums">{records.filter(record => record.status === status).length}</strong><span className="ml-1 text-xs">records</span></div>)}
         </div>
