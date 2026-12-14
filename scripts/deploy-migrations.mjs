@@ -19,7 +19,7 @@ export function isInitialConnectionFailure(output) {
  *   run: () => { status: number | null, stdout?: string | null, stderr?: string | null, error?: unknown, signal?: string | null },
  *   sleep?: (ms: number) => Promise<unknown>,
  *   write?: (message: string) => void,
- *   env?: NodeJS.ProcessEnv
+ *   env?: { DIRECT_DATABASE_URL?: string, DATABASE_URL?: string }
  * }} options
  */
 export async function migrateWithRetry({ run, sleep = delay, write = console.log, env = process.env }) {
