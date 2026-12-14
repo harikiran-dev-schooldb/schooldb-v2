@@ -68,47 +68,35 @@ export function RemoteCombobox({
   const [open, setOpen] = useState(false);
   const listboxId = `remote-combobox-${useId().replaceAll(":", "")}`;
 
-  const [loading, setLoading] = useState(true);
-
-  const [options, setOptions] = useState<RemoteComboboxOption[]>([]);
+  const [request, setRequest] = useState<{ url: string; attempt: number; options: RemoteComboboxOption[]; failed: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!url) return;
-
     const requestUrl = url;
-    let active = true;
+    const controller = new AbortController();
 
     async function load() {
       try {
-        setLoading(true);
-
-        const res = await fetch(requestUrl);
-
+        const res = await fetch(requestUrl, { signal: controller.signal, cache: "no-store" });
         const result = await res.json();
-
-        if (!active) return;
-
-        if (result.success) {
-          setOptions(result.data);
+        if (!res.ok || result.success !== true || !Array.isArray(result.data)) throw new Error("Options unavailable");
+        if (!controller.signal.aborted) {
+          setRequest({ url: requestUrl, attempt, options: result.data, failed: false });
         }
       } catch {
-        if (active) setOptions([]);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setRequest({ url: requestUrl, attempt, options: [], failed: true });
       }
     }
 
-    load();
+    void load();
+    return () => controller.abort();
+  }, [url, attempt]);
 
-    return () => {
-      active = false;
-    };
-  }, [url]);
-
-  const visibleOptions = suppliedOptions ?? options;
-  const isLoading = !suppliedOptions && loading;
+  const current = request?.url === url && request?.attempt === attempt ? request : null;
+  const visibleOptions = suppliedOptions ?? current?.options ?? [];
+  const isLoading = !!url && !current;
+  const failed = !!url && current?.failed === true;
 
   const selected = useMemo(
     () => visibleOptions.find((x) => x.id === value),
@@ -126,7 +114,8 @@ export function RemoteCombobox({
           aria-invalid={ariaInvalid ?? field["aria-invalid"]}
           aria-label={ariaLabel ?? (field["aria-labelledby"] ? undefined : placeholder)}
           aria-expanded={open}
-          aria-controls={listboxId}
+          aria-busy={isLoading}
+          aria-controls={open && !failed ? listboxId : undefined}
           aria-haspopup="listbox"
           disabled={disabled}
           className={cn(selectTriggerClasses, "cursor-pointer text-left")}
@@ -148,13 +137,15 @@ export function RemoteCombobox({
         align="start"
         className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl p-1"
       >
-        <Command shouldFilter>
-          <CommandInput placeholder={searchPlaceholder} />
+        {failed ? (
+          <div role="alert" className="p-3 text-sm text-muted-foreground">Could not load options. <button type="button" className="ml-1 min-h-11 font-semibold text-primary underline underline-offset-2" onClick={() => setAttempt(value => value + 1)}>Retry</button></div>
+        ) : <Command shouldFilter>
+          <CommandInput placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
 
           <CommandList id={listboxId}>
             {isLoading ? (
-              <div className="flex h-24 items-center justify-center">
-                <Loader2 className="h-5 w-5 animate-spin" />
+              <div role="status" className="flex min-h-16 items-center justify-center gap-2 p-3 text-sm text-muted-foreground">
+                <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Loading options…
               </div>
             ) : (
               <>
@@ -166,6 +157,7 @@ export function RemoteCombobox({
                       key={option.id}
                       value={option.id}
                       keywords={[option.label]}
+                      className="min-h-11 sm:min-h-9"
                       onSelect={() => {
                         onChange(option.id);
 
@@ -174,19 +166,19 @@ export function RemoteCombobox({
                     >
                       <Check
                         className={cn(
-                          "mr-2 h-4 w-4",
+                          "mr-2 h-4 w-4 shrink-0",
                           value === option.id ? "opacity-100" : "opacity-0",
                         )}
                       />
 
-                      {option.label}
+                      <span className="min-w-0 break-words">{option.label}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>
               </>
             )}
           </CommandList>
-        </Command>
+        </Command>}
       </PopoverContent>
     </Popover>
   );
