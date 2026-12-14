@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/table";
 import { studentExamService } from "@/features/exams/services/student-exam.service";
 import { formatDate } from "@/lib/self-service-format";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
+import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
+import { studentResultOptions } from "@/features/exams/services/student-result-options";
+import { selectWorkspaceOption } from "@/lib/workspace-filter-policy";
 
 const resultVariant = {
   PASS: "success",
@@ -24,18 +27,26 @@ const resultVariant = {
 } as const;
 
 export default async function StudentResultsPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ academicYearId?: string | string[]; exam?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
-  const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
-  const results = enrollment
-    ? await studentExamService.listResults(membership.schoolId, enrollment)
+  const query = await searchParams;
+  const { membership, enrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
+  const options = enrollment ? await studentResultOptions(membership.schoolId, enrollment) : [];
+  const examId = selectWorkspaceOption(options.map(option => option.value), query.exam);
+  const results = enrollment && examId
+    ? await studentExamService.listResults(membership.schoolId, enrollment, examId)
     : [];
 
   return (
-    <SelfServicePage title="Results" description="Marks from completed examinations for the active enrollment.">
+    <SelfServicePage title="Results" description="Select an academic year and completed examination to view results.">
+      <WorkspaceFilters filters={[
+        { name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam"] },
+        { name: "exam", label: "Examination", value: examId, options },
+      ]} />
       {results.length ? (
         <>
           <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-violet-50/80 to-fuchsia-100/70 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
@@ -44,12 +55,12 @@ export default async function StudentResultsPage({
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-violet-700"><Sparkles className="size-4" />Academic progress</p>
-                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em]">Your results, at a glance</h3>
-                <p className="mt-2 text-sm text-slate-600">{results.length} completed examination{results.length === 1 ? "" : "s"} in your active academic year.</p>
+                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em]">{results[0].name}</h3>
+                <p className="mt-2 text-sm text-slate-600">{results[0].subjects.length} subjects · {enrollment?.academicYear.name}</p>
               </div>
               <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl">
                 <Award className="size-5 text-amber-600" />
-                <div><p className="text-xs text-slate-500">Latest percentage</p><p className="text-2xl font-black text-slate-950">{results[0].percentage}%</p></div>
+                <div><p className="text-xs text-slate-500">Selected exam percentage</p><p className="text-2xl font-black text-slate-950">{results[0].percentage}%</p></div>
               </div>
             </div>
           </section>
@@ -89,9 +100,9 @@ export default async function StudentResultsPage({
                       <TableCell className="font-semibold">{subject.subject.name}</TableCell>
                       <TableCell>{formatDate(subject.examDate)}</TableCell>
                       <TableCell>
-                        {subject.marksObtained === null ? "—" : `${subject.marksObtained} / ${subject.maxMarks}`}
+                        {subject.assessmentType === "GRADE" ? subject.grade ?? "—" : subject.marksObtained === null ? "—" : `${subject.marksObtained} / ${subject.maxMarks}`}
                       </TableCell>
-                      <TableCell>{subject.passMarks ?? "—"}</TableCell>
+                      <TableCell>{subject.assessmentType === "GRADE" ? "—" : subject.passMarks ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant={resultVariant[subject.status]}>{subject.status}</Badge>
                       </TableCell>
