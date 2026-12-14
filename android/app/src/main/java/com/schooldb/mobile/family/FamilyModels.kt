@@ -102,6 +102,8 @@ data class FamilyResultSubject(
     val passMarks: Double?,
     val status: String,
     val remarks: String?,
+    val assessmentType: String = "MARKS",
+    val grade: String? = null,
 )
 
 data class FamilyFeePayment(
@@ -276,6 +278,27 @@ data class FamilyDocument(
 data class FamilyAgendaItem(val id:String,val title:String,val date:String,val kind:String)
 data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>,val dueToday:Int? = null,val overdueFees:Int? = null)
 
+data class FamilyOption(val id: String, val name: String)
+
+data class FamilyExamSchedule(
+    val id: String, val subjectName: String, val examName: String, val date: String,
+    val startTime: String?, val endTime: String?, val maxMarks: Double, val assessmentType: String, val status: String,
+)
+
+data class FamilyWorkspaceMetadata(
+    val view: String,
+    val month: String?,
+    val selectedExamId: String?,
+    val currentAcademicYearId: String?,
+    val canPay: Boolean,
+    val page: Int,
+    val hasNext: Boolean,
+    val examOptions: List<FamilyOption>,
+    val subjectOptions: List<FamilyOption>,
+    val documentTypes: List<String>,
+    val eventCategories: List<String>,
+)
+
 data class FamilyStudentDetails(
     val attendanceAcademicYears: List<FamilyAcademicYear>,
     val selectedAttendanceAcademicYearId: String?,
@@ -291,6 +314,8 @@ data class FamilyStudentDetails(
     val libraryLoans: List<FamilyLibraryLoan>,
     val documents: List<FamilyDocument>,
     val agenda: FamilyAgenda? = null,
+    val workspace: FamilyWorkspaceMetadata? = null,
+    val examSchedules: List<FamilyExamSchedule> = emptyList(),
 )
 
 data class FamilyUiState(
@@ -302,6 +327,12 @@ data class FamilyUiState(
     val detailsLoading: Boolean = false,
     val detailsError: String? = null,
     val attendanceAcademicYearId: String? = null,
+    val workspaceView: String = "HOME",
+    val workspaceStatus: String = "ALL",
+    val workspaceSubject: String = "ALL",
+    val workspaceType: String = "ALL",
+    val workspaceCategory: String = "ALL",
+    val workspacePeriod: String = "UPCOMING",
     val leaveSaving: Boolean = false,
     val leaveMessage: String? = null,
     val notifications: List<FamilyNotification> = emptyList(),
