@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-release
@@ -25,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
+      PLAY_TRACK: ${{ github.event_name == 'release' && 'production' || inputs.publish_internal && 'internal' || 'none' }}
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
       # Release shrinking plus simultaneous APK/AAB packaging can exhaust the
       # default 2 GB Gradle heap on a hosted runner. Keep packaging sequential
@@ -36,12 +38,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify trusted release commit
-        if: github.event_name == 'release' || inputs.publish_internal
+        if: env.PLAY_TRACK != 'none'
         run: |
           git merge-base --is-ancestor HEAD origin/main || {
             echo "::error::Google Play publishing requires a commit already merged into main."
             exit 1
           }
+      - name: Require successful main CI for production
+        if: env.PLAY_TRACK == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only a CI run of this exact commit on main is eligible, not a PR
+          # merge ref or a successful run of a different commit.
+          runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f branch=main -f per_page=100)
+          latest=$(jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and (.event == "push" or .event == "workflow_dispatch"))] | sort_by(.created_at, .id) | last // empty' <<< "$runs")
+          if [ -z "$latest" ] || ! jq -e '.status == "completed" and .conclusion == "success"' <<< "$latest" >/dev/null; then
+            echo "::error::Production requires successful CI on main for this exact commit. Complete or rerun CI, then rerun this release workflow."
+            exit 1
+          fi
+          echo "Validated CI run $(jq -r .id <<< "$latest") for $GITHUB_SHA"
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
@@ -64,7 +81,7 @@ jobs:
           test -n "$SUPPORT_ANDROID_GOOGLE_SERVICES_BASE64"
 
       - name: Validate Google Play credentials
-        if: github.event_name == 'release' || inputs.publish_internal
+        if: env.PLAY_TRACK != 'none'
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -108,7 +125,18 @@ jobs:
           test -s android/app/build/outputs/mapping/release/mapping.txt
           jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/schooldb-aab-verification.txt"
           grep -q "^jar verified\." "$RUNNER_TEMP/schooldb-aab-verification.txt"
-          python3 -c 'from pathlib import Path; v=int(Path("android/.version-code").read_text()); assert 0 < v <= 2100000000, "Invalid Play version code"; print("Tracked Android version code:", v)'
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          code = int(Path("android/.version-code").read_text())
+          assert 0 < code <= 2100000000, "Invalid Play version code"
+          legacy = int(Path("school-support-android/.version-code").read_text())
+          assert code > legacy, "Unified version must exceed legacy Support version"
+          metadata = json.loads(Path("android/app/build/outputs/apk/release/output-metadata.json").read_text())
+          assert metadata["applicationId"] == "com.schooldb.support", "Unexpected release package"
+          assert metadata["elements"] and all(e["versionCode"] == code for e in metadata["elements"]), "Built APK version does not match tracked version"
+          print("Verified release APK package and version code:", code)
+          PY
 
       - name: Upload signed release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -120,19 +148,20 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
 
-      - name: Upload SchoolDB to Google Play Internal Testing
-        if: github.event_name == 'release' || inputs.publish_internal
+      - name: Upload SchoolDB to Google Play (${{ env.PLAY_TRACK }})
+        if: env.PLAY_TRACK != 'none'
         uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb # v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.schooldb.support
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
+          track: ${{ env.PLAY_TRACK }}
           status: completed
+          changesNotSentForReview: false
           whatsNewDirectory: distribution/google-play/schooldb/whatsnew
           mappingFile: android/app/build/outputs/mapping/release/mapping.txt
 
-      - name: Report Google Play publishing success
-        if: github.event_name == 'release' || inputs.publish_internal
+      - name: Report Google Play submission success
+        if: env.PLAY_TRACK != 'none'
         run: |
-          printf '%s\n' "### Google Play Internal Testing" "Uploaded unified SchoolDB (com.schooldb.support), version code $(cat android/.version-code)." "Production promotion remains manual." >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "### Google Play submission: $PLAY_TRACK" "Uploaded unified SchoolDB (com.schooldb.support), version code $(cat android/.version-code)." "Google Play review and managed publishing requirements still apply." >> "$GITHUB_STEP_SUMMARY"
