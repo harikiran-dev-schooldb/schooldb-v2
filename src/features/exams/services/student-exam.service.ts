@@ -35,18 +35,20 @@ export const studentExamService = {
       sectionId: string;
     },
     examId?: string,
+    upcomingFrom?: Date,
   ) {
     return prisma.examSchedule.findMany({
       where: {
         schoolId,
         classId: enrollment.classId,
         ...(examId ? { examId } : {}),
+        ...(upcomingFrom ? { examDate: { gte: upcomingFrom } } : {}),
         OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }],
         exam: {
           schoolId,
           academicYearId: enrollment.academicYearId,
           active: true,
-          status: { in: ["PUBLISHED", "COMPLETED"] },
+          status: { in: upcomingFrom ? ["PUBLISHED"] : ["PUBLISHED", "COMPLETED"] },
         },
       },
       select: {
@@ -74,15 +76,18 @@ export const studentExamService = {
       classId: string;
       sectionId: string;
     },
+    examId?: string,
   ) {
     const exams = await prisma.exam.findMany({
       where: {
         schoolId,
         academicYearId: enrollment.academicYearId,
+        ...(examId ? { id: examId } : {}),
         active: true,
         status: "COMPLETED",
         schedules: {
           some: {
+            schoolId,
             classId: enrollment.classId,
             OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }],
           },
@@ -95,6 +100,7 @@ export const studentExamService = {
         endDate: true,
         schedules: {
           where: {
+            schoolId,
             classId: enrollment.classId,
             OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }],
           },
