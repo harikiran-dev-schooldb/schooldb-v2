@@ -89,8 +89,8 @@ fun AccountSwitchScreen(
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
                     Text(
@@ -107,11 +107,11 @@ fun AccountSwitchScreen(
                         },
                         enabled = !account.current && state.switchingId == null,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, Color(0xFFE0E7FF)),
+                        shape = MaterialTheme.shapes.large,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         colors = CardDefaults.cardColors(
                             containerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            disabledContainerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                             disabledContentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     ) {
@@ -120,21 +120,22 @@ fun AccountSwitchScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Card(shape = CircleShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                                Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.padding(9.dp).size(20.dp))
+                                Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(9.dp).size(20.dp))
                             }
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                                Text(account.name, fontWeight = FontWeight.Bold)
+                                Text(account.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (account.current) Text("Current account", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 if (account.detail.isNotBlank()) {
                                     Text(account.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             when {
                                 state.switchingId == account.id -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                                account.current -> Icon(Icons.Default.CheckCircle, contentDescription = "Current account", tint = Color(0xFF059669))
+                                account.current -> Icon(Icons.Default.CheckCircle, contentDescription = "Current account", tint = MaterialTheme.colorScheme.primary)
                                 else -> Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Switch")
                             }
                         }
