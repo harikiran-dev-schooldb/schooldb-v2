@@ -318,6 +318,8 @@ data class FamilyStudentDetails(
     val examSchedules: List<FamilyExamSchedule> = emptyList(),
 )
 
+data class FamilyNotificationPage(val unreadCount: Int, val items: List<FamilyNotification>, val page: Int, val hasNext: Boolean)
+
 data class FamilyUiState(
     val dashboard: FamilyDashboard? = null,
     val selectedStudentId: String? = null,
@@ -337,6 +339,9 @@ data class FamilyUiState(
     val leaveMessage: String? = null,
     val notifications: List<FamilyNotification> = emptyList(),
     val unreadNotificationCount: Int = 0,
+    val notificationFilter: String = "ALL",
+    val notificationPage: Int = 1,
+    val notificationsHasNext: Boolean = false,
     val notificationsLoading: Boolean = false,
     val notificationsError: String? = null,
     val paymentOrder: FamilyPaymentOrder? = null,
