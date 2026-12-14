@@ -4,15 +4,15 @@
   </a>
 </p>
 
-<h1 align="center">One school. One connected workspace.</h1>
+<h1 align="center">One platform. Every school. Connected.</h1>
 
 <p align="center">
-  <strong>School management, admissions, academics, finance and support — connected by design.</strong>
+  <strong>The connected school operating platform — academics, operations, finance, governance and family engagement.</strong>
 </p>
 
 <p align="center">
   SchoolDB brings the people, processes and information behind a school together in a
-  multi-school platform with dedicated web and native Android experiences.
+  multi-school platform with a premium web experience and one unified native Android app.
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img alt="Private proprietary software" src="https://img.shields.io/badge/SchoolDB-Private%20platform-4338CA?style=flat-square" />
+  <img alt="Private proprietary software" src="https://img.shields.io/badge/SchoolDB-Proprietary%20platform-4338CA?style=flat-square" />
   <img alt="Web and Android" src="https://img.shields.io/badge/Platforms-Web%20%26%20Android-0F766E?style=flat-square" />
   <img alt="Multi-school" src="https://img.shields.io/badge/Architecture-Multi--tenant-334155?style=flat-square" />
 </p>
@@ -54,8 +54,7 @@
 | Product | Designed for | Experience |
 | :--- | :--- | :--- |
 | **SchoolDB Web** | School leaders, office teams and staff | School operations, administration and academic workflows |
-| **SchoolDB Android** | Teachers, administrators, parents and students | Daily school activity and role-specific mobile workspaces · [Android guide](android/README.md) |
-| **School Support Android** | Staff and school administrators | Dedicated ticket conversations, assignments and issue resolution · [Support guide](school-support-android/README.md) |
+| **SchoolDB Android — unified app** | Teachers, administrators, office teams, parents and students | Role-specific mobile dashboards and integrated Support workspace · [Android guide](android/README.md) |
 | **SchoolDB Brand Website** | Prospective schools and decision-makers | Discover modules, explore solutions and enquire about a demonstration · [Visit website](https://www.schooldb.co.in/) |
 
 ## Why SchoolDB
@@ -109,14 +108,16 @@ information families use most.
 
 [Explore the main Android app →](android/README.md)
 
-### School Support · Android 4.0
+### Integrated Support · unified Android workspace
 
 - Ticket conversations, assignments, priorities, internal notes and activity history.
 - School-shared quick-reply templates and scheduled SLA escalation alerts.
 - Account-bound background reply delivery, failed-reply recovery and per-ticket routine notification mute controls.
 - Parent query QR workflow and school-scoped push notifications.
 
-[Explore the support app →](school-support-android/README.md)
+[Explore the unified Android app →](android/README.md)
+
+> The existing Google Play application ID `com.schooldb.support` is retained. The release is built from `android/`; `school-support-android/` is retained for legacy testing only.
 
 ### SchoolDB · brand website
 
@@ -138,6 +139,11 @@ help prospective schools understand the platform before onboarding.
 | **Transport & operations** | Routes, stops, vehicles, drivers, assignments, and operational records |
 | **Support & service desk** | Staff tickets, parent queries, assignment, reply templates, escalation and activity history |
 | **Library & school operations** | Library loans, inventory, visitors, health, authorized pickup and maintenance workflows |
+| **Governance & leadership** | Approval policies, governance requests, audit history, strategic workflows and student follow-ups |
+| **Privacy & student care** | School privacy policies, contact access requests and grants, encrypted contact workflows, vault device authorization, recovery and key rotation, confidential student concerns |
+| **Staff & payroll** | Teacher allocations, staff attendance and leave, salary structures, payroll runs and expenses |
+| **Compliance & alumni** | APAAR workflows, consent, attendance compliance, deadlines, alumni profiles and certificates |
+| **Business & onboarding** | School administration profiles, business leads, subscriptions, business documents and renewal alerts |
 | **Self-service** | Dedicated parent and student experiences for attendance, homework, notices, fees, and receipts |
 
 ### Role-based journeys
@@ -157,12 +163,11 @@ help prospective schools understand the platform before onboarding.
 ```mermaid
 flowchart LR
   U[Web users] --> N[Next.js App Router]
-  M[SchoolDB Android] --> N
-  T[School Support Android] --> N
+  M[Unified SchoolDB Android] --> N
   N --> A[Clerk authentication]
   N --> Z[School and role authorization]
   Z --> P[Prisma ORM]
-  P --> D[(PostgreSQL)]
+  P --> D[(Neon / PostgreSQL)]
   N --> C[Cashfree Payments]
   N --> W[Meta WhatsApp Cloud API]
   N --> F[Firebase and Web Push]
@@ -186,12 +191,20 @@ jobs, payment callbacks, and messaging workflows.
 | Native mobile | Kotlin, Jetpack Compose, Gradle |
 | Styling | Tailwind CSS 4, Radix UI, Lucide icons |
 | Authentication | Clerk |
-| Data | PostgreSQL, Prisma ORM 7 |
+| Data | Neon / PostgreSQL, Prisma ORM 7 |
+| Deployment | Vercel |
+| Forms & tables | React Hook Form, Zod, TanStack Table |
 | Payments | Cashfree Payments |
 | Messaging | Meta WhatsApp Cloud API |
 | Notifications | Firebase Admin, Firebase Cloud Messaging, Web Push |
 | Storage | Local development storage or Vercel Blob |
 | Quality | GitHub Actions, Node.js test runner, Playwright, TypeScript, ESLint, Android lint and unit tests |
+
+## Premium experience & reliability
+
+SchoolDB's design direction is a consistent, responsive workspace across web and Android: shared visual patterns, compact layouts, accessible forms, searchable controls, clear loading and error states, and role-specific navigation. Feature availability depends on school configuration, permissions and platform support.
+
+Production readiness is verified separately from feature development. Consult CI and deployment results before treating any upgrade as released; a successful commit alone does not establish production availability.
 
 ## Quick start
 
@@ -416,11 +429,9 @@ Use the relevant Android project directory with its Gradle wrapper:
 ```
 
 Signed release APK and AAB files are produced by the Android Release Artifacts workflow
-and are not committed to the repository. Release signing and Firebase configuration
-are described in the respective [main app](android/README.md) and
-[support app](school-support-android/README.md) guides.
+and are not committed to the repository. Build the unified release from `android/` only. See the [Android guide](android/README.md) for signing and Firebase configuration, and the [legacy guide](school-support-android/README.md) for retained test workflows.
 
-## Security and tenancy
+## Security, privacy and tenancy
 
 - Keep all school data queries scoped by `schoolId` or an equivalent tenant key.
 - Verify active membership before allowing access to school-scoped resources.
@@ -429,6 +440,9 @@ are described in the respective [main app](android/README.md) and
 - Keep credentials and personal data out of source control, logs, screenshots,
   and test fixtures.
 - Validate all payment and webhook events server-side.
+- Treat contact vault access, recovery and key rotation as privileged workflows; never publish recovery codes or decrypted contact records.
+- Use fictional demo data and dedicated test accounts; never run destructive migration or reset commands against production without explicit authorization.
+- Review authentication events, contact access history and governance audit records when investigating sensitive operations.
 
 ## Role-based user guides
 
@@ -449,7 +463,7 @@ Repository documentation:
 ```text
 schooldb-v2/
 ├── android/                    # Main native Android app
-├── school-support-android/     # Dedicated support Android app
+├── school-support-android/     # Legacy support source; testing only
 ├── .github/workflows/          # CI and release automation
 ├── prisma/                     # Schema and migrations
 ├── public/
@@ -465,10 +479,12 @@ schooldb-v2/
 └── docs/                       # Product and role documentation
 ```
 
-## Production checklist
+## Deployment & production checklist
 
 - [ ] Use production Clerk credentials and configure approved redirect URLs.
-- [ ] Apply migrations with `npm run db:migrate:deploy`.
+- [ ] Validate Neon connectivity and migration status before production deployment; the Vercel production build invokes `npm run db:migrate:deploy`.
+- [ ] Investigate database connectivity errors before retrying; do not bypass failed migrations or expose connection strings.
+- [ ] Verify the deployed application and critical workflows after release.
 - [ ] Use a managed PostgreSQL database with backups and monitored connections.
 - [ ] Rotate the bootstrap secret after initial setup and restrict `/onboarding`.
 - [ ] Configure HTTPS, Cashfree callbacks, and webhook verification.
