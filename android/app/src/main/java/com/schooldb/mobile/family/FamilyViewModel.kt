@@ -17,6 +17,9 @@ class FamilyViewModel(
     private val _uiState = MutableStateFlow(FamilyUiState())
     val uiState: StateFlow<FamilyUiState> = _uiState.asStateFlow()
     private val detailsRequests = DetailsRequestTracker()
+    private val dashboardRequests = DetailsRequestTracker()
+    private val notificationRequests = DetailsRequestTracker()
+    private var workspaceQuery = FamilyWorkspaceQuery()
 
     fun load() = loadDashboard(clearPrevious = false, forceRefresh = false)
 
@@ -25,11 +28,15 @@ class FamilyViewModel(
     fun refreshForAccountChange() = loadDashboard(clearPrevious = true, forceRefresh = true)
 
     private fun loadDashboard(clearPrevious: Boolean, forceRefresh: Boolean) {
+        val dashboardRequest = dashboardRequests.next()
+        detailsRequests.next()
+        if (clearPrevious) { workspaceQuery = FamilyWorkspaceQuery(); notificationRequests.next() }
         _uiState.value = if (clearPrevious) FamilyUiState(loading = true)
             else _uiState.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
                 val dashboard = withContext(Dispatchers.IO) { repository.dashboard(forceRefresh) }
+                if (!dashboardRequests.isCurrent(dashboardRequest)) return@launch
                 val previousSelection = _uiState.value.selectedStudentId
                 val selectedId = dashboard.students
                     .firstOrNull { it.id == previousSelection }
@@ -41,6 +48,12 @@ class FamilyViewModel(
                     loading = false,
                     detailsLoading = selectedId != null,
                     notificationsLoading = true,
+                    workspaceView = workspaceQuery.view,
+                    workspaceStatus = workspaceQuery.status,
+                    workspaceSubject = workspaceQuery.subject ?: "ALL",
+                    workspaceType = workspaceQuery.type ?: "ALL",
+                    workspaceCategory = workspaceQuery.category ?: "ALL",
+                    workspacePeriod = workspaceQuery.period,
                 )
                 if (selectedId != null) viewModelScope.launch { loadDetails(selectedId, forceRefresh) }
                 viewModelScope.launch { loadNotifications(forceRefresh) }
@@ -50,19 +63,24 @@ class FamilyViewModel(
                     is IOException -> "Cannot reach SchoolDB. Check the server and your connection."
                     else -> "Something went wrong. Please try again."
                 }
-                _uiState.value = _uiState.value.copy(loading = false, error = message)
+                if (dashboardRequests.isCurrent(dashboardRequest)) _uiState.value = _uiState.value.copy(loading = false, error = message)
             }
         }
     }
 
     fun selectStudent(studentId: String) {
-        if (_uiState.value.dashboard?.students?.any { it.id == studentId } == true) {
+        if (_uiState.value.dashboard?.students?.any { it.id == studentId } == true && _uiState.value.selectedStudentId != studentId) {
+            detailsRequests.next()
+            workspaceQuery = FamilyWorkspaceQuery().forView(workspaceQuery.view)
             _uiState.value = _uiState.value.copy(
                 selectedStudentId = studentId,
                 details = null,
                 detailsLoading = true,
                 detailsError = null,
                 attendanceAcademicYearId = null,
+                workspaceStatus = workspaceQuery.status,
+                workspaceSubject = "ALL", workspaceType = "ALL", workspaceCategory = "ALL", workspacePeriod = "UPCOMING",
+                leaveSaving = false,
                 leaveMessage = null,
                 paymentOrder = null,
                 paymentLoading = false,
@@ -79,16 +97,32 @@ class FamilyViewModel(
     }
 
     fun selectAttendanceAcademicYear(academicYearId: String) {
-        val studentId = _uiState.value.selectedStudentId ?: return
         if (_uiState.value.attendanceAcademicYearId == academicYearId) return
+        changeWorkspace(workspaceQuery.forYear(academicYearId))
+    }
+
+    fun selectWorkspace(view: String) {
+        if (workspaceQuery.view == view) return
+        changeWorkspace(workspaceQuery.forView(view))
+    }
+
+    fun selectWorkspaceFilter(name: String, value: String) = changeWorkspace(workspaceQuery.withFilter(name, value))
+
+    fun selectWorkspacePage(page: Int) = changeWorkspace(workspaceQuery.copy(page = page.coerceAtLeast(1)))
+
+    private fun changeWorkspace(next: FamilyWorkspaceQuery) {
+        if (next == workspaceQuery) return
+        workspaceQuery = next
+        detailsRequests.next()
+        val studentId = _uiState.value.selectedStudentId
         _uiState.value = _uiState.value.copy(
-            attendanceAcademicYearId = academicYearId,
-            detailsLoading = true,
-            detailsError = null,
+            workspaceView = next.view, workspaceStatus = next.status,
+            workspaceSubject = next.subject ?: "ALL", workspaceType = next.type ?: "ALL",
+            workspaceCategory = next.category ?: "ALL", workspacePeriod = next.period,
+            attendanceAcademicYearId = next.year,
+            details = null, detailsLoading = studentId != null, detailsError = null,
         )
-        viewModelScope.launch {
-            loadDetails(studentId, forceRefresh = false, academicYearId = academicYearId)
-        }
+        if (studentId != null) viewModelScope.launch { loadDetails(studentId, false) }
     }
 
     fun refreshNotifications() {
@@ -162,6 +196,7 @@ class FamilyViewModel(
 
     fun startPayment(installmentIds: List<String>) {
         val studentId = _uiState.value.selectedStudentId ?: return
+        if (_uiState.value.details?.workspace?.canPay != true || workspaceQuery.view != "FEES") return
         if (installmentIds.isEmpty()) {
             _uiState.value = _uiState.value.copy(paymentMessage = "Select at least one outstanding installment.")
             return
@@ -234,17 +269,18 @@ class FamilyViewModel(
     private suspend fun loadDetails(
         studentId: String,
         forceRefresh: Boolean,
-        academicYearId: String? = _uiState.value.attendanceAcademicYearId,
     ) {
         val requestId = detailsRequests.next()
+        val requested = workspaceQuery
         try {
             val details = withContext(Dispatchers.IO) {
-                repository.details(studentId, forceRefresh, academicYearId)
+                repository.details(studentId, forceRefresh, workspace = requested)
             }
             if (
                 detailsRequests.isCurrent(requestId) &&
                 _uiState.value.selectedStudentId == studentId
             ) {
+                workspaceQuery = requested.copy(year = details.selectedAttendanceAcademicYearId, month = details.workspace?.month, exam = details.workspace?.selectedExamId)
                 _uiState.value = _uiState.value.copy(
                     details = details,
                     detailsLoading = false,
@@ -271,10 +307,12 @@ class FamilyViewModel(
     }
 
     private suspend fun loadNotifications(forceRefresh: Boolean) {
+        val requestId = notificationRequests.next()
         try {
             val (unreadCount, notifications) = withContext(Dispatchers.IO) {
                 repository.notifications(forceRefresh)
             }
+            if (!notificationRequests.isCurrent(requestId)) return
             _uiState.value = _uiState.value.copy(
                 notifications = notifications,
                 unreadNotificationCount = unreadCount,
@@ -282,6 +320,7 @@ class FamilyViewModel(
                 notificationsError = null,
             )
         } catch (error: Exception) {
+            if (!notificationRequests.isCurrent(requestId)) return
             _uiState.value = _uiState.value.copy(
                 notificationsLoading = false,
                 notificationsError = requestError(error, "Unable to load notifications."),
