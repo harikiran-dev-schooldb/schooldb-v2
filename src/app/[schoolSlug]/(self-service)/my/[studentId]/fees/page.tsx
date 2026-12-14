@@ -93,10 +93,8 @@ export default async function StudentFeesPage({
     <SelfServicePage title="Fees" description="Fee plans and installments for the selected academic year.">
       <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years }]} />
       {!current && enrollment && <p className="rounded-xl border bg-muted/30 p-3 text-sm text-muted-foreground">Historical fee records are read-only here. Contact the school office about outstanding balances from earlier years.</p>}
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card to-primary/5 p-4 sm:p-5">
-        
-        
-        <div className="relative grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <section aria-label="Fee account" className="premium-card p-4 sm:p-5">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary"><WalletCards className="size-4" />Fee account</p>
             <p className="mt-4 text-sm text-muted-foreground">Outstanding balance</p>

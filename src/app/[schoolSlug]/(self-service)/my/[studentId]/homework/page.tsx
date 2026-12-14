@@ -53,23 +53,23 @@ export default async function StudentHomeworkPage({
             const overdue = item.dueDate ? item.dueDate.getTime() < now.getTime() : false;
 
             return (
-              <Card key={item.id} className="rounded-[24px] border-border/60 bg-card/90 shadow-[0_16px_42px_rgba(15,23,42,0.05)]">
-                <CardHeader>
+              <Card key={item.id}>
+                <CardHeader className="pb-3">
                   <div className="flex items-start justify-between gap-4">
-                    <span className="flex size-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-indigo-500/10 dark:text-indigo-400">
-                      <BookOpenCheck className="size-5" />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+                      <BookOpenCheck aria-hidden="true" className="size-5" />
                     </span>
                     <Badge variant={overdue ? "destructive" : item.dueDate ? "warning" : "outline"}>
                       {overdue ? "Past due" : item.dueDate ? "Upcoming" : "No due date"}
                     </Badge>
                   </div>
-                  <CardTitle className="mt-4 text-lg">{item.title}</CardTitle>
-                  <p className="text-sm font-medium text-indigo-600">
+                  <CardTitle className="mt-2 wrap-break-word text-lg">{item.title}</CardTitle>
+                  <p className="text-sm font-medium text-muted-foreground">
                     {item.subject?.name || "General"}
                   </p>
                 </CardHeader>
-                <CardContent>
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                <CardContent className="flex flex-1 flex-col">
+                  <p className="flex-1 wrap-break-word whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
                     {item.description || "No additional instructions."}
                   </p>
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">

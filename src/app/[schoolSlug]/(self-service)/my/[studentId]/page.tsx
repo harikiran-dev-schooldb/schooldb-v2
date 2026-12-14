@@ -152,9 +152,8 @@ export default async function StudentOverviewPage({
         }
       />
 
-      <section aria-labelledby="student-today" className="premium-card relative overflow-hidden p-4 sm:p-6">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-gradient-to-l from-primary/[0.07] to-transparent" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
+      <section aria-labelledby="student-today" className="premium-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
               <GraduationCap aria-hidden="true" className="size-5" />

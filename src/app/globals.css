@@ -1361,6 +1361,8 @@
 
   .report-card-print,
   .report-card-print *,
+  .yearly-performance-print,
+  .yearly-performance-print *,
   .certificate-print,
   .certificate-print *,
   .id-card-print,
@@ -1370,6 +1372,10 @@
   .parent-query-qr-print,
   .parent-query-qr-print * {
     visibility: visible !important;
+  }
+
+  .yearly-performance-print tr {
+    break-inside: avoid;
   }
 
   .student-overall-report-print {

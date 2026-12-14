@@ -6,16 +6,18 @@ import { PageHeader } from "@/components/common/PageHeader";
 export function SelfServicePage({
   title,
   description,
+  action,
   children,
 }: {
   title: string;
   description: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="min-w-0 space-y-5 sm:space-y-6">
       <div className="print:hidden">
-        <PageHeader title={title} description={description} eyebrow="" />
+        <PageHeader title={title} description={description} action={action} />
       </div>
       {children}
     </section>
@@ -49,7 +51,7 @@ export function SelfServiceEmptyState({
   className?: string;
 }) {
   return (
-    <div className={`flex ${className} flex-col items-center justify-center p-6 text-center`}>
+    <div className={`flex ${className} flex-col items-center justify-center gap-1.5 p-6 text-center`}>
       <span className="grid size-11 place-items-center rounded-xl bg-secondary text-secondary-foreground">
         <Icon aria-hidden="true" className="size-5" />
       </span>

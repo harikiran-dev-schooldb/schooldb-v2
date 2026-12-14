@@ -40,15 +40,15 @@ export default async function StudentAttendancePage({
       {years.length > 0 && <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam", "month", "subject", "status"] }]} />}
       {report && academicYear && month ? (
         <>
-          <section className="relative overflow-hidden rounded-[20px] border border-border/80 bg-card p-4 shadow-sm sm:p-6">
+          <section aria-label="Academic year attendance" className="premium-card p-4 sm:p-5">
             <div className="relative grid gap-7 lg:grid-cols-[auto_1fr] lg:items-center">
               <div className="flex items-center gap-5">
-                <div className="grid size-24 shrink-0 place-items-center rounded-full bg-[conic-gradient(#10b981_var(--attendance-angle),rgba(99,102,241,0.12)_0)] p-2" style={{ "--attendance-angle": `${Math.min(report.summary.attendancePercentage, 100) * 3.6}deg` } as CSSProperties}>
-                  <div className="grid size-full place-items-center rounded-full bg-card text-xl font-bold text-foreground">{report.summary.attendancePercentage}%</div>
+                <div className="grid size-20 shrink-0 place-items-center rounded-full bg-[conic-gradient(var(--primary)_var(--attendance-angle),var(--secondary)_0)] p-1.5 sm:size-24" style={{ "--attendance-angle": `${Math.min(report.summary.attendancePercentage, 100) * 3.6}deg` } as CSSProperties}>
+                  <div className="grid size-full place-items-center rounded-full bg-card text-lg font-bold text-foreground tabular-nums sm:text-xl">{report.summary.attendancePercentage}%</div>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">Academic year attendance</p>
-                  <h3 className="mt-2 text-2xl font-black tracking-[-0.035em]">{report.summary.present} sessions present</h3>
+                  <h2 className="text-base font-semibold">Academic year attendance</h2>
+                  <p className="mt-1 text-xl font-bold tracking-tight tabular-nums">{report.summary.present} sessions present</p>
                   <p className="mt-1 text-sm text-muted-foreground">Across {report.summary.total} recorded sessions</p>
                 </div>
               </div>
@@ -60,8 +60,8 @@ export default async function StudentAttendancePage({
                   { label: "Leave", value: report.summary.leave, icon: ShieldCheck, color: "text-yellow-600" },
                 ].map(({ label, value, icon: Icon, color }) => (
                   <div key={label} className="rounded-xl border border-border/70 bg-background/50 p-3">
-                    <Icon className={`size-4 ${color}`} />
-                    <p className="mt-3 text-2xl font-black">{value}</p>
+                    <Icon aria-hidden="true" className={`size-4 ${color}`} />
+                    <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{label}</p>
                   </div>
                 ))}

@@ -60,6 +60,9 @@ test("printable school documents remain light in dark mode", () => {
   ]) {
     assert.match(read(path), /theme-force-light/, `${path} must opt out of dark surfaces`);
   }
+
+  const css = read("src/app/globals.css");
+  assert.match(css, /@media print\s*\{[\s\S]*body \*\s*\{\s*visibility: hidden !important;\s*\}\s*[^{}]*\.yearly-performance-print,\s*\.yearly-performance-print \*[^{}]*\{\s*visibility: visible !important;/);
 });
 
 test("shared workspace chrome retains dark contrast", () => {

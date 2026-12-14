@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardList, Clock3, Sparkles } from "lucide-react";
+import { CalendarClock, ClipboardList, Clock3 } from "lucide-react";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 import { schoolExamToday, selectStudentExam } from "@/features/exams/services/student-exam-selection";
 
@@ -39,10 +39,10 @@ export default async function StudentExamsPage({
       ]} />
       {schedules.length > 0 && selected ? (
         <>
-          <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card to-primary/5 p-4 sm:p-5">
-            <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <section className="premium-card p-4 sm:p-5">
+            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300"><Sparkles className="size-4" />{nextExam ? "Next examination" : "Selected examination"}</p>
+                <p className="text-xs font-semibold text-muted-foreground">{nextExam ? "Next examination" : "Selected examination"}</p>
                 <h3 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{nextExam?.subject.name || selected.name}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{nextExam ? `${selected.name} · ${formatDate(nextExam.examDate)}` : selected.status === "COMPLETED" ? "This examination is completed. Review its subject schedule below." : "No upcoming subjects in this examination."}</p>
               </div>
@@ -53,7 +53,7 @@ export default async function StudentExamsPage({
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{selected.name} schedule</h2><p className="text-sm text-muted-foreground">{orderedSchedules.length} scheduled subjects</p></div>
           <div className="grid gap-4 md:grid-cols-2">
             {orderedSchedules.map((schedule) => (
-              <article key={schedule.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
+              <article key={schedule.id} className="premium-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 gap-3">
                     <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400">

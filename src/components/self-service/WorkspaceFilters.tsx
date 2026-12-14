@@ -16,7 +16,7 @@ export function WorkspaceFilters({ filters, compact = false }: { filters: Worksp
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const id = useId();
-  return <section aria-label="Page filters" aria-busy={pending} className={compact ? "print:hidden" : "min-w-0 rounded-xl border border-border/70 bg-card p-3 sm:p-4 print:hidden"}>
+  return <section aria-label="Page filters" aria-busy={pending} className={compact ? "print:hidden" : "premium-card min-w-0 p-4 sm:p-5 print:hidden"}>
     {!compact && <div className="mb-3 flex items-center gap-2">
       <SlidersHorizontal aria-hidden="true" className="size-4 text-primary" />
       <span className="text-sm font-semibold">Filters</span>
@@ -53,7 +53,7 @@ export function WorkspacePagination({ page, pages, total }: { page: number; page
     params.set("page", String(next));
     startTransition(() => router.push("?" + params.toString(), { scroll: false }));
   }
-  return <nav aria-label="Pagination" aria-busy={pending} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm print:hidden">
+  return <nav aria-label="Pagination" aria-busy={pending} className="premium-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm print:hidden">
     <span className="text-muted-foreground tabular-nums" aria-live="polite">Page {page} of {pages} · {total} records</span>
     <div className="flex gap-2"><Button type="button" variant="outline" size="sm" disabled={pending || page <= 1} onClick={() => navigate(page - 1)}><ChevronLeft className="size-4" />Previous</Button><Button type="button" variant="outline" size="sm" disabled={pending || page >= pages} onClick={() => navigate(page + 1)}>Next<ChevronRight className="size-4" /></Button></div>
   </nav>;

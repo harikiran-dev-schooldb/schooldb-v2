@@ -60,8 +60,7 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
             const StatusIcon = statusIcon[request.status as keyof typeof statusIcon] ?? Clock3;
             const duration = Math.floor((request.endDate.getTime() - request.startDate.getTime()) / 86_400_000) + 1;
             return (
-            <article key={request.id} className="group relative overflow-hidden rounded-[24px] border border-border/60 bg-card/95 p-5 shadow-[0_18px_50px_rgba(15,23,42,0.07)] transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_55px_rgba(79,70,229,0.1)] sm:p-6">
-              <div className={`absolute inset-y-0 left-0 w-1.5 ${request.status === "APPROVED" ? "bg-emerald-400" : request.status === "PENDING" ? "bg-amber-400" : request.status === "REJECTED" ? "bg-rose-400" : "bg-slate-300"}`} />
+            <article key={request.id} className="premium-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-indigo-500/10 dark:text-indigo-400"><CalendarDays className="size-5" /></div>

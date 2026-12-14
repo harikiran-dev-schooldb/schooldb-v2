@@ -43,7 +43,7 @@ export default async function StudentTimetablePage({
   return (
     <SelfServicePage title="Class timetable" description={enrollment ? `Weekly timetable · ${enrollment.class.name} · ${enrollment.section.name}` : "Weekly timetable for this student."}>
       {years.length > 0 && <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam", "month", "subject", "status"] }]} />}
-      <Card className="overflow-hidden rounded-[26px] border-border/60 bg-card/90 shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {entries.length ? (
             <Table>
