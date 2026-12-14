@@ -1,4 +1,4 @@
-import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { studentAttendanceSummary } from "@/features/attendance/services/student-attendance-self-service";
 import { prisma } from "@/lib/prisma";
 
 import { isAssessmentEntryMissing } from "../assessment";
@@ -39,7 +39,7 @@ export async function getStudentYearlyPerformance(
           rollNo: true,
           active: true,
           academicYear: {
-            select: { id: true, name: true, startDate: true, endDate: true },
+            select: { id: true, name: true, startDate: true, endDate: true, attendanceMode: true },
           },
           class: { select: { id: true, name: true } },
           section: { select: { id: true, name: true } },
@@ -117,10 +117,11 @@ export async function getStudentYearlyPerformance(
       },
       orderBy: [{ startDate: "asc" }, { name: "asc" }],
     }),
-    attendanceService.studentAttendanceReport(
+    studentAttendanceSummary(
       schoolId,
       studentId,
       enrollment.academicYearId,
+      enrollment.academicYear.attendanceMode,
     ),
     getGradingPolicy(schoolId),
   ]);
