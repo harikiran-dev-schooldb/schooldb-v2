@@ -63,8 +63,8 @@ internal fun BrandMark(modifier: Modifier = Modifier) {
 @Composable
 internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 2.dp) {
-        Column(Modifier.padding(16.dp), content = content)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
+        Column(Modifier.padding(14.dp), content = content)
     }
 }
 
@@ -134,10 +134,10 @@ internal fun SupportHeaderAction(
 
 @Composable
 internal fun SupportPageHeading(title: String, subtitle: String, eyebrow: String = "SUPPORT WORKSPACE") {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
         Text(eyebrow, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(6.dp))
-        Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
