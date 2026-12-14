@@ -107,7 +107,7 @@ export async function GET(
     const eventPeriod = query.view === "HOME" || query.period === "UPCOMING" ? { gte: today } : { lt: today };
     const eventCategories = scoped && query.view === "CALENDAR" ? await prisma.schoolCalendarEvent.findMany({ where: { ...eventScope, endDate: eventPeriod }, distinct: ["category"], select: { category: true } }) : [];
     const eventCategory = eventCategories.find(item => item.category === query.category)?.category;
-    const pageOptions = scoped ? { skip: query.skip, take: query.take + 1 } : {};
+    const pageOptions = (legacyLimit: number, paginate = scoped): { skip: number; take: number } => ({ skip: paginate ? query.skip : 0, take: paginate ? query.take + 1 : legacyLimit });
     const monthlyAttendance = scoped && query.view === "ATTENDANCE" && year && month ? await Promise.all([
       studentAttendanceSummary(membership.schoolId, studentId, year.academicYearId, year.academicYear.attendanceMode),
       studentAttendanceMonth(membership.schoolId, studentId, year.academicYearId, month),
@@ -134,7 +134,7 @@ export async function GET(
           )
         : null,
       includes("HOME", "HOMEWORK") && selectedEnrollment
-        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...(query.view === "HOME" ? { take: 100 } : pageOptions), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
+        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
         : [],
       includes("HOME", "FEES") ? scoped && query.view === "FEES" ? selectedEnrollment ? prisma.studentFee.findMany({ where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: selectedEnrollment.academicYearId } }, select: { id: true } }) : [] : studentFeeService.list(membership.schoolId, studentId) : [],
       includes("HOME", "RESULTS") && selectedEnrollment && (!scoped || selectedExam)
@@ -149,14 +149,14 @@ export async function GET(
           )
         : [],
       includes("LEAVE") ? prisma.leaveRequest.findMany({
-        where: { schoolId: membership.schoolId, studentId, ...(scoped ? { enrollment: { schoolId: membership.schoolId, academicYearId: year?.academicYearId ?? "__none__" }, ...(["PENDING", "APPROVED", "REJECTED", "CANCELLED"].includes(query.status) ? { status: query.status } : {}) } : {}) },
+        where: { schoolId: membership.schoolId, studentId, ...(scoped ? { enrollment: { schoolId: membership.schoolId, academicYearId: year?.academicYearId ?? "__none__" }, ...(["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const).filter(status => status === query.status).map(status => ({ status }))[0] } : {}) },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: 100, ...pageOptions,
+        ...pageOptions(100),
       }) : [],
       includes("HOME", "CALENDAR") ? prisma.schoolCalendarEvent.findMany({
         where: { ...eventScope, ...(scoped ? { endDate: eventPeriod, ...(eventCategory ? { category: eventCategory } : {}) } : {}) },
         orderBy: [{ startDate: scoped && query.period === "PAST" && query.view === "CALENDAR" ? "desc" : "asc" }, { id: "asc" }],
-        take: 500, ...(query.view === "CALENDAR" ? pageOptions : {}),
+        ...pageOptions(500, query.view === "CALENDAR"),
       }) : [],
       includes("HOME", "EXAMS") && selectedEnrollment && (query.view !== "EXAMS" || selectedExam)
         ? studentExamService.listSchedule(membership.schoolId, selectedEnrollment, query.view === "EXAMS" ? selectedExam?.id : undefined, query.view === "HOME" ? today : undefined)
@@ -225,7 +225,7 @@ export async function GET(
           ...(scoped && query.status === "BORROWED" ? { returnedAt: null } : scoped && query.status === "RETURNED" ? { returnedAt: { not: null } } : {}),
         },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: 50, ...pageOptions,
+        ...pageOptions(50),
         select: {
           id: true,
           issuedAt: true,
