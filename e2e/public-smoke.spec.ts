@@ -65,6 +65,18 @@ test.describe("public and PWA smoke checks", () => {
     });
   }
 
+  test("login error recovery retains both sign-in paths at compact width", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+    await expectUsablePage(page, "/login?status=denied", "Welcome to SchoolDB");
+    await expect(page.getByRole("alert").filter({ hasText: "No eligible workspace" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    await expect(page.getByRole("link", { name: /School-specific login/ })).toHaveAttribute("href", "/choose-school");
+    await expect(page.locator(".schooldb-aurora").first()).toBeHidden();
+    await testInfo.attach("login-denied-320-dark", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+  });
+
   test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
     await page.goto("/");
     const solutions = page.locator("#solutions");

@@ -196,8 +196,8 @@ jobs:
         run: |
           set -euo pipefail
           flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
-          ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
-          ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-support:
     name: android (school-support-android)
@@ -254,8 +254,8 @@ jobs:
         run: |
           set -euo pipefail
           flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
-          ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
-          ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-instrumentation-main:
     name: android-instrumentation (android)

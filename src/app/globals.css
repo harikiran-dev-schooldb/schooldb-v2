@@ -1895,3 +1895,13 @@
   background-color: var(--background);
   background-image: radial-gradient(ellipse at 15% 20%, rgb(99 102 241 / 0.13), transparent 45%), radial-gradient(ellipse at 85% 75%, rgb(139 92 246 / 0.11), transparent 45%);
 }
+
+/* Decorative sign-in effects are static on compact devices; keep the same brand
+   gradients without continuous animation or expensive moving blurs. */
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .schooldb-aurora, .schooldb-auth-stars, .schooldb-logo-glow {
+    animation: none;
+    will-change: auto;
+  }
+  .schooldb-aurora { display: none; }
+}

@@ -8,5 +8,6 @@ export const selectTriggerClasses = [
   "hover:border-primary/25",
   "focus-visible:border-primary/50 focus-visible:ring-4 focus-visible:ring-primary/10",
   "data-[state=open]:border-primary/50 data-[state=open]:ring-4 data-[state=open]:ring-primary/10",
+  "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/15",
   "disabled:cursor-not-allowed disabled:opacity-50",
 ].join(" ");
