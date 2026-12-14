@@ -149,7 +149,7 @@ export async function GET(
           )
         : [],
       includes("LEAVE") ? prisma.leaveRequest.findMany({
-        where: { schoolId: membership.schoolId, studentId, ...(scoped ? { enrollment: { schoolId: membership.schoolId, academicYearId: year?.academicYearId ?? "__none__" }, ...(["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const).filter(status => status === query.status).map(status => ({ status }))[0] } : {}) },
+        where: { schoolId: membership.schoolId, studentId, ...(scoped ? { enrollment: { schoolId: membership.schoolId, academicYearId: year?.academicYearId ?? "__none__" }, status: (["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const).find(status => status === query.status) } : {}) },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         ...pageOptions(100),
       }) : [],
@@ -244,7 +244,7 @@ export async function GET(
       includes("DOCUMENTS") ? prisma.studentDocument.findMany({
         where: { ...documentScope, ...(documentType ? { type: documentType } : {}) },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: 100, ...pageOptions,
+        ...pageOptions(100),
         select: {
           id: true,
           type: true,
