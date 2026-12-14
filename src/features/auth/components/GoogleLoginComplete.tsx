@@ -4,6 +4,7 @@ import { useClerk, useSignIn, useUser } from "@clerk/nextjs";
 import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 import Link from "next/link";
+import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isSelfServiceRole } from "@/lib/access-control";
 
@@ -26,13 +27,13 @@ function androidReturnUrl() {
 export function AndroidGoogleComplete() {
   const androidReturn = useSyncExternalStore(subscribeToHash, androidReturnUrl, () => null);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <section className="w-full max-w-md space-y-5 rounded-3xl border bg-white p-8 text-slate-900">
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <section className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-8 text-card-foreground">
         <h1 className="text-2xl font-bold">Return to SchoolDB</h1>
         {androidReturn ? (
-          <a href={androidReturn} rel="noreferrer" className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Open SchoolDB app</a>
+          <a href={androidReturn} rel="noreferrer" className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Open SchoolDB app</a>
         ) : (
-          <p className="text-sm text-slate-600">Return to SchoolDB to start a new sign-in attempt.</p>
+          <p className="text-sm text-muted-foreground">Return to SchoolDB to start a new sign-in attempt.</p>
         )}
       </section>
     </main>
@@ -41,7 +42,7 @@ export function AndroidGoogleComplete() {
 
 type GoogleAccountChoice = { id: string; name: string; detail: string; role: string };
 
-function GoogleAccountChooser({ schoolSlug, schoolName }: { schoolSlug: string; schoolName: string }) {
+function GoogleAccountChooser({ schoolSlug, schoolName, schoolLogo }: { schoolSlug: string; schoolName: string; schoolLogo: string | null }) {
   const [accounts, setAccounts] = useState<GoogleAccountChoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -97,23 +98,24 @@ function GoogleAccountChooser({ schoolSlug, schoolName }: { schoolSlug: string; 
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <section className="w-full max-w-md space-y-5 rounded-3xl border bg-white p-6 text-slate-900 shadow-xl sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">SchoolDB · {schoolName}</p>
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <section className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+        <SchoolLogo src={schoolLogo} schoolName={schoolName} className="size-12 rounded-xl" />
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">SchoolDB · {schoolName}</p>
         <h1 className="text-2xl font-bold tracking-tight">Choose your account</h1>
-        <p className="text-sm leading-6 text-slate-600">Your Google email is verified. Select the school account you want to open.</p>
-        {loading && <p role="status" className="text-sm text-slate-500">Loading your accounts…</p>}
-        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        <p className="text-sm leading-6 text-muted-foreground">Your Google email is verified. Select the school account you want to open.</p>
+        {loading && <p role="status" className="text-sm text-muted-foreground">Loading your accounts…</p>}
+        {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {!error && accounts.map(account => (
           <button key={account.id} type="button" disabled={busy !== null} onClick={() => void choose(account.id)}
-            className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:border-indigo-500 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">{account.name.trim().charAt(0).toUpperCase() || "S"}</span>
-            <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{account.name}</span><span className="block text-xs text-slate-500">{account.role === "STUDENT" ? "Student · " + account.detail : account.role.replaceAll("_", " ")}</span></span>
-            <span className="text-xs font-semibold text-indigo-600">{busy === account.id ? "Opening…" : "Open"}</span>
+            className="flex w-full items-center gap-3 rounded-xl border border-border p-4 text-left transition hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{account.name.trim().charAt(0).toUpperCase() || "S"}</span>
+            <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{account.name}</span><span className="block text-xs text-muted-foreground">{account.role === "STUDENT" ? "Student · " + account.detail : account.role.replaceAll("_", " ")}</span></span>
+            <span className="text-xs font-semibold text-primary">{busy === account.id ? "Opening…" : "Open"}</span>
           </button>
         ))}
-        <p className="text-xs leading-5 text-slate-500">Only accounts linked to your verified email are listed. Students can switch between eligible sibling profiles after signing in. Staff and administrator access requires fresh sign-in.</p>
-        <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-indigo-600">Back to sign-in</Link>
+        <p className="text-xs leading-5 text-muted-foreground">Only accounts linked to your verified email are listed. Students can switch between eligible sibling profiles after signing in. Staff and administrator access requires fresh sign-in.</p>
+        <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-primary">Back to sign-in</Link>
       </section>
     </main>
   );
@@ -204,21 +206,21 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
     return <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified={verified} />;
   }
 
-  if (status === "choose") return <GoogleAccountChooser schoolSlug={schoolSlug} schoolName={schoolName} />;
+  if (status === "choose") return <GoogleAccountChooser schoolSlug={schoolSlug} schoolName={schoolName} schoolLogo={schoolLogo} />;
   if (status === "android") return <AndroidGoogleComplete />;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <section className="w-full max-w-md space-y-5 rounded-3xl border bg-white p-8 text-slate-900 shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">SchoolDB · Secure sign-in</p>
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <section className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm">
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">SchoolDB · Secure sign-in</p>
         <h1 className="text-2xl font-bold">Google sign-in</h1>
-        <p role="alert" className="text-sm text-slate-600">{error || message}</p>
+        <p role="alert" className="text-sm text-muted-foreground">{error || message}</p>
         {isSignedIn ? (
-          <Link href={"/" + schoolSlug} className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Open workspace</Link>
+          <Link href={"/" + schoolSlug} className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Open workspace</Link>
         ) : (
-          <a href={`/api/v1/public/auth/google/start?schoolSlug=${encodeURIComponent(schoolSlug)}`} className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Try Google again</a>
+          <a href={`/api/v1/public/auth/google/start?schoolSlug=${encodeURIComponent(schoolSlug)}`} className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Try Google again</a>
         )}
-        <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-indigo-600">Back to OTP login</Link>
+        <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-primary">Back to OTP login</Link>
       </section>
     </main>
   );
