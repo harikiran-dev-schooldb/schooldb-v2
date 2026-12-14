@@ -528,9 +528,9 @@ class FamilyRepository(
         )
     }
 
-    suspend fun notifications(forceRefresh: Boolean = false): Pair<Int, List<FamilyNotification>> {
+    suspend fun notifications(forceRefresh: Boolean = false, filter: String = "ALL", page: Int = 1): FamilyNotificationPage {
         val data = api.get(
-            "api/v1/mobile/family/notifications",
+            "api/v1/mobile/family/notifications?page=$page&filter=$filter",
             cacheTtlMillis = NOTIFICATIONS_CACHE_MILLIS,
             forceRefresh = forceRefresh,
             useStaleCacheOnFailure = true,
@@ -553,7 +553,7 @@ class FamilyRepository(
                 )
             }
         }
-        return data.optInt("unreadCount") to items
+        return FamilyNotificationPage(data.optInt("unreadCount"), items, data.optInt("page", 1), data.optBoolean("hasNext"))
     }
 
     suspend fun markNotificationRead(id: String) {
