@@ -1,12 +1,12 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 
-export const GOOGLE_SELECTION_COOKIE = "__Host-schooldb-google-selection";
+export const GOOGLE_SELECTION_COOKIE = "__Host-schooldb-google-role-selection";
 export const GOOGLE_SELECTION_TTL_MS = 5 * 60_000;
 export const googleSelectionSchema = z.object({
   schoolSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),
   email: z.string().email().max(320),
-  candidateIds: z.array(z.string().min(1).max(128)).min(1).max(20),
+  candidates: z.array(z.object({ id: z.string().min(1).max(128), role: z.string().min(1).max(32) })).min(1).max(20),
   nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   expires: z.number().int(),
   androidChallenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
@@ -14,14 +14,14 @@ export const googleSelectionSchema = z.object({
 export type GoogleSelection = z.infer<typeof googleSelectionSchema>;
 
 function key(secret: string) {
-  return createHmac("sha256", secret).update("schooldb:google-account-selection:v1").digest();
+  return createHmac("sha256", secret).update("schooldb:google-account-selection:v2").digest();
 }
 
-// Only already-eligible student accounts participate in shared-email choice.
-// Mixed staff/student matches never offer privileged staff access on this screen.
-export function googleStudentChoices<T extends { id: string; role: string }>(accounts: readonly T[]) {
-  if (accounts.length < 2) return [];
-  return accounts.filter(account => account.role === "STUDENT");
+// Candidates are supplied only by the school-scoped email resolver after
+// authoritative Google verification. Staff must match their own registered
+// email, not a student's contact. Explicit choice does not grant new roles.
+export function googleAccountChoices<T extends { id: string; role: string }>(accounts: readonly T[]) {
+  return accounts.length < 2 ? [] : [...accounts];
 }
 
 export function sealGoogleSelection(input: GoogleSelection, secret: string) {
@@ -49,7 +49,6 @@ export function openGoogleSelection(token: string | undefined, schoolSlug: strin
   } catch { return null; }
 }
 
-export function eligibleGoogleStudentChoices<T extends { id: string; role: string }>(selection: GoogleSelection, accounts: readonly T[]) {
-  const allowed = new Set(selection.candidateIds);
-  return accounts.filter(account => account.role === "STUDENT" && allowed.has(account.id));
+export function eligibleGoogleAccountChoices<T extends { id: string; role: string }>(selection: GoogleSelection, accounts: readonly T[]) {
+  return accounts.filter(account => selection.candidates.some(candidate => candidate.id === account.id && candidate.role === account.role));
 }
