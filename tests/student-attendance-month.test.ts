@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attendanceMonthBounds, attendanceMonthCells, boundedAttendanceMonth, currentAttendanceMonth, primaryAttendanceStatus } from "../src/features/attendance/services/student-attendance-month.ts";
+import { attendanceMonthBounds, attendanceMonthCells, boundedAttendanceMonth, currentAttendanceMonth, primaryAttendanceStatus, selectedAttendanceDate } from "../src/features/attendance/services/student-attendance-month.ts";
 
 test("month queries use exclusive UTC date boundaries, including year rollover", () => {
   const { from, to } = attendanceMonthBounds("2026-12");
@@ -31,4 +31,11 @@ test("missing dates remain neutral and mixed sessions prioritize exceptions", ()
   assert.equal(primaryAttendanceStatus(["PRESENT", "LEAVE"]), "LEAVE");
   assert.equal(primaryAttendanceStatus(["LEAVE", "LATE"]), "LATE");
   assert.equal(primaryAttendanceStatus(["PRESENT", "LATE", "ABSENT"]), "ABSENT");
+});
+
+test("selected day follows the visible month without treating missing records as absences", () => {
+  assert.equal(selectedAttendanceDate("2026-12", "2026-11-30", ["2026-11-30", "2026-12-04", "2026-12-08"], "2026-12-14"), "2026-12-08");
+  assert.equal(selectedAttendanceDate("2026-12", "2026-12-02", [], "2026-12-14"), "2026-12-02");
+  assert.equal(selectedAttendanceDate("2026-12", "2026-12-99", [], "2026-12-14"), "2026-12-14");
+  assert.equal(selectedAttendanceDate("2026-11", null, [], "2026-12-14"), "2026-11-01");
 });
