@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const scoped = query.has("page");
     const page = Math.max(1, Math.min(10000, /^\d{1,5}$/.test(query.get("page") ?? "") ? Number(query.get("page")) : 1));
     const unreadWhere = { ...where, reads: { none: { userId: membership.userId } } };
-    const filtered = query.get("filter") === "UNREAD" ? unreadWhere : query.get("filter") === "IMPORTANT" ? { ...where, priority: { in: ["HIGH", "URGENT"] as ("HIGH" | "URGENT")[] } } : where;
+    const filtered: import("@/generated/prisma/client").Prisma.AnnouncementWhereInput = query.get("filter") === "UNREAD" ? unreadWhere : query.get("filter") === "IMPORTANT" ? { AND: [where, { OR: [{ priority: "URGENT" }, { category: { in: ["LEAVE_REQUEST", "ATTENDANCE", "FEES", "EXAM", "RESULTS"] } }] }] } : where;
     const rows = await prisma.announcement.findMany({
       where: scoped ? filtered : where,
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
