@@ -803,7 +803,7 @@ private fun AttendanceTab(
     val availableMonths = remember(selectedYear?.id) {
         academicYearMonths(selectedYear)
     }
-    var selectedMonth by rememberSaveable(selectedYear?.id) {
+    var selectedMonth by rememberSaveable(student.id, selectedYear?.id) {
         mutableStateOf(defaultAttendanceMonth(selectedYear).toString())
     }
 
@@ -815,10 +815,7 @@ private fun AttendanceTab(
                 StudentAttendanceFilters(
                     years = loaded.attendanceAcademicYears,
                     selectedYearId = state.attendanceAcademicYearId,
-                    months = availableMonths,
-                    selectedMonth = selectedMonth,
                     onYearSelect = onAcademicYearSelect,
-                    onMonthSelect = { selectedMonth = it.toString() },
                 )
             }
             val visibleRecords = attendanceRecordsForRole(
@@ -837,10 +834,15 @@ private fun AttendanceTab(
                 StudentMetricCard("Present", attended.toString(), "${visibleRecords.count { it.status == "ABSENT" }} absent", Icons.Default.CheckCircle, FamilyGreen, Modifier.weight(1f))
             }
         }
-        if (visibleRecords.isEmpty()) item {
-            StudentEmptyState(Icons.Outlined.CalendarMonth, "No records yet", "Attendance will appear after classes are recorded.")
+        item {
+            AttendanceMonthCalendar(
+                month = runCatching { YearMonth.parse(selectedMonth) }.getOrDefault(defaultAttendanceMonth(selectedYear)),
+                months = availableMonths,
+                records = visibleRecords,
+                studentId = student.id,
+                onMonthSelect = { selectedMonth = it.toString() },
+            )
         }
-        else items(visibleRecords, key = { it.id }) { AttendanceCard(it) }
         }
     }
 }
@@ -849,10 +851,7 @@ private fun AttendanceTab(
 private fun StudentAttendanceFilters(
     years: List<FamilyAcademicYear>,
     selectedYearId: String?,
-    months: List<YearMonth>,
-    selectedMonth: String,
     onYearSelect: (String) -> Unit,
-    onMonthSelect: (YearMonth) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Academic year", Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -865,16 +864,7 @@ private fun StudentAttendanceFilters(
                 )
             }
         }
-        Text("Month", Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(months, key = { it.toString() }) { month ->
-                FilterChip(
-                    selected = month.toString() == selectedMonth,
-                    onClick = { onMonthSelect(month) },
-                    label = { Text(month.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH))) },
-                )
-            }
-        }
+
     }
 }
 
