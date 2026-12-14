@@ -190,7 +190,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
         working-directory: android
-        run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
+        # Keep all validation tasks; serialize APK packaging to reduce worker pressure
+        # on hosted PR runners and retain stack traces for any packaging failure.
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
+          ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-support:
     name: android (school-support-android)
@@ -241,7 +248,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Test, lint, and build debug and release variants
         working-directory: school-support-android
-        run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
+        # Keep all validation tasks; serialize APK packaging to reduce worker pressure
+        # on hosted PR runners and retain stack traces for any packaging failure.
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
+          ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-instrumentation-main:
     name: android-instrumentation (android)
