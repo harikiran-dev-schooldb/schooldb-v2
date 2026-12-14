@@ -40,7 +40,9 @@ export function openUniversalGoogle(token: string | undefined, secret: string, n
 export function eligibleUniversalChoices<T extends z.infer<typeof candidate>>(proof: UniversalGoogleSelection, choices: readonly T[]) {
   return choices.filter(choice => proof.candidates.some(item => item.schoolSlug === choice.schoolSlug && item.id === choice.id && item.role === choice.role));
 }
+// Each candidate has already passed the school-scoped registered-email resolver.
+// An ambiguous match requires an explicit selection; it does not invalidate
+// an independently registered staff login.
 export function universalSchoolChoices<T extends { role: string }>(accounts: readonly T[]) {
-  // Keep the established Google policy: an ambiguous email cannot select a privileged staff role.
-  return accounts.length === 1 ? [...accounts] : accounts.filter(account => account.role === "STUDENT");
+  return [...accounts];
 }

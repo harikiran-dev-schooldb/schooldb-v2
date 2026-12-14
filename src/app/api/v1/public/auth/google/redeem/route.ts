@@ -2,7 +2,7 @@ import { resolveUniversalGoogleAccounts } from "@/features/auth/universal-google
 import { UNIVERSAL_GOOGLE_COOKIE, eligibleUniversalChoices, openUniversalGoogle } from "@/features/auth/universal-google-selection";
 import { issueUniversalGoogleTicket } from "@/features/auth/universal-google-ticket";
 import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
-import { GOOGLE_SELECTION_COOKIE, eligibleGoogleStudentChoices, openGoogleSelection } from "@/features/auth/google-account-selection";
+import { GOOGLE_SELECTION_COOKIE, eligibleGoogleAccountChoices, openGoogleSelection } from "@/features/auth/google-account-selection";
 import { resolveEmailOtpAccounts } from "@/features/auth/otp";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
@@ -57,10 +57,10 @@ export async function POST(request: NextRequest) {
       const school = await prisma.school.findUnique({ where: { slug: selection.schoolSlug }, select: { id: true, privacyPolicy: true } });
       if (!school || !isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) return expired();
       // Re-resolve from the verified email, not from a browser-submitted identity.
-      const choices = eligibleGoogleStudentChoices(selection, await resolveEmailOtpAccounts(school.id, selection.email));
+      const choices = eligibleGoogleAccountChoices(selection, await resolveEmailOtpAccounts(school.id, selection.email));
       if (!choices.length) return expired();
       if (body.action === "list-students") {
-        return NextResponse.json({ accounts: choices.map(({ id, name, detail }) => ({ id, name, detail })), android: !!selection.androidChallenge }, { headers });
+        return NextResponse.json({ accounts: choices.map(({ id, name, detail, role }) => ({ id, name, detail, role })), android: !!selection.androidChallenge }, { headers });
       }
       const selected = choices.find(account => account.id === body.accountId);
       if (!selected) return expired();
@@ -72,19 +72,19 @@ export async function POST(request: NextRequest) {
       const ticket = await client.signInTokens.createSignInToken({ userId: selected.clerkUserId, expiresInSeconds: 60 });
       await recordAuthenticationEvent({ schoolId: school.id, userId: selected.id, method: "GOOGLE" });
       const expires = Date.now() + 60_000;
-      const switchProof = createGoogleSwitchProof({ schoolSlug: selection.schoolSlug, userId: selected.id, email: selection.email }, config.signingSecret);
+      const switchProof = selected.role === "STUDENT" ? createGoogleSwitchProof({ schoolSlug: selection.schoolSlug, userId: selected.id, email: selection.email }, config.signingSecret) : undefined;
       const response = selection.androidChallenge
         ? NextResponse.json({ status: "android", challenge: selection.androidChallenge, code: encryptAndroidGoogleHandoff({ schoolSlug: selection.schoolSlug, userId: selected.id, ticket: ticket.token, challenge: selection.androidChallenge, expires, switchProof }, config.signingSecret) }, { headers })
         : NextResponse.json({ status: "ready" }, { headers });
       if (!selection.androidChallenge) {
-        response.cookies.set(GOOGLE_SWITCH_COOKIE, switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
+        if (switchProof) response.cookies.set(GOOGLE_SWITCH_COOKIE, switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
         response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: selection.schoolSlug, ticket: ticket.token, role: selected.role, expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
       }
       response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
-      await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Verified Google email; student account explicitly selected." } }).catch(() => console.error("Google sign-in audit write failed"));
+      await prisma.auditLog.create({ data: { schoolId: school.id, actorUserId: selected.id, actorName: selected.name, actorRole: selected.role, module: "SYSTEM", action: "UPDATE", entityType: "GOOGLE_SIGN_IN", entityId: selected.id, summary: "Verified Google email; registered account explicitly selected." } }).catch(() => console.error("Google sign-in audit write failed"));
       return response;
     } catch {
-      console.error("Google student selection failed");
+      console.error("Google account selection failed");
       return NextResponse.json({ error: "Google sign-in could not be completed. Start again." }, { status: 503, headers });
     }
   }

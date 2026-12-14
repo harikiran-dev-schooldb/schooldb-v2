@@ -28,10 +28,10 @@ test("revalidation rejects new school, account and role combinations", () => {
   ]), [candidates[0]]);
 });
 
-test("school-level ambiguity rules preserve privileged role restrictions", () => {
-  const staff = { id: "staff", role: "TEACHER" };
+test("school-level ambiguity permits separately registered staff and student workspaces", () => {
+  const staff = { id: "staff", role: "SUPER_ADMIN" };
   const child = { id: "child", role: "STUDENT" };
   assert.deepEqual(universalSchoolChoices([staff]), [staff]);
-  assert.deepEqual(universalSchoolChoices([staff, child]), [child]);
-  assert.deepEqual(universalSchoolChoices([staff, { id: "admin", role: "SCHOOL_ADMIN" }]), []);
+  assert.deepEqual(universalSchoolChoices([staff, child]), [staff, child]);
+  assert.deepEqual(universalSchoolChoices([staff, { id: "admin", role: "SCHOOL_ADMIN" }]), [staff, { id: "admin", role: "SCHOOL_ADMIN" }]);
 });
