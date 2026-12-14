@@ -6,7 +6,9 @@ import { CancelLeaveRequest } from "@/features/leave-requests/CancelLeaveRequest
 import { LeaveRequestForm } from "@/features/leave-requests/LeaveRequestForm";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/self-service-format";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
+import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
+import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
 
 const statusStyle: Record<string, string> = {
   PENDING: "border-amber-200 bg-amber-50 text-amber-800",
@@ -22,23 +24,31 @@ const statusIcon = {
   CANCELLED: XCircle,
 };
 
-export default async function StudentLeaveRequestsPage({ params }: { params: Promise<{ schoolSlug: string; studentId: string }> }) {
+export default async function StudentLeaveRequestsPage({ params, searchParams }: { params: Promise<{ schoolSlug: string; studentId: string }>; searchParams: Promise<{ academicYearId?: string; status?: string; page?: string }> }) {
   const { schoolSlug, studentId } = await params;
-  const context = await requireStudentAccess(schoolSlug, studentId);
-  const requests = await prisma.leaveRequest.findMany({
-    where: { schoolId: context.membership.schoolId, studentId },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
+  const query = await searchParams;
+  const context = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
+  const options = ["ALL", "PENDING", "APPROVED", "REJECTED", "CANCELLED"].map(value => ({ value, label: value === "ALL" ? "All statuses" : value.charAt(0) + value.slice(1).toLowerCase() }));
+  const status = selectWorkspaceOption(options.map(option => option.value), query.status);
+  const where = { schoolId: context.membership.schoolId, studentId,
+    enrollment: { schoolId: context.membership.schoolId, academicYearId: context.enrollment?.academicYearId ?? "__none__" },
+    ...(status !== "ALL" ? { status } : {}) };
+  const total = await prisma.leaveRequest.count({ where });
+  const pagination = workspacePage(query.page, total, 12);
+  const requests = await prisma.leaveRequest.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: pagination.skip, take: pagination.take });
 
   return (
     <SelfServicePage title="Leave requests" description="Request an absence and follow the school’s decision.">
-      <LeaveRequestForm schoolSlug={schoolSlug} studentId={studentId} />
+      {context.currentEnrollment && <LeaveRequestForm schoolSlug={schoolSlug} studentId={studentId} />}
+      <WorkspaceFilters filters={[
+        { name: "academicYearId", label: "History academic year", value: context.enrollment?.academicYearId ?? "", options: context.years, reset: ["status"] },
+        { name: "status", label: "Status", value: status, options },
+      ]} />
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
-          {requests.length > 0 && <div className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">{requests.length} total</div>}
+          {requests.length > 0 && <div className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">{total} matching</div>}
         </div>
         <div>
           <p className="mt-1 text-sm text-muted-foreground">Approved leave is recorded here for reference; attendance remains based on the school’s daily register.</p>
@@ -75,6 +85,7 @@ export default async function StudentLeaveRequestsPage({ params }: { params: Pro
           );})
         )}
       </section>
+      <WorkspacePagination page={pagination.page} pages={pagination.pages} total={total} />
     </SelfServicePage>
   );
 }
