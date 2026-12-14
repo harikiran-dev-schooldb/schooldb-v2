@@ -36,8 +36,8 @@ export function SelfServiceHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
-      <div className="mx-auto flex h-16 max-w-[92rem] items-center justify-between gap-2 px-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-indigo-100/70 bg-background/80 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-2xl dark:border-white/[0.07] print:hidden">
+      <div className="mx-auto flex h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:h-16 sm:px-5 md:px-6 xl:px-8 2xl:px-10">
         <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <SchoolLogo
             src={schoolLogo}
@@ -53,7 +53,7 @@ export function SelfServiceHeader({
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 rounded-2xl border border-border/60 bg-card/75 p-1 shadow-sm sm:gap-1.5 sm:p-1.5">
           <Badge variant="secondary" className="hidden md:inline-flex">
             {parent ? "Parent" : "Student"}
           </Badge>

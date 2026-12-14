@@ -66,11 +66,11 @@ export function StudentWorkspaceNav({ base, alumni }: { base: string; alumni: bo
     <nav
       ref={navRef}
       aria-label="Student workspace"
-      className="premium-card flex min-w-0 gap-1 overflow-x-auto p-2 lg:block lg:space-y-4 lg:p-3"
+      className="flex min-w-0 gap-1 overflow-x-auto rounded-[20px] border border-sidebar-border bg-sidebar p-2 shadow-sm lg:block lg:space-y-4 lg:p-3"
     >
       {(alumni ? alumniSections : sections).map(({ title, links }) => (
         <div key={title} className="flex shrink-0 gap-1 lg:block lg:space-y-1">
-          <p className="mb-1 hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">{title}</p>
+          <p className="mb-1 hidden px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground lg:block">{title}</p>
           {links.map(({ path, label, icon: Icon }) => {
             const href = base + path;
             const active = pathname === href || (path !== "" && pathname.startsWith(href + "/"));
@@ -82,7 +82,7 @@ export function StudentWorkspaceNav({ base, alumni }: { base: string; alumni: bo
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-10 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  active ? "bg-secondary font-semibold text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground ring-1 ring-primary/10" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                 )}
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />

@@ -11,17 +11,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { timetableService } from "@/features/timetable/services/timetable.service";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
+import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 
 const weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"] as const;
 
 export default async function StudentTimetablePage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ academicYearId?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
-  const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
+  const { membership, enrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, (await searchParams).academicYearId);
   const entries = enrollment
     ? (
         await timetableService.classView(
@@ -39,7 +41,8 @@ export default async function StudentTimetablePage({
   const cellMap = new Map(entries.map((entry) => [`${entry.day}:${entry.periodId}`, entry]));
 
   return (
-    <SelfServicePage title="Class timetable" description="The active weekly timetable for this class and section.">
+    <SelfServicePage title="Class timetable" description={enrollment ? `Weekly timetable · ${enrollment.class.name} · ${enrollment.section.name}` : "Weekly timetable for this student."}>
+      {years.length > 0 && <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam", "month", "subject", "status"] }]} />}
       <Card className="overflow-hidden rounded-[26px] border-border/60 bg-card/90 shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <CardContent className="p-0">
           {entries.length ? (

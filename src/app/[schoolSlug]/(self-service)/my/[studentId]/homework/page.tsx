@@ -3,24 +3,50 @@ import { BookOpenCheck, CalendarClock } from "lucide-react";
 import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { homeworkService } from "@/features/homework/services/homework.service";
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
+import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
+import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
 import { formatDate } from "@/lib/self-service-format";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
 
 export default async function StudentHomeworkPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ academicYearId?: string; status?: string; subject?: string; page?: string }>;
 }) {
   const { schoolSlug, studentId } = await params;
-  const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
-  const homework = enrollment
-    ? await homeworkService.studentList(membership.schoolId, enrollment)
-    : [];
+  const query = await searchParams;
+  const { membership, enrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
   const now = new Date();
+  const statusOptions = [{ value: "ALL", label: "All assignments" }, { value: "CURRENT", label: "Current / no due date" }, { value: "PAST", label: "Past due date" }];
+  const status = selectWorkspaceOption(statusOptions.map(option => option.value), query.status);
+  const scope: Prisma.HomeworkWhereInput = enrollment ? {
+    schoolId: membership.schoolId, active: true, classId: enrollment.classId,
+    AND: [
+      { OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }] },
+      { OR: [{ academicYearId: enrollment.academicYearId }, { academicYearId: null, assignedDate: { gte: enrollment.academicYear.startDate, lte: enrollment.academicYear.endDate } }] },
+    ],
+  } : { id: { in: [] } };
+  const subjects = await prisma.homework.findMany({ where: scope, distinct: ["subjectId"], select: { subjectId: true, subject: { select: { name: true } } } });
+  const subjectOptions = [{ value: "ALL", label: "All subjects" }, ...subjects.map(item => ({ value: item.subjectId ?? "GENERAL", label: item.subject?.name ?? "General" })).sort((a, b) => a.label.localeCompare(b.label))];
+  const subject = selectWorkspaceOption(subjectOptions.map(option => option.value), query.subject);
+  const where: Prisma.HomeworkWhereInput = { AND: [scope,
+    ...(subject !== "ALL" ? [{ subjectId: subject === "GENERAL" ? null : subject }] : []),
+    ...(status === "CURRENT" ? [{ OR: [{ dueDate: null }, { dueDate: { gte: now } }] }] : status === "PAST" ? [{ dueDate: { lt: now } }] : []),
+  ] };
+  const total = await prisma.homework.count({ where });
+  const pagination = workspacePage(query.page, total, 12);
+  const homework = await prisma.homework.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } });
 
   return (
     <SelfServicePage title="Homework" description="Active assignments for the student’s class and section.">
+      <WorkspaceFilters filters={[
+        { name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["subject", "status"] },
+        { name: "subject", label: "Subject", value: subject, options: subjectOptions },
+        { name: "status", label: "Due date", value: status, options: statusOptions },
+      ]} />
       {homework.length ? (
         <div className="grid gap-4 md:grid-cols-2">
           {homework.map((item) => {
@@ -34,7 +60,7 @@ export default async function StudentHomeworkPage({
                       <BookOpenCheck className="size-5" />
                     </span>
                     <Badge variant={overdue ? "destructive" : item.dueDate ? "warning" : "outline"}>
-                      {overdue ? "Past due" : item.dueDate ? "Due soon" : "No due date"}
+                      {overdue ? "Past due" : item.dueDate ? "Upcoming" : "No due date"}
                     </Badge>
                   </div>
                   <CardTitle className="mt-4 text-lg">{item.title}</CardTitle>
@@ -63,13 +89,14 @@ export default async function StudentHomeworkPage({
           <CardContent className="p-0">
             <SelfServiceEmptyState
               icon={BookOpenCheck}
-              title="No active homework"
-              description="New assignments will appear here."
+              title="No matching homework"
+              description="Try a different filter. New assignments will appear here."
               className="min-h-56"
             />
           </CardContent>
         </Card>
       )}
+      <WorkspacePagination page={pagination.page} pages={pagination.pages} total={total} />
     </SelfServicePage>
   );
 }

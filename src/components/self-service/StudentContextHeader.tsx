@@ -25,7 +25,7 @@ export function StudentContextHeader({
     .join("");
 
   return (
-    <section aria-label="Current student" className="premium-card border-border/70 p-3.5 lg:p-4">
+    <section aria-label="Current student" className="rounded-[20px] border border-sidebar-border bg-sidebar p-3.5 shadow-sm lg:p-4">
       <div className="flex min-w-0 items-start gap-3">
         <div
           className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary bg-cover bg-center font-bold text-secondary-foreground"
@@ -58,7 +58,7 @@ export function StudentContextHeader({
       <dl className="mt-3 hidden space-y-1.5 border-t pt-3 text-xs lg:block">
         {enrollment ? (
           <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">Academic year</dt>
+            <dt className="text-muted-foreground">Current enrollment year</dt>
             <dd className="text-right font-medium">{enrollment.academicYear.name}</dd>
           </div>
         ) : null}

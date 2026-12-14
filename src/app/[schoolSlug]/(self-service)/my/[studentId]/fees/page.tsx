@@ -19,18 +19,24 @@ import { directUpiPaymentService } from "@/features/online-payments/services/dir
 import { OnlineFeeCheckout } from "@/features/online-payments/components/OnlineFeeCheckout";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
 import { studentFeeLedgerService } from "@/features/student-fees/services/student-fee-ledger.service";
-import { studentFeeService } from "@/features/student-fees/services/student-fee.service";
+import { prisma } from "@/lib/prisma";
+import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 import { formatCurrency, formatDate } from "@/lib/self-service-format";
-import { requireStudentAccess } from "@/lib/student-access";
+import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
 
 export default async function StudentFeesPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ schoolSlug: string; studentId: string }>;
+  searchParams: Promise<{ academicYearId?: string | string[] }>;
 }) {
   const { schoolSlug, studentId } = await params;
-  const { membership, student, enrollment } = await requireStudentAccess(schoolSlug, studentId);
-  const assignments = await studentFeeService.list(membership.schoolId, studentId);
+  const { membership, student, enrollment, currentEnrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, (await searchParams).academicYearId);
+  const current = enrollment?.id === currentEnrollment?.id && !!currentEnrollment;
+  const assignments = enrollment ? await prisma.studentFee.findMany({
+    where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: enrollment.academicYearId, student: { status: "ACTIVE" } } },
+    select: { id: true }, orderBy: { createdAt: "desc" },
+  }) : [];
   const ledgers = (
     await Promise.all(
       assignments.map((assignment) =>
@@ -68,7 +74,7 @@ export default async function StudentFeesPage({
     membership.school.directUpiEnabled &&
     Boolean(membership.school.directUpiId) &&
     isValidUpiId(membership.school.directUpiId ?? "");
-  const directUpiSubmissions = enrollment
+  const directUpiSubmissions = current && enrollment
     ? await directUpiPaymentService.listForStudent(
         membership.schoolId,
         enrollment.id,
@@ -84,28 +90,30 @@ export default async function StudentFeesPage({
   );
 
   return (
-    <SelfServicePage title="Fees" description="Fee plans, installments, and successful payments.">
-      <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-indigo-50/80 to-blue-100/70 p-6 text-slate-950 shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-blue-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-indigo-300/20 blur-3xl" />
+    <SelfServicePage title="Fees" description="Fee plans and installments for the selected academic year.">
+      <WorkspaceFilters filters={[{ name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years }]} />
+      {!current && enrollment && <p className="rounded-xl border bg-muted/30 p-3 text-sm text-muted-foreground">Historical fee records are read-only here. Contact the school office about outstanding balances from earlier years.</p>}
+      <section className="relative overflow-hidden rounded-[20px] border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+        
+        
         <div className="relative grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-indigo-600"><WalletCards className="size-4" />Fee account</p>
-            <p className="mt-4 text-sm text-slate-600">Outstanding balance</p>
+            <p className="mt-4 text-sm text-muted-foreground">Outstanding balance</p>
             <h3 className="mt-1 text-4xl font-black tracking-[-0.045em] sm:text-5xl">{formatCurrency(summary.outstanding)}</h3>
             <div className="mt-6 max-w-xl">
-              <div className="flex justify-between text-xs font-semibold text-slate-600"><span>{paidPercentage}% paid</span><span>{formatCurrency(summary.paid)} received</span></div>
+              <div className="flex justify-between text-xs font-semibold text-muted-foreground"><span>{paidPercentage}% paid</span><span>{formatCurrency(summary.paid)} received</span></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-indigo-100"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-500" style={{ width: `${paidPercentage}%` }} /></div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:min-w-80">
-            <div className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl"><IndianRupee className="size-4 text-blue-600" /><p className="mt-3 text-lg font-black text-slate-950">{formatCurrency(summary.payable)}</p><p className="mt-1 text-xs text-slate-500">Total payable</p></div>
-            <div className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl"><CheckCircle2 className="size-4 text-emerald-600" /><p className="mt-3 text-lg font-black text-slate-950">{formatCurrency(summary.paid)}</p><p className="mt-1 text-xs text-slate-500">Paid so far</p></div>
+            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm backdrop-blur-xl"><IndianRupee className="size-4 text-blue-600" /><p className="mt-3 text-lg font-black text-foreground">{formatCurrency(summary.payable)}</p><p className="mt-1 text-xs text-muted-foreground">Total payable</p></div>
+            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm backdrop-blur-xl"><CheckCircle2 className="size-4 text-emerald-600" /><p className="mt-3 text-lg font-black text-foreground">{formatCurrency(summary.paid)}</p><p className="mt-1 text-xs text-muted-foreground">Paid so far</p></div>
           </div>
         </div>
       </section>
 
-      {payableInstallments.length && (cashfreeAvailable || directUpiAvailable) ? (
+      {current && payableInstallments.length > 0 && (cashfreeAvailable || directUpiAvailable) ? (
         <OnlineFeeCheckout
           schoolSlug={schoolSlug}
           studentId={studentId}
@@ -125,7 +133,7 @@ export default async function StudentFeesPage({
       ) : null}
 
       {directUpiSubmissions.length ? (
-        <Card className="overflow-hidden rounded-[26px] border-emerald-100/80 bg-white/95">
+        <Card className="overflow-hidden rounded-[26px] border-emerald-100/80 bg-card">
           <CardHeader>
             <CardTitle className="text-base">Direct UPI verification</CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -176,7 +184,7 @@ export default async function StudentFeesPage({
 
       {ledgers.length ? (
         ledgers.map((ledger) => (
-          <Card key={ledger.studentFee.id} className="overflow-hidden rounded-[26px] border-border/60 bg-card/90 shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+          <Card key={ledger.studentFee.id} className="overflow-hidden rounded-[20px] border-border/70 bg-card shadow-sm">
             <CardHeader>
               <CardTitle>{ledger.studentFee.feePlan.name}</CardTitle>
               <p className="text-sm text-muted-foreground">{ledger.academicYear.name}</p>
