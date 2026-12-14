@@ -2,7 +2,7 @@ import { resolveUniversalGoogleAccounts } from "@/features/auth/universal-google
 import { UNIVERSAL_GOOGLE_COOKIE, UNIVERSAL_GOOGLE_TTL, sealUniversalGoogle } from "@/features/auth/universal-google-selection";
 import { issueUniversalGoogleTicket } from "@/features/auth/universal-google-ticket";
 import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
-import { GOOGLE_SELECTION_COOKIE, GOOGLE_SELECTION_TTL_MS, googleStudentChoices, sealGoogleSelection } from "@/features/auth/google-account-selection";
+import { GOOGLE_SELECTION_COOKIE, GOOGLE_SELECTION_TTL_MS, googleAccountChoices, sealGoogleSelection } from "@/features/auth/google-account-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
@@ -76,12 +76,12 @@ export async function GET(request: NextRequest) {
     const accounts = await resolveEmailOtpAccounts(school.id, email);
     const selected = uniqueGoogleAccount(accounts);
     if (!selected) {
-      const choices = googleStudentChoices(accounts);
+      const choices = googleAccountChoices(accounts);
       if (!choices.length || choices.length > 20) return finish(accounts.length > 1 ? "ambiguous" : "denied");
       // The chooser lives in the same browser for both web and Android.
-      // No ticket is issued until a specific eligible student is selected.
+      // No ticket is issued until a specific eligible account is selected.
       const proof = sealGoogleSelection({
-        schoolSlug: state.schoolSlug, email, candidateIds: choices.map(account => account.id),
+        schoolSlug: state.schoolSlug, email, candidates: choices.map(({ id, role }) => ({ id, role })),
         nonce: randomToken(), expires: Date.now() + GOOGLE_SELECTION_TTL_MS,
         androidChallenge: state.androidChallenge,
       }, config.signingSecret);
