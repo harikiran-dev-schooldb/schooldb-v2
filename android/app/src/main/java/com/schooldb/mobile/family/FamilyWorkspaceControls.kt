@@ -1,11 +1,7 @@
 package com.schooldb.mobile.family
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.schooldb.mobile.ui.WorkspaceCard
 
 internal data class FamilyWorkspaceActions(
     val year: (String) -> Unit,
@@ -47,19 +44,14 @@ internal fun FamilyWorkspaceControls(state: FamilyUiState, details: FamilyStuden
     val filters = meta.view in yearViews || meta.view in setOf("LIBRARY", "DOCUMENTS", "CALENDAR")
     if (!filters) return
     var showFilters by rememberSaveable(meta.view) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Filters", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     if (meta.view in yearViews) {
                         val yearName = details.attendanceAcademicYears.firstOrNull { it.id == details.selectedAttendanceAcademicYearId }?.name
-                        val examName = if (meta.view in setOf("EXAMS", "RESULTS")) meta.examOptions.firstOrNull { it.id == meta.selectedExamId }?.name else null
-                        Text(listOfNotNull(yearName, examName).joinToString(" · ").ifBlank { "Choose academic year" },
+                        Text(yearName ?: "Choose academic year",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         Text(if (showFilters) "Choose options" else "Show available options", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -70,15 +62,16 @@ internal fun FamilyWorkspaceControls(state: FamilyUiState, details: FamilyStuden
                         if (showFilters) "Hide filters" else "Show filters")
                 }
             }
+            if (meta.view in setOf("EXAMS", "RESULTS") && meta.examOptions.isNotEmpty()) {
+                WorkspaceDropdown("Examination", meta.selectedExamId, meta.examOptions, { actions.filter("exam", it) })
+                Spacer(Modifier.height(4.dp))
+            }
             if (showFilters) {
                 if (meta.view in yearViews) WorkspaceDropdown(
                     "Academic year", details.selectedAttendanceAcademicYearId,
                     details.attendanceAcademicYears.map { FamilyOption(it.id, it.name + if (it.id == meta.currentAcademicYearId) " · Active" else "") },
                     actions.year,
                 )
-                if (meta.view in setOf("EXAMS", "RESULTS")) WorkspaceDropdown("Examination", meta.selectedExamId,
-                    meta.examOptions.mapIndexed { index, option -> if (index == 0) option.copy(name = option.name + " · Latest") else option },
-                    { actions.filter("exam", it) })
                 if (meta.view == "HOMEWORK") {
                     WorkspaceDropdown("Subject", state.workspaceSubject, listOf(FamilyOption("ALL", "All subjects")) + meta.subjectOptions, { actions.filter("subject", it) })
                     WorkspaceDropdown("Due date", state.workspaceStatus, listOf(FamilyOption("ALL", "All assignments"), FamilyOption("CURRENT", "Upcoming / no due date"), FamilyOption("PAST", "Past due date")), { actions.filter("status", it) })

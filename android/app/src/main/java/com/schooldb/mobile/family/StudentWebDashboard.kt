@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -21,15 +20,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.schooldb.mobile.ui.StudentAvatar
+import com.schooldb.mobile.ui.WorkspaceBadge
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceHeading
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -39,12 +38,6 @@ import java.util.Locale
 
 internal enum class StudentHomeDestination {
     ATTENDANCE, HOMEWORK, FEES, TIMETABLE, EXAMS, RESULTS, CALENDAR, LEAVE, TRANSPORT, LIBRARY, DOCUMENTS, NOTIFICATIONS
-}
-
-internal fun studentDayGreeting(hour: Int): String = when {
-    hour < 12 -> "Good morning"
-    hour < 17 -> "Good afternoon"
-    else -> "Good evening"
 }
 
 // Use the same IST day window and parent-only fee exclusion as the web agenda.
@@ -131,7 +124,7 @@ internal fun StudentWebDashboard(
         }
         item("student-summary") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                StudentHomeHeading("At a glance", "Your academic and school summary")
+                WorkspaceHeading("At a glance")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StudentSummaryTile("Attendance", studentPercent(student.attendancePercentage),
                         student.attendanceTotal.toString() + " sessions", Icons.Outlined.CalendarMonth, green,
@@ -271,7 +264,7 @@ internal fun StudentWebDashboard(
         }
         item("student-tools") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                StudentHomeHeading("School tools", "Everything for your school day, in one place")
+                WorkspaceHeading("School tools")
                 tools.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { tool ->
@@ -296,69 +289,47 @@ internal fun StudentWebDashboard(
 @Composable
 private fun StudentWelcomeCard(student: FamilyStudent, now: ZonedDateTime, onOpen: (StudentHomeDestination) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val firstName = student.fullName.trim().substringBefore(' ').ifBlank { "Student" }
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(colors.surface, colors.primaryContainer)))
-            .padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                StudentAvatar(student.fullName, student.imageUrl, size = 52.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(student.academicYearName ?: "Student workspace", color = colors.primary,
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text(now.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH)),
-                        color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                StudentAvatar(student.fullName, student.imageUrl, size = 48.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    WorkspaceHeading(
+                        student.fullName,
+                        now.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH)),
+                    )
+                    if (student.admissionNo.isNotBlank()) {
+                        Text("Admission no. " + student.admissionNo,
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val enrollment = listOfNotNull(student.className, student.sectionName)
+                            .filter(String::isNotBlank).joinToString(" · ")
+                        if (enrollment.isNotEmpty()) WorkspaceBadge(enrollment)
+                        student.academicYearName?.takeIf(String::isNotBlank)?.let { WorkspaceBadge(it) }
+                        student.rollNo?.let { WorkspaceBadge("Roll $it") }
+                    }
                 }
             }
-            Text(studentDayGreeting(now.hour) + ", " + firstName + ".", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold, color = colors.onSurface)
-            Text(student.fullName, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-            Text(listOfNotNull(student.className?.let { "Class " + it }, student.sectionName?.let { "Section " + it },
-                student.rollNo?.let { "Roll " + it }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
-                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            if (student.admissionNo.isNotBlank()) Text("Admission no. " + student.admissionNo,
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            Button(onClick = { onOpen(StudentHomeDestination.HOMEWORK) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.medium) {
-                Text("View homework", modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
-            }
-            OutlinedButton(onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface),
-                border = BorderStroke(1.dp, colors.outlineVariant)) { Text("Today's timetable") }
-
-            Surface(onClick = { onOpen(StudentHomeDestination.ATTENDANCE) }, color = colors.surface,
-                shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, colors.outlineVariant)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(progress = {
-                            (student.attendancePercentage?.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, 100.0).toFloat() / 100f
-                        }, modifier = Modifier.fillMaxSize(), color = colors.primary, trackColor = colors.primaryContainer, strokeWidth = 7.dp)
-                        Text(studentPercent(student.attendancePercentage), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold, color = colors.onSurface)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Attendance", style = MaterialTheme.typography.titleMedium)
-                        Text(if (student.attendanceTotal > 0) student.attendanceAttended.toString() + " of " +
-                            student.attendanceTotal + " sessions attended" else "No sessions yet",
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        Text("Open record", style = MaterialTheme.typography.labelMedium, color = colors.primary)
-                    }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = colors.primary)
+            HorizontalDivider(color = colors.outlineVariant)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Button(onClick = { onOpen(StudentHomeDestination.HOMEWORK) }, shape = MaterialTheme.shapes.medium) {
+                    Text("View homework")
+                }
+                OutlinedButton(onClick = { onOpen(StudentHomeDestination.TIMETABLE) }, shape = MaterialTheme.shapes.medium) {
+                    Text("Timetable")
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StudentHomeHeading(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

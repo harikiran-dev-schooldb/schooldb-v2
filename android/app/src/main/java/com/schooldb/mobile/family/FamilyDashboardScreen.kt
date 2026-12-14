@@ -10,6 +10,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceBadge
 import com.schooldb.mobile.ui.WorkspaceHeading
 import com.schooldb.mobile.ui.WorkspaceMetric
 import com.schooldb.mobile.ui.WorkspaceNavigation
@@ -149,7 +150,7 @@ private data class StudentNavItem(val tab: FamilyTab, val icon: ImageVector)
 private fun StudentPremiumTopBar(
     schoolName: String,
     schoolLogoUrl: String?,
-    isParent: Boolean,
+    title: String,
     studentName: String,
     studentImageUrl: String?,
     unread: Int,
@@ -159,7 +160,7 @@ private fun StudentPremiumTopBar(
     SchoolDbRoleHeader(
         schoolName = schoolName,
         schoolLogoUrl = schoolLogoUrl,
-        title = "My School",
+        title = title,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SchoolDbHeaderAction(onClick = onNotifications) {
@@ -223,15 +224,22 @@ fun FamilyDashboardScreen(
     val student = dashboard?.students?.firstOrNull { it.id == rawState.selectedStudentId }
     var tab by rememberSaveable { mutableStateOf(FamilyTab.HOME) }
     var moreScreen by rememberSaveable { mutableStateOf("MENU") }
+    var reportOpenedFromResults by rememberSaveable { mutableStateOf(false) }
     var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
     val requestedView = familyWorkspaceView(tab.name, moreScreen)
     val state = if (rawState.workspaceView == requestedView) rawState else rawState.copy(details = null, detailsLoading = true, detailsError = null)
     LaunchedEffect(requestedView, dashboard != null) { if (dashboard != null) viewModel.selectWorkspace(requestedView) }
 
+    fun closeMorePage() {
+        if (moreScreen == "REPORT_CARD" && reportOpenedFromResults) tab = FamilyTab.RESULTS
+        reportOpenedFromResults = false
+        moreScreen = "MENU"
+    }
+
     BackHandler(enabled = tab != FamilyTab.HOME) {
         if (tab == FamilyTab.MORE && moreScreen != "MENU") {
-            moreScreen = "MENU"
+            closeMorePage()
         } else {
             tab = FamilyTab.HOME
             moreScreen = "MENU"
@@ -243,10 +251,15 @@ fun FamilyDashboardScreen(
             withFrameNanos { }
             delay(50)
         }
-        if (refreshKey > 0) { tab = FamilyTab.HOME; moreScreen = "MENU"; viewModel.refreshForAccountChange() } else viewModel.load()
+        if (refreshKey > 0) {
+            closeMorePage()
+            tab = FamilyTab.HOME
+            viewModel.refreshForAccountChange()
+        } else viewModel.load()
     }
     LaunchedEffect(openNotificationId, openNotificationDestination, dashboard != null) {
         if (!openNotificationId.isNullOrBlank()) {
+            reportOpenedFromResults = false
             when (openNotificationDestination?.uppercase()) {
                 "ATTENDANCE", "ATTENDANCE_SUMMARY" -> tab = FamilyTab.ATTENDANCE
                 "HOMEWORK" -> tab = FamilyTab.HOMEWORK
@@ -280,11 +293,12 @@ fun FamilyDashboardScreen(
                 StudentPremiumTopBar(
                     schoolName = dashboard?.schoolName ?: "SchoolDB",
                     schoolLogoUrl = dashboard?.schoolLogoUrl,
-                    isParent = dashboard?.role == "PARENT",
+                    title = if (dashboard?.role == "STUDENT") "Student Portal" else "My School",
                     studentName = student?.fullName ?: dashboard?.userName.orEmpty(),
                     studentImageUrl = student?.imageUrl,
                     unread = state.unreadNotificationCount,
                     onNotifications = {
+                        reportOpenedFromResults = false
                         tab = FamilyTab.MORE
                         moreScreen = "NOTIFICATIONS"
                     },
@@ -299,6 +313,7 @@ fun FamilyDashboardScreen(
                     selected = tab,
                     unread = state.unreadNotificationCount,
                     onSelect = {
+                        reportOpenedFromResults = false
                         tab = it
                         moreScreen = "MENU"
                     },
@@ -376,9 +391,15 @@ fun FamilyDashboardScreen(
                     student,
                     state,
                     viewModel::selectStudent,
-                    viewModel::selectAttendanceAcademicYear,
                     viewModel::refreshDetails,
                     Modifier.padding(padding),
+                    onOpenReport = if (dashboard.role == "STUDENT") {
+                        {
+                            reportOpenedFromResults = true
+                            tab = FamilyTab.MORE
+                            moreScreen = "REPORT_CARD"
+                        }
+                    } else null,
                 )
                 FamilyTab.MORE -> if (moreScreen == "FEES") {
                     FeesTab(
@@ -389,7 +410,7 @@ fun FamilyDashboardScreen(
                         onBack = { moreScreen = "MENU" },
                     )
                 } else if (moreScreen == "EXAMS" || moreScreen == "REPORT_CARD") {
-                    AcademicWorkspaceTab(dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails, { moreScreen = "MENU" }, Modifier.padding(padding), moreScreen == "REPORT_CARD")
+                    AcademicWorkspaceTab(dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails, ::closeMorePage, Modifier.padding(padding), moreScreen == "REPORT_CARD")
                 } else if (moreScreen == "TIMETABLE") {
                     TimetableTab(
                         dashboard,
@@ -471,7 +492,10 @@ fun FamilyDashboardScreen(
                         viewModel::refreshDetails,
                         onOpenTimetable = { moreScreen = "TIMETABLE" },
                         onOpenExams = { moreScreen = "EXAMS" },
-                        onOpenReportCard = { moreScreen = "REPORT_CARD" },
+                        onOpenReportCard = {
+                            reportOpenedFromResults = false
+                            moreScreen = "REPORT_CARD"
+                        },
                         onOpenLeave = { moreScreen = "LEAVE" },
                         onOpenCalendar = { moreScreen = "CALENDAR" },
                         onOpenTransport = { moreScreen = "TRANSPORT" },
@@ -884,12 +908,7 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
         else -> FamilyIndigo
     }
 
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -911,12 +930,15 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Read full instructions") }
             }
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                Text("Assigned ${date(item.assignedDate)}", Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                Spacer(Modifier.weight(1f))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Assigned ${date(item.assignedDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium)
                 item.dueDate?.let {
-                    Text("Due ${date(it)}", color = if (daysUntilDue != null && daysUntilDue < 0) FamilyRed else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    Text("Due ${date(it)}", color = if (daysUntilDue != null && daysUntilDue < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -926,12 +948,23 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
 @Composable
 private fun ResultsTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
-    onSelect: (String) -> Unit, onAcademicYear: (String) -> Unit, onRefresh: () -> Unit, modifier: Modifier,
+    onSelect: (String) -> Unit, onRefresh: () -> Unit, modifier: Modifier, onOpenReport: (() -> Unit)?,
 ) {
     DetailList(modifier, dashboard, student, "Results", state, onSelect, onRefresh) { details ->
+        if (onOpenReport != null) item {
+            OutlinedButton(
+                onClick = onOpenReport,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Year report card")
+            }
+        }
         if (details.results.isEmpty()) item { StudentEmptyState(Icons.Default.EmojiEvents, "Results are on the way", "Completed examination results will appear here.") }
         else {
-            item { StudentResultsSummary(details.results) }
+            if (details.results.size > 1) item { StudentResultsSummary(details.results) }
             items(details.results, key = { it.id }) { ResultCard(it, student.fullName) }
         }
     }
@@ -982,12 +1015,7 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
             Toast.makeText(context, if (saved) "Year report saved" else "Could not save year report", Toast.LENGTH_SHORT).show()
         }
     }
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = FamilyIndigo.copy(alpha = .07f)),
-        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = .2f)),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -1000,7 +1028,7 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                     Text("Yearly academic performance", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text("${item.academicYearName} · ${item.className} ${item.sectionName}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
-                StatusText(item.status)
+                if (item.status.isNotBlank()) WorkspaceBadge(familyReadable(item.status), isError = item.status == "FAIL")
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 17.dp),
@@ -1024,21 +1052,16 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                 )
             }
             if (item.subjects.isNotEmpty()) {
-                Text(
-                    "SUBJECT PERFORMANCE",
-                    Modifier.padding(top = 18.dp, bottom = 4.dp),
-                    color = FamilyIndigo,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = .7.sp,
-                )
+                Spacer(Modifier.height(16.dp))
+                SubjectMarksHeading("Annual result")
                 item.subjects.forEach { subject ->
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(subject.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(subject.name, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 subject.results.joinToString(" · ") { result ->
                                     val exam = item.exams.firstOrNull { it.id == result.examId }?.name ?: "Exam"
@@ -1052,14 +1075,12 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                                     "$exam $value"
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 10.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(subject.percentage?.let { "${number(it)}%" } ?: subject.grade, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(subject.status, color = statusColor(subject.status), fontWeight = FontWeight.SemiBold, fontSize = 9.sp)
+                            if (subject.status.isNotBlank()) WorkspaceBadge(familyReadable(subject.status), isError = subject.status == "FAIL")
                         }
                     }
                 }
@@ -1513,10 +1534,10 @@ private fun StudentMoreAction(
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(43.dp).background(accent.copy(alpha = .1f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
@@ -1524,7 +1545,7 @@ private fun StudentMoreAction(
             }
             Column(Modifier.weight(1f).padding(start = 13.dp)) {
                 Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             if (badge != null) {
                 Text(badge, color = accent, fontWeight = FontWeight.Bold, fontSize = 10.sp, modifier = Modifier.padding(end = 6.dp))
@@ -1565,11 +1586,8 @@ private fun NotificationsTab(
                         else "You are all caught up",
                     onBack = onBack,
                     action = {
-                        Surface(onClick = onRefresh, modifier = Modifier.size(43.dp), shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .78f)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Refresh notifications", modifier = Modifier.size(20.dp))
-                            }
+                        SchoolDbHeaderAction(onClick = onRefresh, enabled = !state.notificationsLoading) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Refresh notifications", modifier = Modifier.size(20.dp))
                         }
                     },
                 )
@@ -1651,21 +1669,12 @@ private fun TimetableTab(
             ) {
                 items(schoolDays) { day ->
                     if (dashboard.role == "STUDENT") {
-                        val selected = selectedDay == day
-                        Surface(
+                        FilterChip(
+                            selected = selectedDay == day,
                             onClick = { selectedDay = day },
-                            shape = RoundedCornerShape(13.dp),
-                            color = if (selected) FamilyIndigo else MaterialTheme.colorScheme.surface,
-                            shadowElevation = if (selected) 2.dp else 1.dp,
-                        ) {
-                            Text(
-                                day.take(3).lowercase().replaceFirstChar(Char::uppercase),
-                                Modifier.padding(horizontal = 17.dp, vertical = 11.dp),
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                            )
-                        }
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
+                        )
                     } else {
                         FilterChip(
                             selected = selectedDay == day,
@@ -2075,7 +2084,7 @@ private fun DocumentsTab(
     DetailList(modifier, dashboard, student, "Documents", state, onSelect, onRefresh, onBack) { details ->
     item {
         Text(
-            "Only records your school has approved for family access are shown here.",
+            "Documents shared by your school.",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
@@ -2308,8 +2317,13 @@ private fun DetailList(
     content: LazyListScope.(FamilyStudentDetails) -> Unit,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 34.dp)) {
-        item { FamilyPageIntro(dashboard, student, title, onSelect, onBack) }
-        item { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = onRefresh, enabled = !state.detailsLoading) { Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Refresh") } } }
+        item {
+            FamilyPageIntro(dashboard, student, title, onSelect, onBack, action = {
+                SchoolDbHeaderAction(onClick = onRefresh, enabled = !state.detailsLoading) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh $title", modifier = Modifier.size(20.dp))
+                }
+            })
+        }
         when {
             state.detailsLoading && state.details == null -> item { LoadingBlock() }
             state.detailsError != null && state.details == null -> item { InlineError(state.detailsError, onRefresh) }
@@ -2332,6 +2346,7 @@ private fun FamilyPageIntro(
     title: String,
     onSelect: (String) -> Unit,
     onBack: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.padding(top = 12.dp, bottom = 14.dp)) {
         StudentPageHeader(
@@ -2339,6 +2354,7 @@ private fun FamilyPageIntro(
             subtitle = listOfNotNull(student.className, student.sectionName?.let { "Section $it" })
                 .joinToString("  ·  ").ifBlank { student.fullName },
             onBack = onBack,
+            action = action,
         )
         if (dashboard.students.size > 1) {
             Spacer(Modifier.height(14.dp))
@@ -2356,8 +2372,9 @@ private fun StudentPageHeader(
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -2369,9 +2386,6 @@ private fun StudentPageHeader(
             WorkspaceHeading(title, subtitle, Modifier.weight(1f).padding(vertical = 6.dp))
             if (action != null) action()
         }
-        androidx.compose.material3.HorizontalDivider(
-            Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant,
-        )
     }
 }
 
@@ -2639,13 +2653,7 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
             Toast.makeText(context, if (saved) "Report card saved" else "Could not save report card", Toast.LENGTH_SHORT).show()
         }
     }
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Column(Modifier.fillMaxWidth().padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(13.dp), color = FamilyIndigo.copy(alpha = .10f)) {
@@ -2658,8 +2666,8 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${number(item.percentage)}%", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                    StatusText(item.status)
+                    Text("${number(item.percentage)}%", style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
+                    if (item.status.isNotBlank()) WorkspaceBadge(familyReadable(item.status), isError = item.status == "FAIL")
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -2673,15 +2681,21 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                 Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             if (item.subjects.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .7f))
+                SubjectMarksHeading("Marks / grade")
                 item.subjects.forEach { subject ->
-                    Row(Modifier.fillMaxWidth().padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(subject.subjectName, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(subject.subjectName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         Text(
                             if (subject.assessmentType == "GRADE") subject.grade ?: familyReadable(subject.status)
                             else if (subject.marksObtained == null) subject.status.lowercase().replaceFirstChar(Char::uppercase)
                             else "${number(subject.marksObtained)} / ${number(subject.maxMarks)}",
-                            fontSize = 12.sp, color = statusColor(subject.status), fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            color = if (subject.status == "FAIL" || subject.status == "ABSENT") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -2695,6 +2709,19 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                     Text("Save report card", Modifier.padding(start = 5.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SubjectMarksHeading(valueLabel: String) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Subject", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+            Text(valueLabel, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -2832,14 +2859,9 @@ private fun Subheading(title: String) = Text(title, Modifier.padding(start = 20.
 
 @Composable
 private fun EmptyMessage(message: String) {
-    Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f)),
-    ) {
-        Text(message, Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp, lineHeight = 19.sp)
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium)
     }
 }
 

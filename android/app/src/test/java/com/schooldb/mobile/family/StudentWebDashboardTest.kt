@@ -7,13 +7,6 @@ import org.junit.Test
 class StudentWebDashboardTest {
     private val today = LocalDate.parse("2026-12-13")
 
-    @Test fun greetingFollowsSchoolTimeBoundaries() {
-        assertEquals("Good morning", studentDayGreeting(11))
-        assertEquals("Good afternoon", studentDayGreeting(12))
-        assertEquals("Good afternoon", studentDayGreeting(16))
-        assertEquals("Good evening", studentDayGreeting(17))
-    }
-
     @Test fun agendaShowsOnlyCurrentStudentItems() {
         val agenda = FamilyAgenda("2026-12-13", "2026-12-19", 5, listOf(
             FamilyAgendaItem("exam", "Math", "2026-12-13", "EXAM"),
