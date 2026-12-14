@@ -21,8 +21,10 @@ export default async function SelfServiceLayout({
   if (isOperationalRole(routeMembership.role)) redirect(`/${schoolSlug}`);
   if (!isSelfServiceRole(routeMembership.role)) redirect("/");
 
-  const { membership, students } = await listAccessibleStudents(schoolSlug);
-  const unreadCount = await unreadNotificationCount(schoolSlug);
+  const [{ membership, students }, unreadCount] = await Promise.all([
+    listAccessibleStudents(schoolSlug),
+    unreadNotificationCount(schoolSlug),
+  ]);
   const schoolLogo = publicSchoolLogoUrl(
     schoolSlug,
     membership.school.logo,
@@ -30,7 +32,7 @@ export default async function SelfServiceLayout({
   );
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(99,102,241,0.08),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,0.07),transparent_32%)] bg-background">
+    <div className="min-h-screen bg-background">
       <WorkspaceEntryTransition
         schoolSlug={schoolSlug}
         schoolName={membership.school.name}
@@ -44,7 +46,7 @@ export default async function SelfServiceLayout({
         showStudentPicker={students.length > 1}
         unreadCount={unreadCount}
       />
-      <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-6 sm:py-8 lg:px-8">
+      <main className="mx-auto w-full max-w-[92rem] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] print:max-w-none print:p-0 sm:px-6 sm:py-6">
         {children}
       </main>
     </div>
