@@ -23,7 +23,7 @@ function androidReturnUrl() {
   return "com.schooldb.mobile://auth/google?" + query.toString();
 }
 
-function AndroidGoogleComplete() {
+export function AndroidGoogleComplete() {
   const androidReturn = useSyncExternalStore(subscribeToHash, androidReturnUrl, () => null);
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">

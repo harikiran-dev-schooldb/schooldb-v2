@@ -267,7 +267,7 @@ fun SchoolDbApp(
                     onSendOtp = authViewModel::sendOtp,
                     onUseEmail = authViewModel::showEmailSignIn,
                     onUseGoogle = {
-                        authViewModel.startGoogleSignIn(signInSchool) { uri ->
+                        authViewModel.startGoogleSignIn("") { uri ->
                             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                         }
                     },
@@ -435,8 +435,24 @@ private fun SignInScreen(
     val colors = MaterialTheme.colorScheme
     AuthPage(
         title = "Welcome to SchoolDB",
-        subtitle = "Your school, connected. Choose your school to access your workspace.",
+        subtitle = "Your school, connected. Sign in with Google or choose a school for OTP.",
     ) {
+        OutlinedButton(
+            onClick = onUseGoogle,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            Image(painterResource(R.drawable.ic_google_sign_in), contentDescription = null, modifier = Modifier.size(22.dp))
+            Text("Continue with Google", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("No school code required. Choose your workspace after verification.",
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(20.dp))
+        Text("OTHER SIGN-IN OPTIONS", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
         SignInSchoolChoice(school.isNotBlank(), schoolName, !loading, onChooseSchool)
         if (school.isBlank()) {
             Spacer(Modifier.height(16.dp))
@@ -447,34 +463,12 @@ private fun SignInScreen(
             ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Default.Lock, null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                    Text("Select your school to see sign-in options.", style = MaterialTheme.typography.bodyMedium,
+                    Text("Select your school for email or WhatsApp OTP.", style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant)
                 }
             }
         } else {
-            Spacer(Modifier.height(24.dp))
-            Text("SIGN IN", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onUseGoogle,
-                enabled = !loading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, colors.outlineVariant),
-            ) {
-                Image(painterResource(R.drawable.ic_google_sign_in), contentDescription = null, modifier = Modifier.size(22.dp))
-                Text("Continue with Google", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("Use your registered Google email. Shared emails require OTP login.",
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
-                Text("OTHER OPTIONS", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
-            }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onUseEmail, enabled = !loading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

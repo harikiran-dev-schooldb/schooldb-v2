@@ -3,13 +3,14 @@ import { z } from "zod";
 
 export const androidGoogleProof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const androidGoogleRedeem = z.object({
-  schoolSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),
+  schoolSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).or(z.literal("")),
   code: z.string().regex(/^[A-Za-z0-9_-]+$/).max(5000),
   verifier: androidGoogleProof,
 });
 
 const handoffSchema = z.object({
-  schoolSlug: androidGoogleRedeem.shape.schoolSlug,
+  schoolSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),
+  universal: z.literal(true).optional(),
   userId: z.string().min(1).max(128),
   ticket: z.string().min(1).max(3000),
   challenge: androidGoogleProof,
@@ -36,11 +37,11 @@ export function redeemAndroidGoogleHandoff(input: z.infer<typeof androidGoogleRe
     decipher.setAuthTag(bytes.subarray(12, 28));
     const decoded = Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
     const result = handoffSchema.safeParse(JSON.parse(decoded.toString("utf8")));
-    if (!result.success || result.data.schoolSlug !== input.schoolSlug || result.data.expires <= now) return null;
+    if (!result.success || (input.schoolSlug ? result.data.schoolSlug !== input.schoolSlug : !result.data.universal) || result.data.expires <= now) return null;
     const challenge = createHash("sha256").update(input.verifier).digest("base64url");
     if (!timingSafeEqual(Buffer.from(challenge), Buffer.from(result.data.challenge))) return null;
     // Clerk consumes this ticket on first use. A retry cannot mint another ticket.
-    return { ticket: result.data.ticket, userId: result.data.userId, ...(result.data.switchProof ? { switchProof: result.data.switchProof } : {}) };
+    return { ticket: result.data.ticket, userId: result.data.userId, ...(result.data.switchProof ? { switchProof: result.data.switchProof } : {}), ...(result.data.universal ? { schoolSlug: result.data.schoolSlug } : {}) };
   } catch {
     return null;
   }

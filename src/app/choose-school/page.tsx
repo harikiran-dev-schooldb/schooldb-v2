@@ -243,6 +243,7 @@ export default function ChooseSchoolPage() {
           </p>
         </form>
 
+        <Link href="/login" className="mt-5 block rounded-xl border bg-white p-3 text-center text-sm font-semibold text-indigo-700">Continue with Google without a school code</Link>
         <nav
           aria-label="Privacy and security"
           className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-500"

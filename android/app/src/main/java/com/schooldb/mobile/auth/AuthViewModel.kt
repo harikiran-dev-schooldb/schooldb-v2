@@ -70,7 +70,7 @@ class AuthViewModel(
     fun startGoogleSignIn(schoolSlug: String, openBrowser: (Uri) -> Unit) {
         if (_uiState.value.loading || _uiState.value.step != AuthStep.SignIn) return
         val school = schoolSlug.trim().lowercase()
-        if (school.length > 100 || !SCHOOL_PATTERN.matches(school)) return showMessage("Choose your school.")
+        if (school.length > 100 || (school.isNotEmpty() && !SCHOOL_PATTERN.matches(school))) return showMessage("Choose your school.")
         if (BuildConfig.API_BASE_URL != GOOGLE_ORIGIN) {
             return showMessage("Google sign-in is available on the SchoolDB production server. Use email OTP here.")
         }
@@ -107,7 +107,11 @@ class AuthViewModel(
         }
         runRequest {
             val result = repository.redeemGoogleSignIn(attempt.school, code, attempt.verifier)
-            finishSignIn(result.token, attempt.school, result.switchProof)
+            val school = result.schoolSlug ?: attempt.school
+            if (!SCHOOL_PATTERN.matches(school) || school.length > 100 || (attempt.school.isNotBlank() && school != attempt.school)) {
+                throw AuthException("School verification failed. Start sign-in again.")
+            }
+            finishSignIn(result.token, school, result.switchProof)
         }
     }
 

@@ -1,3 +1,6 @@
+import { resolveUniversalGoogleAccounts } from "@/features/auth/universal-google-accounts";
+import { UNIVERSAL_GOOGLE_COOKIE, UNIVERSAL_GOOGLE_TTL, sealUniversalGoogle } from "@/features/auth/universal-google-selection";
+import { issueUniversalGoogleTicket } from "@/features/auth/universal-google-ticket";
 import { createGoogleSwitchProof, GOOGLE_SWITCH_COOKIE } from "@/features/auth/google-switch-proof";
 import { GOOGLE_SELECTION_COOKIE, GOOGLE_SELECTION_TTL_MS, googleStudentChoices, sealGoogleSelection } from "@/features/auth/google-account-selection";
 import { NextRequest, NextResponse } from "next/server";
@@ -18,7 +21,7 @@ export async function GET(request: NextRequest) {
   const parsed = stateSchema.safeParse(unseal(request.cookies.get(GOOGLE_STATE_COOKIE)?.value, config.signingSecret));
   const state = parsed.success ? parsed.data : null;
   function finish(status: "ready" | "denied" | "ambiguous" | "cancelled" | "error", androidCode?: string) {
-    const destination = new URL(state ? "/" + state.schoolSlug + "/login/google-complete" : "/choose-school", GOOGLE_ORIGIN);
+    const destination = new URL(state?.schoolSlug ? "/" + state.schoolSlug + "/login/google-complete" : "/login", GOOGLE_ORIGIN);
     if (state?.androidChallenge) {
       destination.searchParams.set("status", "android");
       destination.hash = new URLSearchParams({
@@ -31,6 +34,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set(GOOGLE_STATE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     if (!state?.androidChallenge) response.cookies.set(GOOGLE_TICKET_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     response.cookies.set(GOOGLE_SWITCH_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
+    response.cookies.set(UNIVERSAL_GOOGLE_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     response.cookies.set(GOOGLE_SELECTION_COOKIE, "", { ...GOOGLE_COOKIE_OPTIONS, maxAge: 0 });
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
@@ -44,6 +48,28 @@ export async function GET(request: NextRequest) {
   try {
     const email = await exchangeGoogleCode(code, state, config);
     if (!email) return finish("denied");
+    if (!state.schoolSlug) {
+      const accounts = await resolveUniversalGoogleAccounts(email);
+      if (!accounts.length) return finish("denied");
+      if (accounts.length === 1) {
+        const issued = await issueUniversalGoogleTicket(accounts[0], email, state.androidChallenge, config.signingSecret);
+        const response = finish("ready", issued.code);
+        if (!state.androidChallenge) {
+          response.headers.set("Location", GOOGLE_ORIGIN + "/" + issued.schoolSlug + "/login/google-complete?status=ready");
+          response.cookies.set(GOOGLE_TICKET_COOKIE, seal({ schoolSlug: issued.schoolSlug, ticket: issued.ticket, role: issued.role, expires: issued.expires }, config.signingSecret), { ...GOOGLE_COOKIE_OPTIONS, maxAge: 60 });
+          if (issued.switchProof) response.cookies.set(GOOGLE_SWITCH_COOKIE, issued.switchProof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: 300 });
+        }
+        return response;
+      }
+      const proof = sealUniversalGoogle({
+        email, candidates: accounts.map(({ schoolSlug, id, role }) => ({ schoolSlug, id, role })),
+        nonce: randomToken(), expires: Date.now() + UNIVERSAL_GOOGLE_TTL, androidChallenge: state.androidChallenge,
+      }, config.signingSecret);
+      const response = finish("ready");
+      response.headers.set("Location", GOOGLE_ORIGIN + "/login?status=choose");
+      response.cookies.set(UNIVERSAL_GOOGLE_COOKIE, proof, { ...GOOGLE_COOKIE_OPTIONS, maxAge: UNIVERSAL_GOOGLE_TTL / 1000 });
+      return response;
+    }
     const school = await prisma.school.findUnique({ where: { slug: state.schoolSlug }, select: { id: true, privacyPolicy: true } });
     if (!school) return finish("denied");
     if (!isAuthenticationMethodAvailable(effectivePrivacyPolicy(school.privacyPolicy), "GOOGLE")) return finish("denied");
