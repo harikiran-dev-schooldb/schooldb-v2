@@ -155,9 +155,9 @@ class FamilyViewModel(
             unreadNotificationCount = (_uiState.value.unreadNotificationCount - 1).coerceAtLeast(0),
         )
         viewModelScope.launch {
-            val result = runCatching { withContext(Dispatchers.IO) { repository.markNotificationRead(id) } }
-            if (result.isFailure) refreshNotifications()
-            else refreshNotifications()
+            val requestId = notificationRequests.next()
+            runCatching { withContext(Dispatchers.IO) { repository.markNotificationRead(id) } }
+            if (notificationRequests.isCurrent(requestId)) refreshNotifications()
         }
     }
 
@@ -211,7 +211,7 @@ class FamilyViewModel(
 
     fun startPayment(installmentIds: List<String>) {
         val studentId = _uiState.value.selectedStudentId ?: return
-        if (_uiState.value.details?.workspace?.canPay != true || workspaceQuery.view != "FEES") return
+        if (_uiState.value.detailsLoading || _uiState.value.details?.workspace?.canPay != true || workspaceQuery.view != "FEES") return
         if (installmentIds.isEmpty()) {
             _uiState.value = _uiState.value.copy(paymentMessage = "Select at least one outstanding installment.")
             return
