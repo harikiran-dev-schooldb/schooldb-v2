@@ -1,4 +1,4 @@
-# SchoolDB 17.0 — Premium Experience Engine (phase 1)
+# SchoolDB 17.0 — Premium Experience Engine (implementation and release gates)
 
 ## Scope
 
@@ -23,6 +23,14 @@ Compare screenshots against the current production UI using synthetic data only.
 
 The new Android picker instrumentation tests cover search, selection, cancel, empty options and both themes. The web date-selection unit tests cover stale dates and missing records. These are not a substitute for screenshot baselines or authenticated visual review.
 
+## Extended implementation
+
+- Main Android administrator student filters, admissions and audience composer, and teacher homework allocation now use the same shared picker as family and support.
+- Web exams, results, annual report, fee account and fee-plan editor have compact responsive surfaces; the report retains its print-light layout and existing logo.
+- Google school/profile choice and account switching use semantic theme tokens and existing school logos where provided; Android account switching clearly identifies the active profile.
+- Teacher academic improvement displays existing evidence counts in readable metric tiles.
+- Public browser tests capture synthetic account chooser screenshots in both themes and check layout and touch target geometry. No real login is redeemed, and no production records are modified.
+
 ## Remaining work
 
-Phase 1 is targeted, not an exhaustive screen redesign. Review remaining admin/teacher/support screens and legacy controls, then address verified inconsistencies using shared components. Capture and approve visual baselines on representative devices before declaring 17.0 complete.
+This branch covers recent and high-impact shared components but is not evidence of a screen-by-screen visual audit. Remaining administrator, teacher, student, and support screens need device-level review, including forms, dashboards, receipt/print layouts and permission-dependent empty states. Capture and approve visual baselines on representative devices before declaring 17.0 complete. The screenshot attachments are review evidence, not approved pixel-comparison baselines.
