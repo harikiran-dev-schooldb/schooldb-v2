@@ -64,28 +64,28 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
   const activeSchool = user?.publicMetadata?.schoolSlug;
   const activePath = typeof activeSchool === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(activeSchool) ? "/" + activeSchool : "/choose-school";
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <section className="w-full max-w-lg space-y-5 rounded-3xl border bg-white p-6 text-slate-900 shadow-xl sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">SchoolDB · Secure workspace</p>
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <section className="w-full max-w-lg space-y-5 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">SchoolDB · Secure workspace</p>
         <h1 className="text-3xl font-bold tracking-tight">{status === "choose" ? "Choose your workspace" : "Welcome to SchoolDB"}</h1>
-        <p className="text-sm leading-6 text-slate-600">{status === "choose" ? "Your Google identity is verified. Choose an authorized school and profile." : "Sign in with your registered Google email. No school code required."}</p>
-        {status === "denied" && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm">No eligible workspace was found. Check your registered email or use school-specific login.</p>}
-        {(status === "cancelled" || status === "error") && <p role="alert" className="text-sm text-slate-600">Google sign-in could not be completed. Try again.</p>}
-        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        <p className="text-sm leading-6 text-muted-foreground">{status === "choose" ? "Your Google identity is verified. Choose an authorized school and profile." : "Sign in with your registered Google email. No school code required."}</p>
+        {status === "denied" && <p role="alert" className="rounded-xl bg-amber-500/10 p-3 text-sm">No eligible workspace was found. Check your registered email or use school-specific login.</p>}
+        {(status === "cancelled" || status === "error") && <p role="alert" className="text-sm text-muted-foreground">Google sign-in could not be completed. Try again.</p>}
+        {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {loading && <p role="status" className="text-sm">Finding your workspaces…</p>}
         {!error && accounts.map(account => (
           <button type="button" key={account.schoolSlug + ":" + account.id} disabled={busy} onClick={() => void select(account)}
-            className="block w-full rounded-xl border border-slate-200 p-4 text-left hover:border-indigo-500 hover:bg-indigo-50 disabled:opacity-60">
-            <span className="block text-xs font-bold uppercase text-indigo-600">{account.schoolName}</span>
+            className="block w-full min-w-0 rounded-xl border border-border p-4 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+            <span className="block text-xs font-bold uppercase text-primary">{account.schoolName}</span>
             <span className="mt-1 block font-semibold">{account.name}</span>
-            <span className="block text-xs text-slate-500">{account.role.replaceAll("_", " ")} · {account.detail}</span>
+            <span className="block text-xs text-muted-foreground">{account.role.replaceAll("_", " ")} · {account.detail}</span>
           </button>
         ))}
         {status !== "choose" || error ? isSignedIn
-          ? <Link href={activePath} className="block rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Open workspace</Link>
-          : <button type="button" onClick={() => window.location.assign("/api/v1/public/auth/google/start")} className="block w-full rounded-xl bg-indigo-600 p-3 text-center font-semibold text-white">Continue with Google</button> : null}
+          ? <Link href={activePath} className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Open workspace</Link>
+          : <button type="button" onClick={() => window.location.assign("/api/v1/public/auth/google/start")} className="block w-full rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Continue with Google</button> : null}
         <Link href="/choose-school" className="block rounded-xl border p-3 text-center font-semibold">School-specific login · Email / WhatsApp OTP</Link>
-        <p className="text-xs text-slate-500">Only active, eligible school memberships are available. School privacy settings still apply.</p>
+        <p className="text-xs text-muted-foreground">Only active, eligible school memberships are available. School privacy settings still apply.</p>
       </section>
     </main>
   );
