@@ -39,10 +39,10 @@ export function AndroidGoogleComplete() {
   );
 }
 
-type GoogleStudentChoice = { id: string; name: string; detail: string };
+type GoogleAccountChoice = { id: string; name: string; detail: string; role: string };
 
-function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; schoolName: string }) {
-  const [accounts, setAccounts] = useState<GoogleStudentChoice[]>([]);
+function GoogleAccountChooser({ schoolSlug, schoolName }: { schoolSlug: string; schoolName: string }) {
+  const [accounts, setAccounts] = useState<GoogleAccountChoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -58,7 +58,7 @@ function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; 
           body: JSON.stringify({ action: "list-students", schoolSlug }),
           cache: "no-store", signal: controller.signal,
         });
-        const data = await response.json() as { accounts?: GoogleStudentChoice[] };
+        const data = await response.json() as { accounts?: GoogleAccountChoice[] };
         if (!response.ok || !Array.isArray(data.accounts) || !data.accounts.length) throw new Error("Expired");
         if (!controller.signal.aborted) setAccounts(data.accounts);
       } catch {
@@ -100,19 +100,19 @@ function GoogleStudentChooser({ schoolSlug, schoolName }: { schoolSlug: string; 
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <section className="w-full max-w-md space-y-5 rounded-3xl border bg-white p-6 text-slate-900 shadow-xl sm:p-8">
         <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">SchoolDB · {schoolName}</p>
-        <h1 className="text-2xl font-bold tracking-tight">Choose your student account</h1>
-        <p className="text-sm leading-6 text-slate-600">Your Google email is verified. Select the student whose school workspace you want to open.</p>
-        {loading && <p role="status" className="text-sm text-slate-500">Loading linked students…</p>}
+        <h1 className="text-2xl font-bold tracking-tight">Choose your account</h1>
+        <p className="text-sm leading-6 text-slate-600">Your Google email is verified. Select the school account you want to open.</p>
+        {loading && <p role="status" className="text-sm text-slate-500">Loading your accounts…</p>}
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {!error && accounts.map(account => (
           <button key={account.id} type="button" disabled={busy !== null} onClick={() => void choose(account.id)}
             className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:border-indigo-500 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60">
             <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">{account.name.trim().charAt(0).toUpperCase() || "S"}</span>
-            <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{account.name}</span><span className="block text-xs text-slate-500">{account.detail}</span></span>
+            <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{account.name}</span><span className="block text-xs text-slate-500">{account.role === "STUDENT" ? "Student · " + account.detail : account.role.replaceAll("_", " ")}</span></span>
             <span className="text-xs font-semibold text-indigo-600">{busy === account.id ? "Opening…" : "Open"}</span>
           </button>
         ))}
-        <p className="text-xs leading-5 text-slate-500">Staff accounts sharing this email can use OTP sign-in. After signing in, use Switch account to open another linked student without another Google login.</p>
+        <p className="text-xs leading-5 text-slate-500">Only accounts linked to your verified email are listed. Students can switch between eligible sibling profiles after signing in. Staff and administrator access requires fresh sign-in.</p>
         <Link href={"/" + schoolSlug + "/login"} className="block text-center text-sm font-semibold text-indigo-600">Back to sign-in</Link>
       </section>
     </main>
@@ -204,7 +204,7 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
     return <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified={verified} />;
   }
 
-  if (status === "choose") return <GoogleStudentChooser schoolSlug={schoolSlug} schoolName={schoolName} />;
+  if (status === "choose") return <GoogleAccountChooser schoolSlug={schoolSlug} schoolName={schoolName} />;
   if (status === "android") return <AndroidGoogleComplete />;
 
   return (
