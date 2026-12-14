@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 
@@ -51,7 +51,12 @@ type Props = OptionSource & {
   onChange: (value: string) => void;
 };
 
-export function RemoteCombobox({
+export function RemoteCombobox(props: Props) {
+  // Reset in-flight and resolved choices when a dependent field changes the source.
+  return <RemoteComboboxContent key={props.url ?? "local-options"} {...props} />;
+}
+
+function RemoteComboboxContent({
   url,
   options: suppliedOptions,
   value,
@@ -98,10 +103,7 @@ export function RemoteCombobox({
   const isLoading = !!url && !current;
   const failed = !!url && current?.failed === true;
 
-  const selected = useMemo(
-    () => visibleOptions.find((x) => x.id === value),
-    [visibleOptions, value],
-  );
+  const selected = visibleOptions.find((x) => x.id === value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
