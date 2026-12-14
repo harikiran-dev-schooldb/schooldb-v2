@@ -14,7 +14,9 @@ export const studentWorkspaceYear = cache(async (schoolSlug: string, studentId: 
       academicYear: { select: { id: true, name: true, startDate: true, endDate: true, attendanceMode: true } },
       class: { select: { name: true } }, section: { select: { name: true } } },
   });
-  const years = [...new Map(enrollments.map(item => [item.academicYearId, item])).keys()].map(id => enrollments.find(item => item.academicYearId === id)!);
+  const byYear = new Map<string, (typeof enrollments)[number]>();
+  for (const item of enrollments) if (!byYear.has(item.academicYearId)) byYear.set(item.academicYearId, item);
+  const years = [...byYear.values()];
   const selectedId = selectWorkspaceOption(years.map(item => item.academicYearId), requested, context.enrollment?.academicYearId);
   const enrollment = years.find(item => item.academicYearId === selectedId) ?? null;
   return { ...context, enrollment, currentEnrollment: context.enrollment, years: years.map(item => ({

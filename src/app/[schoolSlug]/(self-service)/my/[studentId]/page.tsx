@@ -115,7 +115,7 @@ export default async function StudentOverviewPage({
         )
       : null,
     enrollment ? homeworkService.studentList(membership.schoolId, enrollment) : [],
-    enrollment ? studentExamService.listSchedule(membership.schoolId, enrollment) : [],
+    enrollment ? studentExamService.listSchedule(membership.schoolId, enrollment, undefined, today) : [],
     listVisibleCalendarEvents(schoolSlug, studentId),
     feeSummaryPromise,
   ]);

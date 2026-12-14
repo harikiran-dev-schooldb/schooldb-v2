@@ -1,7 +1,32 @@
 import { prisma } from "@/lib/prisma";
 import { isAssessmentEntryMissing } from "../assessment";
+import { newestExamFirst } from "./student-exam-selection";
 
 export const studentExamService = {
+  async listScheduleExams(
+    schoolId: string,
+    enrollment: { academicYearId: string; classId: string; sectionId: string },
+  ) {
+    const scope = { schoolId, classId: enrollment.classId, OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }] };
+    const exams = await prisma.exam.findMany({
+      where: {
+        schoolId, academicYearId: enrollment.academicYearId, active: true,
+        status: { in: ["PUBLISHED", "COMPLETED"] },
+        schedules: { some: scope },
+      },
+      select: {
+        id: true, name: true, status: true,
+        schedules: {
+          where: scope, orderBy: [{ examDate: "asc" }, { id: "asc" }],
+          take: 1, select: { examDate: true },
+        },
+      },
+    });
+    return newestExamFirst(exams.flatMap(exam => exam.schedules[0]
+      ? [{ id: exam.id, name: exam.name, status: exam.status, firstExamDate: exam.schedules[0].examDate }]
+      : []));
+  },
+
   listSchedule(
     schoolId: string,
     enrollment: {
@@ -9,16 +34,21 @@ export const studentExamService = {
       classId: string;
       sectionId: string;
     },
+    examId?: string,
+    upcomingFrom?: Date,
   ) {
     return prisma.examSchedule.findMany({
       where: {
         schoolId,
         classId: enrollment.classId,
+        ...(examId ? { examId } : {}),
+        ...(upcomingFrom ? { examDate: { gte: upcomingFrom } } : {}),
         OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }],
         exam: {
+          schoolId,
           academicYearId: enrollment.academicYearId,
           active: true,
-          status: { in: ["PUBLISHED", "COMPLETED"] },
+          status: { in: upcomingFrom ? ["PUBLISHED"] : ["PUBLISHED", "COMPLETED"] },
         },
       },
       select: {
@@ -34,7 +64,7 @@ export const studentExamService = {
           select: { id: true, name: true, status: true, startDate: true, endDate: true },
         },
       },
-      orderBy: [{ examDate: "asc" }, { startTime: "asc" }],
+      orderBy: [{ examDate: "asc" }, { startTime: "asc" }, { id: "asc" }],
     });
   },
 
