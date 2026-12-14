@@ -14,6 +14,14 @@ export function isInitialConnectionFailure(output) {
     && !/Applying migration|Applied migration|migration failed|migration.*rolled back|advisory lock/i.test(output);
 }
 
+/**
+ * @param {{
+ *   run: () => { status: number | null, stdout?: string | null, stderr?: string | null, error?: unknown, signal?: string | null },
+ *   sleep?: (ms: number) => Promise<unknown>,
+ *   write?: (message: string) => void,
+ *   env?: NodeJS.ProcessEnv
+ * }} options
+ */
 export async function migrateWithRetry({ run, sleep = delay, write = console.log, env = process.env }) {
   if (!env.DIRECT_DATABASE_URL?.trim()) {
     write("DIRECT_DATABASE_URL is required for production migrations");
