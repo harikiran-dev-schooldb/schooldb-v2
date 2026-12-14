@@ -15,6 +15,30 @@ test.describe("public and PWA smoke checks", () => {
     await testInfo.attach("brand-layout",{body:await page.screenshot({animations:"disabled"}),contentType:"image/png"});
   });
 
+  for (const theme of ["light", "dark"] as const) {
+    test(`Google workspace chooser has a responsive, themed account layout (${theme})`, async ({ page }, testInfo) => {
+      await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+      await page.route("**/api/v1/public/auth/google/redeem", async route => {
+        // Synthetic browser-only response; never redeem a real login or select an account.
+        expect(route.request().postDataJSON()).toMatchObject({ action: "list-workspaces" });
+        await route.fulfill({ json: { accounts: [
+          { id: "fixture-a", schoolSlug: "synthetic-school", schoolName: "Example Public School", name: "Sample Student One", role: "STUDENT", detail: "Class 8 · Section A" },
+          { id: "fixture-b", schoolSlug: "synthetic-school", schoolName: "Example Public School", name: "Sample Student With A Longer Display Name", role: "STUDENT", detail: "Class 6 · Section B" },
+        ] } });
+      });
+      await expectUsablePage(page, "/login?status=choose", "Choose your workspace");
+      await expect(page.locator("html")).toHaveClass(new RegExp("\\\\b" + theme + "\\\\b"));
+      const option = page.getByRole("button", { name: /Sample Student With A Longer Display Name/ });
+      await expect(option).toBeVisible();
+      await expect(option).toBeEnabled();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+      const rect = await option.boundingBox();
+      expect(rect).not.toBeNull();
+      expect(rect!.height).toBeGreaterThanOrEqual(44);
+      await testInfo.attach(`workspace-chooser-${theme}`, { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+    });
+  }
+
   test("brand site exposes module choices and a prepared demo enquiry", async ({ page }) => {
     await page.goto("/");
     const solutions = page.locator("#solutions");
