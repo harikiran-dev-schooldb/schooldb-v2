@@ -52,7 +52,7 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 z-50 bg-slate-950/50",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out",
+        "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
       )}
@@ -80,10 +80,9 @@ function DialogContent({
           "rounded-xl border border-border bg-popover p-4 text-popover-foreground sm:w-[calc(100%-2rem)] sm:rounded-2xl sm:p-5",
           "shadow-xl",
           "outline-none",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out",
+          "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-          "sm:w-full",
           className,
         )}
         {...props}

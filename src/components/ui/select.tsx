@@ -99,14 +99,14 @@ function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          "relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-xl",
+          "relative z-50 max-h-80 min-w-[8rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl",
           "border border-border/70 bg-popover text-popover-foreground",
           "shadow-lg",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
+            "max-h-[min(20rem,var(--radix-select-content-available-height))] data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
           className,
         )}
         {...props}
@@ -117,7 +117,7 @@ function SelectContent({
           className={cn(
             "p-1.5",
             position === "popper" &&
-              "min-w-[var(--radix-select-trigger-width)]",
+              "min-w-[min(var(--radix-select-trigger-width),calc(100vw-1rem))]",
           )}
         >
           {children}
@@ -154,7 +154,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default select-none items-center gap-2 rounded-lg py-2.5 pr-8 pl-2.5",
+        "relative flex w-full cursor-default select-none items-center gap-2 rounded-lg py-2.5 pr-8 pl-2.5 min-h-11 sm:min-h-9",
         "text-sm font-medium outline-none transition-colors",
         "focus:bg-primary/[0.08] focus:text-primary",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",

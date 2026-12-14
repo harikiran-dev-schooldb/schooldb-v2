@@ -762,45 +762,11 @@ private fun InboxFilterDropdown(
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val selectedLabel = options.firstOrNull { it.first == value }?.second
-        ?: value.replace('_', ' ').ifBlank { "Choose" }
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Muted, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(5.dp))
-        Box {
-            OutlinedButton(
-                onClick = { expanded = true },
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
-                border = BorderStroke(1.dp, Line),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            ) {
-                Text(selectedLabel, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = Muted)
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = Color.White,
-            ) {
-                options.forEach { (optionValue, optionLabel) ->
-                    DropdownMenuItem(
-                        text = { Text(optionLabel, color = Ink) },
-                        onClick = {
-                            expanded = false
-                            onSelect(optionValue)
-                        },
-                        trailingIcon = {
-                            if (optionValue == value) RadioButton(selected = true, onClick = null)
-                        },
-                    )
-                }
-            }
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = label, value = value, options = options, enabled = enabled,
+        modifier = modifier, onSelect = onSelect,
+        placeholder = value.replace('_', ' ').ifBlank { "Choose" },
+    )
 }
 
 @Composable
@@ -1167,50 +1133,11 @@ private fun SupportStudentFilterDropdown(
     modifier: Modifier = Modifier,
     onSelect: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val filtered = options.filter { it.second.contains(query.trim(), ignoreCase = true) }
-    val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Muted,
-            fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(5.dp))
-        Box {
-            OutlinedButton(
-                onClick = { query = ""; expanded = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Line),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-            ) {
-                Text(selectedLabel, modifier = Modifier.weight(1f), color = Ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null,
-                    tint = Muted, modifier = Modifier.size(18.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = Color.White,
-            ) {
-                if (options.size > 6) OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Search " + label.lowercase()) }, singleLine = true, modifier = Modifier.padding(8.dp))
-                if (filtered.isEmpty()) Text("No matching options", Modifier.padding(12.dp))
-                filtered.forEach { (value, optionLabel) ->
-                    DropdownMenuItem(
-                        text = { Text(optionLabel) },
-                        onClick = {
-                            expanded = false
-                            onSelect(value)
-                        },
-                        trailingIcon = {
-                            if (selected == value) RadioButton(selected = true, onClick = null)
-                        },
-                    )
-                }
-            }
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceOptionPicker(
+        label = label, value = selected, options = options,
+        modifier = modifier, onSelect = onSelect,
+        placeholder = options.firstOrNull()?.second ?: "Not available",
+    )
 }
 
 @Composable

@@ -1,0 +1,49 @@
+import { Banknote, CalendarCheck, GraduationCap, School, Sparkles, Users } from "lucide-react";
+
+const highlights = [
+  { label: "Attendance", detail: "Daily overview", icon: CalendarCheck, position: "left-[2%] top-[5%]", accent: "bg-blue-500/10 text-primary" },
+  { label: "Fees & receipts", detail: "Payment history", icon: Banknote, position: "right-[2%] top-[5%]", accent: "bg-violet-500/10 text-primary" },
+  { label: "Results", detail: "Academic progress", icon: GraduationCap, position: "bottom-0 left-[2%]", accent: "bg-indigo-500/10 text-primary" },
+  { label: "Student records", detail: "Connected profiles", icon: Users, position: "bottom-0 right-[2%]", accent: "bg-emerald-500/10 text-primary" },
+];
+
+export function AuthOrbitHero() {
+  return (
+    <section className="relative hidden min-h-[660px] min-w-0 xl:block 2xl:min-h-[720px]" aria-label="Connected school platform">
+      <div className="absolute inset-x-0 top-6 max-w-[760px]">
+        <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+          <Sparkles className="size-3.5" aria-hidden="true" /> One connected school ecosystem
+        </p>
+        <h2 className="mt-5 text-[clamp(2.75rem,4vw,5rem)] font-black leading-[0.98] tracking-[-0.06em] text-foreground">
+          Every school day,<span className="schooldb-gradient-text block dark:bg-none! dark:text-primary!">in one orbit.</span>
+        </h2>
+        <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
+          Attendance, fees, academics, communication, and student records move together in one secure workspace.
+        </p>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[365px] overflow-hidden 2xl:h-[400px]" aria-hidden="true">
+        <div className="schooldb-orbit schooldb-orbit-one absolute left-1/2 top-1/2 h-[245px] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-primary/25" />
+        <div className="schooldb-orbit schooldb-orbit-two absolute left-1/2 top-1/2 h-[330px] w-[98%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-primary/15" />
+        <svg className="absolute inset-0 size-full opacity-60" viewBox="0 0 760 420" fill="none">
+          <path className="schooldb-data-path" d="M145 95 C245 112 260 170 370 210" />
+          <path className="schooldb-data-path schooldb-data-path-delay" d="M620 105 C520 120 500 175 390 210" />
+          <path className="schooldb-data-path schooldb-data-path-delay" d="M145 325 C245 305 275 250 370 220" />
+          <path className="schooldb-data-path" d="M625 320 C500 300 495 250 390 220" />
+        </svg>
+        <div className="schooldb-core absolute left-1/2 top-1/2 flex size-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-primary/25 bg-card text-center shadow-xl shadow-primary/10">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><School className="size-7" /></span>
+          <p className="mt-3 text-sm font-extrabold text-card-foreground">SchoolDB</p>
+          <p className="mt-1 text-xs font-semibold text-muted-foreground">Connected workspace</p>
+        </div>
+        {highlights.map(({ label, detail, icon: Icon, position, accent }, index) => (
+          <div key={label} className={"schooldb-float-card absolute w-[30%] rounded-[22px] border border-border bg-card p-3 shadow-lg shadow-primary/10 2xl:p-4 " + position} style={{ animationDelay: `${index * -1.35}s` }}>
+            <span className={"flex size-10 items-center justify-center rounded-2xl " + accent}><Icon className="size-5" /></span>
+            <p className="mt-3 text-sm font-bold text-card-foreground">{label}</p>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">{detail}</p>
+            <span className="mt-3 block h-1 overflow-hidden rounded-full bg-muted"><span className="schooldb-card-progress block h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" /></span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

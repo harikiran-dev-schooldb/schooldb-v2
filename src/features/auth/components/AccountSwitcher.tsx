@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import {
   finishAccountSwitchTransition,
   startAccountSwitchTransition,
@@ -159,7 +160,7 @@ export function AccountSwitcher({
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
+    <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto max-w-lg">
         <Button asChild variant="ghost" className="mb-4">
           <Link href={`/${schoolSlug}`}>
@@ -167,19 +168,20 @@ export function AccountSwitcher({
             Back to portal
           </Link>
         </Button>
-        <section className="rounded-3xl border bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <SchoolLogo src={schoolLogo} schoolName={schoolName} className="mb-3 size-12 rounded-xl" />
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
             {schoolName}
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Switch account or role</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Choose another linked profile. No new Google sign-in or OTP is needed while switching access is valid.
           </p>
 
           {loading ? (
-            <div className="flex min-h-44 items-center justify-center"><LoaderCircle className="size-7 animate-spin text-indigo-600" /></div>
+            <div role="status" aria-label="Loading accounts" className="flex min-h-32 items-center justify-center"><LoaderCircle className="size-7 animate-spin text-primary" /></div>
           ) : error && accounts.length === 0 ? (
-            <p className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>
+            <p className="mt-6 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>
           ) : (
             <div className="mt-6 space-y-3">
               {accounts.map((account) => (
@@ -188,22 +190,22 @@ export function AccountSwitcher({
                   type="button"
                   disabled={account.current || switchingId !== null}
                   onClick={() => void switchAccount(account)}
-                  className="flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-default disabled:bg-slate-50"
+                  className="flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition hover:border-primary/60 hover:bg-primary/5 disabled:cursor-default disabled:bg-background"
                 >
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><UserRoundCog className="size-5" /></span>
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserRoundCog className="size-5" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{account.name}</span>
-                    <span className="text-xs text-slate-500">{formatRole(account.role)}{account.detail ? ` · ${account.detail}` : ""}</span>
+                    <span className="block break-words font-semibold">{account.name}</span>
+                    <span className="text-xs text-muted-foreground">{formatRole(account.role)}{account.detail ? ` · ${account.detail}` : ""}</span>
                   </span>
-                  {switchingId === account.id ? <LoaderCircle className="size-5 animate-spin" /> : account.current ? <CheckCircle2 className="size-5 text-emerald-600" /> : <ChevronRight className="size-5 text-slate-300" />}
+                  {switchingId === account.id ? <LoaderCircle className="size-5 animate-spin" /> : account.current ? <CheckCircle2 className="size-5 text-emerald-600" /> : <ChevronRight className="size-5 text-muted-foreground" />}
                 </button>
               ))}
-              {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+              {error && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             </div>
           )}
 
           <div className="mt-7 border-t pt-5">
-            <Button asChild variant="ghost" className="text-red-600 hover:text-red-700">
+            <Button asChild variant="ghost" className="text-red-600 hover:text-destructive">
               <Link href={`/${schoolSlug}/logout`}><LogOut className="size-4" />Sign out completely</Link>
             </Button>
           </div>

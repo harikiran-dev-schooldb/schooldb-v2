@@ -2,7 +2,7 @@ package com.schooldb.mobile.family
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,13 +51,13 @@ internal fun AttendanceMonthCalendar(
 ) {
     val colors = MaterialTheme.colorScheme
     val weeks = remember(month, records) { attendanceCalendarWeeks(month, records) }
-    var selectedDate by rememberSaveable(studentId, month.toString()) { mutableStateOf(records.maxOfOrNull { it.date.take(10) } ?: month.atDay(1).toString()) }
+    var selectedDate by rememberSaveable(studentId, month.toString()) { mutableStateOf(records.map { it.date.take(10) }.filter { it.startsWith(month.toString()) }.maxOrNull() ?: month.atDay(1).toString()) }
     val selectedDay = weeks.flatten().filterNotNull().firstOrNull { it.date.toString() == selectedDate }
     val today = LocalDate.now(ZoneId.of("Asia/Kolkata"))
     val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
@@ -80,7 +81,7 @@ internal fun AttendanceMonthCalendar(
             weeks.forEach { week ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     week.forEach { day ->
-                        if (day == null) Spacer(Modifier.weight(1f).height(56.dp))
+                        if (day == null) Spacer(Modifier.weight(1f).heightIn(min = 56.dp))
                         else {
                             val status = day.primary
                             val color = attendanceColor(status)
@@ -89,24 +90,24 @@ internal fun AttendanceMonthCalendar(
                             val description = day.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)) + ", " +
                                 (if (recorded) day.statuses.joinToString { it.label } else status.label) + ", " + day.records.size + " sessions"
                             Surface(
-                                modifier = Modifier.weight(1f).height(56.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { selectedDate = day.date.toString() }
+                                    .selectable(selected = selectedDate == day.date.toString(), role = Role.Button, onClick = { selectedDate = day.date.toString() })
                                     .semantics { contentDescription = description },
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (recorded) color.copy(alpha = .07f) else colors.surface,
                                 border = BorderStroke(if (selectedDate == day.date.toString() || day.date == today) 1.5.dp else 1.dp, if (selectedDate == day.date.toString() || day.date == today) colors.primary else if (recorded) color.copy(alpha = .35f) else colors.outlineVariant.copy(alpha = .65f)),
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     Box(Modifier.fillMaxWidth().height(2.dp).background(if (recorded) color else Color.Transparent))
-                                    Spacer(Modifier.weight(1f))
+                                    Spacer(Modifier.height(4.dp))
                                     Box(Modifier.background(if (day.date == today) colors.primary else Color.Transparent, RoundedCornerShape(50)).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
                                         Text(day.date.dayOfMonth.toString(), color = if (day.date == today) colors.onPrimary else colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     }
                                     Box(Modifier.background(if (recorded) color.copy(alpha = .12f) else Color.Transparent, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 1.dp)) {
-                                        Text(if (mixed) status.marker + "+" else status.marker, color = color, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(if (mixed) status.marker + "+" else status.marker, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     }
-                                    Spacer(Modifier.weight(1f))
+                                    Spacer(Modifier.height(4.dp))
                                 }
                             }
                         }
@@ -133,7 +134,7 @@ internal fun AttendanceMonthCalendar(
         }
     }
     selectedDay?.let { day ->
-        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = RoundedCornerShape(16.dp),
+        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = colors.surface), border = BorderStroke(1.dp, colors.outlineVariant)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("SELECTED DAY", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)

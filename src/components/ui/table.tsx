@@ -6,7 +6,7 @@ function Table({ className, containerClassName, ...props }: React.ComponentProps
   return (
     <div
       data-slot="table-container"
-      className={cn("relative w-full overflow-x-auto overscroll-x-contain", containerClassName)}
+      className={cn("relative w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain", containerClassName)}
     >
       <table
         data-slot="table"
@@ -73,7 +73,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 whitespace-nowrap px-4 text-left align-middle",
+        "h-10 whitespace-nowrap px-3 sm:px-4 text-left align-middle",
         "text-xs font-semibold text-muted-foreground",
         "[&:has([role=checkbox])]:pr-0",
         className,
@@ -88,7 +88,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "whitespace-nowrap px-4 py-3 align-middle text-sm text-foreground",
+        "whitespace-nowrap px-3 py-2.5 sm:px-4 align-middle text-sm text-foreground",
         "[&:has([role=checkbox])]:pr-0",
         className,
       )}

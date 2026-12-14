@@ -49,16 +49,16 @@ export default async function StudentResultsPage({
       ]} />
       {results.length ? (
         <>
-          <section className="relative overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-white via-violet-50/80 to-fuchsia-100/70 p-6 text-foreground shadow-[0_26px_70px_rgba(79,70,229,0.1)] sm:p-8">
+          <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card to-primary/5 p-4 text-foreground sm:p-5">
             
             
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-violet-700"><Sparkles className="size-4" />Academic progress</p>
-                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em]">{results[0].name}</h3>
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><Sparkles className="size-4" />Academic progress</p>
+                <h3 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{results[0].name}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{results[0].subjects.length} subjects · {enrollment?.academicYear.name}</p>
               </div>
-              <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm backdrop-blur-xl">
+              <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3">
                 <Award className="size-5 text-amber-600" />
                 <div><p className="text-xs text-muted-foreground">Selected exam percentage</p><p className="text-2xl font-black text-foreground">{results[0].percentage}%</p></div>
               </div>
@@ -74,7 +74,7 @@ export default async function StudentResultsPage({
                     {formatDate(result.startDate)} – {formatDate(result.endDate)}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <p className="text-2xl font-bold">{result.percentage}%</p>
                   <Badge variant={resultVariant[result.status]} className="mt-2">
                     {result.status}
@@ -83,7 +83,7 @@ export default async function StudentResultsPage({
               </div>
             </CardHeader>
             <CardContent className="p-0 pt-4">
-              <Table>
+              <Table containerClassName="overflow-x-auto" aria-label="Subject results">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Subject</TableHead>
@@ -97,7 +97,7 @@ export default async function StudentResultsPage({
                 <TableBody>
                   {result.subjects.map((subject) => (
                     <TableRow key={subject.id}>
-                      <TableCell className="font-semibold">{subject.subject.name}</TableCell>
+                      <TableCell className="font-semibold whitespace-normal">{subject.subject.name}</TableCell>
                       <TableCell>{formatDate(subject.examDate)}</TableCell>
                       <TableCell>
                         {subject.assessmentType === "GRADE" ? subject.grade ?? "—" : subject.marksObtained === null ? "—" : `${subject.marksObtained} / ${subject.maxMarks}`}

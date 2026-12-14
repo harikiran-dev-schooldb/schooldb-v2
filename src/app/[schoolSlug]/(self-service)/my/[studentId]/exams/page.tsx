@@ -37,16 +37,16 @@ export default async function StudentExamsPage({
         { name: "academicYearId", label: "Academic year", value: enrollment?.academicYearId ?? "", options: years, reset: ["exam"] },
         { name: "exam", label: "Examination", value: selected?.id ?? "", options: options.map((option, index) => ({ value: option.id, label: option.name + (index === 0 ? " · Latest" : "") })) },
       ]} />
-      {schedules.length && selected ? (
+      {schedules.length > 0 && selected ? (
         <>
-          <section className="relative overflow-hidden rounded-[20px] border border-border/80 bg-card p-5 shadow-sm sm:p-6">
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <section className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card to-primary/5 p-4 sm:p-5">
+            <div className="relative flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300"><Sparkles className="size-4" />{nextExam ? "Next examination" : "Selected examination"}</p>
-                <h3 className="mt-4 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{nextExam?.subject.name || selected.name}</h3>
+                <h3 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{nextExam?.subject.name || selected.name}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{nextExam ? `${selected.name} · ${formatDate(nextExam.examDate)}` : selected.status === "COMPLETED" ? "This examination is completed. Review its subject schedule below." : "No upcoming subjects in this examination."}</p>
               </div>
-              {nextExam && <div className="rounded-2xl border border-border/70 bg-muted/30 px-5 py-4 shadow-sm backdrop-blur-xl"><p className="text-xs font-semibold text-muted-foreground">Exam time</p><p className="mt-1 text-xl font-black text-foreground">{nextExam.startTime || "To be announced"}{nextExam.endTime ? ` – ${nextExam.endTime}` : ""}</p></div>}
+              {nextExam && <div className="rounded-xl border border-border/70 bg-card px-4 py-3"><p className="text-xs font-semibold text-muted-foreground">Exam time</p><p className="mt-1 text-xl font-black text-foreground">{nextExam.startTime || "To be announced"}{nextExam.endTime ? ` – ${nextExam.endTime}` : ""}</p></div>}
             </div>
           </section>
 
@@ -54,22 +54,22 @@ export default async function StudentExamsPage({
           <div className="grid gap-4 md:grid-cols-2">
             {orderedSchedules.map((schedule) => (
               <article key={schedule.id} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 gap-3">
                     <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
                       <span className="text-[10px] font-black uppercase">{schedule.examDate.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })}</span>
                       <span className="text-xl font-black leading-none">{schedule.examDate.getUTCDate()}</span>
                     </span>
                     <div>
-                      <h3 className="font-black tracking-[-0.015em]">{schedule.subject.name}</h3>
+                      <h3 className="break-words font-semibold tracking-tight">{schedule.subject.name}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">{schedule.exam.name}</p>
                     </div>
                   </div>
                   <Badge variant={schedule.exam.status === "COMPLETED" ? "success" : "info"}>{schedule.exam.status}</Badge>
                 </div>
-                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border/60 pt-4 text-sm">
+                <div className="mt-3 grid gap-2 border-t border-border/60 pt-3 text-sm sm:grid-cols-2">
                   <p className="flex items-center gap-2 text-muted-foreground"><Clock3 className="size-4 text-primary" />{schedule.startTime || "Time pending"}{schedule.endTime ? ` – ${schedule.endTime}` : ""}</p>
-                  <p className="flex items-center justify-end gap-2 font-semibold"><CalendarClock className="size-4 text-primary" />{schedule.assessmentType === "GRADE" ? "Grade assessment" : `${Number(schedule.maxMarks)} marks`}</p>
+                  <p className="flex items-center gap-2 font-semibold sm:justify-end"><CalendarClock className="size-4 text-primary" />{schedule.assessmentType === "GRADE" ? "Grade assessment" : `${Number(schedule.maxMarks)} marks`}</p>
                 </div>
               </article>
             ))}
