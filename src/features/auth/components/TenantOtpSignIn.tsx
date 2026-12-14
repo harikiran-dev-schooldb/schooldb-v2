@@ -6,19 +6,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  Banknote,
-  CalendarCheck,
   CheckCircle2,
   ChevronRight,
   FileText,
-  GraduationCap,
   LoaderCircle,
   LockKeyhole,
   Mail,
-  School,
   ShieldCheck,
-  Sparkles,
-  Users,
   UserRoundCog,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,41 +22,8 @@ import { isSelfServiceRole } from "@/lib/access-control";
 import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 
 import OTPLogin from "./OTPLogin";
+import { AuthOrbitHero } from "./AuthOrbitHero";
 import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
-
-const FEATURES = [
-  {
-    title: "One place for every school day",
-    description:
-      "Attendance, fees, academics, communication, and student records stay connected.",
-    icon: School,
-  },
-  {
-    title: "Built for families and staff",
-    description:
-      "A simple workspace for parents, students, teachers, and school administrators.",
-    icon: Users,
-  },
-  {
-    title: "Clear fee visibility",
-    description:
-      "Track installments, receipts, balances, and payment history without confusion.",
-    icon: Banknote,
-  },
-  {
-    title: "Academic progress at a glance",
-    description:
-      "Attendance, exam schedules, marks, and results are always easy to reach.",
-    icon: GraduationCap,
-  },
-];
-
-const HIGHLIGHTS = [
-  { label: "Attendance", value: "96.4%", icon: CalendarCheck, position: "left-[2%] top-[5%] xl:left-[5%]", accent: "from-blue-100 to-indigo-50 text-blue-700" },
-  { label: "Fees & receipts", value: "Live", icon: Banknote, position: "right-[1%] top-[6%] xl:right-[4%]", accent: "from-violet-100 to-fuchsia-50 text-violet-700" },
-  { label: "Results", value: "Ready", icon: GraduationCap, position: "bottom-0 left-[1%] xl:left-[4%]", accent: "from-indigo-100 to-violet-50 text-indigo-700" },
-  { label: "Student records", value: "Secure", icon: Users, position: "bottom-0 right-[1%] xl:right-[3%]", accent: "from-emerald-100 to-teal-50 text-emerald-700" },
-];
 
 type Props = {
   schoolSlug: string;
@@ -115,7 +76,6 @@ export function TenantOtpSignIn({
   const [pendingVerification, setPendingVerification] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
   const [isSending, setIsSending] = useState(false);
-  const [currentFeature, setCurrentFeature] = useState(0);
   const [loginMode, setLoginMode] = useState<LoginMode>(mobileOtpEnabled ? "OTP" : "EMAIL");
   const [isArriving, setIsArriving] = useState(false);
   const [isEnteringWorkspace, setIsEnteringWorkspace] = useState(false);
@@ -142,14 +102,6 @@ export function TenantOtpSignIn({
     },
     [],
   );
-
-  useEffect(() => {
-    const timer = window.setInterval(
-      () => setCurrentFeature((current) => (current + 1) % FEATURES.length),
-      5_000,
-    );
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const transitionSchool = window.sessionStorage.getItem(
@@ -391,8 +343,6 @@ export function TenantOtpSignIn({
     }
   };
 
-  const feature = FEATURES[currentFeature];
-  const FeatureIcon = feature.icon;
   const emailMode = loginMode === "EMAIL";
 
   const switchLoginMode = (mode: LoginMode) => {
@@ -474,50 +424,10 @@ export function TenantOtpSignIn({
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-100px)] w-full min-w-0 max-w-[1680px] items-center gap-8 py-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(430px,0.88fr)] lg:gap-10 lg:py-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(470px,0.8fr)] xl:gap-16">
-        <section className="relative hidden min-h-[660px] lg:block xl:min-h-[720px] 2xl:min-h-[760px]" aria-label="Connected school platform">
-          <div className="absolute left-0 top-6 max-w-[760px] xl:left-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700 shadow-sm backdrop-blur-xl">
-              <Sparkles className="size-3.5 text-indigo-500" /> One connected school ecosystem
-            </div>
-            <h1 className="mt-5 max-w-[760px] text-[clamp(2.75rem,4.1vw,5.1rem)] font-black leading-[0.94] tracking-[-0.06em] text-slate-950">
-              Every school day,<span className="schooldb-gradient-text block">in one orbit.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-sm leading-7 text-slate-600 xl:text-base">
-              Attendance, fees, academics, communication, and student records move together in one secure workspace.
-            </p>
-          </div>
+      <div className="relative z-10 mx-auto grid min-h-[calc(100vh-100px)] w-full min-w-0 max-w-[1680px] items-center gap-8 py-8 lg:py-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,0.8fr)] xl:gap-10">
+        <AuthOrbitHero />
 
-          <div className="absolute inset-x-0 bottom-0 h-[365px] xl:h-[390px] 2xl:h-[420px]" aria-hidden="true">
-            <div className="schooldb-orbit schooldb-orbit-one absolute left-1/2 top-1/2 h-[245px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-indigo-300/30" />
-            <div className="schooldb-orbit schooldb-orbit-two absolute left-1/2 top-1/2 h-[330px] w-[650px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-violet-300/20" />
-            <svg className="absolute inset-0 size-full opacity-60" viewBox="0 0 760 420" fill="none">
-              <path className="schooldb-data-path" d="M145 95 C245 112 260 170 370 210" />
-              <path className="schooldb-data-path schooldb-data-path-delay" d="M620 105 C520 120 500 175 390 210" />
-              <path className="schooldb-data-path schooldb-data-path-delay" d="M145 325 C250 305 275 250 370 220" />
-              <path className="schooldb-data-path" d="M625 320 C520 300 495 250 390 220" />
-            </svg>
-            <div className="schooldb-core absolute left-1/2 top-1/2 flex size-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-indigo-200/80 bg-[radial-gradient(circle_at_35%_25%,rgba(255,255,255,.98),rgba(238,242,255,.94)_48%,rgba(224,231,255,.90)_100%)] text-center shadow-[0_24px_70px_rgba(79,70,229,.16),inset_0_1px_0_rgba(255,255,255,.9)] backdrop-blur-xl xl:size-48">
-              <div key={currentFeature} className="schooldb-core-content flex flex-col items-center">
-                <div className="flex size-14 items-center justify-center rounded-2xl border border-indigo-200 bg-white/90 text-indigo-600 shadow-[0_10px_30px_rgba(79,70,229,.12)]">
-                  <FeatureIcon className="size-7" />
-                </div>
-                <p className="mt-3 px-5 text-sm font-extrabold leading-tight text-slate-900">{feature.title}</p>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500/70">SchoolDB live</p>
-              </div>
-            </div>
-            {HIGHLIGHTS.map(({ label, value, icon: Icon, position, accent }, index) => (
-              <button key={label} type="button" tabIndex={-1} onClick={() => setCurrentFeature(index)} className={"schooldb-float-card absolute w-[185px] rounded-[22px] border border-slate-200/90 bg-white/82 p-4 text-left shadow-[0_20px_55px_rgba(79,70,229,.12)] backdrop-blur-2xl transition hover:border-indigo-300 hover:bg-white xl:w-[205px] " + position} style={{ animationDelay: `${index * -1.35}s` }}>
-                <span className={"flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br " + accent}><Icon className="size-5" /></span>
-                <span className="mt-4 block text-sm font-bold text-slate-900">{label}</span>
-                <span className="mt-1 flex items-center justify-between text-[11px] font-semibold text-slate-400"><span>Synced now</span><span className="text-indigo-600">{value}</span></span>
-                <span className="mt-3 block h-1 overflow-hidden rounded-full bg-slate-100"><span className="schooldb-card-progress block h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" /></span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="flex w-full min-w-0 items-center justify-center lg:justify-end">
+        <section className="flex w-full min-w-0 items-center justify-center xl:justify-end">
           <div className="w-full min-w-0 max-w-[530px]">
             <div className="schooldb-auth-card relative overflow-hidden rounded-[30px] border border-white bg-white/88 p-5 shadow-[0_35px_100px_rgba(79,70,229,.14),0_8px_30px_rgba(15,23,42,.06),inset_0_1px_0_rgba(255,255,255,.95)] backdrop-blur-2xl sm:rounded-[36px] sm:p-8 xl:p-9">
               <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/70 to-transparent" />
@@ -545,9 +455,9 @@ export function TenantOtpSignIn({
                     <ShieldCheck className="size-3.5" />
                     Verified access
                   </div>
-                  <h2 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-950 sm:text-[2.45rem]">
+                  <h1 className="mt-4 text-3xl font-black tracking-[-0.05em] text-slate-950 sm:text-[2.45rem]">
                     {emailMode ? "Email verification" : "WhatsApp verification"}
-                  </h2>
+                  </h1>
                   <p className="mt-2.5 max-w-md text-sm leading-6 text-slate-500">
                     {emailMode
                       ? `Receive a secure OTP on your ${schoolName} email ID.`
