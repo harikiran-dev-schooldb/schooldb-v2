@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { selectTriggerClasses } from "@/components/ui/select-styles";
 import { Switch } from "@/components/ui/switch";
 import type { GradingPolicy } from "@/features/exams/grading-policy";
 
@@ -23,6 +24,7 @@ export function GradingPolicyPage({
   const [policy, setPolicy] = useState(initialPolicy);
   const [exams, setExams] = useState(initialExams);
   const [saving, setSaving] = useState(false);
+  const totalExamWeight = exams.reduce((sum, exam) => sum + exam.annualWeight, 0);
 
   async function save() {
     setSaving(true);
@@ -63,9 +65,23 @@ export function GradingPolicyPage({
       <Card>
         <CardHeader>
           <CardTitle>Annual result rules</CardTitle>
-          <p className="text-sm text-muted-foreground">Control the annual pass decision without changing the marks entered by teachers.</p>
+          <p className="text-sm text-muted-foreground">Annual reports use the current school policy for every academic year. Marks entered by teachers are kept as recorded.</p>
         </CardHeader>
         <CardContent className="grid gap-5 md:grid-cols-3">
+          <label className="space-y-2">
+            <Label>Annual score calculation</Label>
+            <select
+              className={selectTriggerClasses}
+              value={policy.annualCalculationMethod}
+              onChange={(event) => {
+                const method = event.target.value === "TOTAL_MARKS" ? "TOTAL_MARKS" : "WEIGHTED_EXAMS";
+                setPolicy((current) => ({ ...current, annualCalculationMethod: method }));
+              }}
+            >
+              <option value="WEIGHTED_EXAMS">Weighted exam percentages</option>
+              <option value="TOTAL_MARKS">Total marks earned ÷ total possible</option>
+            </select>
+          </label>
           <label className="space-y-2">
             <Label>Annual pass percentage</Label>
             <Input type="number" min="0" max="100" step="0.01" value={policy.annualPassPercentage} onChange={(event) => setPolicy((current) => ({ ...current, annualPassPercentage: Number(event.target.value) }))} />
@@ -74,6 +90,14 @@ export function GradingPolicyPage({
             <Label>Maximum grace marks per assessment</Label>
             <Input type="number" min="0" max="100" step="0.01" value={policy.maximumGraceMarks} onChange={(event) => setPolicy((current) => ({ ...current, maximumGraceMarks: Number(event.target.value) }))} />
           </label>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border p-4">
+            <div>
+              <Label htmlFor="pass-each-assessment">Require each assessment pass</Label>
+              <p className="mt-1 text-xs text-muted-foreground">When off, a subject can pass by meeting the combined assessment pass marks.</p>
+            </div>
+            <Switch id="pass-each-assessment" checked={policy.requireEveryAssessmentPass}
+              onCheckedChange={(checked) => setPolicy((current) => ({ ...current, requireEveryAssessmentPass: checked }))} />
+          </div>
           <div className="flex items-center justify-between gap-4 rounded-2xl border p-4">
             <div><Label htmlFor="all-subjects-pass">Require every subject pass</Label><p className="mt-1 text-xs text-muted-foreground">A failed or absent subject fails the annual result.</p></div>
             <Switch id="all-subjects-pass" checked={policy.requireAllSubjectsPass} onCheckedChange={(checked) => setPolicy((current) => ({ ...current, requireAllSubjectsPass: checked }))} />
@@ -98,9 +122,33 @@ export function GradingPolicyPage({
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Annual examination weightage</CardTitle><p className="text-sm text-muted-foreground">Use relative weights: for example 20, 30 and 50. A weight of 0 excludes an examination from the annual percentage.</p></CardHeader>
+        <CardHeader>
+          <CardTitle>Annual examination weights</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Weighted reports divide each exam’s weight by the total weight of eligible exams. Reports use total marks when no scored exam has a positive weight.
+          </p>
+        </CardHeader>
         <CardContent className="space-y-3">
-          {exams.length ? exams.map((exam, index) => <label key={exam.id} className="flex items-center justify-between gap-4 rounded-2xl border p-4"><span className="font-semibold">{exam.name}</span><Input aria-label={`${exam.name} annual weight`} className="w-28" type="number" min="0" max="100" step="0.01" value={exam.annualWeight} onChange={(event) => setExams((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, annualWeight: Number(event.target.value) } : item))} /></label>) : <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">No examinations are available in the active academic year.</p>}
+          {exams.length ? exams.map((exam, index) => (
+            <label key={exam.id} className="flex items-center justify-between gap-4 rounded-2xl border p-4">
+              <span>
+                <span className="block font-semibold">{exam.name}</span>
+                {policy.annualCalculationMethod === "WEIGHTED_EXAMS" && totalExamWeight > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {((exam.annualWeight / totalExamWeight) * 100).toFixed(1)}% if all listed exams are eligible
+                  </span>
+                )}
+              </span>
+              <Input
+                aria-label={`${exam.name} annual weight`}
+                className="w-28"
+                type="number" min="0" max="100" step="0.01"
+                value={exam.annualWeight}
+                onChange={(event) => setExams((current) => current.map((item, itemIndex) =>
+                  itemIndex === index ? { ...item, annualWeight: Number(event.target.value) } : item))}
+              />
+            </label>
+          )) : <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">No examinations are available in the active academic year.</p>}
         </CardContent>
       </Card>
 

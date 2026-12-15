@@ -1,3 +1,6 @@
+import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { getFeeDashboard } from "@/features/fees/services/fee-dashboard.service";
+import { getAnalyticsSettings } from "@/features/reports/analytics-settings";
 import { requireRole } from "@/lib/auth";
 import { apiHandler } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +33,8 @@ export async function GET() {
     const canReadStudents = hasModuleAccess(membership, "STUDENTS", "VIEW");
     const canReadStaff = hasModuleAccess(membership, "STAFF", "VIEW");
     const canReadAttendance = hasModuleAccess(membership, "ATTENDANCE", "VIEW");
+    const canReadFees = hasModuleAccess(membership, "FEES", "VIEW");
+    const canReadAdmissions = hasModuleAccess(membership, "ADMISSIONS", "VIEW");
     const canReadLeave = hasModuleAccess(membership, "CALENDAR", "VIEW");
     const canReadSupport = hasModuleAccess(membership, "SUPPORT", "VIEW");
     const canManageSupport = hasModuleAccess(membership, "SUPPORT", "MANAGE");
@@ -43,6 +48,37 @@ export async function GET() {
       orderBy: { startDate: "desc" },
       select: { id: true, name: true },
     });
+
+    const schoolMetrics = Promise.allSettled([
+      activeYear && canReadAttendance
+        ? getAnalyticsSettings(schoolId).then(async (settings) => {
+            const position = await attendanceService.dashboard(schoolId, {
+              threshold: settings.lowAttendanceThreshold,
+              lateCountsAsPresent: settings.lateCountsAsPresent,
+            });
+            return {
+              ...position.summary,
+              target: settings.attendanceTarget,
+              lowAttendanceCount: position.alerts.lowAttendanceCount,
+              threshold: position.alerts.threshold,
+              countingRule: position.alerts.countingRule,
+              topClasses: position.topClasses,
+            };
+          })
+        : null,
+      activeYear && canReadFees
+        ? getFeeDashboard(schoolId, activeYear.id).then(({ collection, summary }) => ({
+            today: collection.today,
+            thisMonth: collection.thisMonth,
+            thisMonthPaymentCount: collection.thisMonthPaymentCount,
+            outstanding: summary.outstanding,
+            collectionEfficiency: summary.collectionEfficiency,
+          }))
+        : null,
+      canReadAdmissions
+        ? prisma.admissionApplication.count({ where: { schoolId, status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })
+        : null,
+    ] as const);
 
     const [students, teachers, classes, attendanceSessionsToday, pendingLeaveRequests,
       openTickets, inProgressTickets, urgentTickets, parentQueries, recentTickets,
@@ -140,7 +176,12 @@ export async function GET() {
       }) : Promise.resolve([]),
     ]);
 
+    const [attendance, collections, admissions] = await schoolMetrics;
     return ApiResponse.success({
+      attendance: attendance.status === "fulfilled" ? attendance.value : null,
+      collections: collections.status === "fulfilled" ? collections.value : null,
+      pendingAdmissions: admissions.status === "fulfilled" ? admissions.value : null,
+      dataAsOf: now.toISOString(),
       academicYearName: activeYear?.name ?? null,
       students,
       teachers,

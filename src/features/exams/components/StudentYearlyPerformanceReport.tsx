@@ -105,8 +105,8 @@ export function StudentYearlyPerformanceReport({
           </section>
 
           <section className="grid grid-cols-2 gap-2 px-4 py-4 sm:gap-3 lg:grid-cols-4 sm:px-10">
-            <Summary icon={Award} label="Annual average" value={summary.percentage === null ? "—" : `${summary.percentage.toFixed(2)}%`} />
-            <Summary icon={ScrollText} label="Aggregate marks" value={`${summary.obtained} / ${summary.maximum}`} />
+            <Summary icon={Award} label={summary.calculationMethod === "WEIGHTED_EXAMS" ? "Weighted annual score" : "Annual score by total marks"} value={summary.percentage === null ? "—" : `${summary.percentage.toFixed(2)}%`} />
+            <Summary icon={ScrollText} label="Raw marks" value={`${summary.obtained} / ${summary.maximum}`} />
             <Summary icon={CalendarDays} label="Attendance" value={attendance ? `${attendance.attendancePercentage.toFixed(2)}%` : "—"} />
             <div className="rounded-2xl border border-slate-200 bg-white p-4 print:border-black">
               <GraduationCap className="size-4 text-indigo-600 print:text-black" />
@@ -119,7 +119,9 @@ export function StudentYearlyPerformanceReport({
           <section className="px-4 pb-5 sm:px-10">
             <div className="mb-3">
               <h2 className="font-bold">Subject-wise yearly performance</h2>
-              <p className="mt-1 text-xs text-slate-500">Only completed and published examination results are included.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Only completed and published examinations are included. Points show what each assessment adds to the subject’s annual percentage.
+              </p>
             </div>
             <div role="region" aria-label="Subject-wise yearly performance table" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-primary print:overflow-visible print:rounded-none print:border-black">
               <table className="w-full min-w-[800px] border-collapse text-sm print:min-w-0 print:text-[10px]">
@@ -135,11 +137,19 @@ export function StudentYearlyPerformanceReport({
                   {subjects.map((subject) => (
                     <tr key={subject.id} className="border-t border-slate-200 print:border-black">
                       <td className="px-4 py-3 font-semibold">{subject.name}</td>
-                      {exams.map((exam) => (
-                        <td key={exam.id} className="px-3 py-3 text-center font-medium">
-                          {formatMarks(subject.results.find((result) => result.examId === exam.id))}
-                        </td>
-                      ))}
+                      {exams.map((exam) => {
+                        const result = subject.results.find((assessment) => assessment.examId === exam.id);
+                        return (
+                          <td key={exam.id} className="px-3 py-3 text-center font-medium">
+                            {formatMarks(result)}
+                            {result?.contribution && (
+                              <span className="block text-xs font-normal text-slate-600">
+                                {result.contribution.points.toFixed(2)} pts
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="px-3 py-3 text-center font-bold">{subject.percentage === null ? subject.grade : `${subject.percentage.toFixed(2)}%`}</td>
                       <td className="px-4 py-3 text-center"><Badge variant={statusVariant[subject.status]}>{subject.status}</Badge></td>
                     </tr>

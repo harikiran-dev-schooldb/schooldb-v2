@@ -157,6 +157,7 @@ data class FamilyYearlySubjectResult(
     val maxMarks: Double,
     val grade: String?,
     val status: String,
+    val contributionPoints: Double? = null,
 )
 
 data class FamilyYearlySubject(
@@ -185,6 +186,7 @@ data class FamilyYearlyPerformance(
     val observation: String,
     val exams: List<FamilyYearlyExam>,
     val subjects: List<FamilyYearlySubject>,
+    val calculationMethod: String? = null,
 )
 
 data class FamilyTimetableEntry(

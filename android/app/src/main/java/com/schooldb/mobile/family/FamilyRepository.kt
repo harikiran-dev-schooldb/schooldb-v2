@@ -302,6 +302,7 @@ class FamilyRepository(
                 failedSubjects = summary.optInt("failedSubjects"),
                 attendancePercentage = if (yearly.isNull("attendancePercentage")) null else yearly.optDouble("attendancePercentage"),
                 observation = yearly.optString("observation"),
+                calculationMethod = summary.optionalText("calculationMethod"),
                 exams = buildList {
                     repeat(examsJson.length()) { index ->
                         val exam = examsJson.getJSONObject(index)
@@ -333,6 +334,7 @@ class FamilyRepository(
                                         maxMarks = row.optDouble("maxMarks"),
                                         grade = row.optionalText("grade"),
                                         status = row.optString("status", "PENDING"),
+                                        contributionPoints = row.optJSONObject("contribution")?.optDouble("points")?.takeIf { it.isFinite() },
                                     ))
                                 }
                             },

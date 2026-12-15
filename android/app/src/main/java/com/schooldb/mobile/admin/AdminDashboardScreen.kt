@@ -113,7 +113,6 @@ import com.composables.icons.lucide.Bus
 import com.composables.icons.lucide.Cake
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CalendarRange
 import com.composables.icons.lucide.ChartNoAxesColumnIncreasing
 import com.composables.icons.lucide.CircleAlert
@@ -172,6 +171,34 @@ internal data class AdminCalendarEvent(
     val target: String,
 )
 
+internal data class AdminClassAttendance(
+    val name: String,
+    val present: Int,
+    val total: Int,
+    val percentage: Double,
+)
+
+internal data class AdminAttendancePosition(
+    val percentage: Double?,
+    val present: Int,
+    val absent: Int,
+    val late: Int,
+    val leave: Int,
+    val target: Double,
+    val lowAttendanceCount: Int,
+    val threshold: Int,
+    val countingRule: String,
+    val topClasses: List<AdminClassAttendance>,
+)
+
+internal data class AdminCollectionsPosition(
+    val today: Double,
+    val thisMonth: Double,
+    val paymentCount: Int,
+    val outstanding: Double,
+    val efficiency: Double,
+)
+
 internal data class AdminDashboard(
     val academicYear: String?,
     val students: Int,
@@ -187,6 +214,10 @@ internal data class AdminDashboard(
     val unreadAnnouncements: Int,
     val announcements: List<AdminAnnouncement>,
     val upcomingEvents: List<AdminCalendarEvent>,
+    val attendance: AdminAttendancePosition? = null,
+    val collections: AdminCollectionsPosition? = null,
+    val pendingAdmissions: Int? = null,
+    val dataAsOf: String? = null,
 )
 
 internal data class ReportBar(val name: String, val value: Int)
@@ -251,6 +282,38 @@ internal class AdminDashboardViewModel : ViewModel() {
                 val announcementRows = data.optJSONArray("announcements")
                 val eventRows = data.optJSONArray("upcomingEvents")
                 val dashboard = AdminDashboard(
+                    attendance = data.optJSONObject("attendance")?.let { attendance ->
+                        val classes = attendance.optJSONArray("topClasses")
+                        val present = attendance.optInt("present")
+                        val absent = attendance.optInt("absent")
+                        val late = attendance.optInt("late")
+                        val leave = attendance.optInt("leave")
+                        AdminAttendancePosition(
+                            percentage = attendance.optDouble("attendancePercentage").takeIf {
+                                it.isFinite() && present + absent + late + leave > 0
+                            },
+                            present = present,
+                            absent = absent,
+                            late = late,
+                            leave = leave,
+                            target = attendance.optDouble("target"),
+                            lowAttendanceCount = attendance.optInt("lowAttendanceCount"),
+                            threshold = attendance.optInt("threshold"),
+                            countingRule = attendance.optString("countingRule"),
+                            topClasses = (0 until (classes?.length() ?: 0)).mapNotNull { index ->
+                                classes?.optJSONObject(index)?.let { row ->
+                                    AdminClassAttendance(row.optString("className"), row.optInt("present"),
+                                        row.optInt("totalStudents"), row.optDouble("attendancePercentage"))
+                                }
+                            },
+                        )
+                    },
+                    collections = data.optJSONObject("collections")?.let { fees ->
+                        AdminCollectionsPosition(fees.optDouble("today"), fees.optDouble("thisMonth"),
+                            fees.optInt("thisMonthPaymentCount"), fees.optDouble("outstanding"), fees.optDouble("collectionEfficiency"))
+                    },
+                    pendingAdmissions = data.optInt("pendingAdmissions").takeUnless { data.isNull("pendingAdmissions") },
+                    dataAsOf = data.optString("dataAsOf").takeUnless { data.isNull("dataAsOf") },
                     academicYear = data.optString("academicYearName").takeIf { it.isNotBlank() && it != "null" },
                     students = data.optInt("students"),
                     teachers = data.optInt("teachers"),
@@ -610,7 +673,7 @@ fun AdminDashboardScreen(
                     else -> when (school.role) {
                         "ACCOUNTANT" -> "Accounts Overview"
                         "RECEPTIONIST" -> "Front Desk Overview"
-                        else -> "Admin Overview"
+                        else -> "Dashboard"
                     }
                 },
             ) {
@@ -689,6 +752,7 @@ fun AdminDashboardScreen(
                     onQueries = { selectedTab = "Queries" },
                     onTicket = { selectedTicket = it },
                     onAnnouncements = { showAnnouncements = true },
+                    onRefresh = { viewModel.refresh(forceRefresh = true) },
                 )
             }
         }
@@ -1001,255 +1065,6 @@ private fun AdminReportSkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AdminHomeTab(
-    school: MobileContext,
-    dashboard: AdminDashboard,
-    state: AdminUiState,
-    modifier: Modifier,
-    onSection: (String) -> Unit,
-    onQueries: () -> Unit,
-    onTicket: (String) -> Unit,
-    onAnnouncements: () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    val greeting = when (java.time.LocalTime.now().hour) {
-        in 5..11 -> "Good morning"
-        in 12..16 -> "Good afternoon"
-        else -> "Good evening"
-    }
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val urgentCardColor = if (darkTheme) Color(0xFF351923) else Color(0xFFFFECEE)
-    val urgentIconColor = if (darkTheme) Color(0xFF4A202B) else Color(0xFFFFD6DB)
-    val urgentTint = if (darkTheme) Color(0xFFFFA1AC) else Color(0xFFB42335)
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WorkspaceHeading("$greeting, ${school.userName}")
-                    dashboard.academicYear?.let { WorkspaceBadge(it) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        WorkspaceMetric("Active tickets", (dashboard.openTickets + dashboard.inProgressTickets).toString(), Modifier.weight(1f))
-                        WorkspaceMetric("Pending leave", dashboard.pendingLeaveRequests.toString(), Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        item {
-            val hasUrgent = dashboard.urgentTickets > 0
-            val hasLeave = dashboard.pendingLeaveRequests > 0
-            Card(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (hasUrgent) onQueries()
-                    else if (hasLeave) onSection("leave")
-                    else if (school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")) onAnnouncements()
-                },
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = if (hasUrgent) urgentCardColor
-                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                ),
-            ) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(shape = RoundedCornerShape(15.dp),
-                        color = if (hasUrgent) urgentIconColor else MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Lucide.CircleAlert, contentDescription = null,
-                                tint = if (hasUrgent) urgentTint else MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(when {
-                            hasUrgent -> "${dashboard.urgentTickets} urgent support ${if (dashboard.urgentTickets == 1) "ticket" else "tickets"}"
-                            hasLeave -> "${dashboard.pendingLeaveRequests} leave requests need review"
-                            else -> "Operations are up to date"
-                        }, fontWeight = FontWeight.Bold)
-                        Text(when {
-                            hasUrgent -> "Open the support inbox to take action"
-                            hasLeave -> "Review pending requests from students"
-                            else -> "Check the latest school announcements"
-                        }, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Lucide.ArrowRight, contentDescription = null)
-                }
-            }
-        }
-
-        val quickTools = listOf(
-            AdminTool("Attendance", "LIVE", "Daily registers", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF12BFA5), Color(0xFF168C7D))),
-            AdminTool("Students", "PEOPLE", "Student records", Lucide.GraduationCap, "students", listOf(Color(0xFF3977F6), Color(0xFF3154D9))),
-            AdminTool("Fees", "FINANCE", "Fee status", Lucide.WalletCards, "fees", listOf(Color(0xFF34C989), Color(0xFF149669))),
-            AdminTool("Leave", "APPROVALS", "Leave requests", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFF2B641), Color(0xFFD58A18))),
-        ).filter { tool ->
-            val module = when (tool.destination) {
-                "attendance" -> "ATTENDANCE"
-                "students" -> "STUDENTS"
-                "fees" -> "FEES"
-                else -> "CALENDAR"
-            }
-            module in school.staffModules
-        }
-        if (quickTools.isNotEmpty()) {
-            item { SectionTitle("Quick actions") }
-            quickTools.chunked(2).forEach { row ->
-                item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { tool ->
-                            Surface(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSection(tool.destination)
-                            }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.size(36.dp).background(tool.colors.first().copy(alpha = .12f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                        Icon(tool.icon, contentDescription = null, tint = tool.colors.last(), modifier = Modifier.size(20.dp))
-                                    }
-                                    Text(tool.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        val permittedMetrics = buildList {
-            if ("STUDENTS" in school.staffModules) add("Students" to dashboard.students)
-            if ("STAFF" in school.staffModules) add("Teachers" to dashboard.teachers)
-            if ("ACADEMIC_SETUP" in school.staffModules || "ACADEMICS" in school.staffModules) add("Classes" to dashboard.classes)
-            if ("ATTENDANCE" in school.staffModules) add("Sessions today" to dashboard.attendanceSessionsToday)
-        }
-        if (permittedMetrics.isNotEmpty()) {
-            item { SectionTitle("Today at a glance") }
-            permittedMetrics.chunked(2).forEach { row ->
-                item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (label, value) -> AdminMetric(label, value, Modifier.weight(1f)) }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        if ("COMMUNICATION" in school.staffModules) item {
-            SectionTitle("Announcements", "View all", onAnnouncements)
-        }
-        if ("COMMUNICATION" in school.staffModules && dashboard.announcements.isEmpty()) item {
-            EmptyHomeCard("No active announcements", "New school updates will appear here.")
-        }
-        if ("COMMUNICATION" in school.staffModules) items(dashboard.announcements.take(3), key = { "announcement-${it.id}" }) { announcement ->
-            Card(onClick = onAnnouncements, shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = if (announcement.read) MaterialTheme.colorScheme.surface
-                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))) {
-                Row(Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.size(44.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Lucide.Megaphone, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(announcement.title, modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.Bold, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis)
-                            if (!announcement.read) Badge()
-                        }
-                        Text(announcement.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(6.dp))
-                        Text(listOf(announcement.category.replace('_', ' '), announcement.target, announcement.date)
-                            .filter(String::isNotBlank).joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-
-        if ("CALENDAR" in school.staffModules) item { SectionTitle("Coming up") }
-        if ("CALENDAR" in school.staffModules && dashboard.upcomingEvents.isEmpty()) item {
-            EmptyHomeCard("Nothing scheduled", "Upcoming events and holidays will appear here.")
-        }
-        if ("CALENDAR" in school.staffModules) items(dashboard.upcomingEvents.take(3), key = { "event-${it.id}" }) { event ->
-            Card(shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(48.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Lucide.CalendarDays, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(event.title, fontWeight = FontWeight.Bold, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                        Text(listOf(event.category.replace('_', ' '), event.target)
-                            .filter(String::isNotBlank).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(shortDate(event.startDate), color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        if ("SUPPORT" in school.staffModules) item { SectionTitle("Recent activity", "View queries", onQueries) }
-        if ("SUPPORT" in school.staffModules && dashboard.recentTickets.isEmpty()) item {
-            EmptyHomeCard("No recent activity", "Support and parent query updates will appear here.")
-        }
-        if ("SUPPORT" in school.staffModules) items(dashboard.recentTickets.take(3), key = { "activity-${it.id}" }) { ticket ->
-            Card(onClick = { onTicket(ticket.id) }, shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(ticket.number, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        Text(ticket.subject, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                        Text(ticket.status.replace('_', ' ') + " · " + ticket.priority,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Lucide.ArrowRight, contentDescription = "Open ticket")
-                }
-            }
-        }
-        if (state.loading) item { CircularProgressIndicator() }
-        state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-    }
-}
-
-@Composable
-private fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold)
-        if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }
-    }
-}
-
-@Composable
 private fun AdminCompactMetric(label: String, value: Int) {
     Card(modifier = Modifier.width(124.dp), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -1274,7 +1089,7 @@ private fun EmptyHomeCard(title: String, message: String) {
     }
 }
 
-private fun shortDate(value: String): String = runCatching {
+internal fun shortDate(value: String): String = runCatching {
     java.time.LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM"))
 }.getOrDefault(value)
 
@@ -1925,7 +1740,7 @@ private fun ProgressBar(fraction: Double) {
 private fun formatNumber(value: Double) = if (value % 1.0 == 0.0) value.toInt().toString()
     else String.format(Locale.US, "%.1f", value)
 
-private fun formatPercent(value: Double) = "${formatNumber(value)}%"
+internal fun formatPercent(value: Double) = "${formatNumber(value)}%"
 
-private fun formatMoney(value: Double): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
+internal fun formatMoney(value: Double): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
     .apply { maximumFractionDigits = 0 }.format(value)

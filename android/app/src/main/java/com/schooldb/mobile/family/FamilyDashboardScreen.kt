@@ -1239,7 +1239,7 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StudentMetricCard(
-                    "Annual average",
+                    annualCalculationLabel(item.calculationMethod),
                     item.percentage?.let { "${number(it)}%" } ?: "—",
                     "${number(item.obtained)} / ${number(item.maximum)} marks",
                     Icons.Default.EmojiEvents,
@@ -1341,7 +1341,12 @@ private fun AnnualSubjectCard(subject: FamilyYearlySubject, examNames: Map<Strin
                     ) {
                         Text(examNames[result.examId] ?: "Exam", Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            result.contributionPoints?.let { points ->
+                                Text("${number(points)} pts", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
             }
@@ -2978,6 +2983,12 @@ private fun SubjectMarksHeading(valueLabel: String) {
     }
 }
 
+private fun annualCalculationLabel(method: String?) = when (method) {
+    "WEIGHTED_EXAMS" -> "Weighted annual score"
+    "TOTAL_MARKS" -> "Annual score by marks"
+    else -> "Annual average"
+}
+
 private fun writeYearlyPerformancePdf(
     context: Context,
     uri: Uri,
@@ -3006,7 +3017,7 @@ private fun writeYearlyPerformancePdf(
     canvas.drawText(studentName, 42f, 105f, value)
     canvas.drawText("${report.className} ${report.sectionName}  ·  Roll ${report.rollNo ?: "—"}", 42f, 124f, label)
     val average = report.percentage?.let { "${number(it)}%" } ?: "—"
-    canvas.drawText("Annual average $average  ·  Grade ${report.grade}  ·  ${report.status}", 42f, 154f, value)
+    canvas.drawText("${annualCalculationLabel(report.calculationMethod)} $average  ·  Grade ${report.grade}  ·  ${report.status}", 42f, 154f, value)
     canvas.drawText("Attendance ${report.attendancePercentage?.let { "${number(it)}%" } ?: "—"}", 42f, 174f, label)
     canvas.drawLine(42f, 193f, 553f, 193f, label)
     canvas.drawText("SUBJECT", 42f, 216f, label)

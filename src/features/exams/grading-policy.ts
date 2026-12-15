@@ -13,16 +13,20 @@ export const gradingPolicySchema = z.object({
   annualPassPercentage: z.number().min(0).max(100),
   requireAllSubjectsPass: z.boolean(),
   maximumGraceMarks: z.number().min(0).max(100),
+  annualCalculationMethod: z.enum(["WEIGHTED_EXAMS", "TOTAL_MARKS"]).optional(),
+  requireEveryAssessmentPass: z.boolean().optional(),
 });
 
 export type GradeBand = z.infer<typeof gradeBandSchema>;
-export type GradingPolicy = z.infer<typeof gradingPolicySchema>;
+export type GradingPolicy = z.infer<ReturnType<typeof gradingPolicySchema.required>>;
 
 export const DEFAULT_GRADING_POLICY: GradingPolicy = {
   gradeBands: DEFAULT_GRADE_BANDS,
   annualPassPercentage: 40,
   requireAllSubjectsPass: true,
   maximumGraceMarks: 0,
+  annualCalculationMethod: "WEIGHTED_EXAMS",
+  requireEveryAssessmentPass: true,
 };
 
 function normalizeBands(value: unknown): GradeBand[] {
@@ -39,6 +43,8 @@ export async function getGradingPolicy(schoolId: string): Promise<GradingPolicy>
       annualPassPercentage: true,
       requireAllSubjectsPass: true,
       maximumGraceMarks: true,
+      annualCalculationMethod: true,
+      requireEveryAssessmentPass: true,
     },
   });
 
@@ -48,6 +54,8 @@ export async function getGradingPolicy(schoolId: string): Promise<GradingPolicy>
     annualPassPercentage: Number(setting.annualPassPercentage),
     requireAllSubjectsPass: setting.requireAllSubjectsPass,
     maximumGraceMarks: Number(setting.maximumGraceMarks),
+    annualCalculationMethod: setting.annualCalculationMethod,
+    requireEveryAssessmentPass: setting.requireEveryAssessmentPass,
   };
 }
 
@@ -66,7 +74,7 @@ export async function saveGradingPolicy(schoolId: string, value: unknown) {
     throw new Error("The final grade band must start at 0%.");
   }
 
-  await prisma.schoolAnalyticsSetting.upsert({
+  const saved = await prisma.schoolAnalyticsSetting.upsert({
     where: { schoolId },
     create: {
       schoolId,
@@ -74,14 +82,23 @@ export async function saveGradingPolicy(schoolId: string, value: unknown) {
       annualPassPercentage: input.annualPassPercentage,
       requireAllSubjectsPass: input.requireAllSubjectsPass,
       maximumGraceMarks: input.maximumGraceMarks,
+      annualCalculationMethod: input.annualCalculationMethod ?? DEFAULT_GRADING_POLICY.annualCalculationMethod,
+      requireEveryAssessmentPass: input.requireEveryAssessmentPass ?? DEFAULT_GRADING_POLICY.requireEveryAssessmentPass,
     },
     update: {
       annualGradeBands: gradeBands,
       annualPassPercentage: input.annualPassPercentage,
       requireAllSubjectsPass: input.requireAllSubjectsPass,
       maximumGraceMarks: input.maximumGraceMarks,
+      annualCalculationMethod: input.annualCalculationMethod,
+      requireEveryAssessmentPass: input.requireEveryAssessmentPass,
     },
   });
 
-  return { ...input, gradeBands };
+  return {
+    ...input,
+    gradeBands,
+    annualCalculationMethod: saved.annualCalculationMethod,
+    requireEveryAssessmentPass: saved.requireEveryAssessmentPass,
+  };
 }

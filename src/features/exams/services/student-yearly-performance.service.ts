@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 import { isAssessmentEntryMissing } from "../assessment";
 import { getGradingPolicy } from "../grading-policy";
-import { annualGrade, type YearlyResultStatus } from "../yearly-performance";
+import { annualGrade, annualScore, type YearlyResultStatus } from "../yearly-performance";
 
 function percentage(obtained: number, maximum: number) {
   return maximum > 0
@@ -264,7 +264,7 @@ export async function getStudentYearlyPerformance(
         assessed.every((result) => result.status === "ABSENT");
       const failed =
         allAbsent ||
-        numericResults.some((result) => result.status === "FAIL") ||
+        (gradingPolicy.requireEveryAssessmentPass && numericResults.some((result) => result.status === "FAIL")) ||
         (maximum > 0 && obtained < required);
       const status: YearlyResultStatus = pending
         ? "PENDING"
@@ -275,18 +275,23 @@ export async function getStudentYearlyPerformance(
             : failed
               ? "FAIL"
               : "PASS";
-      const weightedResults = numericResults.filter((result) => result.maxMarks > 0 && result.examWeight > 0);
-      const totalWeight = weightedResults.reduce((sum, result) => sum + result.examWeight, 0);
-      const annualPercentage = totalWeight > 0
-        ? Number((weightedResults.reduce((sum, result) => sum + (((result.status === "ABSENT" ? 0 : (result.marksObtained ?? 0)) / result.maxMarks) * 100 * result.examWeight), 0) / totalWeight).toFixed(2))
-        : percentage(obtained, maximum);
+      const score = annualScore(numericResults.map((result) => ({
+        id: result.examId,
+        earned: result.status === "ABSENT" ? 0 : result.marksObtained ?? 0,
+        maximum: result.maxMarks,
+        weight: result.examWeight,
+      })), gradingPolicy.annualCalculationMethod);
 
       return {
         ...subject,
+        results: subject.results.map((result) => ({
+          ...result,
+          contribution: score.contributions.get(result.examId) ?? null,
+        })),
         obtained,
         maximum,
-        percentage: annualPercentage,
-        grade: annualGrade(annualPercentage, gradingPolicy.gradeBands),
+        percentage: score.percentage,
+        grade: annualGrade(score.percentage, gradingPolicy.gradeBands),
         status,
       };
     })
@@ -294,11 +299,11 @@ export async function getStudentYearlyPerformance(
 
   const totalObtained = subjects.reduce((sum, subject) => sum + subject.obtained, 0);
   const totalMaximum = subjects.reduce((sum, subject) => sum + subject.maximum, 0);
-  const weightedExams = exams.filter((exam) => exam.percentage !== null && exam.annualWeight > 0);
-  const annualWeightTotal = weightedExams.reduce((sum, exam) => sum + exam.annualWeight, 0);
-  const annualPercentage = annualWeightTotal > 0
-    ? Number((weightedExams.reduce((sum, exam) => sum + (exam.percentage ?? 0) * exam.annualWeight, 0) / annualWeightTotal).toFixed(2))
-    : percentage(totalObtained, totalMaximum);
+  const score = annualScore(exams.map((exam) => ({
+    id: exam.id, earned: exam.obtained, maximum: exam.maximum, weight: exam.annualWeight,
+    reportedPercentage: exam.percentage,
+  })), gradingPolicy.annualCalculationMethod);
+  const annualPercentage = score.percentage;
   const pending = subjects.some((subject) => subject.status === "PENDING");
   const hasFailedSubject = subjects.some(
     (subject) => subject.status === "FAIL" || subject.status === "ABSENT",
@@ -328,13 +333,14 @@ export async function getStudentYearlyPerformance(
     student,
     enrollment,
     academicYears: student.enrollments.map((item) => item.academicYear),
-    exams,
+    exams: exams.map((exam) => ({ ...exam, contribution: score.contributions.get(exam.id) ?? null })),
     subjects,
     attendance: attendanceReport.summary,
     summary: {
       obtained: totalObtained,
       maximum: totalMaximum,
       percentage: annualPercentage,
+      calculationMethod: score.method,
       grade: annualGrade(annualPercentage, gradingPolicy.gradeBands),
       status: overallStatus,
       passedSubjects: subjects.filter((subject) => subject.status === "PASS").length,
