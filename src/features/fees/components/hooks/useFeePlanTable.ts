@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { subscribeTableRefresh } from "@/lib/table-event";
+import { buildFeePlanYearOptions, buildFeePlanClassOptions, parseAcademicYearOptions, type AcademicYearOption } from "../../fee-plan-filter-options";
 
 type FeePlan = {
   id: string;
@@ -44,7 +45,7 @@ export function useFeePlanTable() {
   const [search, setSearch] = useState("");
 
   const [selectedYear,setAcademicYearId] = useState<string|null>(null);
-  const [years,setYears]=useState<{id:string;name:string;active?:boolean}[]>([]);
+  const [years,setYears]=useState<AcademicYearOption[]>([]);
   const currentYear=years.find(year=>year.active)?.id??"";
   const academicYearId=selectedYear??currentYear;
 
@@ -61,17 +62,17 @@ export function useFeePlanTable() {
       const [response,yearResponse]=await Promise.all([fetch("/api/v1/fee-plans",{cache:"no-store"}),fetch("/api/v1/academic-years/options",{cache:"no-store"})]);
       const yearResult=await yearResponse.json();
       if(!yearResponse.ok||!yearResult.success||!Array.isArray(yearResult.data))throw Error("Unable to load academic years.");
-      setYears(yearResult.data);
+      setYears(parseAcademicYearOptions(yearResult.data));
 
       const result = await response.json();
 
-      if (!response.ok || !result.success) {
+      if (!response.ok || !result.success || !Array.isArray(result.data)) {
         throw new Error(
           result.message || "Failed to load fee plans.",
         );
       }
 
-      setFeePlans(result.data ?? []);
+      setFeePlans(result.data);
     } catch (error) {
       console.error("Failed to load fee plans:", error);
 
@@ -101,34 +102,17 @@ export function useFeePlanTable() {
     });
   }, [fetchFeePlans]);
 
-  const academicYearOptions = useMemo(() => {
-    const options = new Map<string, string>();
+  const academicYearOptions = useMemo(
+    () => buildFeePlanYearOptions(feePlans.map(plan => plan.academicYear), years),
+    [feePlans, years],
+  );
 
-    feePlans.forEach((plan) => {
-      if (plan.academicYear) {
-        options.set(plan.academicYear.id, plan.academicYear.name);
-      }
-    });
-
-    years.forEach(year=>options.set(year.id,year.name));
-    return Array.from(options, ([id, label]) => ({ id, label })).sort((a,b)=>b.label.localeCompare(a.label,undefined,{numeric:true}));
-  }, [feePlans,years]);
-
-  const classOptions = useMemo(() => {
-    const options = new Map<string, string>();
-
-    feePlans.forEach((plan) => {
-      plan.classes?.forEach((item) => {
-        if (item.class) {
-          options.set(item.class.id, item.class.name);
-        }
-      });
-    });
-
-    return Array.from(options, ([id, label]) => ({ id, label })).sort(
-      (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }),
-    );
-  }, [feePlans]);
+  const classOptions = useMemo(
+    () => buildFeePlanClassOptions(feePlans.flatMap(plan =>
+      (plan.classes ?? []).map(item => item.class),
+    )),
+    [feePlans],
+  );
 
   const filteredFeePlans = useMemo(() => {
     const query = search.trim().toLowerCase();
