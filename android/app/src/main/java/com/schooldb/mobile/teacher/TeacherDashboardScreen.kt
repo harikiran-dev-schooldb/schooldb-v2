@@ -336,7 +336,7 @@ private fun TeacherShell(
 
     LaunchedEffect(openNotificationId, openNotificationDestination) {
         if (!openNotificationId.isNullOrBlank()) {
-            when (openNotificationDestination?.uppercase()) {
+            when (openNotificationDestination?.substringBefore('|')?.uppercase()) {
                 "ATTENDANCE", "ATTENDANCE_SUMMARY" -> if (access.attendance) tab = TeacherTab.ATTENDANCE
                 "HOMEWORK" -> if (access.homework) tab = TeacherTab.HOMEWORK
                 "EXAM", "RESULTS" -> if (canUseResults) {

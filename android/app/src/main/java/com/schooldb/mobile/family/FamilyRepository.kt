@@ -22,6 +22,9 @@ class FamilyRepository(
     suspend fun downloadDocument(studentId: String, documentId: String): DownloadedFile =
         api.download("api/v1/students/$studentId/documents/$documentId/download")
 
+    suspend fun downloadHomeworkAttachment(studentId: String, assignmentId: String): DownloadedFile =
+        api.download("api/v1/homework/$assignmentId/attachment?studentId=${android.net.Uri.encode(studentId)}")
+
     suspend fun createPayment(studentId: String, installmentIds: List<String>): FamilyPaymentOrder {
         val body = JSONObject()
             .put("schoolSlug", SchoolContext.schoolSlug())
@@ -127,6 +130,7 @@ class FamilyRepository(
             query.appendQueryParameter("page", it.page.toString())
             query.appendQueryParameter("status", it.status)
             query.appendQueryParameter("period", it.period)
+            it.homework?.let { id -> query.appendQueryParameter("homework", id) }
             listOf("month" to it.month, "exam" to it.exam, "subject" to it.subject, "type" to it.type, "category" to it.category).forEach { (name, value) ->
                 value?.let { text -> query.appendQueryParameter(name, text) }
             }
@@ -194,6 +198,7 @@ class FamilyRepository(
                         subjectName = item.optString("subjectName", "General"),
                         assignedDate = item.optString("assignedDate"),
                         dueDate = item.optionalText("dueDate"),
+                        attachmentName = item.optionalText("attachmentName"),
                     ),
                 )
             }
@@ -468,15 +473,20 @@ class FamilyRepository(
             val entries = summary.optJSONArray("items") ?: JSONArray()
             FamilyAgenda(summary.optString("asOf"),summary.optString("through"),summary.optInt("total"),buildList {
                 repeat(entries.length()) { i -> entries.optJSONObject(i)?.let { entry ->
-                    add(FamilyAgendaItem(entry.optString("id"),entry.optString("title"),entry.optString("date"),entry.optString("kind")))
+                    add(FamilyAgendaItem(entry.optString("id"),entry.optString("title"),entry.optString("date"),entry.optString("kind"),entry.optionalText("examId")))
                 } }
             }, if (summary.has("dueToday")) summary.optInt("dueToday") else null,
-            if (summary.has("overdueFees")) summary.optInt("overdueFees") else null)
+            if (summary.has("overdueFees")) summary.optInt("overdueFees") else null,
+            pastDueHomework = if (summary.isNull("pastDueHomework")) null else summary.optInt("pastDueHomework"))
         }
         val metadata = data.optJSONObject("workspace")?.let { meta ->
             fun options(key: String): List<FamilyOption> = buildList {
                 val rows = meta.optJSONArray(key) ?: JSONArray()
-                repeat(rows.length()) { i -> rows.optJSONObject(i)?.let { add(FamilyOption(it.getString("id"), it.optString("name"))) } }
+                repeat(rows.length()) { i ->
+                    val option = rows.optJSONObject(i) ?: return@repeat
+                    add(FamilyOption(option.getString("id"), option.optString("name"),
+                        option.optionalText("status"), option.optionalText("firstExamDate")))
+                }
             }
             fun strings(key: String): List<String> = buildList {
                 val rows = meta.optJSONArray(key) ?: JSONArray()

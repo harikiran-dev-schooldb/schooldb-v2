@@ -30,6 +30,8 @@ export type HomeworkListItem = {
 };
 
 export type HomeworkDetails = {
+  attachment?: { name: string } | null;
+  canUploadAttachment?: boolean;
   id: string;
 
   title: string;

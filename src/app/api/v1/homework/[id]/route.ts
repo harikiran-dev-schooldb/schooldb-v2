@@ -1,6 +1,6 @@
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
-import { requireRole, requireTenant } from "@/lib/auth";
+import { requireCurrentTeacher, requireRole, requireTenant } from "@/lib/auth";
 import { validateBody } from "@/lib/validation";
 import { z } from "zod";
 
@@ -8,6 +8,7 @@ import { homeworkSchema } from "@/features/homework/schemas/homework.schema";
 import { homeworkService } from "@/features/homework/services/homework.service";
 import { recordAuditLog } from "@/lib/audit";
 import { notifyHomeworkPublished } from "@/features/notifications/events";
+import { prisma } from "@/lib/prisma";
 import { runOfflineMutation } from "@/lib/offline-mutation";
 
 type Props = {
@@ -26,7 +27,14 @@ export async function GET(
 
     const item = await homeworkService.get(id, tenant.schoolId);
 
-    return ApiResponse.success(item);
+    const attachment = await prisma.homeworkAttachment.findUnique({
+      where: { homeworkId: id },
+      select: { name: true },
+    });
+    const canUploadAttachment = tenant.role === "SUPER_ADMIN" || tenant.role === "SCHOOL_ADMIN" ||
+      (tenant.role === "TEACHER" && item.teacherId !== null &&
+        (await requireCurrentTeacher(tenant.schoolId)).id === item.teacherId);
+    return ApiResponse.success({ ...item, attachment, canUploadAttachment });
   });
 }
 

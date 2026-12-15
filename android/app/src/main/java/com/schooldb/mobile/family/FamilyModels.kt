@@ -79,6 +79,7 @@ data class FamilyHomeworkDetails(
     val subjectName: String,
     val assignedDate: String,
     val dueDate: String?,
+    val attachmentName: String? = null,
 )
 
 data class FamilyFeeInstallment(
@@ -275,10 +276,15 @@ data class FamilyDocument(
     val createdAt: String,
 )
 
-data class FamilyAgendaItem(val id:String,val title:String,val date:String,val kind:String)
-data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>,val dueToday:Int? = null,val overdueFees:Int? = null)
+data class FamilyAgendaItem(val id:String,val title:String,val date:String,val kind:String,val examId: String? = null)
+data class FamilyAgenda(val asOf:String,val through:String,val total:Int,val items:List<FamilyAgendaItem>,val dueToday:Int? = null,val overdueFees:Int? = null, val pastDueHomework: Int? = null)
 
-data class FamilyOption(val id: String, val name: String)
+data class FamilyOption(
+    val id: String,
+    val name: String,
+    val status: String? = null,
+    val firstExamDate: String? = null,
+)
 
 data class FamilyExamSchedule(
     val id: String, val subjectName: String, val examName: String, val date: String,

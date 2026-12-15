@@ -85,12 +85,8 @@ export async function saveStudentDocument(file: File) {
   return savePrivateDocument(file, "student-documents");
 }
 
-async function savePrivateDocument(
-  file: File,
-  collection: PrivateDocumentCollection,
-) {
-  const extension = MIME_EXTENSIONS[file.type];
-  if (!extension)
+export async function validatedPrivateDocumentContents(file: File) {
+  if (!MIME_EXTENSIONS[file.type])
     throw new Error("Only PDF, JPG, PNG, and WebP files are allowed");
   if (file.size <= 0 || file.size > MAX_STUDENT_DOCUMENT_BYTES) {
     throw new Error("Document must be smaller than 5 MB");
@@ -100,6 +96,15 @@ async function savePrivateDocument(
     throw new Error("The document contents do not match the selected file type");
   }
 
+  return contents;
+}
+
+async function savePrivateDocument(
+  file: File,
+  collection: PrivateDocumentCollection,
+) {
+  const contents = await validatedPrivateDocumentContents(file);
+  const extension = MIME_EXTENSIONS[file.type];
   const storageKey = `${randomUUID()}${extension}`;
 
   if (hasBlobCredentials()) {

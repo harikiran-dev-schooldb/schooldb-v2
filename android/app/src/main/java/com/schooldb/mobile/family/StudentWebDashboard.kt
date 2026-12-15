@@ -86,6 +86,9 @@ internal fun StudentWebDashboard(
     state: FamilyUiState,
     onOpen: (StudentHomeDestination) -> Unit,
     onRefresh: () -> Unit,
+    onOpenExam: (String) -> Unit,
+    onOpenHomework: (String) -> Unit,
+    onOpenResult: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val now = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"))
@@ -206,14 +209,23 @@ internal fun StudentWebDashboard(
                         today.format(DateTimeFormatter.ofPattern("d MMM")) + " – " +
                         today.plusDays(6).format(DateTimeFormatter.ofPattern("d MMM")) + " IST",
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                    Text("Due dates are not homework completion status.", style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant)
                     if (agenda.isEmpty()) StudentEmptyPreview("No dated items in this window.")
                     agenda.take(6).forEach { entry ->
-                        val destination = if (entry.kind == "HOMEWORK") StudentHomeDestination.HOMEWORK else StudentHomeDestination.CALENDAR
+                        val destination = when (entry.kind) {
+                            "HOMEWORK" -> StudentHomeDestination.HOMEWORK
+                            "EXAM" -> StudentHomeDestination.EXAMS
+                            else -> StudentHomeDestination.CALENDAR
+                        }
                         StudentPreviewRow(entry.title, entry.kind.lowercase().replaceFirstChar(Char::uppercase) +
                             " · " + dayLabel(entry.date), Icons.Outlined.CalendarMonth,
-                            if (entry.kind == "EXAM") amber else violet, { onOpen(destination) })
+                            if (entry.kind == "EXAM") amber else violet, {
+                                val examId = entry.examId
+                                when {
+                                    entry.kind == "EXAM" && examId != null -> onOpenExam(examId)
+                                    entry.kind == "HOMEWORK" -> onOpenHomework(entry.id.removePrefix("HOMEWORK:"))
+                                    else -> onOpen(destination)
+                                }
+                            })
                     }
                     if (agenda.size > 6 || (details?.agenda?.total ?: 0) > 6) {
                         TextButton(onClick = { onOpen(StudentHomeDestination.CALENDAR) }) { Text("View full calendar") }
@@ -237,21 +249,29 @@ internal fun StudentWebDashboard(
         item("student-homework") {
             StudentOverviewPanel("Homework", "Recent assignments and due dates", "View all",
                 { onOpen(StudentHomeDestination.HOMEWORK) }) {
+                details?.agenda?.pastDueHomework?.takeIf { it > 0 }?.let { count ->
+                    StudentPreviewRow("Past due dates", "$count assignments with a date that has passed",
+                        Icons.AutoMirrored.Outlined.Assignment, colors.error, { onOpen(StudentHomeDestination.HOMEWORK) })
+                }
                 if (student.recentHomework.isEmpty()) StudentEmptyPreview("No recent homework.")
                 student.recentHomework.take(3).forEach { task ->
                     StudentPreviewRow(task.title, task.subjectName + " · " + dayLabel(task.dueDate),
-                        Icons.AutoMirrored.Outlined.Assignment, violet, { onOpen(StudentHomeDestination.HOMEWORK) })
+                        Icons.AutoMirrored.Outlined.Assignment, violet, { onOpenHomework(task.id) })
                 }
             }
         }
         item("student-results") {
-            StudentOverviewPanel("Results", student.completedResultCount.toString() + " completed exams", "View all",
+            StudentOverviewPanel("My performance", student.completedResultCount.toString() + " completed exams", "Results",
                 { onOpen(StudentHomeDestination.RESULTS) }) {
+                StudentPreviewRow("Attendance",
+                    "${studentPercent(student.attendancePercentage)} · ${student.attendanceAttended} of ${student.attendanceTotal} sessions",
+                    Icons.Outlined.CalendarMonth, green, { onOpen(StudentHomeDestination.ATTENDANCE) })
                 val latest = details?.results?.firstOrNull()
-                if (latest != null) StudentPreviewRow(latest.name, studentPercent(latest.percentage) + " · " +
-                    latest.status.lowercase().replaceFirstChar(Char::uppercase),
-                    Icons.Default.EmojiEvents, amber, { onOpen(StudentHomeDestination.RESULTS) })
-                else StudentEmptyPreview(if (details == null) "Results not loaded yet." else "No published results to show.")
+                if (latest != null) {
+                    val summary = if (latest.maximum > 0) studentPercent(latest.percentage) else "Subject grades"
+                    StudentPreviewRow(latest.name, summary + " · " + latest.status.lowercase().replaceFirstChar(Char::uppercase),
+                        Icons.Default.EmojiEvents, amber, { onOpenResult(latest.id) })
+                } else StudentEmptyPreview(if (details == null) "Results not loaded yet." else "No published results to show.")
             }
         }
         details?.fees?.installments?.filter { it.outstanding > 0 }?.minByOrNull { it.dueDate }?.let { fee ->

@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -224,6 +226,9 @@ fun FamilyDashboardScreen(
     val student = dashboard?.students?.firstOrNull { it.id == rawState.selectedStudentId }
     var tab by rememberSaveable { mutableStateOf(FamilyTab.HOME) }
     var moreScreen by rememberSaveable { mutableStateOf("MENU") }
+    var pendingHomeworkId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingExamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingResultId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportOpenedFromResults by rememberSaveable { mutableStateOf(false) }
     var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
     val preferences by AppPreferences.state.collectAsStateWithLifecycle()
@@ -260,15 +265,26 @@ fun FamilyDashboardScreen(
     LaunchedEffect(openNotificationId, openNotificationDestination, dashboard != null) {
         if (!openNotificationId.isNullOrBlank()) {
             reportOpenedFromResults = false
-            when (openNotificationDestination?.uppercase()) {
+            val destination = openNotificationDestination.orEmpty().substringBefore('|').uppercase()
+            when (destination) {
                 "ATTENDANCE", "ATTENDANCE_SUMMARY" -> tab = FamilyTab.ATTENDANCE
-                "HOMEWORK" -> tab = FamilyTab.HOMEWORK
+                "HOMEWORK" -> {
+                    pendingHomeworkId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
+                    tab = FamilyTab.HOMEWORK
+                }
                 "FEES", "PAYMENT" -> {
                     tab = FamilyTab.MORE
                     moreScreen = "FEES"
                 }
-                "EXAM" -> { tab = FamilyTab.MORE; moreScreen = "EXAMS" }
-                "RESULTS" -> tab = FamilyTab.RESULTS
+                "EXAM" -> {
+                    pendingExamId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
+                    tab = FamilyTab.MORE
+                    moreScreen = "EXAMS"
+                }
+                "RESULTS" -> {
+                    pendingResultId = openNotificationDestination?.substringAfter('|', "")?.takeIf(String::isNotBlank)
+                    tab = FamilyTab.RESULTS
+                }
                 "LEAVE_REQUEST" -> {
                     tab = FamilyTab.MORE
                     moreScreen = "LEAVE"
@@ -330,6 +346,19 @@ fun FamilyDashboardScreen(
                         student = student,
                         state = state,
                         onRefresh = viewModel::refresh,
+                        onOpenHomework = { homeworkId ->
+                            pendingHomeworkId = homeworkId
+                            tab = FamilyTab.HOMEWORK
+                        },
+                        onOpenExam = { examId ->
+                            pendingExamId = examId
+                            tab = FamilyTab.MORE
+                            moreScreen = "EXAMS"
+                        },
+                        onOpenResult = { resultId ->
+                            pendingResultId = resultId
+                            tab = FamilyTab.RESULTS
+                        },
                         modifier = Modifier.padding(padding),
                         onOpen = { destination ->
                             when (destination) {
@@ -379,7 +408,10 @@ fun FamilyDashboardScreen(
                     viewModel::refreshDetails,
                     Modifier.padding(padding),
                 )
-                FamilyTab.HOMEWORK -> HomeworkTab(dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails, Modifier.padding(padding))
+                FamilyTab.HOMEWORK -> HomeworkTab(
+                    dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails,
+                    Modifier.padding(padding), pendingHomeworkId, { pendingHomeworkId = null },
+                )
                 FamilyTab.FEES -> FeesTab(
                     dashboard, student, state, viewModel::selectStudent,
                     viewModel::refreshDetails, viewModel::startPayment,
@@ -393,6 +425,8 @@ fun FamilyDashboardScreen(
                     viewModel::selectStudent,
                     viewModel::refreshDetails,
                     Modifier.padding(padding),
+                    requestedResultId = pendingResultId,
+                    onResultOpened = { pendingResultId = null },
                     onOpenReport = if (dashboard.role == "STUDENT") {
                         {
                             reportOpenedFromResults = true
@@ -410,7 +444,11 @@ fun FamilyDashboardScreen(
                         onBack = { moreScreen = "MENU" },
                     )
                 } else if (moreScreen == "EXAMS" || moreScreen == "REPORT_CARD") {
-                    AcademicWorkspaceTab(dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails, ::closeMorePage, Modifier.padding(padding), moreScreen == "REPORT_CARD")
+                    AcademicWorkspaceTab(
+                        dashboard, student, state, viewModel::selectStudent, viewModel::refreshDetails,
+                        ::closeMorePage, Modifier.padding(padding), moreScreen == "REPORT_CARD",
+                        requestedExamId = pendingExamId, onExamOpened = { pendingExamId = null },
+                    )
                 } else if (moreScreen == "TIMETABLE") {
                     TimetableTab(
                         dashboard,
@@ -859,10 +897,57 @@ private fun AttendanceTab(
 private fun HomeworkTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
     onSelect: (String) -> Unit, onRefresh: () -> Unit, modifier: Modifier,
+    requestedHomeworkId: String?, onHomeworkOpened: () -> Unit,
 ) {
-    DetailList(modifier, dashboard, student, "Homework", state, onSelect, onRefresh) { details ->
-        if (details.homework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.") }
-        else items(details.homework, key = { it.id }) { StudentHomeworkCard(it) }
+    val actions = LocalFamilyWorkspaceActions.current
+    var homeworkId by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(requestedHomeworkId, state.workspaceView) {
+        if (requestedHomeworkId != null && state.workspaceView == "HOMEWORK") {
+            homeworkId = requestedHomeworkId
+            actions.filter("homework", requestedHomeworkId)
+            onHomeworkOpened()
+        }
+    }
+    val closeAssignment: () -> Unit = {
+        homeworkId = null
+        actions.filter("homework", "")
+    }
+    BackHandler(enabled = homeworkId != null, onBack = closeAssignment)
+    DetailList(
+        modifier, dashboard, student, if (homeworkId == null) "Homework" else "Assignment",
+        state, onSelect, onRefresh, onBack = closeAssignment.takeIf { homeworkId != null },
+        showWorkspaceControls = homeworkId == null,
+    ) { details ->
+        if (homeworkId != null) {
+            val assignment = details.homework.firstOrNull { it.id == homeworkId }
+            if (assignment == null) item { EmptyMessage("This assignment is unavailable for the selected student and year.") }
+            else item(key = assignment.id) {
+                val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
+                val days = assignment.dueDate?.let(::calendarDate)?.let { ChronoUnit.DAYS.between(today, it) }
+                StudentHomeworkCard(assignment, days, student.id)
+            }
+        } else if (details.homework.isEmpty()) {
+            item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "Nothing in this view", "Try another homework filter.") }
+        } else {
+            val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
+            val assignments = details.homework.map { assignment ->
+                val due = assignment.dueDate?.let(::calendarDate)
+                assignment to due?.let { ChronoUnit.DAYS.between(today, it) }
+            }
+            val sections = listOf(
+                "Overdue" to assignments.filter { (_, days) -> days != null && days < 0 }.sortedByDescending { it.second },
+                "Due today" to assignments.filter { (_, days) -> days == 0L },
+                "Upcoming" to assignments.filter { (_, days) -> days != null && days > 0 }.sortedBy { it.second },
+                "No due date" to assignments.filter { (_, days) -> days == null },
+            )
+            for ((title, section) in sections) {
+                if (section.isEmpty()) continue
+                item(key = "homework-section-$title") { Subheading(title) }
+                items(section, key = { (assignment, _) -> assignment.id }) { (assignment, days) ->
+                    StudentHomeworkCard(assignment, days, student.id)
+                }
+            }
+        }
     }
 }
 
@@ -895,14 +980,14 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
 }
 
 @Composable
-private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
+private fun StudentHomeworkCard(item: FamilyHomeworkDetails, daysUntilDue: Long?, studentId: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var openingAttachment by remember(item.id) { mutableStateOf(false) }
     var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
-    val today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-    val due = item.dueDate?.let(::calendarDate)
-    val daysUntilDue = due?.let { ChronoUnit.DAYS.between(today, it) }
     val status = when {
         daysUntilDue == null -> "No due date"
-        daysUntilDue < 0 -> "Past due"
+        daysUntilDue < 0 -> "Overdue"
         daysUntilDue == 0L -> "Due today"
         daysUntilDue == 1L -> "Due tomorrow"
         daysUntilDue <= 7 -> "Due in $daysUntilDue days"
@@ -936,6 +1021,23 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
                 Text(it, Modifier.padding(top = 7.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Read full instructions") }
             }
+            item.attachmentName?.let { name ->
+                TextButton(
+                    enabled = !openingAttachment,
+                    onClick = {
+                        openingAttachment = true
+                        scope.launch {
+                            try {
+                                openFamilyFile(context, item.id, name) {
+                                    FamilyRepository().downloadHomeworkAttachment(studentId, item.id)
+                                }?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                            } finally {
+                                openingAttachment = false
+                            }
+                        }
+                    },
+                ) { Text(if (openingAttachment) "Opening attachment…" else "Open attachment · $name") }
+            }
             HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -945,6 +1047,7 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
                     style = MaterialTheme.typography.labelMedium)
                 item.dueDate?.let {
                     Text("Due ${date(it)}", color = if (daysUntilDue != null && daysUntilDue < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -956,23 +1059,65 @@ private fun StudentHomeworkCard(item: FamilyHomeworkDetails) {
 private fun ResultsTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
     onSelect: (String) -> Unit, onRefresh: () -> Unit, modifier: Modifier, onOpenReport: (() -> Unit)?,
+    requestedResultId: String?, onResultOpened: () -> Unit,
 ) {
-    DetailList(modifier, dashboard, student, "Results", state, onSelect, onRefresh) { details ->
-        if (onOpenReport != null) item {
-            OutlinedButton(
-                onClick = onOpenReport,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Year report card")
-            }
+    var resultId by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(requestedResultId) {
+        if (requestedResultId != null) {
+            resultId = requestedResultId
+            onResultOpened()
         }
-        if (details.results.isEmpty()) item { StudentEmptyState(Icons.Default.EmojiEvents, "Results are on the way", "Completed examination results will appear here.") }
-        else {
-            if (details.results.size > 1) item { StudentResultsSummary(details.results) }
-            items(details.results, key = { it.id }) { ResultCard(it, student.fullName) }
+    }
+    BackHandler(enabled = resultId != null) { resultId = null }
+    androidx.compose.runtime.key(resultId) {
+        DetailList(
+            modifier, dashboard, student, if (resultId == null) "Results" else "Exam result",
+            state, onSelect, onRefresh,
+            onBack = if (resultId != null) { { resultId = null } } else null,
+            showWorkspaceControls = resultId == null,
+        ) { details ->
+            if (resultId != null) {
+                val result = details.results.firstOrNull { it.id == resultId }
+                if (result == null) item { EmptyMessage("This result is no longer available.") }
+                else item { ResultCard(result, student.fullName) }
+            } else {
+                if (onOpenReport != null) item {
+                    OutlinedButton(
+                        onClick = onOpenReport,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Year report card")
+                    }
+                }
+                if (details.results.isEmpty()) {
+                    item { StudentEmptyState(Icons.Default.EmojiEvents, "Results are on the way", "Completed examination results will appear here.") }
+                } else {
+                    if (details.results.size > 1) item { StudentResultsSummary(details.results) }
+                    items(details.results, key = { it.id }) { result ->
+                        WorkspaceCard(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clickable { resultId = result.id },
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(result.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                val grades = result.subjects.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
+                                val summary = when {
+                                    result.maximum > 0 -> "${number(result.obtained)} of ${number(result.maximum)} marks"
+                                    grades.isNotEmpty() -> "Grades · ${grades.joinToString(", ")}"
+                                    else -> "Subject results"
+                                }
+                                Text(summary, style = MaterialTheme.typography.bodyMedium)
+                                if (result.status.isNotBlank()) {
+                                    WorkspaceBadge(familyReadable(result.status), isError = result.status == "FAIL")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -981,31 +1126,83 @@ private fun ResultsTab(
 private fun AcademicWorkspaceTab(
     dashboard: FamilyDashboard, student: FamilyStudent, state: FamilyUiState,
     onSelect: (String) -> Unit, onRefresh: () -> Unit, onBack: () -> Unit, modifier: Modifier, report: Boolean,
+    requestedExamId: String?, onExamOpened: () -> Unit,
 ) {
-    DetailList(modifier, dashboard, student, if (report) "Report card" else "Exams", state, onSelect, onRefresh, onBack) { details ->
-        if (report) {
-            val performance = details.yearlyPerformance
-            if (performance == null) item { EmptyMessage("No annual report is published for this year.") }
-            else item { YearlyPerformanceCard(performance, student.fullName) }
-        } else if (details.examSchedules.isEmpty()) item { EmptyMessage("No schedule published for this examination.") }
-        else {
-            item { Subheading(details.examSchedules.first().examName) }
-            items(details.examSchedules, key = { it.id }) { exam ->
-                Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                    Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(46.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = .1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    val actions = LocalFamilyWorkspaceActions.current
+    var examId by rememberSaveable(student.id, report) { mutableStateOf<String?>(null) }
+    LaunchedEffect(requestedExamId, state.workspaceView) {
+        if (!report && requestedExamId != null && state.workspaceView == "EXAMS") {
+            examId = requestedExamId
+            actions.filter("exam", requestedExamId)
+            onExamOpened()
+        }
+    }
+    val closePage: () -> Unit = { if (examId != null) examId = null else onBack() }
+    BackHandler(enabled = !report && examId != null) { examId = null }
+    androidx.compose.runtime.key(examId) {
+        DetailList(
+            modifier, dashboard, student,
+            if (report) "Report card" else if (examId == null) "Exams" else "Exam timetable",
+            state, onSelect, onRefresh, closePage, showWorkspaceControls = examId == null,
+        ) { details ->
+            val workspace = details.workspace
+            if (report) {
+                val performance = details.yearlyPerformance
+                if (performance == null) item { EmptyMessage("No annual report is published for this year.") }
+                else {
+                    item { YearlyPerformanceCard(performance, student.fullName) }
+                    if (performance.subjects.isNotEmpty()) {
+                        val examNames = performance.exams.associate { it.id to it.name }
+                        item { Subheading("Subject results") }
+                        items(performance.subjects, key = { "report-${student.id}-${performance.academicYearId}-${it.id}" }) { subject ->
+                            AnnualSubjectCard(subject, examNames)
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text(exam.subjectName, fontWeight = FontWeight.Bold)
-                            Text(date(exam.date) + " · " + (exam.startTime ?: "Time pending") + (exam.endTime?.let { " – $it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                            Text(if (exam.assessmentType == "GRADE") "Grade assessment" else "${number(exam.maxMarks)} marks", fontSize = 12.sp)
-                        }
-                        StatusText(exam.status)
                     }
                 }
+            } else if (workspace?.view == "EXAMS" && examId == null) {
+                val exams = workspace.examOptions
+                if (exams.isEmpty()) item { EmptyMessage("No published exams for this year.") }
+                items(exams, key = { it.id }) { exam ->
+                    WorkspaceCard(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clickable {
+                                examId = exam.id
+                                actions.filter("exam", exam.id)
+                            },
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(exam.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            exam.status?.let { Text(familyReadable(it), style = MaterialTheme.typography.labelMedium) }
+                            exam.firstExamDate?.let {
+                                Text("First paper · ${date(it)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            } else if (workspace?.view == "EXAMS" && workspace.selectedExamId == examId) {
+                workspace.examOptions.firstOrNull { it.id == examId }?.let { exam ->
+                    item { Subheading(exam.name) }
+                }
+                if (details.examSchedules.isEmpty()) item { EmptyMessage("No schedule published for this examination.") }
+                items(details.examSchedules, key = { it.id }) { exam ->
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(46.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = .1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(exam.subjectName, fontWeight = FontWeight.Bold)
+                                Text(date(exam.date) + " · " + (exam.startTime ?: "Time pending") + (exam.endTime?.let { " – $it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text(if (exam.assessmentType == "GRADE") "Grade assessment" else "${number(exam.maxMarks)} marks", fontSize = 12.sp)
+                            }
+                            StatusText(exam.status)
+                        }
+                    }
+                }
+            } else if (workspace?.view == "EXAMS") {
+                item { EmptyMessage("This exam is no longer available. Go back to choose another exam.") }
             }
         }
     }
@@ -1044,54 +1241,24 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                 StudentMetricCard(
                     "Annual average",
                     item.percentage?.let { "${number(it)}%" } ?: "—",
-                    "${number(item.obtained)} / ${number(item.maximum)}",
+                    "${number(item.obtained)} / ${number(item.maximum)} marks",
                     Icons.Default.EmojiEvents,
                     FamilyIndigo,
                     Modifier.weight(1f),
                 )
-                StudentMetricCard(
+                WorkspaceMetric(
                     "Attendance",
                     item.attendancePercentage?.let { "${number(it)}%" } ?: "—",
-                    "${item.passedSubjects} subjects passed",
-                    Icons.Outlined.CalendarMonth,
-                    FamilyGreen,
                     Modifier.weight(1f),
+                    icon = Icons.Outlined.CalendarMonth,
+                    accent = FamilyGreen,
                 )
             }
-            if (item.subjects.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
-                SubjectMarksHeading("Annual result")
-                item.subjects.forEach { subject ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(subject.name, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                subject.results.joinToString(" · ") { result ->
-                                    val exam = item.exams.firstOrNull { it.id == result.examId }?.name ?: "Exam"
-                                    val value = when (result.status) {
-                                        "ABSENT" -> "AB"
-                                        "EXEMPTED" -> "EX"
-                                        "PENDING" -> "—"
-                                        else -> if (result.assessmentType == "GRADE") result.grade ?: "—"
-                                            else "${number(result.marksObtained ?: 0.0)}/${number(result.maxMarks)}"
-                                    }
-                                    "$exam $value"
-                                },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(subject.percentage?.let { "${number(it)}%" } ?: subject.grade, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            if (subject.status.isNotBlank()) WorkspaceBadge(familyReadable(subject.status), isError = subject.status == "FAIL")
-                        }
-                    }
-                }
-            }
+            Text(
+                "${item.passedSubjects} subjects passed · ${item.failedSubjects} failed",
+                Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
             if (item.observation.isNotBlank()) {
                 Text(
                     item.observation,
@@ -1106,7 +1273,77 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                 modifier = Modifier.align(Alignment.End).padding(top = 5.dp),
             ) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text("Save yearly report", Modifier.padding(start = 5.dp))
+                Text("Save report PDF", Modifier.padding(start = 5.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnnualSubjectCard(subject: FamilyYearlySubject, examNames: Map<String, String>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val canExpand = subject.results.isNotEmpty()
+    val summaryAction = if (canExpand) {
+        Modifier.clickable(
+            role = Role.Button,
+            onClickLabel = if (expanded) "Hide assessments" else "Show assessments",
+        ) { expanded = !expanded }
+    } else Modifier
+
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Row(
+            Modifier.fillMaxWidth().then(summaryAction).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(subject.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (canExpand) {
+                    val count = subject.results.size
+                    Text(if (count == 1) "1 assessment" else "$count assessments",
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    subject.percentage?.let { "${number(it)}%" } ?: subject.grade.ifBlank { "—" },
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                )
+                if (subject.status.isNotBlank()) {
+                    WorkspaceBadge(familyReadable(subject.status), isError = subject.status == "FAIL")
+                }
+            }
+            if (canExpand) {
+                Icon(
+                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (expanded && canExpand) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                    .clip(MaterialTheme.shapes.medium).background(colors.surfaceVariant.copy(alpha = .45f)),
+            ) {
+                subject.results.forEachIndexed { index, result ->
+                    if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                    val value = when (result.status) {
+                        "ABSENT", "EXEMPTED", "PENDING" -> familyReadable(result.status)
+                        else -> if (result.assessmentType == "GRADE") result.grade ?: "—"
+                            else result.marksObtained?.let { "${number(it)} / ${number(result.maxMarks)}" } ?: "—"
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(examNames[result.examId] ?: "Exam", Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }
@@ -1114,14 +1351,16 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
 
 @Composable
 private fun StudentResultsSummary(results: List<FamilyResult>) {
-    val average = results.map { it.percentage }.average().takeIf { !it.isNaN() } ?: 0.0
-    val best = results.maxByOrNull { it.percentage }
+    val scored = results.filter { it.maximum > 0 && it.status != "PENDING" }
+    if (scored.size < 2) return
+    val average = scored.map { it.percentage }.average()
+    val best = scored.maxBy { it.percentage }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        StudentMetricCard("Average", "${number(average)}%", "across ${results.size} exams", Icons.Default.EmojiEvents, FamilyIndigo, Modifier.weight(1f))
-        StudentMetricCard("Best", best?.let { "${number(it.percentage)}%" } ?: "—", best?.name ?: "No result", Icons.Default.CheckCircle, FamilyGreen, Modifier.weight(1f))
+        StudentMetricCard("Average", "${number(average)}%", "across ${scored.size} scored exams", Icons.Default.EmojiEvents, FamilyIndigo, Modifier.weight(1f))
+        StudentMetricCard("Best", "${number(best.percentage)}%", best.name, Icons.Default.CheckCircle, FamilyGreen, Modifier.weight(1f))
     }
 }
 
@@ -1174,6 +1413,21 @@ private fun FeesTab(
                 MetricCard("Paid", currency(details.fees.paid), "of ${currency(details.fees.payable)}", Modifier.weight(1f))
                 MetricCard("Outstanding", currency(details.fees.outstanding), "remaining balance", Modifier.weight(1f))
             }
+        }
+        item { Subheading("Installments") }
+        if (details.fees.installments.isEmpty()) item { EmptyMessage("No fee plan is assigned.") }
+        else if (outstanding.isEmpty()) item { EmptyMessage("No outstanding installments.") }
+        else items(outstanding, key = { it.id }) { installment ->
+            InstallmentCard(
+                item = installment,
+                selected = installment.id in selectedIds,
+                onSelectionChange = if (canPay && activeOrder == null) {
+                    { checked ->
+                        selectedIds = if (checked) (selectedIds + installment.id).distinct()
+                        else selectedIds - installment.id
+                    }
+                } else null,
+            )
         }
         if (canPay && outstanding.isNotEmpty()) {
             item {
@@ -1249,22 +1503,8 @@ private fun FeesTab(
                 Text(message, Modifier.padding(horizontal = 20.dp), color = FamilyRed, fontSize = 12.sp)
             }
         }
-        item { Subheading("Installments") }
-        if (details.fees.installments.isEmpty()) item { EmptyMessage("No fee plan is assigned.") }
-        else items(details.fees.installments, key = { it.id }) { installment ->
-            InstallmentCard(
-                item = installment,
-                selected = installment.id in selectedIds,
-                onSelectionChange = if (canPay && installment.outstanding > 0 && activeOrder == null) {
-                    { checked ->
-                        selectedIds = if (checked) (selectedIds + installment.id).distinct()
-                        else selectedIds - installment.id
-                    }
-                } else null,
-            )
-        }
         if (details.fees.payments.isNotEmpty()) {
-            item { Subheading("Recent payments") }
+            item { Subheading("Fees paid") }
             items(details.fees.payments, key = { it.id }) {
                 PaymentCard(it, dashboard.schoolName, student.fullName)
             }
@@ -2323,6 +2563,7 @@ private fun DetailList(
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
     onBack: (() -> Unit)? = null,
+    showWorkspaceControls: Boolean = true,
     content: LazyListScope.(FamilyStudentDetails) -> Unit,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 34.dp)) {
@@ -2338,7 +2579,7 @@ private fun DetailList(
             state.detailsError != null && state.details == null -> item { InlineError(state.detailsError, onRefresh) }
             state.details != null -> {
                 val details = state.details
-                item { FamilyWorkspaceControls(state, details) }
+                if (showWorkspaceControls) item { FamilyWorkspaceControls(state, details) }
                 if (state.requestedAttendanceMonth == null) {
                     if (state.detailsLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) }
                     if (state.detailsError != null) item { InlineError(state.detailsError, onRefresh) }

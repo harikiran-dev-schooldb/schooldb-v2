@@ -2313,6 +2313,8 @@ model Homework {
   subject        Subject?      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   teacher        Teacher?      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
+  attachment     HomeworkAttachment?
+
   @@index([schoolId])
   @@index([academicYearId])
   @@index([teacherId])
@@ -2322,6 +2324,14 @@ model Homework {
   @@index([schoolId, academicYearId])
   @@index([schoolId, dueDate])
   @@index([schoolId, active, assignedDate])
+}
+
+model HomeworkAttachment {
+  homeworkId String   @id
+  name       String
+  mimeType   String
+  contents   Bytes
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
 }
 
 /// Durable receipt for browser mutations replayed after an offline period.

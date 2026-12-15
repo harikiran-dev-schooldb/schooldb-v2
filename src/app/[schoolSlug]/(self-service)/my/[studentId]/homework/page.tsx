@@ -38,7 +38,7 @@ export default async function StudentHomeworkPage({
   ] };
   const total = await prisma.homework.count({ where });
   const pagination = workspacePage(query.page, total, 12);
-  const homework = await prisma.homework.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } });
+  const homework = await prisma.homework.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, attachment: { select: { name: true } }, subject: { select: { name: true } } } });
 
   return (
     <SelfServicePage title="Homework" description="Active assignments for the student’s class and section.">
@@ -72,6 +72,14 @@ export default async function StudentHomeworkPage({
                   <p className="flex-1 wrap-break-word whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
                     {item.description || "No additional instructions."}
                   </p>
+                  {item.attachment && (
+                    <a
+                      className="mt-3 break-all text-sm font-medium text-primary underline"
+                      href={`/api/v1/homework/${encodeURIComponent(item.id)}/attachment?${new URLSearchParams({ schoolSlug, studentId, academicYearId: enrollment?.academicYearId ?? "" })}`}
+                    >
+                      Download {item.attachment.name}
+                    </a>
+                  )}
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">
                     <span>Assigned {formatDate(item.assignedDate)}</span>
                     <span className="inline-flex items-center gap-1.5 font-semibold">

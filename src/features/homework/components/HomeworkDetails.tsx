@@ -63,6 +63,7 @@ function getDueStatus(value: string | null | undefined) {
 
 export function HomeworkDetails({ homeworkId }: Props) {
   const [data, setData] = useState<HomeworkDetailsType | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -130,6 +131,23 @@ export function HomeworkDetails({ homeworkId }: Props) {
     );
   }
 
+  async function uploadAttachment(file: File) {
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch(`/api/v1/homework/${homeworkId}/attachment`, { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || "Unable to upload attachment.");
+      setData(current => current ? { ...current, attachment: result.data } : current);
+      toast.success("Attachment saved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to upload attachment.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const dueStatus = getDueStatus(data.dueDate);
 
   return (
@@ -151,6 +169,29 @@ export function HomeworkDetails({ homeworkId }: Props) {
           <StatusBadge active={data.active} />
         </div>
       </div>
+
+      {(data.canUploadAttachment || data.attachment) && (
+        <section className="space-y-2 rounded-2xl border bg-card p-6">
+          <h2 className="font-semibold">Attachment</h2>
+          {data.attachment && <p className="break-all text-sm">{data.attachment.name}</p>}
+          {data.canUploadAttachment && (
+            <label className="block space-y-2 text-sm">
+              <span>{data.attachment ? "Replace attachment" : "Upload attachment"} · PDF, JPG, PNG or WebP</span>
+              <input
+                type="file"
+                className="block max-w-full"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                disabled={uploading}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void uploadAttachment(file);
+                }}
+              />
+            </label>
+          )}
+        </section>
+      )}
 
       {/* Assignment information */}
       <div className="grid gap-4 sm:grid-cols-2">

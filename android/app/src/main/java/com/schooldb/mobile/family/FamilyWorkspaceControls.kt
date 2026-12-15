@@ -62,10 +62,6 @@ internal fun FamilyWorkspaceControls(state: FamilyUiState, details: FamilyStuden
                         if (showFilters) "Hide filters" else "Show filters")
                 }
             }
-            if (meta.view in setOf("EXAMS", "RESULTS") && meta.examOptions.isNotEmpty()) {
-                WorkspaceDropdown("Examination", meta.selectedExamId, meta.examOptions, { actions.filter("exam", it) })
-                Spacer(Modifier.height(4.dp))
-            }
             if (showFilters) {
                 if (meta.view in yearViews) WorkspaceDropdown(
                     "Academic year", details.selectedAttendanceAcademicYearId,

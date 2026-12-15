@@ -26,6 +26,8 @@ type PushAnnouncement = {
   targetType: string;
   targetId: string | null;
   sourceType?: string | null;
+  sourceId?: string | null;
+  dedupeKey?: string | null;
 };
 
 export type PushDeliveryReportInput = {
@@ -263,6 +265,14 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       priority: announcement.priority,
       link: school ? `/${school.slug}/notifications/open?announcementId=${encodeURIComponent(announcement.id)}` : "/",
     };
+
+    if (announcement.category === "HOMEWORK" && announcement.sourceType === "HOMEWORK" && announcement.sourceId) {
+      data.destination = `HOMEWORK|${announcement.sourceId}`;
+    }
+    if (announcement.category === "EXAM" && announcement.sourceType === "EXAM" && announcement.sourceId) {
+      const results = /^EXAM:[^:]+:RESULTS:(CLASS|SECTION):/.test(announcement.dedupeKey ?? "");
+      data.destination = `${results ? "RESULTS" : "EXAM"}|${announcement.sourceId}`;
+    }
 
     if (announcement.category === "SUPPORT" && announcement.sourceType === "SUPPORT_TICKET" && announcement.targetId) {
       data.ticketId = announcement.targetId;

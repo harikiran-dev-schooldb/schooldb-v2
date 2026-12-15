@@ -95,8 +95,11 @@ export async function GET(
     }) : [];
     const subjectOptions = subjectRows.map(row => ({ id: row.subjectId ?? "GENERAL", name: row.subject?.name ?? "General" }));
     const subject = subjectOptions.find(option => option.id === query.subject)?.id;
+    const requestedHomeworkId = queryParams.get("homework");
     const homeworkWhere: Prisma.HomeworkWhereInput = { AND: [
       homeworkScope,
+      ...(query.view === "HOMEWORK" && requestedHomeworkId
+        ? [{ id: requestedHomeworkId }] : []),
       ...(subject ? [{ subjectId: subject === "GENERAL" ? null : subject }] : []),
       ...(query.status === "CURRENT" || query.view === "HOME" ? [{ OR: [{ dueDate: null }, { dueDate: { gte: today } }] }] : query.status === "PAST" ? [{ dueDate: { lt: today } }] : []),
     ] };
@@ -134,11 +137,11 @@ export async function GET(
           )
         : null,
       includes("HOME", "HOMEWORK") && selectedEnrollment
-        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
+        ? scoped ? prisma.homework.findMany({ where: homeworkWhere, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], ...pageOptions(100, query.view === "HOMEWORK"), select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, attachment: { select: { name: true } }, subject: { select: { name: true } } } }) : homeworkService.studentList(membership.schoolId, selectedEnrollment)
         : [],
       includes("HOME", "FEES") ? scoped && query.view === "FEES" ? selectedEnrollment ? prisma.studentFee.findMany({ where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: selectedEnrollment.academicYearId } }, select: { id: true } }) : [] : studentFeeService.list(membership.schoolId, studentId) : [],
       includes("HOME", "RESULTS") && selectedEnrollment && (!scoped || selectedExam)
-        ? studentExamService.listResults(membership.schoolId, selectedEnrollment, scoped ? selectedExam?.id : undefined)
+        ? studentExamService.listResults(membership.schoolId, selectedEnrollment, scoped && query.exam ? selectedExam?.id : undefined)
         : [],
       includes("HOME", "TIMETABLE") && selectedEnrollment
         ? timetableService.classView(
@@ -329,13 +332,21 @@ export async function GET(
       ...publishedCalendarEvents.map(item=>({id:item.id,title:item.title,date:item.startDate,kind:"EVENT" as const})),
       ...ledgers.flatMap(ledger=>ledger.installments.filter(item=>item.outstanding>0).map(item=>({id:item.id,title:item.name,date:item.dueDate,kind:"FEE" as const}))),
     ],membership.role==="PARENT");
+    const examByScheduleId = new Map(examSchedule.map(schedule => [`EXAM:${schedule.id}`, schedule.exam.id]));
+    const agendaItems = agenda.items.map(item => {
+      const examId = examByScheduleId.get(item.id);
+      return examId ? { ...item, examId } : item;
+    });
+    const pastDueHomework = scoped && query.view === "HOME" && membership.role === "STUDENT"
+      ? await prisma.homework.count({ where: { AND: [homeworkScope, { dueDate: { lt: today } }] } })
+      : null;
     return ApiResponse.success({
-      agenda: !scoped || query.view === "HOME" ? agenda : null,
+      agenda: !scoped || query.view === "HOME" ? { ...agenda, items: agendaItems, pastDueHomework } : null,
       ...(scoped ? {
         workspace: { view: query.view, month, page: query.page, hasNext, selectedExamId: selectedExam?.id ?? null,
           currentAcademicYearId: enrollment?.academicYearId ?? null,
           canPay: !!enrollment && selectedEnrollment?.id === enrollment.id,
-          examOptions: examOptions.map(option => ({ id: option.id, name: option.name })),
+          examOptions: examOptions.map(({ id, name, status, firstExamDate }) => ({ id, name, status, firstExamDate })),
           subjectOptions, documentTypes: documentTypes.map(item => item.type), eventCategories: eventCategories.map(item => item.category) },
         examSchedules: query.view === "EXAMS" ? examSchedule.map(item => ({ id: item.id, subjectName: item.subject.name, examName: item.exam.name, date: item.examDate, startTime: item.startTime, endTime: item.endTime, maxMarks: Number(item.maxMarks), assessmentType: item.assessmentType, status: item.exam.status })) : [],
       } : {}),
@@ -361,13 +372,14 @@ export async function GET(
             })),
           }
         : null,
-      homework: pageSlice(homework, "HOMEWORK").map((item) => ({
+      homework: pageSlice<(typeof homework)[number]>(homework, "HOMEWORK").map((item) => ({
         id: item.id,
         title: item.title,
         description: item.description,
         subjectName: item.subject?.name ?? "General",
         assignedDate: item.assignedDate,
         dueDate: item.dueDate,
+        attachmentName: "attachment" in item ? item.attachment?.name ?? null : null,
       })),
       fees: {
         summary: feeSummary,

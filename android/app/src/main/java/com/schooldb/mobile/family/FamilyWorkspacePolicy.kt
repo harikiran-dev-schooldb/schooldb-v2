@@ -15,6 +15,7 @@ internal data class FamilyWorkspaceQuery(
     val category: String? = null,
     val period: String = "UPCOMING",
     val page: Int = 1,
+    val homework: String? = null,
 ) {
     fun changesOnlyAttendanceMonth(next: FamilyWorkspaceQuery): Boolean =
         view == "ATTENDANCE" && month != next.month && copy(month = next.month) == next
@@ -24,6 +25,7 @@ internal data class FamilyWorkspaceQuery(
     )
     fun forYear(value: String) = copy(year = value, month = null, exam = null, subject = null, page = 1)
     fun withFilter(name: String, value: String) = when (name) {
+        "homework" -> copy(homework = value.takeIf(String::isNotBlank), status = "ALL", subject = null, page = 1)
         "month" -> copy(month = value, page = 1)
         "exam" -> copy(exam = value, page = 1)
         "status" -> copy(status = value, page = 1)

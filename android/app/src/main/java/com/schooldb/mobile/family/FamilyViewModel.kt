@@ -301,7 +301,11 @@ class FamilyViewModel(
                 detailsRequests.isCurrent(requestId) &&
                 _uiState.value.selectedStudentId == studentId
             ) {
-                workspaceQuery = requested.copy(year = details.selectedAttendanceAcademicYearId, month = details.workspace?.month, exam = details.workspace?.selectedExamId)
+                workspaceQuery = requested.copy(
+                    year = details.selectedAttendanceAcademicYearId,
+                    month = details.workspace?.month,
+                    exam = details.workspace?.selectedExamId.takeIf { requested.view == "EXAMS" },
+                )
                 _uiState.value = _uiState.value.copy(
                     details = details,
                     detailsLoading = false,
