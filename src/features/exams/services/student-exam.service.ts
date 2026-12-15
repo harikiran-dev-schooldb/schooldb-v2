@@ -15,7 +15,8 @@ export const studentExamService = {
         schedules: { some: scope },
       },
       select: {
-        id: true, name: true, status: true,
+        id: true, name: true, status: true, startDate: true, endDate: true,
+        _count: { select: { schedules: { where: scope } } },
         schedules: {
           where: scope, orderBy: [{ examDate: "asc" }, { id: "asc" }],
           take: 1, select: { examDate: true },
@@ -23,7 +24,15 @@ export const studentExamService = {
       },
     });
     return newestExamFirst(exams.flatMap(exam => exam.schedules[0]
-      ? [{ id: exam.id, name: exam.name, status: exam.status, firstExamDate: exam.schedules[0].examDate }]
+      ? [{
+          id: exam.id,
+          name: exam.name,
+          status: exam.status,
+          startDate: exam.startDate,
+          endDate: exam.endDate,
+          scheduleCount: exam._count.schedules,
+          firstExamDate: exam.schedules[0].examDate,
+        }]
       : []));
   },
 

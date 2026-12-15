@@ -328,6 +328,7 @@ data class FamilyUiState(
     val details: FamilyStudentDetails? = null,
     val detailsLoading: Boolean = false,
     val detailsError: String? = null,
+    val requestedAttendanceMonth: String? = null,
     val attendanceAcademicYearId: String? = null,
     val workspaceView: String = "HOME",
     val workspaceStatus: String = "ALL",

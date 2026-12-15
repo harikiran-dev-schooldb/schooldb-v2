@@ -8,6 +8,15 @@ import org.junit.Test
 
 class FamilyWorkspacePolicyTest {
     @Test
+    fun onlyInYearAttendanceMonthChangesCanKeepTheVisibleCalendar() {
+        val attendance = FamilyWorkspaceQuery(view = "ATTENDANCE", year = "year", month = "2026-12")
+        assertTrue(attendance.changesOnlyAttendanceMonth(attendance.withFilter("month", "2026-11")))
+        assertFalse(attendance.changesOnlyAttendanceMonth(attendance))
+        assertFalse(attendance.changesOnlyAttendanceMonth(attendance.forYear("another-year")))
+        assertFalse(attendance.changesOnlyAttendanceMonth(attendance.forView("RESULTS")))
+    }
+
+    @Test
     fun sectionChangesDoNotCarryAnotherSectionsFilters() {
         val query = FamilyWorkspaceQuery(view = "ATTENDANCE", year = "year", month = "2026-12", page = 4)
         val results = query.forView("RESULTS")

@@ -77,6 +77,7 @@ class FamilyViewModel(
                 details = null,
                 detailsLoading = true,
                 detailsError = null,
+                requestedAttendanceMonth = null,
                 attendanceAcademicYearId = null,
                 workspaceStatus = workspaceQuery.status,
                 workspaceSubject = "ALL", workspaceType = "ALL", workspaceCategory = "ALL", workspacePeriod = "UPCOMING",
@@ -112,6 +113,8 @@ class FamilyViewModel(
 
     private fun changeWorkspace(next: FamilyWorkspaceQuery) {
         if (next == workspaceQuery) return
+        val previousDetails = _uiState.value.details
+        val keepCalendar = workspaceQuery.changesOnlyAttendanceMonth(next) && previousDetails?.attendance != null
         workspaceQuery = next
         detailsRequests.next()
         val studentId = _uiState.value.selectedStudentId
@@ -120,7 +123,9 @@ class FamilyViewModel(
             workspaceSubject = next.subject ?: "ALL", workspaceType = next.type ?: "ALL",
             workspaceCategory = next.category ?: "ALL", workspacePeriod = next.period,
             attendanceAcademicYearId = next.year,
-            details = null, detailsLoading = studentId != null, detailsError = null,
+            details = if (keepCalendar) previousDetails else null,
+            requestedAttendanceMonth = if (keepCalendar) next.month else null,
+            detailsLoading = studentId != null, detailsError = null,
         )
         if (studentId != null) viewModelScope.launch { loadDetails(studentId, false) }
     }
@@ -301,6 +306,7 @@ class FamilyViewModel(
                     details = details,
                     detailsLoading = false,
                     detailsError = null,
+                    requestedAttendanceMonth = null,
                     attendanceAcademicYearId = details.selectedAttendanceAcademicYearId,
                 )
             }

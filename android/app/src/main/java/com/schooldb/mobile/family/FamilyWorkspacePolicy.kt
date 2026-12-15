@@ -16,6 +16,9 @@ internal data class FamilyWorkspaceQuery(
     val period: String = "UPCOMING",
     val page: Int = 1,
 ) {
+    fun changesOnlyAttendanceMonth(next: FamilyWorkspaceQuery): Boolean =
+        view == "ATTENDANCE" && month != next.month && copy(month = next.month) == next
+
     fun forView(next: String) = if (view == next) this else FamilyWorkspaceQuery(
         view = next, status = if (next == "LIBRARY") "BORROWED" else "ALL",
     )

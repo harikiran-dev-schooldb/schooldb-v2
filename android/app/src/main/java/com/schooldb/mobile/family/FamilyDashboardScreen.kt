@@ -114,12 +114,12 @@ import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Lucide
-import com.schooldb.mobile.ui.notifications.NotificationDayHeading
 import com.schooldb.mobile.ui.notifications.NotificationFilter
-import com.schooldb.mobile.ui.notifications.PremiumNotificationCard
 import com.schooldb.mobile.ui.notifications.PremiumNotificationData
 import com.schooldb.mobile.ui.notifications.PremiumNotificationEmpty
 import com.schooldb.mobile.ui.notifications.PremiumNotificationFilters
+import com.schooldb.mobile.ui.notifications.StudentInboxDay
+import com.schooldb.mobile.ui.notifications.StudentInboxRow
 import com.schooldb.mobile.ui.notifications.matches
 import com.schooldb.mobile.ui.notifications.notificationDay
 import com.schooldb.mobile.ui.ConnectionStateScreen
@@ -843,7 +843,14 @@ private fun AttendanceTab(
                     StudentMetricCard("Attended", (attendance.present + attendance.late).toString(), "${attendance.absent} absent · ${attendance.leave} leave", Icons.Default.CheckCircle, FamilyGreen, Modifier.weight(1f))
                 }
             }
-            item { AttendanceMonthCalendar(month, academicYearMonths(year), attendance.records, student.id + ":" + year?.id) { actions.filter("month", it.toString()) } }
+            item {
+                AttendanceMonthCalendar(
+                    month, academicYearMonths(year), attendance.records, student.id + ":" + year?.id,
+                    loadingMonth = state.requestedAttendanceMonth?.takeIf { state.detailsLoading }?.let(YearMonth::parse),
+                    monthError = state.detailsError?.takeIf { state.requestedAttendanceMonth != null },
+                    onRetry = onRefresh,
+                ) { actions.filter("month", it.toString()) }
+            }
         }
     }
 }
@@ -1579,7 +1586,7 @@ private fun NotificationsTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Box(Modifier.padding(top = 12.dp, bottom = 14.dp)) {
+            Box(Modifier.padding(top = 12.dp, bottom = 2.dp)) {
                 StudentPageHeader(
                     title = "Notifications",
                     subtitle = if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} unread school updates"
@@ -1594,12 +1601,14 @@ private fun NotificationsTab(
             }
         }
         item {
-            PremiumNotificationFilters(
-                selected = filter,
-                unreadCount = state.unreadNotificationCount,
-                onSelect = { onFilter(it.name) },
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
+            WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                PremiumNotificationFilters(
+                    selected = filter,
+                    unreadCount = state.unreadNotificationCount,
+                    onSelect = { onFilter(it.name) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+            }
         }
         when {
             state.notificationsLoading && state.notifications.isEmpty() -> item { LoadingBlock() }
@@ -1615,12 +1624,12 @@ private fun NotificationsTab(
                     val day = notificationDay(notification.publishedAt)
                     if (day != previousDay) {
                         item(key = "day-$day") {
-                            NotificationDayHeading(day, Modifier.padding(horizontal = 20.dp))
+                            StudentInboxDay(day, Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                         }
                         previousDay = day
                     }
                     item(key = notification.id) {
-                        PremiumNotificationCard(
+                        StudentInboxRow(
                             item = PremiumNotificationData(
                                 notification.id, notification.title, notification.body, notification.category,
                                 notification.priority, notification.targetLabel, notification.publishedAt, notification.read,
@@ -1630,7 +1639,7 @@ private fun NotificationsTab(
                                 expandedId = if (expandedId == notification.id) null else notification.id
                                 onOpen(notification.id)
                             },
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
                 }
@@ -2330,8 +2339,10 @@ private fun DetailList(
             state.details != null -> {
                 val details = state.details
                 item { FamilyWorkspaceControls(state, details) }
-                if (state.detailsLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) }
-                if (state.detailsError != null) item { InlineError(state.detailsError, onRefresh) }
+                if (state.requestedAttendanceMonth == null) {
+                    if (state.detailsLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) }
+                    if (state.detailsError != null) item { InlineError(state.detailsError, onRefresh) }
+                }
                 content(details)
                 details.workspace?.let { meta -> item { FamilyWorkspacePagination(meta) } }
             }

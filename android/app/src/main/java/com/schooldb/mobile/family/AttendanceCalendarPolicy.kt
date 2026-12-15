@@ -4,13 +4,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
-internal enum class AttendanceDayStatus(val label: String, val marker: String) {
-    PRESENT("Present", "P"),
-    ABSENT("Absent", "A"),
-    LEAVE("Leave", "LV"),
-    LATE("Late", "LT"),
-    UNKNOWN("Other status", "?"),
-    UNRECORDED("Not recorded", "–"),
+internal enum class AttendanceDayStatus(val label: String) {
+    PRESENT("Present"),
+    ABSENT("Absent"),
+    LEAVE("Leave"),
+    LATE("Late"),
+    UNKNOWN("Other status"),
+    UNRECORDED("Not recorded"),
 }
 
 internal data class AttendanceCalendarDay(
