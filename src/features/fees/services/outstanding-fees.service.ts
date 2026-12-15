@@ -8,6 +8,8 @@ type OutstandingFeesInput = {
   sectionId?: string;
   academicYearId?: string;
   installmentName?: string;
+  dueBefore?: Date;
+  searchInstallmentNames?: boolean;
   page: number;
   pageSize: number;
   allowedClassSections?: Array<{
@@ -26,6 +28,8 @@ export const outstandingFeesService = {
       sectionId: input.sectionId,
       academicYearId: input.academicYearId,
       installmentName: input.installmentName,
+      dueBefore: input.dueBefore,
+      searchInstallmentNames: input.searchInstallmentNames,
       allowedClassSections: input.allowedClassSections,
     };
 
@@ -56,6 +60,8 @@ export const outstandingFeesService = {
       sectionId,
       academicYearId,
       installmentName,
+      dueBefore,
+      searchInstallmentNames,
       page,
       pageSize,
       allowedClassSections,
@@ -68,6 +74,8 @@ export const outstandingFeesService = {
       sectionId,
       academicYearId,
       installmentName,
+      dueBefore,
+      searchInstallmentNames,
       allowedClassSections,
     };
 

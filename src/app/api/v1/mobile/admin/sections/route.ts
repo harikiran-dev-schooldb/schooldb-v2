@@ -1,3 +1,6 @@
+import { outstandingFeesService } from "@/features/fees/services/outstanding-fees.service";
+import { feePaymentAcademicYearFilter, getFeeCollectionTotals } from "@/features/fees/services/fee-dashboard.service";
+import type { Prisma } from "@/generated/prisma/client";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -39,6 +42,11 @@ const SECTION_MODULES: Record<string, StaffPermissionModule> = {
   workflows: "SUPPORT",
 };
 
+const YEAR_SECTIONS = new Set(["attendance", "fees", "fee-collection", "leave", "exams", "timetable"]);
+const examStatuses = ["DRAFT", "PUBLISHED", "COMPLETED", "CANCELLED"] as const;
+const ticketStatuses = ["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED", "REOPENED"] as const;
+const openTicketStatuses = ["OPEN", "ASSIGNED", "IN_PROGRESS", "WAITING", "REOPENED"] as const;
+
 const BIRTHDAY_PERIODS = new Set(["TODAY", "WEEK", "MONTH"]);
 
 function indiaDateParts(value: Date) {
@@ -71,7 +79,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const section = searchParams.get("section") ?? "";
     if (!VALID_SECTIONS.has(section)) return ApiResponse.error("Unknown admin section.", 400);
-    if (!hasModuleAccess(membership, SECTION_MODULES[section], "VIEW")) {
+    const modules: StaffPermissionModule[] = section === "teachers"
+      ? ["ACADEMICS", "STAFF"] : [SECTION_MODULES[section]];
+    if (!modules.some((module) => hasModuleAccess(membership, module, "VIEW"))) {
       return ApiResponse.error("You do not have permission to view this section.", 403);
     }
     const page = Math.max(1, Math.min(1000, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1));
@@ -88,7 +98,16 @@ export async function GET(request: Request) {
     const text = query ? { contains: query, mode: "insensitive" as const } : undefined;
     const skip = (page - 1) * PAGE_SIZE;
     const schoolId = membership.schoolId;
-    const privacyEnforced = await contactPrivacyEnforced(schoolId);
+    const privacyEnforced = section === "students" && await contactPrivacyEnforced(schoolId);
+    const status = searchParams.get("status") ?? "ALL";
+    const years = YEAR_SECTIONS.has(section) ? await prisma.academicYear.findMany({
+      where: { schoolId }, select: { id: true, name: true, active: true },
+      orderBy: { startDate: "desc" },
+    }) : [];
+    const requestedYear = searchParams.get("academicYearId");
+    const yearId = years.find((year) => year.id === requestedYear)?.id;
+    const activeYearId = years.find((year) => year.active)?.id;
+    const today = schoolDate();
 
     if (section === "workflows") {
       const canSeeConfidential = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
@@ -323,7 +342,14 @@ export async function GET(request: Request) {
     }
 
     if (section === "attendance") {
-      const where = { schoolId, ...(text ? { OR: [
+      const where: Prisma.AttendanceSessionWhereInput = {
+        schoolId,
+        ...(yearId ? { academicYearId: yearId } : {}),
+        ...(status === "TODAY" ? { attendanceDate: today } : {}),
+        ...(status === "UNMARKED" ? { attendanceDate: today, locked: false, records: { none: {} } } : {}),
+        ...(status === "LOCKED" ? { locked: true } : {}),
+        ...(status === "OPEN" ? { locked: false } : {}),
+        ...(text ? { OR: [
         { class: { name: text } }, { section: { name: text } },
       ] } : {}) };
       const [total, sessions] = await Promise.all([
@@ -334,7 +360,7 @@ export async function GET(request: Request) {
             class: { select: { name: true } }, section: { select: { name: true } },
             _count: { select: { records: true } } } }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
         rows: sessions.map((session) => ({ id: session.id,
           title: `${session.class.name} · ${session.section.name}`,
           subtitle: session.attendanceDate.toISOString().slice(0, 10),
@@ -344,32 +370,47 @@ export async function GET(request: Request) {
     }
 
     if (section === "fees") {
+      const feeYearId = yearId ?? activeYearId;
       const where = { schoolId, status: "SUCCESS" as const,
+        ...feePaymentAcademicYearFilter(feeYearId),
+        ...(status === "TODAY" ? { paymentDate: { gte: today, lt: new Date(today.getTime() + 86_400_000) } } : {}),
         ...(text ? { OR: [
           { receiptNo: text },
           { studentEnrollment: { student: { OR: [{ fullName: text }, { admissionNo: text }] } } },
         ] } : {}) };
-      const [total, payments] = await Promise.all([
+      const [total, payments, dashboard] = await Promise.all([
         prisma.feePayment.count({ where }),
         prisma.feePayment.findMany({ where, orderBy: { paymentDate: "desc" }, skip, take: PAGE_SIZE,
           select: { id: true, receiptNo: true, amount: true, paymentDate: true, paymentMode: true,
-            studentEnrollment: { select: { student: { select: { fullName: true, admissionNo: true } } } } } }),
+            studentEnrollment: { select: { student: { select: { id: true, fullName: true, admissionNo: true } } } } } }),
+        feeYearId ? getFeeCollectionTotals(schoolId, feeYearId) : null,
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
+        selectedYearId: feeYearId,
+        summary: dashboard ? [
+          { label: "Collected this month", value: `₹${dashboard.thisMonth.toLocaleString("en-IN")}` },
+          { label: "Collected today", value: `₹${dashboard.today.toLocaleString("en-IN")}` },
+        ] : [],
         rows: payments.map((payment) => ({ id: payment.id,
           title: payment.studentEnrollment.student.fullName || payment.studentEnrollment.student.admissionNo,
-          subtitle: `${payment.receiptNo} · ${payment.paymentDate.toISOString().slice(0, 10)}`,
+          subtitle: [payment.receiptNo, payment.paymentDate.toISOString().slice(0, 10)].filter(Boolean).join(" · "),
           detail: `₹${Number(payment.amount).toLocaleString("en-IN")}`,
           status: payment.paymentMode })) });
     }
 
     if (section === "leave") {
-      const where = { schoolId, ...(text ? { OR: [
+      const selectedStatus = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"].includes(status) ? status : undefined;
+      const where: Prisma.LeaveRequestWhereInput = {
+        schoolId,
+        ...(yearId ? { enrollment: { academicYearId: yearId } } : {}),
+        ...(selectedStatus ? { status: selectedStatus } : {}),
+        ...(text ? { OR: [
         { reason: text }, { student: { OR: [{ fullName: text }, { admissionNo: text }] } },
       ] } : {}) };
       const [total, pendingTotal] = await Promise.all([
         prisma.leaveRequest.count({ where }),
-        prisma.leaveRequest.count({ where: { ...where, status: "PENDING" } }),
+        !selectedStatus || selectedStatus === "PENDING"
+          ? prisma.leaveRequest.count({ where: { ...where, status: "PENDING" } }) : 0,
       ]);
       // Pending decisions are the actionable records on this screen. Page across the
       // pending and completed groups separately so an older rejected request can never
@@ -395,7 +436,7 @@ export async function GET(request: Request) {
         })
         : Promise.resolve([]),
         completedTake > 0 ? prisma.leaveRequest.findMany({
-          where: { ...where, NOT: { status: "PENDING" } }, orderBy: { createdAt: "desc" },
+          where: { AND: [where, { NOT: { status: "PENDING" } }] }, orderBy: { createdAt: "desc" },
           skip: completedSkip, take: completedTake,
           select: {
             id: true, startDate: true, endDate: true, reason: true, status: true,
@@ -411,7 +452,7 @@ export async function GET(request: Request) {
         : Promise.resolve([]),
       ]);
       const requests = [...pendingRequests, ...completedRequests];
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
         rows: requests.map((item) => ({ id: item.id,
           title: item.student.fullName || item.student.admissionNo,
           subtitle: `${item.enrollment.class.name} · ${item.enrollment.section.name} · ${item.startDate.toISOString().slice(0, 10)} to ${item.endDate.toISOString().slice(0, 10)}`,
@@ -419,7 +460,9 @@ export async function GET(request: Request) {
     }
 
     if (section === "timetable") {
-      const where = { schoolId, active: true, academicYear: { active: true },
+      const timetableYearId = yearId ?? activeYearId;
+      const where = { schoolId, active: true,
+        ...(timetableYearId ? { academicYearId: timetableYearId } : { academicYear: { active: true } }),
         ...(text ? { OR: [
           { period: { name: text } },
           { teacherAllocation: { subject: { name: text } } },
@@ -438,7 +481,7 @@ export async function GET(request: Request) {
               subject: { select: { name: true } }, teacher: { select: { fullName: true } },
             } } } }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years, selectedYearId: timetableYearId,
         rows: entries.map((item) => ({ id: item.id,
           title: `${item.teacherAllocation.class.name} · ${item.teacherAllocation.section.name}`,
           subtitle: `${item.day.replaceAll("_", " ")} · ${item.period.name} · ${item.period.startTime}–${item.period.endTime}`,
@@ -447,7 +490,9 @@ export async function GET(request: Request) {
     }
 
     if (section === "exams") {
-      const where = { schoolId, active: true, ...(text ? { name: text } : {}) };
+      const examStatus = examStatuses.find((value) => value === status);
+      const where = { schoolId, active: true, ...(yearId ? { academicYearId: yearId } : {}),
+        ...(examStatus ? { status: examStatus } : {}), ...(text ? { name: text } : {}) };
       const [total, exams] = await Promise.all([
         prisma.exam.count({ where }),
         prisma.exam.findMany({ where, orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
@@ -455,7 +500,7 @@ export async function GET(request: Request) {
           select: { id: true, name: true, status: true, startDate: true, endDate: true,
             academicYear: { select: { name: true } }, _count: { select: { schedules: true } } } }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
         rows: exams.map((item) => ({ id: item.id, title: item.name,
           subtitle: item.startDate
             ? `${item.startDate.toISOString().slice(0, 10)}${item.endDate ? ` to ${item.endDate.toISOString().slice(0, 10)}` : ""}`
@@ -464,12 +509,14 @@ export async function GET(request: Request) {
     }
 
     if (section === "calendar") {
-      const where = { schoolId, archived: false, ...(text ? { OR: [
+      const where = { schoolId, archived: false,
+        ...(status === "UPCOMING" ? { endDate: { gte: today } } : {}),
+        ...(status === "PAST" ? { endDate: { lt: today } } : {}), ...(text ? { OR: [
         { title: text }, { description: text }, { targetLabel: text },
       ] } : {}) };
       const [total, events] = await Promise.all([
         prisma.schoolCalendarEvent.count({ where }),
-        prisma.schoolCalendarEvent.findMany({ where, orderBy: [{ startDate: "desc" }, { title: "asc" }],
+        prisma.schoolCalendarEvent.findMany({ where, orderBy: [{ startDate: status === "UPCOMING" ? "asc" : "desc" }, { title: "asc" }],
           skip, take: PAGE_SIZE,
           select: { id: true, title: true, description: true, category: true,
             startDate: true, endDate: true, targetLabel: true } }),
@@ -481,48 +528,23 @@ export async function GET(request: Request) {
     }
 
     if (section === "fee-collection") {
-      const where = {
-        status: { in: ["PENDING" as const, "PARTIAL" as const] },
-        studentFeeItem: { studentFee: { schoolId } },
-        ...(text ? { OR: [
-          { name: text },
-          { studentFeeItem: { studentFee: { studentEnrollment: { student: {
-            OR: [{ fullName: text }, { admissionNo: text }],
-          } } } } },
-        ] } : {}),
-      };
-      const [total, installments] = await Promise.all([
-        prisma.studentFeeInstallment.count({ where }),
-        prisma.studentFeeInstallment.findMany({ where, orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
-          skip, take: PAGE_SIZE,
-          select: {
-            id: true, name: true, payableAmount: true, paidAmount: true, dueDate: true, status: true,
-            studentFeeItem: {
-              select: {
-                studentFee: {
-                  select: {
-                    studentEnrollment: {
-                      select: {
-                        student: { select: { fullName: true, admissionNo: true } },
-                        class: { select: { name: true } },
-                        section: { select: { name: true } },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        }),
-      ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
-        rows: installments.map((item) => {
-          const enrollment = item.studentFeeItem.studentFee.studentEnrollment;
-          const outstanding = Number(item.payableAmount) - Number(item.paidAmount);
-          return { id: item.id, title: enrollment.student.fullName || enrollment.student.admissionNo,
-            subtitle: `${enrollment.class.name} · ${enrollment.section.name} · Due ${item.dueDate.toISOString().slice(0, 10)}`,
-            detail: `${item.name} · ₹${outstanding.toLocaleString("en-IN")}`, status: item.status };
-        }) });
+      const academicYearId = yearId ?? activeYearId;
+      const result = await outstandingFeesService.list({
+        schoolId, academicYearId, search: query, searchInstallmentNames: true,
+        dueBefore: status === "OVERDUE" ? today : undefined, page, pageSize: PAGE_SIZE,
+      });
+      return ApiResponse.success({
+        section, total: result.pagination.total, page, pageSize: PAGE_SIZE, years,
+        selectedYearId: academicYearId,
+        summary: [{ label: status === "OVERDUE" ? "Overdue balance" : "Outstanding balance",
+          value: `₹${result.summary.outstanding.toLocaleString("en-IN")}` }],
+        rows: result.rows.map((item) => ({
+          id: item.id, studentId: item.student.id, title: item.student.fullName || item.student.admissionNo,
+          subtitle: `${item.class.name} · ${item.section.name} · Due ${item.dueDate.toISOString().slice(0, 10)}`,
+          detail: `${item.installmentName} · ₹${item.outstanding.toLocaleString("en-IN")}`,
+          status: item.status,
+        })),
+      });
     }
 
     if (section === "admissions") {
@@ -667,9 +689,12 @@ export async function GET(request: Request) {
     const visibilityScope = canManageSupport
       ? {}
       : { OR: [{ createdById: membership.userId }, { assignedToId: membership.userId }] };
-    const where = {
+    const ticketStatus = ticketStatuses.find((value) => value === status);
+    const where: Prisma.SupportTicketWhereInput = {
       schoolId,
-      source: "PARENT_QR" as const,
+      source: "PARENT_QR",
+      ...(status === "ACTIVE" ? { status: { in: [...openTicketStatuses] } } : {}),
+      ...(ticketStatus ? { status: ticketStatus } : {}),
       AND: [searchScope, visibilityScope],
     };
     const [total, queries] = await Promise.all([

@@ -1,3 +1,4 @@
+import { AdmissionApplicationStatus } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
@@ -38,7 +39,13 @@ export async function GET(request: Request) {
     const shared = {...base, staff:staff.map(x=>({id:x.id,role:x.role,name:[x.user.firstName,x.user.lastName].filter(Boolean).join(" ")||x.designation||"School staff"})),counts:{enquiries:Object.fromEntries(enquiryCounts.map(x=>[x.state,x._count._all])),applications:Object.fromEntries(applicationCounts.map(x=>[x.status,x._count._all])),pendingFollowups,closureReasons:Object.fromEntries(closureCounts.map(x=>[x.closeReason??"NOT_RECORDED",x._count._all]))}};
     if (view === "overview") return ApiResponse.success({...shared,rows:[],total:0});
     if (view === "applications") {
-      const where = {...scope,...(search?{OR:[{studentName:text},{applicationNo:text}]}:{})};
+      const requestedStatus = query.get("status");
+      const status = Object.values(AdmissionApplicationStatus).find((value) => value === requestedStatus);
+      const where: Prisma.AdmissionApplicationWhereInput = {
+        ...scope,
+        ...(requestedStatus === "NEEDS_REVIEW" ? { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } : status ? { status } : {}),
+        ...(search ? { OR: [{ studentName: text }, { applicationNo: text }] } : {}),
+      };
       const [total,rows]=await Promise.all([prisma.admissionApplication.count({where}),prisma.admissionApplication.findMany({where,orderBy:[{submittedAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:20,select:{id:true,studentName:true,applicationNo:true,status:true,applyingClass:{select:{name:true}},entranceStage:true,interviewStage:true,entranceAt:true,interviewAt:true,entranceMemberId:true,interviewMemberId:true,documentReviewRequired:true,documents:{where:{schoolId:actor.schoolId},select:{id:true,type:true,originalName:true,reviewStatus:true},orderBy:{createdAt:"asc"}}}})]);
       return ApiResponse.success({...shared,total,rows});
     }

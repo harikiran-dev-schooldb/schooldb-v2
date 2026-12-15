@@ -82,7 +82,7 @@ export async function GET() {
 
     const [students, teachers, classes, attendanceSessionsToday, pendingLeaveRequests,
       openTickets, inProgressTickets, urgentTickets, parentQueries, recentTickets,
-      announcements, unreadAnnouncements, upcomingEvents] = await Promise.all([
+      announcements, unreadAnnouncements, upcomingEvents, unmarkedAttendanceToday] = await Promise.all([
       canReadStudents
         ? prisma.student.count({ where: { schoolId, status: "ACTIVE" } })
         : Promise.resolve(0),
@@ -174,6 +174,12 @@ export async function GET() {
           targetLabel: true,
         },
       }) : Promise.resolve([]),
+      activeYear && canReadAttendance
+        ? prisma.attendanceSession.count({ where: {
+            schoolId, academicYearId: activeYear.id, attendanceDate: schoolDate(),
+            locked: false, records: { none: {} },
+          } })
+        : 0,
     ]);
 
     const [attendance, collections, admissions] = await schoolMetrics;
@@ -187,6 +193,7 @@ export async function GET() {
       teachers,
       classes,
       attendanceSessionsToday,
+      unmarkedAttendanceToday,
       pendingLeaveRequests,
       openTickets,
       inProgressTickets,

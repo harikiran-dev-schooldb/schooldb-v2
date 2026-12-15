@@ -8,6 +8,8 @@ type OutstandingFeesFilters = {
   sectionId?: string;
   academicYearId?: string;
   installmentName?: string;
+  dueBefore?: Date;
+  searchInstallmentNames?: boolean;
   allowedClassSections?: Array<{
     academicYearId: string;
     classId: string;
@@ -22,9 +24,21 @@ const whereClause = ({
   sectionId,
   academicYearId,
   installmentName,
+  dueBefore,
+  searchInstallmentNames,
   allowedClassSections,
 }: OutstandingFeesFilters): Prisma.StudentFeeInstallmentWhereInput => ({
   ...(installmentName ? { name: installmentName } : {}),
+  ...(dueBefore ? { dueDate: { lt: dueBefore } } : {}),
+  ...(search && searchInstallmentNames ? { OR: [
+    { name: { contains: search, mode: "insensitive" } },
+    { studentFeeItem: { studentFee: { studentEnrollment: { student: {
+      OR: [
+        { fullName: { contains: search, mode: "insensitive" } },
+        { admissionNo: { contains: search, mode: "insensitive" } },
+      ],
+    } } } } },
+  ] } : {}),
   status: {
     in: ["PENDING", "PARTIAL"],
   },
@@ -45,7 +59,7 @@ const whereClause = ({
       studentEnrollment: {
         student: {
           status: { in: ["ACTIVE", "ALUMNI"] },
-          ...(search
+          ...(search && !searchInstallmentNames
             ? {
                 OR: [
                   { fullName: { contains: search, mode: "insensitive" as const } },

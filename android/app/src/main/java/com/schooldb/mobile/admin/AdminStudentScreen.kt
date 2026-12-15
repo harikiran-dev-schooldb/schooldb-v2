@@ -57,6 +57,16 @@ import com.schooldb.mobile.ui.StudentAvatar
 import com.schooldb.mobile.ui.WorkspaceBadge
 import com.schooldb.mobile.ui.WorkspaceCard
 import com.schooldb.mobile.ui.WorkspaceHeading
+import com.schooldb.mobile.ui.WorkspaceOptionPicker
+import com.schooldb.mobile.ui.WorkspaceActionRow
+import com.schooldb.mobile.family.openFamilyFile
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import com.composables.icons.lucide.BookOpenCheck
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.text.NumberFormat
 import java.util.Locale
@@ -84,6 +94,8 @@ internal data class AdminYearlyPerformance(
     val observation: String,
     val subjects: List<AdminYearlySubject>,
 )
+internal data class AdminStudentDocument(val id: String, val title: String, val filename: String, val type: String)
+
 internal data class AdminStudent(
     val name: String,
     val admissionNo: String,
@@ -115,6 +127,15 @@ internal data class AdminStudent(
     val results: List<StudentResult>,
     val yearlyPerformance: AdminYearlyPerformance?,
     val contactPrivacyPreview: Boolean = false,
+    val canReadAttendance: Boolean = true,
+    val canReadFees: Boolean = true,
+    val canReadResults: Boolean = true,
+    val canReadDocuments: Boolean = false,
+    val years: List<Pair<String, String>> = emptyList(),
+    val selectedYearId: String = "",
+    val documents: List<AdminStudentDocument> = emptyList(),
+    val attendanceLeave: Int = 0,
+
 )
 internal data class AdminStudentState(
     val student: AdminStudent? = null,
@@ -126,7 +147,10 @@ private enum class AdminStudentTab(val label: String) {
     OVERVIEW("Overview"),
     DETAILS("Details"),
     FAMILY("Family"),
+    ATTENDANCE("Attendance"),
     RESULTS("Results"),
+    FEES("Fees"),
+    DOCUMENTS("Documents"),
 }
 
 internal class AdminStudentViewModel : ViewModel() {
@@ -134,12 +158,16 @@ internal class AdminStudentViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(AdminStudentState())
     val state = mutableState.asStateFlow()
 
-    fun load(id: String, forceRefresh: Boolean = false) {
+    private var loadJob: Job? = null
+
+    fun load(id: String, yearId: String, forceRefresh: Boolean = false) {
+        loadJob?.cancel()
         mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) {
-                    api.get("api/v1/mobile/admin/students/$id", cacheTtlMillis = 120_000L, forceRefresh = forceRefresh)
+                    api.get("api/v1/mobile/admin/students/$id?academicYearId=${android.net.Uri.encode(yearId)}",
+                        cacheTtlMillis = 120_000L, forceRefresh = forceRefresh)
                 }
                 val profile = data.getJSONObject("student")
                 val enrollment = data.optJSONObject("enrollment")
@@ -148,6 +176,9 @@ internal class AdminStudentViewModel : ViewModel() {
                 val parentRows = data.getJSONArray("parents")
                 val resultRows = data.getJSONArray("recentResults")
                 val yearly = data.optJSONObject("yearlyPerformance")
+                val capabilities = data.optJSONObject("capabilities")
+                val years = data.optJSONArray("academicYears")
+                val documents = data.optJSONArray("documents")
                 val address = listOf(
                     profile.clean("address"), profile.clean("city"), profile.clean("state"), profile.clean("pincode"),
                 ).filter(String::isNotBlank).joinToString(", ")
@@ -156,6 +187,20 @@ internal class AdminStudentViewModel : ViewModel() {
                 mutableState.value = AdminStudentState(
                     student = AdminStudent(
                         contactPrivacyPreview = data.optBoolean("contactPrivacyPreview"),
+                        canReadAttendance = capabilities?.optBoolean("attendance") ?: true,
+                        canReadFees = capabilities?.optBoolean("fees") ?: true,
+                        canReadResults = capabilities?.optBoolean("results") ?: true,
+                        canReadDocuments = capabilities?.optBoolean("documents") ?: false,
+                        attendanceLeave = attendance.optInt("leave"),
+                        selectedYearId = data.clean("selectedYearId"),
+                        years = (0 until (years?.length() ?: 0)).mapNotNull { index ->
+                            years?.optJSONObject(index)?.let { it.clean("id") to it.clean("name") }
+                        },
+                        documents = (0 until (documents?.length() ?: 0)).mapNotNull { index ->
+                            documents?.optJSONObject(index)?.let { row ->
+                                AdminStudentDocument(row.clean("id"), row.clean("name"), row.clean("originalName"), row.clean("type"))
+                            }
+                        },
                         name = profile.clean("fullName").ifBlank { profile.clean("admissionNo") },
                         admissionNo = profile.clean("admissionNo"),
                         imageUrl = profile.clean("imageUrl").takeIf(String::isNotBlank),
@@ -224,6 +269,8 @@ internal class AdminStudentViewModel : ViewModel() {
                     ),
                     loading = false,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 mutableState.value = mutableState.value.copy(
                     loading = false,
@@ -247,7 +294,8 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
     val viewModel: AdminStudentViewModel = viewModel(key = "admin-student-$id")
     val state by viewModel.state.collectAsStateWithLifecycle()
     BackHandler(onBack = onBack)
-    LaunchedEffect(id) { viewModel.load(id) }
+    var yearId by rememberSaveable(id) { mutableStateOf("") }
+    LaunchedEffect(id, yearId) { viewModel.load(id, yearId) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         AdminPremiumPageHeader(
@@ -258,12 +306,12 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
             actionIcon = Lucide.RefreshCw,
             actionDescription = "Refresh student",
             actionEnabled = !state.loading,
-            onAction = { viewModel.load(id, true) },
+            onAction = { viewModel.load(id, yearId, true) },
         )
     }) { padding ->
         PullToRefreshBox(
             isRefreshing = state.loading && state.student != null,
-            onRefresh = { viewModel.load(id, true) },
+            onRefresh = { viewModel.load(id, yearId, true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             val student = state.student
@@ -274,10 +322,10 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(state.error ?: "Student unavailable", color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { viewModel.load(id, true) }) { Text("Try again") }
+                    Button(onClick = { viewModel.load(id, yearId, true) }) { Text("Try again") }
                 }
             } else {
-                StudentProfileContent(student, id)
+                StudentProfileContent(student, id) { yearId = it }
             }
         }
     }
@@ -285,12 +333,25 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun StudentProfileContent(student: AdminStudent, studentId: String) {
+private fun StudentProfileContent(student: AdminStudent, studentId: String, onYear: (String) -> Unit) {
     val currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
     val colors = MaterialTheme.colorScheme
     var selectedTab by rememberSaveable(student.admissionNo) {
         mutableStateOf(AdminStudentTab.OVERVIEW)
     }
+    val tabs = AdminStudentTab.entries.filter { tab ->
+        when (tab) {
+            AdminStudentTab.ATTENDANCE -> student.canReadAttendance
+            AdminStudentTab.RESULTS -> student.canReadResults
+            AdminStudentTab.FEES -> student.canReadFees
+            AdminStudentTab.DOCUMENTS -> student.canReadDocuments
+            else -> true
+        }
+    }
+    val currentTab = selectedTab.takeIf { it in tabs } ?: AdminStudentTab.OVERVIEW
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var openingDocument by remember(studentId) { mutableStateOf(false) }
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -329,17 +390,21 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
                 }
             }
         }
+        if (student.years.size > 1) item {
+            WorkspaceOptionPicker("Academic year", student.selectedYearId, student.years,
+                modifier = Modifier.fillMaxWidth(), onSelect = onYear)
+        }
         item {
             WorkspaceCard(Modifier.fillMaxWidth()) {
                 PrimaryScrollableTabRow(
-                    selectedTabIndex = selectedTab.ordinal,
+                    selectedTabIndex = tabs.indexOf(currentTab),
                     edgePadding = 4.dp,
                     containerColor = colors.surface,
                     indicator = {},
                     divider = {},
                 ) {
-                    AdminStudentTab.entries.forEach { tab ->
-                        val selected = selectedTab == tab
+                    tabs.forEach { tab ->
+                        val selected = currentTab == tab
                         Tab(
                             selected = selected,
                             onClick = { selectedTab = tab },
@@ -357,7 +422,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
                 }
             }
         }
-        when (selectedTab) {
+        when (currentTab) {
             AdminStudentTab.OVERVIEW -> {
                 item {
                     StudentInfoCard("Enrollment", Lucide.GraduationCap, listOf(
@@ -370,12 +435,12 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.weight(1f)) {
+                        if (student.canReadAttendance) Box(Modifier.weight(1f)) {
                             StudentMetricCard("Attendance", Lucide.CalendarCheck,
                                 main = if (student.attendanceTotal > 0) "${student.attendancePercentage}%" else "No records",
                                 detail = "${student.attendancePresent} present · ${student.attendanceAbsent} absent")
                         }
-                        Box(Modifier.weight(1f)) {
+                        if (student.canReadFees) Box(Modifier.weight(1f)) {
                             StudentMetricCard("Fees", Lucide.WalletCards,
                                 main = currency.format(student.feeOutstanding),
                                 detail = "${currency.format(student.feePaid)} paid")
@@ -403,6 +468,44 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String) {
                         "Phone" to parent.phone,
                         "Email" to parent.email,
                     ))
+                }
+            }
+            AdminStudentTab.ATTENDANCE -> item {
+                StudentInfoCard("Attendance", Lucide.CalendarCheck, listOf(
+                    "Attendance rate" to if (student.attendanceTotal > 0) "${student.attendancePercentage}%" else "No records",
+                    "Present" to student.attendancePresent.toString(),
+                    "Absent" to student.attendanceAbsent.toString(),
+                    "Late" to student.attendanceLate.toString(),
+                    "Leave" to student.attendanceLeave.toString(),
+                    "Total marked" to student.attendanceTotal.toString(),
+                ))
+            }
+            AdminStudentTab.FEES -> item {
+                StudentInfoCard("Fee position", Lucide.WalletCards, listOf(
+                    "Payable" to currency.format(student.feePayable),
+                    "Paid" to currency.format(student.feePaid),
+                    "Outstanding" to currency.format(student.feeOutstanding),
+                    "Pending installments" to student.pendingInstallments.toString(),
+                ))
+            }
+            AdminStudentTab.DOCUMENTS -> {
+                if (student.documents.isEmpty()) item { EmptyStudentCard("No documents are available.") }
+                items(student.documents, key = { it.id }) { document ->
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        WorkspaceActionRow(Lucide.BookOpenCheck, document.title,
+                            document.type.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)) {
+                            if (!openingDocument) scope.launch {
+                                openingDocument = true
+                                try {
+                                    openFamilyFile(context, document.id, document.filename) {
+                                        AuthenticatedApiClient().download("api/v1/students/$studentId/documents/${document.id}/download")
+                                    }?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                                } finally {
+                                    openingDocument = false
+                                }
+                            }
+                        }
+                    }
                 }
             }
             AdminStudentTab.RESULTS -> {

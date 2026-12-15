@@ -29,6 +29,30 @@ function money(value: unknown) {
   return Number(value ?? 0);
 }
 
+export function feePaymentAcademicYearFilter(academicYearId?: string): Prisma.FeePaymentWhereInput {
+  if (!academicYearId) return {};
+  return {
+    allocations: { some: {
+      studentFeeInstallment: { studentFeeItem: { studentFee: { feePlan: { academicYearId } } } },
+    } },
+  };
+}
+
+export async function getFeeCollectionTotals(schoolId: string, academicYearId: string, now = new Date()) {
+  const where = { schoolId, status: "SUCCESS" as const, ...feePaymentAcademicYearFilter(academicYearId) };
+  const end = endOfDay(now);
+  const [today, month] = await Promise.all([
+    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: startOfDay(now), lte: end } },
+      _sum: { amount: true }, _count: { id: true } }),
+    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: startOfMonth(now), lte: end } },
+      _sum: { amount: true }, _count: { id: true } }),
+  ]);
+  return {
+    today: money(today._sum.amount), todayPaymentCount: today._count.id,
+    thisMonth: money(month._sum.amount), thisMonthPaymentCount: month._count.id,
+  };
+}
+
 export async function getFeeDashboard(
   schoolId: string,
   academicYearId?: string,
@@ -38,21 +62,7 @@ export async function getFeeDashboard(
     if(!current)throw new Error("No active academic year. Select an academic year first.");
     academicYearId=current.id;
   }
-  const academicYearPaymentFilter = academicYearId
-    ? {
-        allocations: {
-          some: {
-            studentFeeInstallment: {
-              studentFeeItem: {
-                studentFee: {
-                  feePlan: { academicYearId },
-                },
-              },
-            },
-          },
-        },
-      }
-    : {};
+  const academicYearPaymentFilter = feePaymentAcademicYearFilter(academicYearId);
 
   const installmentWhere: Prisma.StudentFeeInstallmentWhereInput = {
     studentFeeItem: {
@@ -75,8 +85,7 @@ export async function getFeeDashboard(
   const previousMonthEnd = new Date(monthStart.getTime() - 1);
 
   const [
-    todayPayments,
-    monthPayments,
+    collectionTotals,
     ledgerTotals,
     statusGroups,
     paymentModeGroups,
@@ -85,26 +94,7 @@ export async function getFeeDashboard(
     monthExpenses,
     ageingInstallments,
   ] = await Promise.all([
-    prisma.feePayment.aggregate({
-      where: {
-        schoolId,
-        status: "SUCCESS",
-        ...academicYearPaymentFilter,
-        paymentDate: { gte: todayStart, lte: todayEnd },
-      },
-      _sum: { amount: true },
-      _count: { id: true },
-    }),
-    prisma.feePayment.aggregate({
-      where: {
-        schoolId,
-        status: "SUCCESS",
-        ...academicYearPaymentFilter,
-        paymentDate: { gte: monthStart, lte: todayEnd },
-      },
-      _sum: { amount: true },
-      _count: { id: true },
-    }),
+    getFeeCollectionTotals(schoolId, academicYearId, now),
     prisma.studentFeeInstallment.aggregate({
       where: installmentWhere,
       _sum: {
@@ -242,15 +232,12 @@ export async function getFeeDashboard(
         : 0,
     },
     collection: {
-      today: money(todayPayments._sum.amount),
-      todayPaymentCount: todayPayments._count.id,
-      thisMonth: money(monthPayments._sum.amount),
-      thisMonthPaymentCount: monthPayments._count.id,
+      ...collectionTotals,
       previousMonth: money(previousMonthPayments._sum.amount),
       previousMonthPaymentCount: previousMonthPayments._count.id,
       thisMonthExpenses: money(monthExpenses._sum.amount),
       thisMonthExpenseCount: monthExpenses._count.id,
-      netCashFlow: money(monthPayments._sum.amount) - money(monthExpenses._sum.amount),
+      netCashFlow: collectionTotals.thisMonth - money(monthExpenses._sum.amount),
     },
     ageing,
     paymentModes,

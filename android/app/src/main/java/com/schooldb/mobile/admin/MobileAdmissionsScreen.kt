@@ -11,6 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.schooldb.mobile.network.AuthenticatedApiClient
@@ -36,15 +39,16 @@ private fun schoolTime(value: String): String? = runCatching {
 }.getOrNull()
 
 @Composable
-internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "") {
+internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "", initialStatus: String = "") {
     val api = remember(school.schoolSlug) { AuthenticatedApiClient() }
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JSONObject?>(null) }
-    var year by remember { mutableStateOf("") }
-    var view by remember { mutableStateOf(if(initialQuery.isBlank()) "overview" else "applications") }
-    var query by remember { mutableStateOf(initialQuery) }
-    var submittedQuery by remember { mutableStateOf(initialQuery) }
-    var page by remember { mutableIntStateOf(1) }
+    var year by rememberSaveable { mutableStateOf("") }
+    var view by rememberSaveable(initialQuery) { mutableStateOf(if(initialQuery.isBlank() && initialStatus.isBlank()) "overview" else "applications") }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
+    var submittedQuery by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
+    var page by rememberSaveable { mutableIntStateOf(1) }
+    var applicationStatus by rememberSaveable(initialStatus) { mutableStateOf(initialStatus.ifBlank { "ALL" }) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -59,11 +63,11 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
     val activeYear = years.find { it.string("id") == (year.ifBlank { data?.string("yearId").orEmpty() }) }
     val rows = data?.rows("rows").orEmpty()
     var admissionAlerts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    LaunchedEffect(year, view, submittedQuery, page, refresh) {
+    LaunchedEffect(year, view, submittedQuery, applicationStatus, page, refresh) {
         busy = true; error = ""; data = null
         try {
             data = withContext(Dispatchers.IO) {
-                api.get("api/v1/admissions/mobile?view=${if(view in listOf("fees","calculator","guide","alerts")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&page=$page")
+                api.get("api/v1/admissions/mobile?view=${if(view in listOf("fees","calculator","guide","alerts")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&status=${encoded(applicationStatus)}&page=$page")
             }
             if (view == "alerts") admissionAlerts = withContext(Dispatchers.IO) {
                 api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}").rows("items").filter { it.string("sourceType") in listOf("ADMISSION_EVENT","ADMISSION_REMINDER","ADMISSION_STAFF_REMINDER","GOVERNANCE_ESCALATION") }
@@ -84,12 +88,11 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             finally { busy = false }
         }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack) { Text("Back") }
-            TextButton(onClick = { refresh++ }, enabled = !busy) { Text("Refresh") }
-        }
-        WorkspaceHeading("Admissions", school.schoolName, divider = true)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AdminPremiumPageHeader("Admissions", school.schoolName, onBack,
+            actionIcon = Lucide.RefreshCw, actionDescription = "Refresh admissions", actionEnabled = !busy,
+            onAction = { refresh++ })
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
@@ -106,21 +109,40 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 TextButton(onClick={submittedQuery=query;page=1},enabled=!busy){Text("Search")}
             }
         }
+        if (view == "applications") {
+            AdmissionChoice("Application status", applicationStatus, listOf(
+                "ALL" to "All applications", "NEEDS_REVIEW" to "Needs review", "SUBMITTED" to "Submitted",
+                "UNDER_REVIEW" to "Under review", "APPROVED" to "Approved", "WAITLISTED" to "Waitlisted",
+                "REJECTED" to "Rejected", "CONVERTED" to "Enrolled",
+            )) { applicationStatus = it; page = 1 }
+        }
         if (manage && view == "enquiries") Button(onClick={selected=null;editing="new"},enabled=!busy&&currentYear.isNotBlank()) { Text("New enquiry") }
         if (data != null && currentYear.isBlank()) Text("Ask an administrator to enable an admissions year.")
         LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if (view == "overview") {
                 item {
-                    Text("Admissions overview",style=MaterialTheme.typography.titleMedium)
-                    if (admin) {
-                        val counts=data?.optJSONObject("counts")
-                        listOf("enquiries","applications","closureReasons").forEach { kind ->
-                            val group=counts?.optJSONObject(kind)
-                            Text(label(kind),style=MaterialTheme.typography.titleSmall)
-                            group?.keys()?.asSequence()?.forEach { key -> Text("${label(key)}: ${group?.optInt(key) ?: 0}") }
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            WorkspaceHeading("Admissions overview")
+                            val counts = data?.optJSONObject("counts")
+                            val applications = counts?.optJSONObject("applications")
+                            if (admin && counts != null) {
+                                val awaiting = (applications?.optInt("SUBMITTED") ?: 0) + (applications?.optInt("UNDER_REVIEW") ?: 0)
+                                Text("$awaiting applications need review")
+                                Button(onClick = { applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1 }) { Text("Review applications") }
+                                Text("${counts.optInt("pendingFollowups")} pending follow-ups")
+                                TextButton(onClick = { view = "followups"; page = 1 }) { Text("Open follow-ups") }
+                                WorkspaceHeading("Application stages")
+                                listOf("SUBMITTED", "UNDER_REVIEW", "APPROVED", "WAITLISTED", "REJECTED", "CONVERTED").forEach { stage ->
+                                    TextButton(onClick = { applicationStatus = stage; view = "applications"; page = 1 }) {
+                                        Text("${label(stage)} · ${applications?.optInt(stage) ?: 0}")
+                                    }
+                                }
+                            } else if (!busy) {
+                                Text("Open Enquiries, Applications or Follow-ups to review assigned work.")
+                            }
                         }
-                        Text("Pending follow-ups: ${counts?.optInt("pendingFollowups")?:0}")
-                    } else Text("Use Enquiries, Applications and Follow-ups to manage assigned work.")
+                    }
                 }
             } else if (view == "fees") {
                 items(classes) { cls ->
@@ -193,6 +215,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 }
             }
         }
+    }
     }
     editing?.let { action ->
         AdmissionActionDialog(action,selected,classes,staff,admin,busy,error,onDismiss={if(!busy)editing=null}) { body ->

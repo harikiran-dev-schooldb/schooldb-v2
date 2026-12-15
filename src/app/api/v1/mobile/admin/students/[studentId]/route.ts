@@ -1,5 +1,6 @@
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { redactContactPhones } from "@/features/contact-access/preview";
+import { hasPermission, PERMISSIONS } from "@/lib/access-control";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +9,7 @@ import { hasModuleAccess } from "@/lib/staff-permissions";
 import { getStudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ studentId: string }> },
 ) {
   return apiHandler(async () => {
@@ -17,6 +18,11 @@ export async function GET(
       return ApiResponse.error("You do not have permission to view private student details.", 403);
     }
     const { studentId } = await context.params;
+    const requestedYear = new URL(request.url).searchParams.get("academicYearId");
+    const canReadAttendance = hasModuleAccess(membership, "ATTENDANCE", "VIEW");
+    const canReadFees = hasModuleAccess(membership, "FEES", "VIEW");
+    const canReadResults = hasModuleAccess(membership, "LEARNING", "VIEW");
+    const canReadDocuments = hasPermission(membership.role, PERMISSIONS.STUDENT_PRIVATE_READ);
     const student = await prisma.student.findFirst({
       where: { id: studentId, schoolId: membership.schoolId },
       select: {
@@ -54,9 +60,9 @@ export async function GET(
           },
         },
         enrollments: {
-          where: { active: true },
-          orderBy: [{ academicYear: { startDate: "desc" } }, { createdAt: "desc" }],
-          take: 1,
+          where: { schoolId: membership.schoolId },
+          orderBy: [{ active: "desc" }, { academicYear: { startDate: "desc" } }, { createdAt: "desc" }],
+          distinct: ["academicYearId"],
           select: {
             id: true,
             rollNo: true,
@@ -72,11 +78,17 @@ export async function GET(
     });
 
     if (!student) return ApiResponse.error("Student not found.", 404);
-    const enrollment = student.enrollments[0] ?? null;
+    const enrollment = student.enrollments.find((item) => item.academicYearId === requestedYear) ??
+      student.enrollments[0] ?? null;
+    const documents = canReadDocuments ? await prisma.studentDocument.findMany({
+      where: { schoolId: membership.schoolId, studentId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, originalName: true, type: true, createdAt: true },
+    }) : [];
 
     const [attendance, installments, marks, yearlyPerformance] = enrollment
       ? await Promise.all([
-          prisma.attendance.groupBy({
+          canReadAttendance ? prisma.attendance.groupBy({
             by: ["status"],
             where: {
               schoolId: membership.schoolId,
@@ -84,8 +96,8 @@ export async function GET(
               session: { academicYearId: enrollment.academicYearId },
             },
             _count: { _all: true },
-          }),
-          prisma.studentFeeInstallment.findMany({
+          }) : [],
+          canReadFees ? prisma.studentFeeInstallment.findMany({
             where: {
               studentFeeItem: {
                 studentFee: {
@@ -96,8 +108,8 @@ export async function GET(
               },
             },
             select: { payableAmount: true, paidAmount: true, status: true },
-          }),
-          prisma.studentExamMark.findMany({
+          }) : [],
+          canReadResults ? prisma.studentExamMark.findMany({
             where: { schoolId: membership.schoolId, studentEnrollmentId: enrollment.id },
             orderBy: { updatedAt: "desc" },
             take: 8,
@@ -114,12 +126,12 @@ export async function GET(
                 },
               },
             },
-          }),
-          getStudentYearlyPerformance(
+          }) : [],
+          canReadResults ? getStudentYearlyPerformance(
             membership.schoolId,
             studentId,
             enrollment.academicYearId,
-          ),
+          ) : null,
         ])
       : [[], [], [], null];
 
@@ -172,6 +184,10 @@ export async function GET(
         })),
       ].map(parent => preview ? redactContactPhones(parent) : parent).filter((parent, index, rows) =>
         rows.findIndex((item) => item.phone ? item.phone === parent.phone : !parent.phone && item.name === parent.name && item.relationship === parent.relationship) === index),
+      academicYears: student.enrollments.map((item) => ({ id: item.academicYearId, name: item.academicYear.name })),
+      selectedYearId: enrollment?.academicYearId ?? null,
+      capabilities: { attendance: canReadAttendance, fees: canReadFees, results: canReadResults, documents: canReadDocuments },
+      documents,
       attendance: {
         total: totalAttendance,
         present: attendanceCounts.present ?? 0,
@@ -202,7 +218,7 @@ export async function GET(
             academicYearName: yearlyPerformance.enrollment.academicYear.name,
             summary: yearlyPerformance.summary,
             attendancePercentage:
-              yearlyPerformance.attendance?.attendancePercentage ?? null,
+              canReadAttendance ? yearlyPerformance.attendance?.attendancePercentage ?? null : null,
             observation: yearlyPerformance.observation,
             exams: yearlyPerformance.exams,
             subjects: yearlyPerformance.subjects,

@@ -38,6 +38,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -164,7 +165,7 @@ internal class AdminNotificationsViewModel : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: () -> Unit) {
+fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
     val viewModel: AdminNotificationsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
@@ -182,92 +183,15 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            val headerShape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-            Box(
-                Modifier.fillMaxWidth()
-                    .shadow(14.dp, headerShape, ambientColor = Color(0xFF0F172A).copy(alpha = .07f),
-                        spotColor = Color(0xFF0F172A).copy(alpha = .10f))
-                    .clip(headerShape)
-                    .background(Brush.linearGradient(listOf(
-                        Color.White, Color(0xFFF7F8FF), Color(0xFFEEF2FF), Color(0xFFF7F3FF),
-                    )))
-                    .border(1.dp, Color(0xFFE0E7FF), headerShape)
-                    .statusBarsPadding(),
-            ) {
-                Box(Modifier.size(172.dp).align(Alignment.TopEnd)
-                    .background(Color(0xFF818CF8).copy(alpha = .075f), CircleShape))
-                Box(Modifier.size(104.dp).align(Alignment.BottomStart)
-                    .background(Color(0xFFA78BFA).copy(alpha = .07f), CircleShape))
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        PremiumHeaderIcon(onClick = onBack, contentDescription = "Back") {
-                            Icon(Lucide.ArrowLeft, contentDescription = null, tint = Color(0xFF4F46E5),
-                                modifier = Modifier.size(20.dp))
-                        }
-                        Surface(shape = RoundedCornerShape(50.dp), color = Color(0xFFECFDF5),
-                            border = BorderStroke(1.dp, Color(0xFFA7F3D0))) {
-                            Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(6.dp).background(Color(0xFF10B981), CircleShape))
-                                Text("  LIVE", color = Color(0xFF047857), fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                            }
-                        }
-                        PremiumHeaderIcon(
-                            onClick = { viewModel.load(forceRefresh = true) },
-                            enabled = !state.loading,
-                            contentDescription = "Refresh announcements",
-                        ) {
-                            if (state.loading && state.items.isNotEmpty()) {
-                                CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp,
-                                    color = Color(0xFF4F46E5))
-                            } else {
-                                Icon(Lucide.RefreshCw, contentDescription = null, tint = Color(0xFF4F46E5),
-                                    modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEEF2FF),
-                            border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                            Icon(Lucide.Bell, contentDescription = null, tint = Color(0xFF4F46E5),
-                                modifier = Modifier.padding(13.dp).size(26.dp))
-                        }
-                        Column(Modifier.padding(start = 14.dp)) {
-                            Text("COMMUNICATION HUB", color = Color(0xFF4F46E5), fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
-                            Text("Announcements", color = Color(0xFF0F172A), fontSize = 29.sp, lineHeight = 34.sp,
-                                letterSpacing = (-.45).sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                    Text("Reach the right families with clear, targeted school updates.",
-                        Modifier.padding(top = 12.dp), color = Color(0xFF64748B),
-                        fontSize = 12.sp, lineHeight = 17.sp)
-                    Spacer(Modifier.height(15.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        NotificationMetric("${state.items.count { !it.read }}", "Unread", Modifier.weight(1f))
-                        NotificationMetric("${state.items.size}", "Published", Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Surface(
-                        onClick = onCreate,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(17.dp),
-                        color = Color(0xFF4F46E5),
-                        contentColor = Color.White,
-                        shadowElevation = 6.dp,
-                    ) {
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Lucide.Megaphone, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.size(9.dp))
-                            Text("Create announcement", fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                }
-            }
+            AdminPremiumPageHeader(
+                title = "Announcements",
+                subtitle = "${state.items.count { !it.read }} unread",
+                onBack = onBack,
+                actionIcon = Lucide.RefreshCw,
+                actionDescription = "Refresh announcements",
+                actionEnabled = !state.loading,
+                onAction = { viewModel.load(forceRefresh = true) },
+            )
         },
     ) { padding ->
         PullToRefreshBox(
@@ -283,6 +207,9 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: () -> Unit) {
                 contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (onCreate != null) item {
+                    TextButton(onClick = onCreate) { Text("Create announcement") }
+                }
                 item {
                     PremiumNotificationFilters(
                         selected = filter,
@@ -320,44 +247,6 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: () -> Unit) {
                 } }
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun PremiumHeaderIcon(
-    onClick: () -> Unit,
-    contentDescription: String,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(42.dp).semantics { this.contentDescription = contentDescription },
-        shape = CircleShape,
-        color = if (enabled) Color.White.copy(alpha = .88f) else Color(0xFFF8FAFC),
-        contentColor = Color(0xFF4F46E5),
-        border = BorderStroke(1.dp, if (enabled) Color(0xFFD8E0FF) else Color(0xFFE2E8F0)),
-        shadowElevation = if (enabled) 2.dp else 0.dp,
-    ) {
-        Box(contentAlignment = Alignment.Center) { content() }
-    }
-}
-
-@Composable
-private fun NotificationMetric(value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White.copy(alpha = .82f),
-        border = BorderStroke(1.dp, Color(0xFFE0E7FF)),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(value, color = Color(0xFF0F172A), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("  $label", color = Color(0xFF64748B), fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -63,6 +63,7 @@ internal fun AdminHomeTab(
     state: AdminUiState,
     modifier: Modifier,
     onSection: (String) -> Unit,
+    onQueue: (String, String) -> Unit,
     onQueries: () -> Unit,
     onTicket: (String) -> Unit,
     onAnnouncements: () -> Unit,
@@ -81,13 +82,18 @@ internal fun AdminHomeTab(
         }
         if (allowed("leave") && dashboard.pendingLeaveRequests > 0) {
             add(DashboardAction("Leave requests", "${dashboard.pendingLeaveRequests} awaiting review", Lucide.ClipboardCheck) {
-                onSection("leave")
+                onQueue("leave", "PENDING")
             })
         }
         val admissions = dashboard.pendingAdmissions ?: 0
         if (allowed("admissions") && admissions > 0) {
             add(DashboardAction("Admissions", "${admissions} applications awaiting review", Lucide.UserRoundPlus) {
-                onSection("admissions")
+                onQueue("admissions", "NEEDS_REVIEW")
+            })
+        }
+        if (allowed("attendance") && dashboard.unmarkedAttendanceToday > 0) {
+            add(DashboardAction("Unmarked attendance", "${dashboard.unmarkedAttendanceToday} open registers today", Lucide.CalendarCheck) {
+                onQueue("attendance", "UNMARKED")
             })
         }
         val attendance = dashboard.attendance

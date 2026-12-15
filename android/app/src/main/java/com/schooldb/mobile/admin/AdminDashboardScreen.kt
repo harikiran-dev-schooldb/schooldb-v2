@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -217,6 +218,7 @@ internal data class AdminDashboard(
     val attendance: AdminAttendancePosition? = null,
     val collections: AdminCollectionsPosition? = null,
     val pendingAdmissions: Int? = null,
+    val unmarkedAttendanceToday: Int = 0,
     val dataAsOf: String? = null,
 )
 
@@ -312,6 +314,7 @@ internal class AdminDashboardViewModel : ViewModel() {
                         AdminCollectionsPosition(fees.optDouble("today"), fees.optDouble("thisMonth"),
                             fees.optInt("thisMonthPaymentCount"), fees.optDouble("outstanding"), fees.optDouble("collectionEfficiency"))
                     },
+                    unmarkedAttendanceToday = data.optInt("unmarkedAttendanceToday"),
                     pendingAdmissions = data.optInt("pendingAdmissions").takeUnless { data.isNull("pendingAdmissions") },
                     dataAsOf = data.optString("dataAsOf").takeUnless { data.isNull("dataAsOf") },
                     academicYear = data.optString("academicYearName").takeIf { it.isNotBlank() && it != "null" },
@@ -531,11 +534,16 @@ fun AdminDashboardScreen(
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isAdministrator = school.role in setOf("SUPER_ADMIN", "SCHOOL_ADMIN")
+    val pageState = rememberSaveableStateHolder()
+    val pageScope = "${school.schoolSlug}:${school.role}:$refreshKey"
     val hasDashboard = "DASHBOARD" in school.staffModules
     val hasReports = isAdministrator && "REPORTS" in school.staffModules
     var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
+    var destinationFilter by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
+    var recordSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
+    var recordId by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var selectedStudent by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var showAnnouncements by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showAnnouncementComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
@@ -543,12 +551,20 @@ fun AdminDashboardScreen(
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showGlobalSearch by remember(school.schoolSlug) { mutableStateOf(false) }
     var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
-    BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
+    fun openModule(section: String, filter: String = "") {
+        destinationFilter = filter
+        if (section == "students" && filter.isBlank()) {
+            selectedSection = null
+            selectedTab = "Students"
+        } else selectedSection = section
+    }
+    BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || recordId != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
         when {
             showAnnouncementComposer -> showAnnouncementComposer = false
             showHomeworkComposer -> showHomeworkComposer = false
             selectedTicket != null -> selectedTicket = null
             selectedStudent != null -> selectedStudent = null
+            recordId != null -> { recordId = null; recordSection = null }
             selectedSection != null -> selectedSection = null
             showAnnouncements -> showAnnouncements = false
             else -> selectedTab = "Home"
@@ -578,10 +594,12 @@ fun AdminDashboardScreen(
                 showAnnouncements = false
                 if (hasDashboard) viewModel.refresh(forceRefresh = true)
             },
-            onCreate = {
-                showAnnouncements = false
-                showAnnouncementComposer = true
-            },
+            onCreate = if (isAdministrator && "COMMUNICATION" in school.staffManagedModules) {
+                {
+                    showAnnouncements = false
+                    showAnnouncementComposer = true
+                }
+            } else null,
         )
         return
     }
@@ -597,10 +615,25 @@ fun AdminDashboardScreen(
         AdminStudentScreen(studentId, onBack = { selectedStudent = null })
         return
     }
+    val detailSection = recordSection
+    val detailId = recordId
+    if (detailSection != null && detailId != null && adminToolAllowed(detailSection, school.staffModules, isAdministrator)) {
+        pageState.SaveableStateProvider("$pageScope:record:$detailSection:$detailId") {
+            AdminRecordScreen(
+                detailSection, detailId,
+                canPublish = isAdministrator && "LEARNING" in school.staffManagedModules,
+                onBack = { recordId = null; recordSection = null },
+                onStudent = if (school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules) {
+                    { selectedStudent = it }
+                } else null,
+            )
+        }
+        return
+    }
     if (selectedSection == "command-centre") {
         if (isAdministrator) {
             PrincipalCommandCentre(school, onBack = { selectedSection = null },
-                onSection = { selectedSection = it })
+                onSection = { openModule(it) })
         } else {
             Column(Modifier.padding(20.dp)) {
                 Text("Administrator access required.")
@@ -610,7 +643,10 @@ fun AdminDashboardScreen(
         return
     }
     if (selectedSection == "admissions" && "ADMISSIONS" in school.staffModules) {
-        MobileAdmissionsScreen(school, onBack = { selectedSection = null; admissionsQuery = "" }, initialQuery = admissionsQuery)
+        pageState.SaveableStateProvider("$pageScope:admissions:$destinationFilter") {
+            MobileAdmissionsScreen(school, onBack = { selectedSection = null; admissionsQuery = "" },
+                initialQuery = admissionsQuery, initialStatus = destinationFilter)
+        }
         return
     }
     selectedSection?.let { section ->
@@ -618,16 +654,30 @@ fun AdminDashboardScreen(
             Column(Modifier.padding(20.dp)) { Text("This module is unavailable for your account."); Button(onClick = { selectedSection = null }) { Text("Back") } }
             return
         }
+        pageState.SaveableStateProvider("$pageScope:section:$section:$destinationFilter") {
         AdminSectionScreen(
             section,
+            stateKey = "$pageScope:section:$section:$destinationFilter",
+            initialStatus = destinationFilter,
+            dashboard = state.dashboard,
+            canManageExams = isAdministrator && "LEARNING" in school.staffManagedModules,
+            canDecideLeave = isAdministrator,
+            canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
             canUnlockAttendance = school.canUnlockAttendance,
             onBack = { selectedSection = null },
             onTicket = { selectedTicket = it },
             onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
+            onRecord = { kind, id ->
+                if (kind != "teachers" || isAdministrator) {
+                    recordSection = kind
+                    recordId = id
+                }
+            },
             onOpenSupport = if (section == "queries" && "SUPPORT" in school.staffModules) {
                 { com.schooldb.support.EmbeddedSupportActivity.open(supportContext, school.schoolSlug) }
             } else null,
         )
+        }
         return
     }
 
@@ -714,23 +764,33 @@ fun AdminDashboardScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
         Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "admin-tabs") { tab ->
+            pageState.SaveableStateProvider("$pageScope:tab:$tab") {
             if (tab == "Reports" && hasReports) {
-                ReportsTab(state, Modifier.padding(padding), onSelectYear = viewModel::selectReportYear) { viewModel.loadReport(forceRefresh = true) }
+                ReportsTab(
+                    state, Modifier.padding(padding), onSelectYear = viewModel::selectReportYear,
+                    onOpenExams = if ("LEARNING" in school.staffModules) { { openModule("exams") } } else null,
+                    onRetry = { viewModel.loadReport(forceRefresh = true) },
+                )
             } else if (tab == "More" || (tab == "Home" && !hasDashboard)) {
                 MoreTab(
                     school = school,
                     dashboard = state.dashboard,
                     modifier = Modifier.padding(padding),
-                    onSection = { selectedSection = it },
+                    onSection = { openModule(it) },
                     onAnnouncement = { showAnnouncements = true },
                     onHomework = { showHomeworkComposer = true },
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = { showSignOutConfirmation = true },
                 )
             } else if (tab == "Students" && "STUDENTS" in school.staffModules) {
-                AdminStudentsTab(modifier = Modifier.padding(padding), onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it })
+                AdminSectionScreen(
+                    "students", canUnlockAttendance = false, onBack = { selectedTab = "Home" },
+                    onTicket = {}, onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
+                    stateKey = "$pageScope:section:students", embedded = true, modifier = Modifier.padding(padding),
+                    canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
+                )
             } else if (tab == "Queries" && !hasDashboard && "SUPPORT" in school.staffModules) {
-                LaunchedEffect(Unit) { selectedSection = "queries"; selectedTab = "Home" }
+                LaunchedEffect(Unit) { openModule("queries"); selectedTab = "Home" }
             } else if (dashboard == null && state.loading) {
                 AdminDashboardSkeleton(Modifier.padding(padding))
             } else if (dashboard == null) {
@@ -741,19 +801,21 @@ fun AdminDashboardScreen(
                 )
             } else if (tab == "Queries") {
                 QueriesTab(dashboard, Modifier.padding(padding),
-                    onTicket = { selectedTicket = it }, onAllQueries = { selectedSection = "queries" })
+                    onTicket = { selectedTicket = it }, onAllQueries = { openModule("queries") })
             } else {
                 AdminHomeTab(
                     school = school,
                     dashboard = dashboard,
                     state = state,
                     modifier = Modifier.padding(padding),
-                    onSection = { selectedSection = it },
+                    onSection = { openModule(it) },
+                    onQueue = { section, filter -> openModule(section, filter) },
                     onQueries = { selectedTab = "Queries" },
                     onTicket = { selectedTicket = it },
                     onAnnouncements = { showAnnouncements = true },
                     onRefresh = { viewModel.refresh(forceRefresh = true) },
                 )
+            }
             }
         }
         }
@@ -764,7 +826,7 @@ fun AdminDashboardScreen(
         when (type) {
             "Student" -> if ("STUDENTS" in school.staffModules && school.role != "ACCOUNTANT") selectedStudent = resultId.removePrefix("student-")
             "Query" -> if ("SUPPORT" in school.staffModules) selectedTicket = resultId.removePrefix("query-")
-            "Admission" -> if ("ADMISSIONS" in school.staffModules) { admissionsQuery = label; selectedSection = "admissions" }
+            "Admission" -> if ("ADMISSIONS" in school.staffModules) { admissionsQuery = label; openModule("admissions") }
         }
     }
     if (showSignOutConfirmation) {
@@ -793,160 +855,6 @@ private data class AdminNavDestination(
     val label: String,
     val icon: ImageVector,
 )
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AdminStudentsTab(
-    modifier: Modifier = Modifier,
-    onStudent: (String) -> Unit,
-    viewModel: AdminSectionViewModel = viewModel(key = "admin-students-tab"),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
-    var classId by rememberSaveable { mutableStateOf("") }
-    var sectionId by rememberSaveable { mutableStateOf("") }
-    var gender by rememberSaveable { mutableStateOf("") }
-    var rte by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(query, classId, sectionId, gender, rte) {
-        delay(if (query.isBlank()) 0 else 350)
-        viewModel.load("students", page = 1, query = query, classId = classId,
-            sectionId = sectionId, gender = gender, isRte = rte)
-    }
-
-    PullToRefreshBox(
-        isRefreshing = state.loading && state.rows.isNotEmpty(),
-        onRefresh = { viewModel.load("students", state.page, query, classId = classId,
-            sectionId = sectionId, gender = gender, isRte = rte, forceRefresh = true) },
-        modifier = modifier.fillMaxSize(),
-    ) {
-        when {
-            state.loading && state.rows.isEmpty() -> AdminSectionSkeleton()
-            state.error != null && state.rows.isEmpty() -> Column(
-                Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(state.error ?: "Could not load students", color = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { viewModel.load("students", query = query, classId = classId,
-                    sectionId = sectionId, gender = gender, isRte = rte, forceRefresh = true) }) { Text("Try again") }
-            }
-            else -> LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it.take(100) },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search name, admission no. or phone") },
-                        leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                                Icon(Lucide.X, contentDescription = "Clear search")
-                            }
-                        },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.large,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = AdminWebIndigo,
-                            unfocusedBorderColor = AdminWebBorder,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                        ),
-                    )
-                }
-                item {
-                    StudentDirectoryFilters(
-                        state = state,
-                        classId = classId,
-                        sectionId = sectionId,
-                        gender = gender,
-                        rte = rte,
-                        onClass = { nextClassId ->
-                            classId = nextClassId
-                            if (state.studentSections.none { it.id == sectionId && (nextClassId.isBlank() || it.classId == nextClassId) }) {
-                                sectionId = ""
-                            }
-                        },
-                        onSection = { sectionId = it },
-                        onGender = { gender = it },
-                        onRte = { rte = it },
-                    )
-                }
-                item {
-                    Text(
-                        "${state.total} students",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = AdminWebSlate,
-                    )
-                }
-                items(state.rows, key = { it.id }) { student ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onStudent(student.id) },
-                        color = Color.White,
-                        shadowElevation = 1.dp,
-                        border = BorderStroke(1.dp, AdminWebBorder),
-                        shape = MaterialTheme.shapes.large,
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(17.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                modifier = Modifier.size(44.dp),
-                                shape = CircleShape,
-                                color = AdminWebTint,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        student.title.trim().take(1).uppercase().ifBlank { "S" },
-                                        color = AdminWebIndigo,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(student.title, fontWeight = FontWeight.Bold,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (student.subtitle.isNotBlank()) Text(student.subtitle,
-                                    style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
-                                if (student.detail.isNotBlank()) Text(student.detail,
-                                    style = MaterialTheme.typography.bodySmall, color = AdminWebSlate,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Icon(Lucide.ArrowRight, contentDescription = null,
-                                tint = AdminWebSlate, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-                if (state.total > state.pageSize) item {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Button(
-                            onClick = { viewModel.load("students", state.page - 1, query, classId = classId,
-                                sectionId = sectionId, gender = gender, isRte = rte) },
-                            enabled = !state.loading && state.page > 1,
-                        ) { Text("Previous") }
-                        Text("Page ${state.page}", style = MaterialTheme.typography.bodySmall,
-                            color = AdminWebSlate)
-                        Button(
-                            onClick = { viewModel.load("students", state.page + 1, query, classId = classId,
-                                sectionId = sectionId, gender = gender, isRte = rte) },
-                            enabled = !state.loading && state.page * state.pageSize < state.total,
-                        ) { Text("Next") }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun PremiumAdminNavigation(
@@ -1103,8 +1011,15 @@ private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier
     WorkspaceMetric(label, value.toString(), modifier)
 
 @Composable
-private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (String) -> Unit, onRetry: () -> Unit) {
+private fun ReportsTab(
+    state: AdminUiState,
+    modifier: Modifier,
+    onSelectYear: (String) -> Unit,
+    onOpenExams: (() -> Unit)?,
+    onRetry: () -> Unit,
+) {
     val report = state.report
+    var reportSection by rememberSaveable { mutableStateOf("Overview") }
     var decisionExpanded by rememberSaveable { mutableStateOf(false) }
     if (report == null) {
         if (state.reportLoading || state.reportError == null) {
@@ -1151,19 +1066,22 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                             Text("Refresh")
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Attendance", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            formatPercent(report.attendancePercentage),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                    }
+
+                }
+            }
+        }
+        if (report.academicYears.isNotEmpty()) item {
+            com.schooldb.mobile.ui.WorkspaceOptionPicker(
+                "Academic year", report.academicYearId,
+                report.academicYears.map { it.id to it.name },
+                modifier = Modifier.fillMaxWidth(), onSelect = onSelectYear,
+            )
+        }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Overview", "Attendance", "Fees", "Academics", "Operations").forEach { label ->
+                    androidx.compose.material3.FilterChip(selected = reportSection == label,
+                        onClick = { reportSection = label }, label = { Text(label) })
                 }
             }
         }
@@ -1172,7 +1090,7 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                 TextButton(onClick = onRetry, enabled = !state.reportLoading) { Text("Refresh report") }
             }
         }
-        if (report.decisionMetrics.isNotEmpty()) item {
+        if (reportSection == "Overview" && report.decisionMetrics.isNotEmpty()) item {
             ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
                 if (decisionExpanded) Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     report.decisionMetrics.forEach { metric ->
@@ -1190,17 +1108,7 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                 }
             }
         }
-        if (report.academicYears.isNotEmpty()) item {
-            ReportPanel("Academic year", "Select a historical or current year") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    report.academicYears.forEach { year ->
-                        androidx.compose.material3.FilterChip(selected = year.id == report.academicYearId, enabled = !state.reportLoading, onClick = { onSelectYear(year.id) }, label = { Text(year.name + if (year.active) " · Current" else "") })
-                    }
-                }
-                if (state.reportLoading) Text("Loading selected year…", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (report.multiYearMetrics.isNotEmpty()) item {
+        if (reportSection == "Overview" && report.multiYearMetrics.isNotEmpty()) item {
             ReportPanel("Year-on-year intelligence", report.multiYearTitle + " · equal academic-year reporting periods") {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     report.multiYearMetrics.forEach { metric ->
@@ -1213,20 +1121,20 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                 }
             }
         }
-        item { SectionHeading("Key indicators") }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (reportSection == "Overview") item { SectionHeading("Key indicators") }
+        if (reportSection in setOf("Overview", "Attendance")) item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReportMetric("Students", report.students.toString(), Modifier.weight(1f))
             ReportMetric("Attendance", formatPercent(report.attendancePercentage), Modifier.weight(1f))
         } }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (reportSection in setOf("Overview", "Fees")) item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReportMetric("Collected", formatMoney(report.feesCollected), Modifier.weight(1f))
             ReportMetric("Outstanding", formatMoney(report.feesOutstanding), Modifier.weight(1f))
         } }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (reportSection in setOf("Overview", "Academics")) item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ReportMetric("Exam average", formatPercent(report.examAverage), Modifier.weight(1f))
             ReportMetric("Pass rate", formatPercent(report.passRate), Modifier.weight(1f))
         } }
-        item {
+        if (reportSection == "Attendance") item {
             ReportPanel("Attendance trend", "Absentees in the last seven reporting days") {
                 ReportBars(report.dailyAbsences.takeLast(7).map { it.date.takeLast(5) to it.absent.toDouble() },
                     suffix = "")
@@ -1237,12 +1145,12 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item {
+        if (reportSection == "Attendance") item {
             ReportPanel("Student distribution", "Current enrollment by class") {
                 ReportBars(report.classes.map { it.name to it.value.toDouble() }, suffix = "")
             }
         }
-        item {
+        if (reportSection == "Fees") item {
             ReportPanel("Fee position", "Payments against assigned fees") {
                 Text("${report.feePayments} successful payments",
                     style = MaterialTheme.typography.bodyMedium)
@@ -1254,21 +1162,19 @@ private fun ReportsTab(state: AdminUiState, modifier: Modifier, onSelectYear: (S
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item {
+        if (reportSection == "Academics") item {
             ReportPanel("Academic performance", "Exam marks in this period") {
                 ReportBars(report.subjects, maximum = 100.0, suffix = "%")
+                if (onOpenExams != null) TextButton(onClick = onOpenExams) { Text("Open class and subject results") }
                 Spacer(Modifier.height(8.dp))
                 Text("${report.homework} homework assignments published",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (reportSection == "Operations") item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AdminMetric("Overdue library", report.overdueLoans, Modifier.weight(1f))
             AdminMetric("Transport assigned", report.transportAssignments, Modifier.weight(1f))
-        } }
-        item { Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), enabled = !state.reportLoading) {
-            Text("Refresh report")
         } }
         if (state.reportLoading) item { CircularProgressIndicator() }
         state.reportError?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
@@ -1348,13 +1254,13 @@ private fun MoreTab(
         AdminTool("Teachers", "TEAM", "Faculty directory and allocations", Lucide.BriefcaseBusiness, "teachers", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
         AdminTool("Classes", "ACADEMICS", "Classes, sections and strength", Lucide.School, "classes", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Homework", "ACADEMICS", "Publish work to a class or section", Lucide.BookOpenCheck, "homework", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Fees", "FINANCE", "Payments and outstanding balances", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
+        AdminTool("Payment history", "FINANCE", "Payments and receipts", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Leave", "APPROVALS", "Review requests that need action", Lucide.ClipboardCheck, "leave", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Timetable", "PLANNING", "The live academic schedule", Lucide.CalendarClock, "timetable", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Exams", "ASSESSMENT", "Schedules, marks and results", Lucide.BookOpenCheck, "exams", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
         AdminTool("Calendar", "SCHOOL LIFE", "Events, holidays and milestones", Lucide.CalendarRange, "calendar", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Announcements", "COMMUNICATION", "Send targeted school updates", Lucide.Megaphone, "announcements", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Fee collection", "COLLECTIONS", "Pending installments and follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
+        AdminTool("Outstanding fees", "COLLECTIONS", "Pending installments and follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Admissions", "GROWTH", "New applications and onboarding", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
         AdminTool("Library", "RESOURCES", "Books, copies and shelf records", Lucide.Library, "library", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
         AdminTool("Transport", "OPERATIONS", "Routes, vehicles and student assignments", Lucide.Bus, "transport", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
@@ -1362,9 +1268,27 @@ private fun MoreTab(
         AdminTool("Birthdays", "SCHOOL LIFE", "Upcoming student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
         AdminTool("Principal command centre", "LIVE REVIEW", "Approvals, interventions and parent–teacher conversations", Lucide.ClipboardCheck, "command-centre", listOf(Color(0xFF818CF8), Color(0xFF4338CA))),
         AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
+        AdminTool("Staff & attendance", "STAFF", "Review staff attendance", Lucide.BriefcaseBusiness, "staff", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Review check-ins and checkout status", Lucide.UserRoundSearch, "visitors", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Student health", "FRONT OFFICE", "Review clinic visits", Lucide.Activity, "health", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Student pickup", "FRONT OFFICE", "Review authorized pickups", Lucide.Bus, "pickup", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Maintenance tickets", "FRONT OFFICE", "Review facility issues", Lucide.CircleAlert, "maintenance", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Parent queries", "SUPPORT", "Review parent and school support requests", Lucide.MessageSquareText, "queries", listOf(AdminWebTint, AdminWebIndigo)),
     )
     val enabledTools = tools.filter { adminToolAllowed(it.destination, school.staffModules, true) }
-        .sortedBy { when (it.destination) { "admissions" -> 0; "command-centre" -> 1; "workflows" -> 2; else -> 3 } }
+    val navigationGroups = listOf(
+        "Reports & insights" to listOf("command-centre"),
+        "People" to listOf("students", "teachers", "birthdays"),
+        "Admissions" to listOf("admissions"),
+        "Attendance" to listOf("attendance", "leave"),
+        "Fees" to listOf("fees", "fee-collection"),
+        "Timetable" to listOf("timetable"),
+        "Academic setup" to listOf("classes"),
+        "Learning" to listOf("homework", "exams"),
+        "School operations" to listOf("staff", "workflows", "library", "transport", "inventory",
+            "visitors", "health", "pickup", "maintenance"),
+        "Communication" to listOf("announcements", "calendar", "queries"),
+    )
     var search by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     val filteredTools = enabledTools.filter { search.isBlank() || it.label.contains(search.trim(), true) || it.description.contains(search.trim(), true) }
     LazyColumn(
@@ -1375,7 +1299,6 @@ private fun MoreTab(
         item {
             SchoolCommandHero(school, dashboard, enabledTools.size)
         }
-        if (dashboard != null && school.staffModules.containsAll(listOf("CALENDAR", "SUPPORT", "COMMUNICATION"))) item { DecisionCommandPanel(dashboard, onSection) }
         item {
             OutlinedTextField(
                 value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(),
@@ -1384,12 +1307,15 @@ private fun MoreTab(
                 leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
             )
         }
-        items(filteredTools, key = { it.destination }) { tool ->
-            WideAdminTool(tool) { destination ->
-                when (destination) {
-                    "homework" -> onHomework()
-                    "announcements" -> onAnnouncement()
-                    else -> onSection(destination)
+        navigationGroups.forEach { (group, destinations) ->
+            val entries = destinations.mapNotNull { destination -> filteredTools.firstOrNull { it.destination == destination } }
+            if (entries.isNotEmpty()) item(key = group) {
+                AdminToolGroup(group, entries) { destination ->
+                    when (destination) {
+                        "homework" -> onHomework()
+                        "announcements" -> onAnnouncement()
+                        else -> onSection(destination)
+                    }
                 }
             }
         }
@@ -1397,6 +1323,17 @@ private fun MoreTab(
         item { PremiumSectionTitle("Account", "Manage the administrator signed in on this device") }
         item { AdminAccountActions(school, onSwitchAccount, onSignOut) }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun AdminToolGroup(title: String, tools: List<AdminTool>, onSection: (String) -> Unit) {
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        WorkspaceHeading(title, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
+        tools.forEachIndexed { index, tool ->
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            WorkspaceActionRow(tool.icon, tool.label, tool.description) { onSection(tool.destination) }
+        }
     }
 }
 
@@ -1536,29 +1473,6 @@ private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?,
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             WorkspaceHeading(school.schoolName, school.userName)
             WorkspaceBadge("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""))
-        }
-    }
-}
-
-@Composable
-private fun DecisionCommandPanel(dashboard: AdminDashboard, onSection: (String) -> Unit) {
-    val supportAttention = dashboard.urgentTickets + dashboard.openTickets + dashboard.inProgressTickets
-    val totalAttention = dashboard.pendingLeaveRequests + supportAttention
-    WorkspaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WorkspaceHeading(
-                "Decision brief",
-                if (totalAttention == 0) "No open approvals or support tickets" else "$totalAttention items need attention",
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WorkspaceMetric("Approvals", dashboard.pendingLeaveRequests.toString(), Modifier.weight(1f))
-                WorkspaceMetric("Support", supportAttention.toString(), Modifier.weight(1f))
-                WorkspaceMetric("Unread", dashboard.unreadAnnouncements.toString(), Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onSection("leave") }) { Text("View approvals") }
-                TextButton(onClick = { onSection("queries") }) { Text("View queries") }
-            }
         }
     }
 }

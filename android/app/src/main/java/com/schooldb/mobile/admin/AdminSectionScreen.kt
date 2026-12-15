@@ -83,7 +83,9 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import org.json.JSONObject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
@@ -147,6 +149,7 @@ internal data class AdminListRow(
     val detail: String,
     val status: String,
     val locked: Boolean = false,
+    val studentId: String? = null,
 )
 
 internal data class AdminStudentClass(
@@ -160,7 +163,23 @@ internal data class AdminStudentSection(
     val classId: String,
 )
 
+internal data class AdminSectionYear(val id: String, val name: String, val active: Boolean)
+internal data class AdminSectionMetric(val label: String, val value: String)
+
+private val sectionFilters = mapOf(
+    "attendance" to listOf("ALL" to "All sessions", "TODAY" to "Today", "UNMARKED" to "Unmarked today", "LOCKED" to "Locked", "OPEN" to "Open"),
+    "leave" to listOf("ALL" to "All requests", "PENDING" to "Pending", "APPROVED" to "Approved", "REJECTED" to "Rejected", "CANCELLED" to "Cancelled"),
+    "fees" to listOf("ALL" to "All payments", "TODAY" to "Today"),
+    "fee-collection" to listOf("ALL" to "All outstanding", "OVERDUE" to "Overdue"),
+    "exams" to listOf("ALL" to "All exams", "DRAFT" to "Draft", "PUBLISHED" to "Scheduled", "COMPLETED" to "Results published", "CANCELLED" to "Cancelled"),
+    "calendar" to listOf("UPCOMING" to "Upcoming", "PAST" to "Past", "ALL" to "All events"),
+    "queries" to listOf("ALL" to "All queries", "ACTIVE" to "Active", "RESOLVED" to "Resolved", "CLOSED" to "Closed"),
+)
+
 internal data class AdminSectionState(
+    val years: List<AdminSectionYear> = emptyList(),
+    val metrics: List<AdminSectionMetric> = emptyList(),
+    val selectedYearId: String = "",
     val rows: List<AdminListRow> = emptyList(),
     val total: Int = 0,
     val page: Int = 1,
@@ -177,6 +196,7 @@ internal class AdminSectionViewModel : ViewModel() {
     private val api = AuthenticatedApiClient()
     private val mutableState = MutableStateFlow(AdminSectionState())
     val state = mutableState.asStateFlow()
+    private var loadJob: Job? = null
 
     fun load(
         section: String,
@@ -187,17 +207,23 @@ internal class AdminSectionViewModel : ViewModel() {
         sectionId: String = "",
         gender: String = "",
         isRte: String = "",
+        status: String = "ALL",
+        academicYearId: String = "",
         forceRefresh: Boolean = false,
     ) {
+        loadJob?.cancel()
         mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) {
-                    val encoded = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8.toString())
-                    val encodedPeriod = URLEncoder.encode(period, StandardCharsets.UTF_8.toString())
-                    val encodedClassId = URLEncoder.encode(classId, StandardCharsets.UTF_8.toString())
-                    val encodedSectionId = URLEncoder.encode(sectionId, StandardCharsets.UTF_8.toString())
-                    api.get("api/v1/mobile/admin/sections?section=$section&page=$page&q=$encoded&period=$encodedPeriod&classId=$encodedClassId&sectionId=$encodedSectionId&gender=$gender&isRte=$isRte",
+                    val parameters = mapOf(
+                        "section" to section, "page" to page.toString(), "q" to query.trim(), "period" to period,
+                        "classId" to classId, "sectionId" to sectionId, "gender" to gender, "isRte" to isRte,
+                        "status" to status, "academicYearId" to academicYearId,
+                    ).entries.joinToString("&") { (key, value) ->
+                        "$key=${URLEncoder.encode(value, StandardCharsets.UTF_8.toString())}"
+                    }
+                    api.get("api/v1/mobile/admin/sections?$parameters",
                         cacheTtlMillis = 120_000L, forceRefresh = forceRefresh)
                 }
                 val items = data.getJSONArray("rows")
@@ -213,8 +239,22 @@ internal class AdminSectionViewModel : ViewModel() {
                             detail = item.optString("detail"),
                             status = item.optString("status"),
                             locked = item.optBoolean("locked"),
+                            studentId = item.optString("studentId").takeUnless { item.isNull("studentId") },
                         )
                     },
+                    years = data.optJSONArray("years")?.let { years ->
+                        (0 until years.length()).map { index ->
+                            val year = years.getJSONObject(index)
+                            AdminSectionYear(year.getString("id"), year.getString("name"), year.optBoolean("active"))
+                        }
+                    }.orEmpty(),
+                    metrics = data.optJSONArray("summary")?.let { metrics ->
+                        (0 until metrics.length()).map { index ->
+                            val metric = metrics.getJSONObject(index)
+                            AdminSectionMetric(metric.getString("label"), metric.getString("value"))
+                        }
+                    }.orEmpty(),
+                    selectedYearId = data.optString("selectedYearId").takeUnless { data.isNull("selectedYearId") }.orEmpty(),
                     total = data.optInt("total"),
                     page = data.optInt("page", page),
                     pageSize = data.optInt("pageSize", 20),
@@ -235,6 +275,8 @@ internal class AdminSectionViewModel : ViewModel() {
                             )
                         },
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 mutableState.value = mutableState.value.copy(
                     loading = false,
@@ -252,8 +294,7 @@ internal class AdminSectionViewModel : ViewModel() {
         requestId: String,
         decision: String,
         note: String,
-        page: Int,
-        query: String,
+        reload: () -> Unit,
     ) {
         if (mutableState.value.savingId != null) return
         mutableState.value = mutableState.value.copy(
@@ -279,7 +320,7 @@ internal class AdminSectionViewModel : ViewModel() {
                         "Leave request rejected. A parent and student notification was created."
                     },
                 )
-                load("leave", page, query, forceRefresh = true)
+                reload()
             } catch (error: Exception) {
                 mutableState.value = mutableState.value.copy(
                     savingId = null,
@@ -295,8 +336,7 @@ internal class AdminSectionViewModel : ViewModel() {
 
     fun unlockAttendance(
         sessionId: String,
-        page: Int,
-        query: String,
+        reload: () -> Unit,
     ) {
         if (mutableState.value.savingId != null) return
         mutableState.value = mutableState.value.copy(
@@ -313,7 +353,7 @@ internal class AdminSectionViewModel : ViewModel() {
                     savingId = null,
                     actionMessage = "Attendance unlocked for correction.",
                 )
-                load("attendance", page, query, forceRefresh = true)
+                reload()
             } catch (error: Exception) {
                 mutableState.value = mutableState.value.copy(
                     savingId = null,
@@ -330,15 +370,24 @@ internal class AdminSectionViewModel : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdminSectionScreen(
+internal fun AdminSectionScreen(
     section: String,
     canUnlockAttendance: Boolean,
     onBack: () -> Unit,
     onTicket: (String) -> Unit,
     onStudent: (String) -> Unit,
     onOpenSupport: (() -> Unit)? = null,
+    stateKey: String = section,
+    initialStatus: String = "",
+    embedded: Boolean = false,
+    modifier: Modifier = Modifier,
+    dashboard: AdminDashboard? = null,
+    onRecord: ((String, String) -> Unit)? = null,
+    canManageExams: Boolean = false,
+    canDecideLeave: Boolean = false,
+    canOpenStudents: Boolean = false,
 ) {
-    val viewModel: AdminSectionViewModel = viewModel(key = "admin-section-$section")
+    val viewModel: AdminSectionViewModel = viewModel(key = "admin-section-$stateKey")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val title = sectionTitles[section] ?: "School data"
     var query by rememberSaveable(section) { mutableStateOf("") }
@@ -346,26 +395,36 @@ fun AdminSectionScreen(
     var studentSectionId by rememberSaveable(section) { mutableStateOf("") }
     var studentGender by rememberSaveable(section) { mutableStateOf("") }
     var studentRte by rememberSaveable(section) { mutableStateOf("") }
-    var statusFilter by rememberSaveable(section) { mutableStateOf("ALL") }
+    var statusFilter by rememberSaveable(section) { mutableStateOf(initialStatus.ifBlank { if (section == "calendar") "UPCOMING" else "ALL" }) }
+    var academicYearId by rememberSaveable(section) { mutableStateOf("") }
+    var requestedPage by rememberSaveable(section) { mutableStateOf(1) }
     var birthdayPeriod by rememberSaveable(section) { mutableStateOf("TODAY") }
     var decisionRequest by rememberSaveable(section) { mutableStateOf<String?>(null) }
     var decisionType by rememberSaveable(section) { mutableStateOf("APPROVED") }
     var decisionNote by rememberSaveable(section) { mutableStateOf("") }
     var unlockRequestId by rememberSaveable(section) { mutableStateOf<String?>(null) }
     val unlockRequest = state.rows.firstOrNull { it.id == unlockRequestId }
-    val statuses = state.rows.map { it.status }.filter(String::isNotBlank).distinct().sorted()
-    val visibleRows = if (section == "birthdays" || statusFilter == "ALL") {
-        state.rows
-    } else {
-        state.rows.filter { it.status == statusFilter }
-    }
+    val statuses = sectionFilters[section].orEmpty()
+    val visibleRows = state.rows
     val period = if (section == "birthdays") birthdayPeriod else ""
-    BackHandler(onBack = onBack)
-    LaunchedEffect(section, query, birthdayPeriod, studentClassId, studentSectionId, studentGender, studentRte) {
-        delay(if (query.isBlank()) 0 else 350)
-        statusFilter = "ALL"
-        viewModel.load(section, 1, query, period = period, classId = studentClassId,
-            sectionId = studentSectionId, gender = studentGender, isRte = studentRte)
+    fun load(force: Boolean = false) = viewModel.load(
+        section, requestedPage, query, period, studentClassId, studentSectionId, studentGender, studentRte,
+        status = statusFilter, academicYearId = academicYearId, forceRefresh = force,
+    )
+    BackHandler(enabled = !embedded, onBack = onBack)
+    LaunchedEffect(section, query, period, studentClassId, studentSectionId, studentGender, studentRte,
+        statusFilter, academicYearId, requestedPage) {
+        if (query.isNotBlank()) delay(300)
+        load()
+    }
+
+    var createExam by rememberSaveable(section) { mutableStateOf(false) }
+    if (createExam && canManageExams) {
+        CreateAdminExamDialog(state.years, academicYearId, onClose = { createExam = false }) {
+            createExam = false
+            statusFilter = "ALL"
+            if (requestedPage == 1) load(true) else requestedPage = 1
+        }
     }
 
     if (decisionRequest != null) {
@@ -425,7 +484,7 @@ fun AdminSectionScreen(
                 Button(
                     onClick = {
                         decisionRequest?.let {
-                            viewModel.decideLeave(it, decisionType, decisionNote, state.page, query)
+                            viewModel.decideLeave(it, decisionType, decisionNote) { load(true) }
                         }
                         decisionRequest = null
                         decisionNote = ""
@@ -468,7 +527,7 @@ fun AdminSectionScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.unlockAttendance(session.id, state.page, query)
+                        viewModel.unlockAttendance(session.id) { load(true) }
                         unlockRequestId = null
                     },
                     enabled = state.savingId == null,
@@ -486,18 +545,16 @@ fun AdminSectionScreen(
         )
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
-        Column {
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+        if (!embedded) Column {
         AdminPremiumPageHeader(
             title = title,
             subtitle = sectionDescriptions[section] ?: "School records in this section",
-            eyebrow = "SCHOOL OPERATIONS",
             onBack = onBack,
             actionIcon = Lucide.RefreshCw,
             actionDescription = "Refresh $title",
             actionEnabled = !state.loading,
-            onAction = { viewModel.load(section, state.page, query, period = period, classId = studentClassId,
-                sectionId = studentSectionId, gender = studentGender, isRte = studentRte, forceRefresh = true) },
+            onAction = { load(true) },
         )
         if (section == "queries" && onOpenSupport != null) {
             Button(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
@@ -508,8 +565,7 @@ fun AdminSectionScreen(
     }) { padding ->
         PullToRefreshBox(
             isRefreshing = state.loading && state.rows.isNotEmpty(),
-            onRefresh = { viewModel.load(section, state.page, query, period = period, classId = studentClassId,
-                sectionId = studentSectionId, gender = studentGender, isRte = studentRte, forceRefresh = true) },
+            onRefresh = { load(true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
         if (state.loading && state.rows.isEmpty()) {
@@ -519,8 +575,7 @@ fun AdminSectionScreen(
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.error ?: "Could not load", color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { viewModel.load(section, 1, query, period = period, classId = studentClassId,
-                    sectionId = studentSectionId, gender = studentGender, isRte = studentRte, forceRefresh = true) }) { Text("Try again") }
+                Button(onClick = { load(true) }) { Text("Try again") }
             }
         } else {
             LazyColumn(Modifier.fillMaxSize(),
@@ -528,12 +583,12 @@ fun AdminSectionScreen(
                 item {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it.take(100) },
+                        onValueChange = { query = it.take(100); requestedPage = 1 },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(if (section == "students") "Search name, admission no. or phone" else "Search $title") },
                         leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
                         trailingIcon = {
-                            if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                            if (query.isNotEmpty()) IconButton(onClick = { query = ""; requestedPage = 1 }) {
                                 Icon(Lucide.X, contentDescription = "Clear search")
                             }
                         },
@@ -555,14 +610,15 @@ fun AdminSectionScreen(
                         gender = studentGender,
                         rte = studentRte,
                         onClass = { nextClassId ->
+                            requestedPage = 1
                             studentClassId = nextClassId
                             if (state.studentSections.none { it.id == studentSectionId && (nextClassId.isBlank() || it.classId == nextClassId) }) {
                                 studentSectionId = ""
                             }
                         },
-                        onSection = { studentSectionId = it },
-                        onGender = { studentGender = it },
-                        onRte = { studentRte = it },
+                        onSection = { studentSectionId = it; requestedPage = 1 },
+                        onGender = { studentGender = it; requestedPage = 1 },
+                        onRte = { studentRte = it; requestedPage = 1 },
                     )
                 }
                 if (section == "birthdays") item {
@@ -575,7 +631,7 @@ fun AdminSectionScreen(
                         ).forEach { (value, label) ->
                             FilterChip(
                                 selected = birthdayPeriod == value,
-                                onClick = { birthdayPeriod = value },
+                                onClick = { birthdayPeriod = value; requestedPage = 1 },
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = Color.White,
@@ -591,39 +647,52 @@ fun AdminSectionScreen(
                             )
                         }
                     }
-                } else if (statuses.size > 1) item {
+                } else if (statuses.isNotEmpty()) item {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("ALL") .plus(statuses).forEach { status ->
+                        statuses.forEach { (status, label) ->
                             FilterChip(
                                 selected = statusFilter == status,
-                                onClick = { statusFilter = status },
-                                label = { Text(status.replace('_', ' ')) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color.White,
-                                    selectedContainerColor = Color(0xFFEEF2FF),
-                                    selectedLabelColor = AdminWebIndigo,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = statusFilter == status,
-                                    borderColor = AdminWebBorder,
-                                    selectedBorderColor = Color(0xFFC7D2FE),
-                                ),
+                                onClick = { statusFilter = status; requestedPage = 1 },
+                                label = { Text(label) },
                             )
                         }
                     }
                 }
+                if (state.years.isNotEmpty()) item {
+                    val defaultsToCurrent = section in setOf("fees", "fee-collection", "timetable")
+                    val options = state.years.map { it.id to (it.name + if (it.active) " · Active" else "") }
+                    StudentFilterDropdown(
+                        "Academic year",
+                        if (defaultsToCurrent) options else listOf("" to "All academic years") + options,
+                        academicYearId.ifBlank { state.selectedYearId },
+                        onSelect = { academicYearId = it; requestedPage = 1 },
+                    )
+                }
+                if (section == "exams" && canManageExams && state.years.isNotEmpty()) item {
+                    Button(onClick = { createExam = true }) { Text("Create exam") }
+                }
+                if (state.metrics.isNotEmpty()) item {
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            state.metrics.forEach { metric ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Text(metric.label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(metric.value, style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (section == "attendance" && dashboard != null) item {
+                    Text("${dashboard.attendanceSessionsToday} sessions recorded today",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 item {
-                    Text(if (section == "birthdays") {
-                        "${state.total} ${if (state.total == 1) "birthday" else "birthdays"}"
-                    } else if (statusFilter == "ALL") {
-                        "${state.total} records"
-                    } else {
-                        "${visibleRows.size} shown"
-                    },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = AdminWebSlate)
+                    Text(
+                        if (section == "students") "${state.total} students" else "${state.total} records",
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 state.actionMessage?.let { message ->
                     item {
@@ -664,7 +733,10 @@ fun AdminSectionScreen(
                 items(visibleRows, key = { it.id }) { row ->
                     val rowModifier = when (section) {
                         "queries" -> Modifier.clickable { onTicket(row.id) }
-                        "students" -> Modifier.clickable { onStudent(row.id) }
+                        "students" -> if (canOpenStudents) Modifier.clickable { onStudent(row.id) } else Modifier
+                        "exams", "fees", "attendance", "teachers", "classes" ->
+                            if (onRecord == null) Modifier else Modifier.clickable { onRecord(section, row.id) }
+                        "fee-collection" -> if (canOpenStudents && row.studentId != null) Modifier.clickable { onStudent(row.studentId) } else Modifier
                         else -> Modifier
                     }
                     WorkspaceCard(rowModifier.fillMaxWidth()) {
@@ -673,7 +745,10 @@ fun AdminSectionScreen(
                                 Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (row.status.isNotBlank()) {
-                                    WorkspaceBadge(row.status.replace('_', ' '))
+                                    WorkspaceBadge(
+                                        row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                        isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
+                                    )
                                 }
                             }
                             if (row.subtitle.isNotBlank()) Text(row.subtitle,
@@ -718,7 +793,7 @@ fun AdminSectionScreen(
                                     )
                                 }
                             }
-                            if (section == "leave" && row.status == "PENDING") {
+                            if (section == "leave" && canDecideLeave && row.status == "PENDING") {
                                 Spacer(Modifier.height(14.dp))
                                 Row(
                                     Modifier.fillMaxWidth(),
@@ -757,17 +832,15 @@ fun AdminSectionScreen(
                         }
                     }
                 }
-                item {
+                if (state.page > 1 || state.total > state.pageSize) item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { viewModel.load(section, state.page - 1, query, period = period, classId = studentClassId,
-                            sectionId = studentSectionId, gender = studentGender, isRte = studentRte) },
+                        OutlinedButton(onClick = { requestedPage = state.page - 1 },
                             enabled = !state.loading && state.page > 1,
                             shape = RoundedCornerShape(14.dp)) { Text("Previous") }
                         Text("Page ${state.page} of ${((state.total + state.pageSize - 1) / state.pageSize).coerceAtLeast(1)}",
                             style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
-                        OutlinedButton(onClick = { viewModel.load(section, state.page + 1, query, period = period, classId = studentClassId,
-                            sectionId = studentSectionId, gender = studentGender, isRte = studentRte) },
+                        OutlinedButton(onClick = { requestedPage = state.page + 1 },
                             enabled = !state.loading && state.page * state.pageSize < state.total,
                             shape = RoundedCornerShape(14.dp)) { Text("Next") }
                     }
