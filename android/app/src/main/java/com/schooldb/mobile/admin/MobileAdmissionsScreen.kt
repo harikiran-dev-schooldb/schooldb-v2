@@ -1,7 +1,5 @@
 package com.schooldb.mobile.admin
 
-import com.schooldb.mobile.ui.WorkspaceCard
-import com.schooldb.mobile.ui.WorkspaceHeading
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -121,21 +119,32 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
         LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if (view == "overview") {
                 item {
-                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WorkspaceHeading("Admissions overview")
+                            AdminHeading("Admissions overview")
                             val counts = data?.optJSONObject("counts")
                             val applications = counts?.optJSONObject("applications")
                             if (admin && counts != null) {
                                 val awaiting = (applications?.optInt("SUBMITTED") ?: 0) + (applications?.optInt("UNDER_REVIEW") ?: 0)
-                                Text("$awaiting applications need review")
-                                Button(onClick = { applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1 }) { Text("Review applications") }
-                                Text("${counts.optInt("pendingFollowups")} pending follow-ups")
-                                TextButton(onClick = { view = "followups"; page = 1 }) { Text("Open follow-ups") }
-                                WorkspaceHeading("Application stages")
-                                listOf("SUBMITTED", "UNDER_REVIEW", "APPROVED", "WAITLISTED", "REJECTED", "CONVERTED").forEach { stage ->
-                                    TextButton(onClick = { applicationStatus = stage; view = "applications"; page = 1 }) {
-                                        Text("${label(stage)} · ${applications?.optInt(stage) ?: 0}")
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    AdminMetric("Needs review", awaiting.toString(), Modifier.weight(1f))
+                                    AdminMetric("Follow-ups", counts.optInt("pendingFollowups").toString(), Modifier.weight(1f))
+                                }
+                                Button(onClick = { applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Review applications") }
+                                TextButton(onClick = { view = "followups"; page = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Open follow-ups") }
+                                AdminHeading("Application stages")
+                                listOf("SUBMITTED", "UNDER_REVIEW", "APPROVED", "WAITLISTED", "REJECTED", "CONVERTED").chunked(2).forEach { stages ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        stages.forEach { stage ->
+                                            Surface(onClick = { applicationStatus = stage; view = "applications"; page = 1 },
+                                                modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                                                color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Text((applications?.optInt(stage) ?: 0).toString(), style = MaterialTheme.typography.titleLarge)
+                                                    Text(label(stage), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             } else if (!busy) {
@@ -147,7 +156,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             } else if (view == "fees") {
                 items(classes) { cls ->
                     val fee=activeYear?.optJSONObject("planning")?.optJSONObject(cls.string("id"))
-                    WorkspaceCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+                    AdminCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
                         Text(cls.string("name"),style=MaterialTheme.typography.titleMedium)
                         Text("Term fee: "+(fee?.takeIf{it.has("termFee")}?.optString("termFee")?.let{"₹"+it}?:"Not configured"))
                         Text("Annual fees: "+(fee?.takeIf{it.has("annualFees")}?.optString("annualFees")?.let{"₹"+it}?:"Not configured"))
@@ -158,12 +167,12 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             } else if (view == "guide") {
                 item { Text("Admissions workflow",style=MaterialTheme.typography.titleMedium); Text("1. Choose an enabled academic year.\n2. Record enquiry and check age eligibility.\n3. Create application, arrange entrance and interview.\n4. Review documents and update status.\n5. Schedule parent follow-ups.\n6. Close unsuccessful enquiries with a reason. Administrators can restore them.") }
             } else if (view == "alerts") {
-                items(admissionAlerts,key={it.string("id")}) { alert -> ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(alert.string("title"),style=MaterialTheme.typography.titleMedium); Text(alert.string("body")); if(!alert.optBoolean("read")) TextButton(enabled=!busy,onClick={save("api/v1/notifications",JSONObject().put("schoolSlug",school.schoolSlug).put("announcementId",alert.string("id")).put("read",true),true)}) { Text("Mark read") } } } }
+                items(admissionAlerts,key={it.string("id")}) { alert -> AdminCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(alert.string("title"),style=MaterialTheme.typography.titleMedium); Text(alert.string("body")); if(!alert.optBoolean("read")) TextButton(enabled=!busy,onClick={save("api/v1/notifications",JSONObject().put("schoolSlug",school.schoolSlug).put("announcementId",alert.string("id")).put("read",true),true)}) { Text("Mark read") } } } }
                 if(admissionAlerts.isEmpty()) item{Text("No recent admissions alerts.")}
             } else {
                 if (rows.isEmpty() && !busy) item { Text("No records on this page.") }
                 items(rows,key={it.string("id")}) { row ->
-                    ElevatedCard(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Text(row.string("studentName").ifBlank { row.optJSONObject("enquiry")?.string("studentName") ?: row.optJSONObject("application")?.string("studentName") ?: "Follow-up" },style=MaterialTheme.typography.titleMedium)
                             Text(listOf(row.string("state"),row.string("status"),row.string("applicationNo"),row.optJSONObject("applyingClass")?.string("name").orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))

@@ -198,14 +198,13 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, AdminWebBorder), shape = RoundedCornerShape(22.dp)) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-                            Color.White, AdminWebTint, Color(0xFFF5F3FF),
+                            MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primaryContainer,
                         ))).padding(20.dp)) {
                             Text(ticket.number, style = MaterialTheme.typography.labelMedium,
-                                color = AdminWebIndigo, fontWeight = FontWeight.ExtraBold)
-                            Text(ticket.subject, color = AdminWebNavy,
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
+                            Text(ticket.subject, color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
@@ -213,7 +212,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                                 border = BorderStroke(1.dp, AdminWebBorder)) {
                                 Text("${ticket.status.replace('_', ' ')} · ${ticket.priority}",
                                     Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                    color = AdminWebIndigo, style = MaterialTheme.typography.labelMedium)
+                                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -226,7 +225,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                 }
                 if (canManage) item {
                     Text("Update status", style = MaterialTheme.typography.titleMedium,
-                        color = AdminWebNavy, fontWeight = FontWeight.Bold)
+                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,7 +248,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                         }
                     }
                 }
-                item { Text("Replies", color = AdminWebNavy, style = MaterialTheme.typography.titleMedium,
+                item { Text("Replies", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold) }
                 items(ticket.notes, key = { it.id }) { message ->
                     TicketTextCard(message.author, message.body)
@@ -293,11 +292,10 @@ private fun AdminTicketSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun TicketTextCard(title: String, body: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, AdminWebBorder), shape = RoundedCornerShape(18.dp)) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(17.dp)) {
             Text(title, style = MaterialTheme.typography.labelMedium,
-                color = AdminWebIndigo, fontWeight = FontWeight.Bold)
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(5.dp))
             Text(body, style = MaterialTheme.typography.bodyMedium)
         }

@@ -554,8 +554,8 @@ private fun ComposerBody(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                com.schooldb.mobile.ui.WorkspaceCard(Modifier.fillMaxWidth()) {
-                    com.schooldb.mobile.ui.WorkspaceHeading(
+                AdminCard(Modifier.fillMaxWidth()) {
+                    AdminHeading(
                         "Audience",
                         "The selected syllabus, branch, class and section control who receives this.",
                         Modifier.padding(16.dp),

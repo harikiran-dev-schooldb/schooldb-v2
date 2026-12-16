@@ -78,8 +78,6 @@ import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
-import com.schooldb.mobile.ui.WorkspaceBadge
-import com.schooldb.mobile.ui.WorkspaceCard
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -546,7 +544,9 @@ internal fun AdminSectionScreen(
         )
     }
 
-    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = if (embedded) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
+        topBar = {
         if (!embedded) Column {
         AdminPremiumPageHeader(
             title = title,
@@ -674,13 +674,11 @@ internal fun AdminSectionScreen(
                     Button(onClick = { createExam = true }) { Text("Create exam") }
                 }
                 if (state.metrics.isNotEmpty()) item {
-                    WorkspaceCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            state.metrics.forEach { metric ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    Text(metric.label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(metric.value, style = MaterialTheme.typography.titleMedium)
-                                }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.metrics.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { metric -> AdminMetric(metric.label, metric.value, Modifier.weight(1f)) }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
@@ -717,6 +715,9 @@ internal fun AdminSectionScreen(
                 if (visibleRows.isEmpty()) item {
                     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Lucide.Search, null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
                         Text(if (section == "birthdays" && query.isBlank()) {
                             when (birthdayPeriod) {
                                 "TODAY" -> "No birthdays today"
@@ -728,7 +729,10 @@ internal fun AdminSectionScreen(
                         } else {
                             "No matching records"
                         },
-                            Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = MaterialTheme.typography.titleMedium)
+                        Text(if (query.isNotBlank() || statusFilter != "ALL") "Try a different search or adjust your filters." else "Records will appear here when they are added.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 items(visibleRows, key = { it.id }) { row ->
@@ -742,19 +746,13 @@ internal fun AdminSectionScreen(
                     }
                     val rowModifier = if (openRecord == null) Modifier
                         else Modifier.clickable(onClickLabel = "Open record", onClick = openRecord)
-                    WorkspaceCard(rowModifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AdminCard(rowModifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (row.status.isNotBlank()) {
-                                    WorkspaceBadge(
-                                        row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
-                                        isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
-                                    )
-                                }
                                 if (openRecord != null) {
                                     Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.primary)
@@ -768,6 +766,12 @@ internal fun AdminSectionScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
+                                if (row.status.isNotBlank()) {
+                                    AdminBadge(
+                                        row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                        isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
+                                    )
+                                }
                             if (section == "attendance") {
                                 Spacer(Modifier.height(14.dp))
                                 Row(
@@ -874,6 +878,8 @@ internal fun StudentDirectoryFilters(
     onGender: (String) -> Unit,
     onRte: (String) -> Unit,
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val filterCount = listOf(classId, sectionId, gender, rte).count { it.isNotBlank() }
     val visibleSections = state.studentSections.filter { classId.isBlank() || it.classId == classId }
     val classNames = state.studentClasses.associate { it.id to it.name }
     val sectionOptions = visibleSections.map { section ->
@@ -881,8 +887,14 @@ internal fun StudentDirectoryFilters(
         val label = if (classId.isBlank() && !className.isNullOrBlank()) "$className · ${section.name}" else section.name
         section.id to label
     }
-    WorkspaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AdminCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.weight(1f)) {
+                Text(if (expanded) "Hide filters" else if (filterCount > 0) "Filters · $filterCount active" else "Filter students")
+            }
+            if (filterCount > 0) TextButton(onClick = { onClass(""); onSection(""); onGender(""); onRte("") }) { Text("Reset") }
+        }
+        if (expanded) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

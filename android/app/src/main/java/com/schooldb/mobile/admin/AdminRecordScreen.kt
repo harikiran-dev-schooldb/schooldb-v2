@@ -36,10 +36,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.ConnectionStateScreen
-import com.schooldb.mobile.ui.WorkspaceActionRow
-import com.schooldb.mobile.ui.WorkspaceBadge
-import com.schooldb.mobile.ui.WorkspaceCard
-import com.schooldb.mobile.ui.WorkspaceHeading
 import com.schooldb.mobile.ui.WorkspaceOptionPicker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -344,7 +340,7 @@ private fun AdminExamRecord(
                         student.records("results").any { cell -> (subjectId.isBlank() || cell.recordText("subjectId") == subjectId) &&
                             cell.recordText("status") in setOf("FAIL", "ABSENT", "PENDING") }
                     }
-                    item { WorkspaceHeading("Students needing review") }
+                    item { AdminHeading("Students needing review") }
                     if (support.isEmpty()) item { Text("No failed, absent, or pending entries in this view.") }
                     items(support, key = { it.recordText("studentId") }) { student ->
                         val subjectNames = subjects.associate { it.recordText("id") to it.recordText("name") }
@@ -385,14 +381,14 @@ private fun AdminExamRecord(
 
 @Composable
 private fun RecordFields(title: String, fields: List<Pair<String, String>>) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             fields.filter { it.second.isNotBlank() }.forEach { (label, value) ->
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -401,12 +397,12 @@ private fun RecordFields(title: String, fields: List<Pair<String, String>>) {
 
 @Composable
 private fun RecordStudent(name: String, summary: String, id: String, onStudent: ((String) -> Unit)?) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         if (onStudent == null || id.isBlank()) {
             Column(Modifier.padding(14.dp)) {
                 Text(name, style = MaterialTheme.typography.titleSmall)
-                if (summary.isNotBlank()) WorkspaceBadge(summary)
+                if (summary.isNotBlank()) AdminBadge(summary)
             }
-        } else WorkspaceActionRow(Lucide.GraduationCap, name, summary) { onStudent(id) }
+        } else AdminActionRow(Lucide.GraduationCap, name, summary) { onStudent(id) }
     }
 }

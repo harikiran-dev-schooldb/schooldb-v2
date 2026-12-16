@@ -54,11 +54,7 @@ import com.composables.icons.lucide.WalletCards
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.StudentAvatar
-import com.schooldb.mobile.ui.WorkspaceBadge
-import com.schooldb.mobile.ui.WorkspaceCard
-import com.schooldb.mobile.ui.WorkspaceHeading
 import com.schooldb.mobile.ui.WorkspaceOptionPicker
-import com.schooldb.mobile.ui.WorkspaceActionRow
 import com.schooldb.mobile.family.openFamilyFile
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -357,7 +353,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
+            AdminCard(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -377,10 +373,10 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            if (student.status.isNotBlank()) WorkspaceBadge(student.status.replace('_', ' '))
+                            if (student.status.isNotBlank()) AdminBadge(student.status.replace('_', ' '))
                             val enrollment = listOf(student.className, student.sectionName).filter(String::isNotBlank)
                             if (enrollment.isNotEmpty()) {
-                                WorkspaceBadge(enrollment.joinToString(" · "))
+                                AdminBadge(enrollment.joinToString(" · "))
                             }
                         }
                         if (student.academicYear.isNotBlank()) {
@@ -395,7 +391,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                 modifier = Modifier.fillMaxWidth(), onSelect = onYear)
         }
         item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
+            AdminCard(Modifier.fillMaxWidth()) {
                 PrimaryScrollableTabRow(
                     selectedTabIndex = tabs.indexOf(currentTab),
                     edgePadding = 4.dp,
@@ -491,8 +487,8 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
             AdminStudentTab.DOCUMENTS -> {
                 if (student.documents.isEmpty()) item { EmptyStudentCard("No documents are available.") }
                 items(student.documents, key = { it.id }) { document ->
-                    WorkspaceCard(Modifier.fillMaxWidth()) {
-                        WorkspaceActionRow(Lucide.BookOpenCheck, document.title,
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        AdminActionRow(Lucide.BookOpenCheck, document.title,
                             document.type.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)) {
                             if (!openingDocument) scope.launch {
                                 openingDocument = true
@@ -514,8 +510,8 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                 }
                 if (student.results.isEmpty()) item { EmptyStudentCard("No exam results have been entered.") }
                 if (student.results.isNotEmpty()) item {
-                    WorkspaceCard(Modifier.fillMaxWidth()) {
-                        WorkspaceHeading("Subject results", modifier = Modifier.padding(16.dp))
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        AdminHeading("Subject results", modifier = Modifier.padding(16.dp))
                         Surface(color = colors.surfaceContainer, contentColor = colors.onSurfaceVariant) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                                 Text("Subject / exam", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
@@ -539,7 +535,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                                             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                                     }
                                     if (result.status.isNotBlank()) {
-                                        WorkspaceBadge(result.status.replace('_', ' '),
+                                        AdminBadge(result.status.replace('_', ' '),
                                             isError = result.status == "FAIL" || result.status == "ABSENT")
                                     }
                                 }
@@ -555,12 +551,12 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
 @Composable
 private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
     val colors = MaterialTheme.colorScheme
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WorkspaceHeading("Yearly academic performance", report.academicYear)
+            AdminHeading("Yearly academic performance", report.academicYear)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (report.grade.isNotBlank()) WorkspaceBadge("Grade ${report.grade}")
-                if (report.status.isNotBlank()) WorkspaceBadge(report.status, isError = report.status == "FAIL")
+                if (report.grade.isNotBlank()) AdminBadge("Grade ${report.grade}")
+                if (report.status.isNotBlank()) AdminBadge(report.status, isError = report.status == "FAIL")
             }
             listOf(
                 "Annual average" to (report.percentage?.let { "${it.asMarks()}%" } ?: "—"),
@@ -579,7 +575,7 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
                     Text(subject.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                     Text(subject.percentage?.let { "${it.asMarks()}%" } ?: subject.grade,
                         style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
-                    if (subject.status.isNotBlank()) WorkspaceBadge(subject.status, isError = subject.status == "FAIL")
+                    if (subject.status.isNotBlank()) AdminBadge(subject.status, isError = subject.status == "FAIL")
                 }
             }
             if (report.observation.isNotBlank()) {
@@ -595,7 +591,7 @@ private fun Double.asMarks(): String = if (this % 1.0 == 0.0) toInt().toString()
 private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<String, String>>) {
     val visible = values.filter { it.second.isNotBlank() }
     val colors = MaterialTheme.colorScheme
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
@@ -621,7 +617,7 @@ private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<
 @Composable
 private fun StudentMetricCard(title: String, icon: ImageVector, main: String, detail: String) {
     val colors = MaterialTheme.colorScheme
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
                 Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer,
@@ -638,7 +634,7 @@ private fun StudentMetricCard(title: String, icon: ImageVector, main: String, de
 
 @Composable
 private fun EmptyStudentCard(message: String) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Text(message, Modifier.fillMaxWidth().padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

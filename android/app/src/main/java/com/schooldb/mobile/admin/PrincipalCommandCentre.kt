@@ -16,7 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,25 +84,19 @@ internal fun PrincipalCommandCentre(
 
     BackHandler(enabled = selectedThread != null) { selectedThread = null }
     val data = response
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        AdminPremiumPageHeader(
+            title = if (selectedThread == null) "Principal command centre" else "Conversation",
+            subtitle = school.schoolName,
+            onBack = { if (selectedThread != null) selectedThread = null else onBack() },
+            actionIcon = Lucide.RefreshCw, actionDescription = "Refresh command centre", onAction = { revision++ },
+        )
+    }) { padding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(padding),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { if (selectedThread != null) selectedThread = null else onBack() }) {
-                    Text("Back")
-                }
-                OutlinedButton(onClick = { revision++ }) { Text("Refresh") }
-            }
-        }
-        item {
-            Text(if (selectedThread == null) "Principal command centre" else "Conversation",
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(school.schoolName, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         if (selectedThread == null) item { ContactAccessPreviewPanel() }
         if (failed) {
             item {
@@ -123,7 +120,7 @@ internal fun PrincipalCommandCentre(
                 val messages = thread.rows("messages")
                 if (messages.isEmpty()) item { Text("No messages.") }
                 items(messages, key = { it.optString("id") }) { message ->
-                    Card(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(message.optString("sender"), fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary)
@@ -148,7 +145,7 @@ internal fun PrincipalCommandCentre(
                     Text("Live evidence · ${unified.optString("asOf")} IST · Review only", style = MaterialTheme.typography.bodySmall)
                 }
                 unified.optJSONObject("reviewSummary")?.let { summary -> item {
-                    Card(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Evidence review coverage",fontWeight=FontWeight.SemiBold)
                             Text("Clear: ${summary.optInt("clear")} · Needs review: ${summary.optInt("attention")}")
@@ -158,7 +155,7 @@ internal fun PrincipalCommandCentre(
                     }
                 } }
                 unified.optJSONObject("finance")?.let { finance -> item {
-                    Card(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Posted receipts today: ${finance.optInt("receipts")}")
                             Text("Receipt value: ₹${finance.optDouble("collected")} (not bank settlement)")
@@ -170,7 +167,7 @@ internal fun PrincipalCommandCentre(
                 item { FilterChip(selected=priorityOnly,onClick={priorityOnly=!priorityOnly},label={Text(if(priorityOnly) "Priority only" else "All review signals")}) }
                 if(visibleSignals.isEmpty())item { Text("No accessible signals in this view.",style=MaterialTheme.typography.bodySmall) }
                 items(visibleSignals,key={it.optString("key")}) { signal ->
-                    Card(Modifier.fillMaxWidth()) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text(signal.optString("label"),fontWeight=FontWeight.SemiBold)
                             Text(if(signal.isNull("count")) "Evidence unavailable" else signal.optInt("count").toString(),style=MaterialTheme.typography.headlineSmall)
@@ -208,7 +205,7 @@ internal fun PrincipalCommandCentre(
                 val threads = data.rows("threads")
                 if (threads.isEmpty()) item { Text("No conversations.") }
                 items(threads, key = { it.optString("id") }) { thread ->
-                    Card(onClick = { selectedThread = thread.optString("id") }, modifier = Modifier.fillMaxWidth()) {
+                    Surface(onClick = { selectedThread = thread.optString("id") }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(thread.optString("subject"), fontWeight = FontWeight.SemiBold)
                             Text(thread.optString("status") + " · " + thread.optString("lastMessageAt").take(10),
@@ -225,10 +222,12 @@ internal fun PrincipalCommandCentre(
     }
 }
 
+}
+
 @Composable
 private fun CommandMetric(title: String, count: Int, detail: String,
     action: String? = null, onAction: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(count.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

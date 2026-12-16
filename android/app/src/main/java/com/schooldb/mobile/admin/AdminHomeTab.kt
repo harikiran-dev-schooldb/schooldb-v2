@@ -41,8 +41,6 @@ import com.composables.icons.lucide.MessageSquareText
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.UserRoundPlus
 import com.schooldb.mobile.teacher.MobileContext
-import com.schooldb.mobile.ui.WorkspaceActionRow
-import com.schooldb.mobile.ui.WorkspaceCard
 import java.text.NumberFormat
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -118,7 +116,7 @@ internal fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item("overview") {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
+            AdminCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(
@@ -129,7 +127,7 @@ internal fun AdminHomeTab(
                             Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.primary)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("School overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Your school today", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             val updated = dashboard.dataAsOf?.let(::dashboardTime)
                             Text(listOfNotNull(dashboard.academicYear ?: "No active academic year", updated)
                                 .joinToString(" · "), style = MaterialTheme.typography.bodySmall,
@@ -169,7 +167,7 @@ internal fun AdminHomeTab(
                 if (actions.isEmpty()) DashboardNote("No items awaiting review in the dashboard.")
                 actions.forEachIndexed { index, action ->
                     if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-                    WorkspaceActionRow(action.icon, action.label, action.detail, action.open)
+                    AdminActionRow(action.icon, action.label, action.detail, action.open)
                 }
             }
         }
@@ -246,14 +244,14 @@ internal fun AdminHomeTab(
         if (allowed("calendar") && dashboard.upcomingEvents.isNotEmpty()) item("calendar") {
             DashboardPanel("Coming up", "Calendar", { onSection("calendar") }) {
                 dashboard.upcomingEvents.take(3).forEach { event ->
-                    WorkspaceActionRow(Lucide.CalendarDays, event.title, shortDate(event.startDate)) { onSection("calendar") }
+                    AdminActionRow(Lucide.CalendarDays, event.title, shortDate(event.startDate)) { onSection("calendar") }
                 }
             }
         }
         if (allowed("announcements") && dashboard.announcements.isNotEmpty()) item("announcements") {
             DashboardPanel("Announcements", "View all", onAnnouncements) {
                 dashboard.announcements.take(3).forEach { announcement ->
-                    WorkspaceActionRow(Lucide.Megaphone, announcement.title,
+                    AdminActionRow(Lucide.Megaphone, announcement.title,
                         listOfNotNull("Unread".takeUnless { announcement.read }, announcement.target.takeIf { it.isNotBlank() })
                             .joinToString(" · "), onAnnouncements)
                 }
@@ -262,7 +260,7 @@ internal fun AdminHomeTab(
         if (allowed("queries") && dashboard.recentTickets.isNotEmpty()) item("recent-queries") {
             DashboardPanel("Recent queries", "View all", onQueries) {
                 dashboard.recentTickets.take(3).forEach { ticket ->
-                    WorkspaceActionRow(Lucide.MessageSquareText, ticket.subject,
+                    AdminActionRow(Lucide.MessageSquareText, ticket.subject,
                         "${ticket.number} · ${ticket.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)}") {
                         onTicket(ticket.id)
                     }
@@ -279,7 +277,7 @@ private fun DashboardPanel(
     open: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).padding(vertical = 8.dp),
@@ -293,10 +291,10 @@ private fun DashboardPanel(
 @Composable
 private fun DashboardValue(label: String, value: String, detail: String? = null, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).padding(11.dp),
+        .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
         detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

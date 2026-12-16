@@ -1,12 +1,7 @@
 package com.schooldb.mobile.admin
 
 import androidx.activity.compose.BackHandler
-import com.schooldb.mobile.ui.WorkspaceActionRow
-import com.schooldb.mobile.ui.WorkspaceBadge
-import com.schooldb.mobile.ui.WorkspaceCard
-import com.schooldb.mobile.ui.WorkspaceHeading
-import com.schooldb.mobile.ui.WorkspaceMetric
-import com.schooldb.mobile.ui.WorkspaceNavigation
+import com.schooldb.mobile.admin.AdminNavigation as WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
@@ -100,7 +95,7 @@ import com.schooldb.mobile.teacher.MobileContext
 import com.schooldb.mobile.ui.ConnectionStateScreen
 import com.schooldb.mobile.ui.OfflineDataBanner
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
-import com.schooldb.mobile.ui.SchoolDbRoleHeader
+import com.schooldb.mobile.admin.AdminRootHeader as SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Activity
@@ -525,6 +520,19 @@ internal class AdminDashboardViewModel : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminDashboardScreen(
+    school: MobileContext,
+    refreshKey: Int,
+    onSwitchAccount: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    AdminWorkspaceTheme {
+        AdminWorkspaceContent(school, refreshKey, onSwitchAccount, onSignOut)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdminWorkspaceContent(
     school: MobileContext,
     refreshKey: Int,
     onSwitchAccount: () -> Unit,
@@ -1008,7 +1016,7 @@ private fun SectionHeading(title: String) {
 
 @Composable
 private fun AdminMetric(label: String, value: Int, modifier: Modifier = Modifier) =
-    WorkspaceMetric(label, value.toString(), modifier)
+    AdminMetric(label, value.toString(), modifier)
 
 @Composable
 private fun ReportsTab(
@@ -1051,13 +1059,13 @@ private fun ReportsTab(
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
+            AdminCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        WorkspaceHeading(
+                        AdminHeading(
                             report.academicYear,
                             "${report.from} to ${report.to} · All classes",
                             Modifier.weight(1f),
@@ -1187,8 +1195,8 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
-                WorkspaceHeading(
+            AdminCard(Modifier.fillMaxWidth()) {
+                AdminHeading(
                     "Support overview",
                     "Review school and parent requests.",
                     modifier = Modifier.padding(16.dp),
@@ -1205,12 +1213,12 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
         } }
         item { SectionHeading("Latest tickets") }
         if (dashboard.recentTickets.isEmpty()) item {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
+            AdminCard(Modifier.fillMaxWidth()) {
                 Text("No tickets yet", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         items(dashboard.recentTickets, key = { it.id }) { ticket ->
-            WorkspaceCard(Modifier.fillMaxWidth().clickable { onTicket(ticket.id) }) {
+            AdminCard(Modifier.fillMaxWidth().clickable { onTicket(ticket.id) }) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(ticket.number + if (ticket.parentQuery) " · Parent query" else "",
@@ -1218,7 +1226,7 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
                             color = MaterialTheme.colorScheme.primary)
                         Text(ticket.subject, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        WorkspaceBadge(ticket.status.replace('_', ' ') + " · " + ticket.priority,
+                        AdminBadge(ticket.status.replace('_', ' ') + " · " + ticket.priority,
                             modifier = Modifier.padding(top = 5.dp))
                     }
                     Icon(Lucide.ArrowRight,
@@ -1325,11 +1333,29 @@ private fun MoreTab(
 
 @Composable
 private fun AdminToolGroup(title: String, tools: List<AdminTool>, onSection: (String) -> Unit) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
-        WorkspaceHeading(title, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
-        tools.forEachIndexed { index, tool ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            WorkspaceActionRow(tool.icon, tool.label, tool.description) { onSection(tool.destination) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AdminHeading(title, modifier = Modifier.padding(start = 2.dp, top = 8.dp))
+        tools.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { tool ->
+                    Surface(onClick = { onSection(tool.destination) }, modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                                    Icon(tool.icon, null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                                }
+                                Icon(Lucide.ArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(tool.label, style = MaterialTheme.typography.titleSmall)
+                            Text(tool.description, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1466,10 +1492,10 @@ private data class AdminTool(
 
 @Composable
 private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?, toolCount: Int) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            WorkspaceHeading(school.schoolName, school.userName)
-            WorkspaceBadge("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""))
+            AdminHeading(school.schoolName, school.userName)
+            AdminBadge("$toolCount available tools" + (dashboard?.academicYear?.let { " · $it" } ?: ""))
         }
     }
 }
@@ -1485,7 +1511,7 @@ private fun CommandHeroChip(label: String) {
 
 @Composable
 private fun PremiumSectionTitle(title: String, subtitle: String) =
-    WorkspaceHeading(title, subtitle, Modifier.padding(top = 6.dp), divider = true)
+    AdminHeading(title, subtitle, Modifier.padding(top = 6.dp), divider = true)
 
 @Composable
 private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
@@ -1563,8 +1589,8 @@ private fun PremiumAdminTool(tool: AdminTool, modifier: Modifier = Modifier, onS
 
 @Composable
 private fun WideAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
-        WorkspaceActionRow(tool.icon, tool.label, tool.description) { onSection(tool.destination) }
+    AdminCard(Modifier.fillMaxWidth()) {
+        AdminActionRow(tool.icon, tool.label, tool.description) { onSection(tool.destination) }
     }
 }
 
@@ -1603,13 +1629,13 @@ private fun GlossyLucideIcon(
 
 @Composable
 private fun ReportMetric(label: String, value: String, modifier: Modifier = Modifier) =
-    WorkspaceMetric(label, value, modifier)
+    AdminMetric(label, value, modifier)
 
 @Composable
 private fun ReportPanel(title: String, subtitle: String, content: @Composable () -> Unit) {
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WorkspaceHeading(title, subtitle, divider = true)
+            AdminHeading(title, subtitle, divider = true)
             content()
         }
     }

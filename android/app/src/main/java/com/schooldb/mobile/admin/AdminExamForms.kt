@@ -200,7 +200,7 @@ private fun AdminExamForm(
         onDismissRequest = { if (!saving) onClose() },
         title = { Text(title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 content()
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

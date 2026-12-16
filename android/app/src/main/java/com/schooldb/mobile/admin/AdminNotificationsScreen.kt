@@ -208,7 +208,7 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (onCreate != null) item {
-                    TextButton(onClick = onCreate) { Text("Create announcement") }
+                    androidx.compose.material3.FilledTonalButton(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text("Create announcement") }
                 }
                 item {
                     PremiumNotificationFilters(
