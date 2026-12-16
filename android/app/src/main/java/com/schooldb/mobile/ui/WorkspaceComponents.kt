@@ -35,16 +35,7 @@ internal fun WorkspaceCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant),
-        shadowElevation = 1.dp,
-    ) {
-        Column(content = content)
-    }
+    WorkspacePanel(modifier = modifier, content = content)
 }
 
 @Composable

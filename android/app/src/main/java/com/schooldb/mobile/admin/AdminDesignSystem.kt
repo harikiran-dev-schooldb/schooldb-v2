@@ -19,42 +19,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
 
 /** Scoped to the admin route, including its forms and detail destinations. */
 @Composable
 internal fun AdminWorkspaceTheme(content: @Composable () -> Unit) {
-    val base = MaterialTheme.colorScheme
-    val dark = base.background.luminance() < .5f
-    val colors = if (dark) base else base.copy(
-        primary = Color(0xFF4F46E5), background = Color(0xFFF5F6FA),
-        surface = Color.White, surfaceContainerLow = Color(0xFFF8F9FC),
-        surfaceContainer = Color(0xFFF0F2F8), outlineVariant = Color(0xFFE8EBF2),
-        onSurfaceVariant = Color(0xFF606C80), primaryContainer = Color(0xFFEEEDFF),
-        onPrimaryContainer = Color(0xFF4338CA),
-    )
-    val type = MaterialTheme.typography
-    MaterialTheme(colorScheme = colors, shapes = Shapes(
-        extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(10.dp),
-        medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp),
-        extraLarge = RoundedCornerShape(28.dp),
-    ), typography = type.copy(
-        headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.5).sp),
-        titleLarge = type.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp),
-        titleMedium = type.titleMedium.copy(fontSize = 16.sp, lineHeight = 23.sp),
-        bodyMedium = type.bodyMedium.copy(lineHeight = 21.sp),
-    ), content = content)
+    com.schooldb.mobile.ui.theme.WorkspaceTheme(content = content)
 }
 
 @Composable
 internal fun AdminCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    Surface(modifier, shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = if (light) 1.dp else 0.dp) { Column(content = content) }
+    com.schooldb.mobile.ui.WorkspacePanel(modifier = modifier, content = content)
 }
 
 @Composable

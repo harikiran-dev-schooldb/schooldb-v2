@@ -6,6 +6,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /** Shared visual treatment; callers retain filter state and business rules. */
@@ -16,6 +17,7 @@ fun WorkspaceFilterChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     FilterChip(
         selected = selected,
@@ -23,7 +25,7 @@ fun WorkspaceFilterChip(
         label = label,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surface,
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,

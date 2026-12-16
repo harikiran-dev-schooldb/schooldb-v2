@@ -1,5 +1,6 @@
 package com.schooldb.mobile.family
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -77,7 +78,7 @@ internal fun FamilyTodayPanel(
     onOpen: (FamilyTimelineDestination) -> Unit,
     onRefresh: () -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

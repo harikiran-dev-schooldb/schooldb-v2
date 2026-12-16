@@ -1,5 +1,6 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 
 import androidx.activity.compose.BackHandler
@@ -49,7 +50,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -996,7 +996,7 @@ private fun AdminReportSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AdminCompactMetric(label: String, value: Int) {
-    Card(modifier = Modifier.width(124.dp), shape = MaterialTheme.shapes.large,
+    WorkspacePanel(modifier = Modifier.width(124.dp), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 14.dp)) {
             Text(value.toString(), style = MaterialTheme.typography.titleLarge,
@@ -1009,7 +1009,7 @@ private fun AdminCompactMetric(label: String, value: Int) {
 
 @Composable
 private fun EmptyHomeCard(title: String, message: String) {
-    Card(shape = MaterialTheme.shapes.large,
+    WorkspacePanel(shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold)

@@ -1,5 +1,6 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.BorderStroke
@@ -34,7 +35,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -198,7 +198,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 
 @Composable
 private fun ProfileHero(profile: TeacherProfile) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = ProfileIndigo),
@@ -246,7 +246,7 @@ private fun ProfileHero(profile: TeacherProfile) {
 
 @Composable
 private fun ProfileStat(value: String, label: String, icon: ImageVector, modifier: Modifier) {
-    Card(
+    WorkspacePanel(
         modifier = modifier,
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -271,7 +271,7 @@ private data class ProfileDetail(val icon: ImageVector, val label: String, val v
 
 @Composable
 private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -302,7 +302,7 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
 
 @Composable
 private fun AllocationCard(allocation: ProfileAllocation) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -345,7 +345,7 @@ private fun ProfileSectionTitle(text: String) {
 
 @Composable
 private fun ProfileEmptyCard(message: String) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),

@@ -1,5 +1,6 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import com.schooldb.mobile.privacy.ProtectedContactPanel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -204,7 +204,7 @@ fun TeacherStudentsScreen(
                                 group.sectionId == it.sectionId
                         } ?: false
 
-                        Card(
+                        WorkspacePanel(
                             onClick = {
                                 selectedKey = "${group.classId}:${group.sectionId}"
                                 query = ""
@@ -260,7 +260,7 @@ fun TeacherStudentsScreen(
                 }
 
                 selected?.let { group ->
-                    Card(
+                    WorkspacePanel(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
@@ -376,7 +376,7 @@ private fun StudentRow(
     student: TeacherStudent,
     onClick: () -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -507,7 +507,7 @@ private fun StudentDetailSheet(
             )
 
             Spacer(Modifier.height(18.dp))
-            Card(
+            WorkspacePanel(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = StudentsIndigoSoft),
                 border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = .18f)),
@@ -545,7 +545,7 @@ private fun EmptyStudentsCard(
     title: String,
     message: String,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(

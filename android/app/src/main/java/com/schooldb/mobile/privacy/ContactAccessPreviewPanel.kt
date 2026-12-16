@@ -1,5 +1,6 @@
 package com.schooldb.mobile.privacy
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -106,7 +106,7 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     val staffReady = if (pageInfo == null) staffPage == 0 && staffFilter.isBlank() else pageInfo.optInt("page") == staffPage && pageInfo.optString("search") == staffFilter
     var confirmDisable by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
     confirmDisable?.let { staff -> AlertDialog(onDismissRequest={confirmDisable=null},title={Text("Turn off contact access?")},text={Text("Current grants will be revoked and pending requests rejected.")},confirmButton={TextButton(enabled=!busy,onClick={confirmDisable=null;action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",false)))}){Text("Turn off")}},dismissButton={TextButton(onClick={confirmDisable=null}){Text("Cancel")}}) }
-    Card(Modifier.fillMaxWidth()) {
+    WorkspacePanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)
             Text("Development preview · Live only", style = MaterialTheme.typography.bodySmall)
@@ -214,7 +214,7 @@ internal fun ProtectedContactPanel(studentId: String, compact: Boolean = false) 
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); work?.cancel() }
     }
-    Card(Modifier.fillMaxWidth()) {
+    WorkspacePanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Protected contacts", style = MaterialTheme.typography.titleMedium)
             Text(phone.ifEmpty { "•••• ••••••" }, style = MaterialTheme.typography.titleLarge)

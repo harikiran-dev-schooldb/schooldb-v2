@@ -415,6 +415,8 @@
 @layer components {
   @media screen {
     .schooldb-workspace {
+      --workspace-panel-radius: 1.25rem;
+      --workspace-control-radius: 0.875rem;
       --workspace-table-heading: color-mix(in oklab, var(--background) 85%, var(--border));
       --workspace-panel-shadow: 0 1px 2px rgb(15 23 42 / 0.035), 0 5px 16px rgb(15 23 42 / 0.045);
     }
@@ -424,10 +426,13 @@
     }
 
     .schooldb-workspace .workspace-page-header {
-      @apply rounded-2xl border border-border bg-card px-4 py-4 sm:px-6 sm:py-5;
+      @apply border border-border bg-card px-4 py-4 sm:px-6 sm:py-5;
+      border-radius: var(--workspace-panel-radius);
+      background-image: linear-gradient(120deg, color-mix(in oklab, var(--secondary) 65%, var(--card)), var(--card) 75%);
       box-shadow: var(--workspace-panel-shadow);
     }
 
+    /* Shared by admin, staff and family routes; print layouts retain their own geometry. */
     .schooldb-workspace [data-slot="table-header"] {
       background-color: var(--workspace-table-heading);
     }
@@ -1918,4 +1923,18 @@
     will-change: auto;
   }
   .schooldb-aurora { display: none; }
+}
+
+/* Utilities layer lets shared workspace geometry take precedence over legacy
+   rounded-xl/2xl classes while staying out of printable documents. */
+@layer utilities {
+  @media screen {
+    .schooldb-workspace .premium-card {
+      border-radius: var(--workspace-panel-radius);
+    }
+
+    .schooldb-workspace :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-list"]) {
+      border-radius: var(--workspace-control-radius);
+    }
+  }
 }

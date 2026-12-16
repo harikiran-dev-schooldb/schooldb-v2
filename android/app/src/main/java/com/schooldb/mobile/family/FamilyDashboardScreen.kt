@@ -1,6 +1,8 @@
 package com.schooldb.mobile.family
 import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspacePanel
 import android.content.Intent
 import android.content.Context
 import android.graphics.Paint
@@ -684,7 +686,7 @@ private fun StudentHome(
         }
         state.notifications.firstOrNull { !it.read }?.let { notice ->
             item {
-                Card(
+                WorkspacePanel(
                     onClick = onOpenNotifications,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     shape = RoundedCornerShape(20.dp),
@@ -845,7 +847,7 @@ private fun StudentMetricCard(label: String, value: String, detail: String, icon
 
 @Composable
 private fun StudentEmptyState(icon: ImageVector, title: String, detail: String) {
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -959,7 +961,7 @@ private fun StudentHomeworkSummary(homework: List<FamilyHomeworkDetails>) {
             !due.isBefore(today) && due.isBefore(today.plusDays(8))
         } == true
     }
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = FamilyIndigo.copy(alpha = .08f)),
@@ -1185,7 +1187,7 @@ private fun AcademicWorkspaceTab(
                 }
                 if (details.examSchedules.isEmpty()) item { EmptyMessage("No schedule published for this examination.") }
                 items(details.examSchedules, key = { it.id }) { exam ->
-                    Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), shape = RoundedCornerShape(16.dp),
+                    WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1436,7 +1438,7 @@ private fun FeesTab(
         }
         if (canPay && outstanding.isNotEmpty()) {
             item {
-                Card(
+                WorkspacePanel(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1469,7 +1471,7 @@ private fun FeesTab(
         }
         activeOrder?.let { order ->
             item {
-                Card(
+                WorkspacePanel(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
@@ -1566,7 +1568,7 @@ private fun MoreTab(
     @Suppress("UNREACHABLE_CODE")
     DetailList(modifier, dashboard, student, "More", state, onSelect, onRefresh) { details ->
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenNotifications,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1594,7 +1596,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenTimetable,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1609,7 +1611,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenTransport,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1624,7 +1626,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenLibrary,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1639,7 +1641,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenDocuments,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1654,7 +1656,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenCalendar,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1669,7 +1671,7 @@ private fun MoreTab(
         }
     }
     item {
-        Card(
+        WorkspacePanel(
             onClick = onOpenLeave,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
@@ -1689,7 +1691,7 @@ private fun MoreTab(
         else items(details.results, key = { it.id }) { ResultCard(it) }
     }
     item {
-        Card(onClick = onSwitchAccount, modifier = Modifier.fillMaxWidth().padding(20.dp), shape = RoundedCornerShape(18.dp)) {
+        WorkspacePanel(onClick = onSwitchAccount, modifier = Modifier.fillMaxWidth().padding(20.dp), shape = RoundedCornerShape(18.dp)) {
             Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = FamilyIndigo)
                 Column(Modifier.padding(start = 14.dp)) {
@@ -1751,7 +1753,7 @@ private fun StudentMoreTab(
         item { Spacer(Modifier.height(5.dp)) }
         item { StudentSectionHeading("Account", "Your school account") }
         item {
-            Card(
+            WorkspacePanel(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1784,7 +1786,7 @@ private fun StudentMoreAction(
     onClick: () -> Unit,
     badge: String? = null,
 ) {
-    Card(
+    WorkspacePanel(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
@@ -1923,14 +1925,14 @@ private fun TimetableTab(
             ) {
                 items(schoolDays) { day ->
                     if (dashboard.role == "STUDENT") {
-                        FilterChip(
+                        WorkspaceFilterChip(
                             selected = selectedDay == day,
                             onClick = { selectedDay = day },
                             modifier = Modifier.heightIn(min = 48.dp),
                             label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
                         )
                     } else {
-                        FilterChip(
+                        WorkspaceFilterChip(
                             selected = selectedDay == day,
                             onClick = { selectedDay = day },
                             label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
@@ -1971,7 +1973,7 @@ private fun TimetableTab(
 
 @Composable
 private fun StudentTimetableSummary(day: String, count: Int, isToday: Boolean) {
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = FamilyIndigo.copy(alpha = .08f)),
@@ -1991,7 +1993,7 @@ private fun StudentTimetableSummary(day: String, count: Int, isToday: Boolean) {
 
 @Composable
 private fun StudentTimetableCard(entry: FamilyTimetableEntry) {
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -2086,7 +2088,7 @@ private fun LeaveRequestsTab(
 
     DetailList(modifier, dashboard, student, "Leave requests", state, onSelect, onRefresh, onBack) { details ->
         item {
-            Card(
+            WorkspacePanel(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -2219,7 +2221,7 @@ private fun CalendarTab(
 @Composable
 private fun CalendarEventCard(event: FamilyCalendarEvent) {
     val color = calendarColor(event.category)
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = .09f)),
@@ -2258,7 +2260,7 @@ private fun LibraryTab(
     val active = details.libraryLoans.filter { it.returnedAt == null }
     val history = details.libraryLoans.filter { it.returnedAt != null }
     item {
-        Card(
+        WorkspacePanel(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -2348,7 +2350,7 @@ private fun DocumentsTab(
         item { EmptyMessage("No documents have been shared with this student yet.") }
     } else {
         items(details.documents, key = { it.id }) { document ->
-            Card(
+            WorkspacePanel(
                 onClick = {
                     if (openingId == null) {
                         openingId = document.id
@@ -2439,7 +2441,7 @@ private fun TransportTab(
 
 @Composable
 private fun TransportHero(transport: FamilyTransportAssignment) {
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF)),
@@ -2464,7 +2466,7 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
                 color = Color(0xFF64748B),
                 fontSize = 12.sp,
             )
-            Card(
+            WorkspacePanel(
                 Modifier.fillMaxWidth().padding(top = 18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .12f)),
             ) {
@@ -2482,7 +2484,7 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
 
 @Composable
 private fun TransportMetric(label: String, value: String, modifier: Modifier) {
-    Card(modifier, shape = RoundedCornerShape(18.dp)) {
+    WorkspacePanel(modifier, shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(16.dp)) {
             Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             Text(value, Modifier.padding(top = 4.dp), fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -2539,7 +2541,7 @@ private fun TransportContact(label: String, name: String, phone: String?) {
 
 @Composable
 private fun TransportStopCard(stop: FamilyTransportStop, selected: Boolean) {
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = if (selected) FamilyIndigo.copy(alpha = .1f) else MaterialTheme.colorScheme.surface),
@@ -2648,7 +2650,7 @@ private fun StudentPageHeader(
 
 @Composable
 private fun StudentChip(student: FamilyStudent, selected: Boolean, onClick: () -> Unit) {
-    Card(
+    WorkspacePanel(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, if (selected) FamilyIndigo else MaterialTheme.colorScheme.outlineVariant),
@@ -2670,7 +2672,7 @@ private fun StudentChip(student: FamilyStudent, selected: Boolean, onClick: () -
 
 @Composable
 private fun StudentSummary(student: FamilyStudent) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = FamilyIndigo)) {
+    WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = FamilyIndigo)) {
         Column(Modifier.padding(20.dp)) {
             Text(student.relationship, color = Color.White.copy(alpha = .75f), fontSize = 12.sp)
             Text(student.fullName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 23.sp)
@@ -2704,7 +2706,7 @@ private fun Metrics(student: FamilyStudent, isStudent: Boolean) {
 
 @Composable
 private fun MetricCard(label: String, value: String, detail: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(20.dp),
+    WorkspacePanel(modifier, shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
@@ -2719,7 +2721,7 @@ private fun MetricCard(label: String, value: String, detail: String, modifier: M
 @Composable
 private fun AttendanceCard(record: FamilyAttendanceRecord) {
     val recordDate = calendarDate(record.date)
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -2809,7 +2811,7 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
             Toast.makeText(context, if (saved) "Receipt saved" else "Could not save receipt", Toast.LENGTH_SHORT).show()
         }
     }
-    Card(
+    WorkspacePanel(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

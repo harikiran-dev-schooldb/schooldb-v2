@@ -14,8 +14,8 @@ const tones: Record<MetricTone, string> = {
 export function WorkspaceMetricCard({ icon: Icon, label, value, helper, tone = "primary", className }: { icon: LucideIcon; label: string; value: ReactNode; helper?: ReactNode; tone?: MetricTone; className?: string }) {
   return <article className={cn("premium-card min-w-0 rounded-2xl p-4 transition-colors hover:border-primary/25 sm:p-5", className)}>
     <div className={cn("grid size-10 place-items-center rounded-xl", tones[tone])}><Icon className="size-5" aria-hidden="true"/></div>
-    <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-    <p className="mt-1 break-words text-3xl font-black tracking-tight tabular-nums">{value}</p>
+    <p className="mt-4 text-xs font-semibold text-muted-foreground">{label}</p>
+    <p className="mt-1 break-words text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums">{value}</p>
     {helper != null && <div className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</div>}
   </article>;
 }
