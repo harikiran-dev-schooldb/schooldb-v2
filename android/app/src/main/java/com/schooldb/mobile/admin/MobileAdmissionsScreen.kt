@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -99,7 +101,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val tabs = listOf("overview" to "Overview","enquiries" to "Enquiries","applications" to "Applications","followups" to "Follow-ups","fees" to "Fees","calculator" to "Age calculator","guide" to "Guide") +
                 if (admin) listOf("recovery" to "Recovery","parent-inbox" to "Parent inbox","alerts" to "Alerts") else emptyList()
-            tabs.forEach { (key,name) -> FilterChip(selected = view == key, enabled = !busy, onClick = { view = key; page = 1; query = ""; submittedQuery = "" }, label = { Text(name) }) }
+            tabs.forEach { (key,name) -> WorkspaceFilterChip(selected = view == key, enabled = !busy, onClick = { view = key; page = 1; query = ""; submittedQuery = "" }, label = { Text(name) }) }
         }
         if (view in listOf("enquiries","applications","recovery","parent-inbox")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
