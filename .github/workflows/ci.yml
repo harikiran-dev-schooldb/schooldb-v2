@@ -67,7 +67,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: npm
+          # Cache restoration is reliable on hosted PR runners but can stall the
+          # persistent self-hosted runners after cancelled or overlapping runs.
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
       - name: Reject unresolved merge conflicts
         run: npm run check:conflicts
       - name: Reject committed credentials
@@ -137,7 +139,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: npm
+          # Cache restoration is reliable on hosted PR runners but can stall the
+          # persistent self-hosted runners after cancelled or overlapping runs.
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
       - run: npm ci
       - run: npm run db:migrate:deploy
       - run: npx playwright install --with-deps chromium webkit
@@ -461,7 +465,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
-          cache: npm
+          # Cache restoration is reliable on hosted PR runners but can stall the
+          # persistent self-hosted runners after cancelled or overlapping runs.
+          cache: ${{ github.event_name == 'pull_request' && 'npm' || '' }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - name: Validate staging test configuration
