@@ -1899,7 +1899,7 @@ internal fun AuthShell(title: String, subtitle: String, content: @Composable Col
             }
             Spacer(Modifier.height(18.dp))
             WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Line),
+                shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Line),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {

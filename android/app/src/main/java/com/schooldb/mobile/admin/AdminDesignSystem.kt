@@ -141,22 +141,8 @@ internal fun <T> AdminNavigation(destinations: List<com.schooldb.mobile.ui.Works
 @Composable
 internal fun AdminRootHeader(schoolName: String, schoolLogoUrl: String?, title: String,
     modifier: Modifier = Modifier, actions: @Composable BoxScope.() -> Unit = {}) {
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        Column {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.schooldb.mobile.ui.SchoolLogo(schoolName, schoolLogoUrl, size = 28.dp)
-                    Text(schoolName, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                    Box(contentAlignment = Alignment.Center, content = actions)
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-    }
+    com.schooldb.mobile.ui.SchoolDbRoleHeader(
+        schoolName = schoolName, schoolLogoUrl = schoolLogoUrl,
+        title = title, modifier = modifier, actions = actions,
+    )
 }

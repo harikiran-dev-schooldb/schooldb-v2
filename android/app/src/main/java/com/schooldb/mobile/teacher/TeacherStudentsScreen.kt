@@ -209,7 +209,7 @@ fun TeacherStudentsScreen(
                                 selectedKey = "${group.classId}:${group.sectionId}"
                                 query = ""
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.large,
                             colors = CardDefaults.cardColors(
                                 containerColor = if (active) {
                                     StudentsIndigoSoft
@@ -262,7 +262,7 @@ fun TeacherStudentsScreen(
                 selected?.let { group ->
                     WorkspacePanel(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = StudentsIndigoSoft,
                         ),
@@ -379,7 +379,7 @@ private fun StudentRow(
     WorkspacePanel(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -508,7 +508,7 @@ private fun StudentDetailSheet(
 
             Spacer(Modifier.height(18.dp))
             WorkspacePanel(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = StudentsIndigoSoft),
                 border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = .18f)),
             ) {
@@ -547,7 +547,7 @@ private fun EmptyStudentsCard(
 ) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),

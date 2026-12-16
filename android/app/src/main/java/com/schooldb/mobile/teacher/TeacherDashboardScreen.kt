@@ -732,7 +732,7 @@ private fun TeacherTimetableScreen(
         if (dashboard.periods.isEmpty()) {
             WorkspacePanel(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
                     containerColor = Color.White,
                 ),
@@ -755,7 +755,7 @@ private fun TeacherTimetableScreen(
 
                     WorkspacePanel(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = Color.White,
                         ),
@@ -1158,7 +1158,7 @@ private fun RoleHome(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                 ),
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(
                     modifier = Modifier
@@ -1210,7 +1210,7 @@ private fun RoleHome(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(
                     modifier = Modifier
@@ -1519,7 +1519,7 @@ private fun StudentDirectoryCard(
     WorkspacePanel(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, SchoolDbIndigo.copy(alpha = .18f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -1569,7 +1569,7 @@ private fun DailyAttendanceCard(
 ) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1653,7 +1653,7 @@ private fun UpcomingPeriodCard(
 ) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1711,7 +1711,7 @@ private fun PeriodCard(
 ) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),

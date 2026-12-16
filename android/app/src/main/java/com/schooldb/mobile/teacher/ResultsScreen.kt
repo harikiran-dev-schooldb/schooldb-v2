@@ -203,7 +203,7 @@ private fun ResultsScheduleList(
 private fun ScheduleCard(schedule: ResultSchedule, onClick: () -> Unit) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -368,7 +368,7 @@ private fun MarksSummaryCard(sheet: ResultSheet) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = ResultsIndigoSoft),
         border = BorderStroke(1.dp, ResultsIndigo.copy(alpha = 0.25f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(15.dp)) {
             Text(
@@ -402,7 +402,7 @@ private fun MarkStudentCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(17.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -474,7 +474,7 @@ private fun ResultsInfoCard(message: String) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Text(message, modifier = Modifier.padding(22.dp), color = ResultsSlate600)
     }

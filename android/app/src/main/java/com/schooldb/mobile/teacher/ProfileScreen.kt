@@ -200,7 +200,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 private fun ProfileHero(profile: TeacherProfile) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = ProfileIndigo),
     ) {
         Row(
@@ -248,7 +248,7 @@ private fun ProfileHero(profile: TeacherProfile) {
 private fun ProfileStat(value: String, label: String, icon: ImageVector, modifier: Modifier) {
     WorkspacePanel(
         modifier = modifier,
-        shape = RoundedCornerShape(17.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
@@ -273,7 +273,7 @@ private data class ProfileDetail(val icon: ImageVector, val label: String, val v
 private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
@@ -304,7 +304,7 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
 private fun AllocationCard(allocation: ProfileAllocation) {
     WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
     ) {
@@ -349,7 +349,7 @@ private fun ProfileEmptyCard(message: String) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, ProfileSlate200),
-        shape = RoundedCornerShape(17.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Text(message, modifier = Modifier.padding(22.dp), color = ProfileSlate600)
     }
