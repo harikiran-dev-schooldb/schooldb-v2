@@ -22,7 +22,7 @@ export default async function FeeCollectionPage({ params }: Props) {
   return (
     <div className="w-full space-y-4 pb-6">
       {/* Page Header */}
-      <div className="flex items-start gap-4">
+      <div className="workspace-page-header flex items-start gap-4">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
           <ReceiptIndianRupee className="size-5 text-primary" />
         </div>

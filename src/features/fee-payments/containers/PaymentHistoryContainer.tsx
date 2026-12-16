@@ -333,7 +333,7 @@ export function PaymentHistoryContainer({ params }: Props) {
     <div className="space-y-6 p-4 sm:p-6">
       {/* Header */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
             <CreditCard className="size-5 text-primary" />

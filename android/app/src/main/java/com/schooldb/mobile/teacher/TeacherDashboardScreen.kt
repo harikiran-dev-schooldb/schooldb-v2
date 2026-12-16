@@ -1,5 +1,7 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.ui.WorkspaceActionRow
 import com.schooldb.mobile.ui.WorkspaceCard
@@ -52,11 +54,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -730,9 +730,9 @@ private fun TeacherTimetableScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         if (dashboard.periods.isEmpty()) {
-            Card(
+            WorkspacePanel(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
                     containerColor = Color.White,
                 ),
@@ -753,9 +753,9 @@ private fun TeacherTimetableScreen(
                     key = { it.timetableId },
                 ) { period ->
 
-                    Card(
+                    WorkspacePanel(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = Color.White,
                         ),
@@ -1018,7 +1018,7 @@ private fun AttendanceHub(
 private fun AttendanceInfoCard(
     message: String,
 ) {
-    Card(
+    WorkspacePanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1154,11 +1154,11 @@ private fun RoleHome(
     ) {
 
         item {
-            Card(
+            WorkspacePanel(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                 ),
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(
                     modifier = Modifier
@@ -1206,11 +1206,11 @@ private fun RoleHome(
         }
 
         item {
-            Card(
+            WorkspacePanel(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(
                     modifier = Modifier
@@ -1486,7 +1486,7 @@ private fun DashboardContent(
                 )
             }
         } ?: item {
-            Card(
+            WorkspacePanel(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
@@ -1516,10 +1516,10 @@ private fun StudentDirectoryCard(
     studentCount: Int,
     onClick: () -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, SchoolDbIndigo.copy(alpha = .18f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -1567,9 +1567,9 @@ private fun DailyAttendanceCard(
     target: DailyAttendanceTarget,
     onOpenAttendance: (DailyAttendanceTarget) -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1651,9 +1651,9 @@ private fun DailyAttendanceCard(
 private fun UpcomingPeriodCard(
     period: TeachingPeriod,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1709,9 +1709,9 @@ private fun PeriodCard(
     attendanceEnabled: Boolean,
     onOpenAttendance: (TeachingPeriod) -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -1974,7 +1974,7 @@ private fun AttendanceScreen(
                 OutlinedTextField(search, { search = it.take(100) }, label = { Text("Search name, roll or admission no.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
-                        FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) })
+                        WorkspaceFilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) })
                     }
                 }
                 Text("Showing ${visible.size} of ${sheet.students.size} students", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2013,7 +2013,7 @@ private fun AttendanceSummary(
             it.status == AttendanceStatus.ABSENT
         }
 
-    Card(
+    WorkspacePanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
         ),
@@ -2072,7 +2072,7 @@ private fun StudentAttendanceCard(
     student: StudentAttendance,
     onStatusChange: (String, AttendanceStatus) -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -2142,7 +2142,7 @@ private fun StudentAttendanceCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AttendanceStatus.entries.forEach { status ->
-                    FilterChip(
+                    WorkspaceFilterChip(
                         selected =
                             student.status == status,
                         onClick = {
@@ -2178,7 +2178,7 @@ private val AttendanceStatus.label: String
 
 @Composable
 private fun EmptySchedule() {
-    Card(
+    WorkspacePanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),

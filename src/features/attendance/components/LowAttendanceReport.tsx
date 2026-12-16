@@ -157,7 +157,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
   return (
     <div className="space-y-6 p-4 pb-10 sm:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600">
             <ShieldAlert className="h-5 w-5" />

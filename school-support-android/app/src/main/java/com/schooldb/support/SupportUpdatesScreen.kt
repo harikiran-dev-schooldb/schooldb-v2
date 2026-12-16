@@ -1,5 +1,6 @@
 package com.schooldb.support
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,8 +34,8 @@ internal fun SupportUpdatesScreen(updates: SupportUpdates?, loading: Boolean, er
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !unreadOnly, onClick = { unreadOnly = false }, label = { Text("Recent") })
-                FilterChip(selected = unreadOnly, onClick = { unreadOnly = true }, label = { Text("Unread" + (updates?.let { " (" + it.unreadCount + ")" } ?: "")) })
+                WorkspaceFilterChip(selected = !unreadOnly, onClick = { unreadOnly = false }, label = { Text("Recent") })
+                WorkspaceFilterChip(selected = unreadOnly, onClick = { unreadOnly = true }, label = { Text("Unread" + (updates?.let { " (" + it.unreadCount + ")" } ?: "")) })
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (error != null) {

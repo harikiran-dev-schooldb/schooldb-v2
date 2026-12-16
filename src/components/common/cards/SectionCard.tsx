@@ -9,5 +9,5 @@ type Props = {
 };
 
 export function SectionCard({ children }: Props) {
-  return <Card className="p-6">{children}</Card>;
+  return <Card className="p-4 sm:p-5">{children}</Card>;
 }

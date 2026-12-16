@@ -1,5 +1,6 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -102,7 +103,7 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
         }
         summary?.let { data ->
             item {
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                WorkspacePanel(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("My learning plans", fontWeight = FontWeight.SemiBold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,9 +121,9 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
         }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-        if (!loading && rows.isEmpty() && error == null) item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { Text("No academic follow-ups on this page.", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        if (!loading && rows.isEmpty() && error == null) item { WorkspacePanel(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { Text("No academic follow-ups on this page.", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         items(rows, key = { it.id }) { item ->
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            WorkspacePanel(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(item.student, fontWeight = FontWeight.Bold)
                     Text("${item.status.replace('_', ' ')} · Review ${item.dueDate}", style = MaterialTheme.typography.bodySmall)

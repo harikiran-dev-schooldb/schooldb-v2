@@ -176,7 +176,7 @@ export function PendingFeesPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <div>
+      <div className="workspace-page-header">
         <h1 className="text-2xl font-bold">Pending Fees</h1>
 
         <p className="text-sm text-muted-foreground">

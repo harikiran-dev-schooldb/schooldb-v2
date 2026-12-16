@@ -527,7 +527,7 @@ export function MarksEntryPage({
           Back to Exam
         </button>
 
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div className="workspace-page-header flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-primary/15 bg-primary/[0.07] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary">

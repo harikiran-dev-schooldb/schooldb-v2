@@ -64,8 +64,7 @@ internal fun BrandMark(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 0.dp) {
+    com.schooldb.mobile.ui.WorkspacePanel(modifier = modifier) {
         Column(Modifier.padding(14.dp), content = content)
     }
 }

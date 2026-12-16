@@ -122,6 +122,6 @@ fun SchoolDbTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = PremiumTypography,
         shapes = PremiumShapes,
-        content = content,
+        content = { WorkspaceTheme(content = content) },
     )
 }

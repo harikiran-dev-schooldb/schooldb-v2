@@ -263,7 +263,7 @@ export function BulkExamMarksPage({ schoolSlug, examId }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <Button variant="outline" size="icon" onClick={() => router.push(`/${schoolSlug}/exams/${examId}`)}>
             <ArrowLeft className="h-4 w-4" />

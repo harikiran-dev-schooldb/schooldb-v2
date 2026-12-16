@@ -27,7 +27,7 @@ export function AbsenteeSelectionPage(props: Props) {
 
   return (
     <div className="min-h-screen w-full space-y-6 bg-[linear-gradient(180deg,rgba(255,241,242,0.5),transparent_24rem)] p-4 pb-12 sm:p-6">
-      <div className="flex flex-col gap-4 rounded-[24px] border border-rose-100 bg-white px-5 py-5 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="workspace-page-header flex flex-col gap-4 rounded-[24px] border border-rose-100 bg-white px-5 py-5 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-start gap-3">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
             <ClipboardCheck className="size-5" />

@@ -9,3 +9,5 @@ The Excel compatibility gate tests the document workbook API used by the applica
 Use only a disposable local PostgreSQL database with synthetic school records and development Clerk credentials. If a restored local school has a private production Blob logo reference, use a synthetic fixture without that reference; do not copy production Blob credentials into test environments. Production storage behavior is unchanged.
 
 Local testing does not by itself prevent Vercel auto-deployment from main. Keep production rollout guards in place and review deployment settings.
+
+Main Android instrumentation targets `:app:assembleDebugAndroidTest` and `:app:connectedDebugAndroidTest`. The embedded Support library has no instrumentation test sources; its code is exercised through the app test APK. This avoids packaging an empty library test APK, which exhausted the Gradle heap in CI. Unit tests, debug/release lint and debug/release assembly still include the shared library.

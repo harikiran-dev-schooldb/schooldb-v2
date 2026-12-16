@@ -1,5 +1,7 @@
 package com.schooldb.support
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspacePanel
 import android.content.Intent
 import android.content.Context
 import android.content.ClipData
@@ -578,7 +580,7 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ALL" to "All", "MY_ACTIVE" to "Assigned to me", "MY_RAISED" to "My requests", "UNRESOLVED" to "Unresolved", "OPEN" to "Open", "ACTIVE" to "In progress", "WAITING" to "Waiting",
                         "URGENT" to "Urgent", "MY_OVERDUE" to "My overdue", "RESOLVED" to "Resolved").forEach { (value, label) ->
-                        FilterChip(selected = queueFilter == value,
+                        WorkspaceFilterChip(selected = queueFilter == value,
                             onClick = { onFiltersChange(value, priorityFilter, typeFilter, sourceFilter) },
                             label = { Text(label) }, enabled = !busy && !ticketsLoading)
                     }
@@ -1220,12 +1222,12 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 Pill(ticket.priority, priorityTint(ticket.priority))
                 if (ticket.source == "PARENT_QR") Pill("PARENT QUERY", Indigo)
                 if (ticket.parentConfirmedAt != null) Pill("Parent confirmed", SchoolGreen)
-                FilterChip(selected = notificationsMuted, onClick = { onMuteChange(!notificationsMuted) }, label = { Text(if (notificationsMuted) "Muted on this device" else "Mute routine alerts") })
+                WorkspaceFilterChip(selected = notificationsMuted, onClick = { onMuteChange(!notificationsMuted) }, label = { Text(if (notificationsMuted) "Muted on this device" else "Mute routine alerts") })
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Conversation", "Activity", "Details").forEach { tab ->
-                FilterChip(selected = detailTab == tab, onClick = { detailTab = tab }, label = { Text(tab) })
+                WorkspaceFilterChip(selected = detailTab == tab, onClick = { detailTab = tab }, label = { Text(tab) })
             }
         }
         if (admin) {
@@ -1543,9 +1545,9 @@ internal fun TicketDetails(ticket: TicketDetail, admin: Boolean, busy: Boolean, 
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (ticket.source == "PARENT_QR" && admin) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = replyVisibility == "INTERNAL_ONLY", onClick = { replyVisibility = "INTERNAL_ONLY" },
+                            WorkspaceFilterChip(selected = replyVisibility == "INTERNAL_ONLY", onClick = { replyVisibility = "INTERNAL_ONLY" },
                                 label = { Text("Staff only") }, enabled = !busy)
-                            FilterChip(selected = replyVisibility == "SHOW_TO_PARENT", onClick = { replyVisibility = "SHOW_TO_PARENT" },
+                            WorkspaceFilterChip(selected = replyVisibility == "SHOW_TO_PARENT", onClick = { replyVisibility = "SHOW_TO_PARENT" },
                                 label = { Text("Send to parent") }, enabled = !busy)
                         }
                         Text(if (replyVisibility == "INTERNAL_ONLY") "Private note — not sent to parent." else "Parent will receive this reply.",
@@ -1896,8 +1898,8 @@ internal fun AuthShell(title: String, subtitle: String, content: @Composable Col
                 Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted)
             }
             Spacer(Modifier.height(18.dp))
-            Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Line),
+            WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, Line),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp)) {

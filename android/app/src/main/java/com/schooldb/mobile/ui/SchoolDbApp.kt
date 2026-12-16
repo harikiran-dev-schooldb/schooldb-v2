@@ -1,5 +1,6 @@
 package com.schooldb.mobile.ui
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import android.Manifest
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.ChevronDown
@@ -50,7 +51,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -681,10 +681,10 @@ private fun AccountScreen(
         onBack = onBack,
     ) {
         accounts.forEach { account ->
-            Card(
+            WorkspacePanel(
                 onClick = { if (!loading) onSelect(account.id) },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {

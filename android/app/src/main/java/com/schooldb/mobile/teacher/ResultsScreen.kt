@@ -1,5 +1,7 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.BorderStroke
@@ -29,11 +31,9 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -201,9 +201,9 @@ private fun ResultsScheduleList(
 
 @Composable
 private fun ScheduleCard(schedule: ResultSchedule, onClick: () -> Unit) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -364,11 +364,11 @@ private fun MarksEntryScreen(
 
 @Composable
 private fun MarksSummaryCard(sheet: ResultSheet) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = ResultsIndigoSoft),
         border = BorderStroke(1.dp, ResultsIndigo.copy(alpha = 0.25f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(15.dp)) {
             Text(
@@ -398,11 +398,11 @@ private fun MarkStudentCard(
     onMarksChange: (String) -> Unit,
     onStatusChange: (String) -> Unit,
 ) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(17.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -445,19 +445,19 @@ private fun MarkStudentCard(
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                WorkspaceFilterChip(
                     selected = student.status == "PRESENT",
                     onClick = { onStatusChange("PRESENT") },
                     enabled = editable,
                     label = { Text("Present") },
                 )
-                FilterChip(
+                WorkspaceFilterChip(
                     selected = student.status == "ABSENT",
                     onClick = { onStatusChange("ABSENT") },
                     enabled = editable,
                     label = { Text("Absent") },
                 )
-                FilterChip(
+                WorkspaceFilterChip(
                     selected = student.status == "EXEMPTED",
                     onClick = { onStatusChange("EXEMPTED") },
                     enabled = editable,
@@ -470,11 +470,11 @@ private fun MarkStudentCard(
 
 @Composable
 private fun ResultsInfoCard(message: String) {
-    Card(
+    WorkspacePanel(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Text(message, modifier = Modifier.padding(22.dp), color = ResultsSlate600)
     }

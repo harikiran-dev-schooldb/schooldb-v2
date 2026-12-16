@@ -33,7 +33,7 @@ export default async function OutstandingFeesPage({ params,searchParams }: Props
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
-      <div className="flex items-start gap-4">
+      <div className="workspace-page-header flex items-start gap-4">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10">
           <CircleDollarSign className="size-5 text-amber-600" />
         </div>

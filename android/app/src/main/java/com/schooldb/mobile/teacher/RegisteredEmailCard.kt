@@ -1,5 +1,6 @@
 package com.schooldb.mobile.teacher
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,7 +38,7 @@ internal fun RegisteredEmailCard() {
             catch (_: Exception) { failed = true }
         }
         if (supported) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            WorkspacePanel(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Registered login email", fontWeight = FontWeight.Bold)
                     if (email.isNotBlank()) Text(email)

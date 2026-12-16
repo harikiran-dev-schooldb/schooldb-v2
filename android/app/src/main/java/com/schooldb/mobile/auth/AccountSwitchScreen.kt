@@ -2,6 +2,7 @@ package com.schooldb.mobile.auth
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 
+import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,7 +100,7 @@ fun AccountSwitchScreen(
                     )
                 }
                 items(state.accounts, key = { it.id }) { account ->
-                    Card(
+                    WorkspacePanel(
                         onClick = {
                             onSwitchStarted()
                             viewModel.switchAccount(account, onComplete, onSwitchFailed)
@@ -119,7 +119,7 @@ fun AccountSwitchScreen(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Card(shape = CircleShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                            WorkspacePanel(shape = CircleShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
                                 Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(9.dp).size(20.dp))
                             }
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
