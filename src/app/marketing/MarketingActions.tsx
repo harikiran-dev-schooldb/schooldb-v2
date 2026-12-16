@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Menu, MessageSquareText, Mail, X } from "lucide-react";
 
@@ -38,6 +38,8 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ok:boolean;message:string}|null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   async function submitEnquiry() {
     if (submitting || !consent) return;
     setSubmitting(true); setResult(null);
@@ -70,14 +72,14 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
             <input type="checkbox" checked={modules.includes(module)} onChange={event => setModules(previous => event.target.checked ? [...previous, module] : previous.filter(item => item !== module))} className="size-4 accent-indigo-600" />{module}
           </label>)}
         </fieldset>
-        <form onSubmit={event=>{event.preventDefault();void submitEnquiry();}} className="grid gap-3 border-t border-slate-200 pt-4">
+        <form aria-label="Request a callback" data-hydrated={hydrated ? "true" : "false"} onSubmit={event=>{event.preventDefault();void submitEnquiry();}} className="grid gap-3 border-t border-slate-200 pt-4">
           <p className="text-sm font-semibold text-slate-800">Request a callback</p>
           <label className="grid gap-1 text-sm">Contact name<input required maxLength={100} value={contact} onChange={e=>setContact(e.target.value)} autoComplete="name" className={inputClass}/></label>
           <label className="grid gap-1 text-sm">Work email<input required type="email" maxLength={160} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} autoComplete="email" className={inputClass}/></label>
           <label className="grid gap-1 text-sm">Contact phone<input required type="tel" maxLength={18} value={contactPhone} onChange={e=>setContactPhone(e.target.value)} autoComplete="tel" className={inputClass}/></label>
           <div aria-hidden="true" className="hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
           <label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>I agree to SchoolDB storing these business contact details and contacting me about this enquiry. <Link href="/privacy-policy" className="text-indigo-700 underline">Privacy policy</Link>.</span></label>
-          <button type="submit" disabled={submitting || !consent || school.trim().length<2} className="rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting?"Submitting…":"Submit demo enquiry"}</button>
+          <button type="submit" disabled={!hydrated || submitting || !consent || school.trim().length<2} className="rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting?"Submitting…":"Submit demo enquiry"}</button>
           {result&&<p role="status" className={"text-sm "+(result.ok?"text-emerald-700":"text-red-700")}>{result.message}</p>}
         </form>
         <div className="grid gap-2 sm:grid-cols-2">
