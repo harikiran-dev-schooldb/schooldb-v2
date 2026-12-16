@@ -104,6 +104,8 @@ test.describe("public and PWA smoke checks", () => {
 
   test("business enquiry requires consent and does not send during smoke test", async ({ page }) => {
     await page.goto("/");
+    const form = page.getByRole("form", { name: "Request a callback" });
+    await expect(form).toHaveAttribute("data-hydrated", "true");
     const submit = page.getByRole("button", { name: "Submit demo enquiry" });
     await expect(submit).toBeDisabled();
     await page.getByLabel("School name (optional)").fill("Fictional test school");
