@@ -3,6 +3,7 @@ package com.schooldb.mobile.admin
 import com.schooldb.mobile.privacy.ProtectedContactPanel
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,7 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -346,6 +352,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
     }
     val currentTab = selectedTab.takeIf { it in tabs } ?: AdminStudentTab.OVERVIEW
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var openingDocument by remember(studentId) { mutableStateOf(false) }
     LazyColumn(
@@ -353,21 +360,30 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            AdminCard(Modifier.fillMaxWidth()) {
+            Surface(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+            ) {
                 Row(
-                    Modifier.padding(16.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                        .padding(18.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     StudentAvatar(
                         name = student.name,
                         imageUrl = student.imageUrl,
-                        size = 52.dp,
+                        size = 54.dp,
                         backgroundColor = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(student.name, style = MaterialTheme.typography.headlineSmall)
+                        Text(student.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text(student.admissionNo, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -403,10 +419,13 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                         val selected = currentTab == tab
                         Tab(
                             selected = selected,
-                            onClick = { selectedTab = tab },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                selectedTab = tab
+                            },
                             modifier = Modifier
                                 .padding(vertical = 4.dp)
-                                .clip(MaterialTheme.shapes.medium)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (selected) colors.primaryContainer else colors.surface),
                             selectedContentColor = colors.primary,
                             unselectedContentColor = colors.onSurfaceVariant,

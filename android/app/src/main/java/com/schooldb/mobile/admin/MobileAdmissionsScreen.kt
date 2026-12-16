@@ -3,18 +3,29 @@ package com.schooldb.mobile.admin
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Search
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.teacher.MobileContext
@@ -41,6 +52,7 @@ private fun schoolTime(value: String): String? = runCatching {
 @Composable
 internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, initialQuery: String = "", initialStatus: String = "") {
     val api = remember(school.schoolSlug) { AuthenticatedApiClient() }
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JSONObject?>(null) }
     var year by rememberSaveable { mutableStateOf("") }
@@ -88,7 +100,7 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
             finally { busy = false }
         }
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AdminPremiumPageHeader("Admissions", school.schoolName, onBack,
             actionIcon = Lucide.RefreshCw, actionDescription = "Refresh admissions", actionEnabled = !busy,
             onAction = { refresh++ })
@@ -101,12 +113,32 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val tabs = listOf("overview" to "Overview","enquiries" to "Enquiries","applications" to "Applications","followups" to "Follow-ups","fees" to "Fees","calculator" to "Age calculator","guide" to "Guide") +
                 if (admin) listOf("recovery" to "Recovery","parent-inbox" to "Parent inbox","alerts" to "Alerts") else emptyList()
-            tabs.forEach { (key,name) -> WorkspaceFilterChip(selected = view == key, enabled = !busy, onClick = { view = key; page = 1; query = ""; submittedQuery = "" }, label = { Text(name) }) }
+            tabs.forEach { (key,name) -> WorkspaceFilterChip(selected = view == key, enabled = !busy, onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                view = key; page = 1; query = ""; submittedQuery = ""
+            }, label = { Text(name) }) }
         }
         if (view in listOf("enquiries","applications","recovery","parent-inbox")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.weight(1f),label={Text("Search")},singleLine=true)
-                TextButton(onClick={submittedQuery=query;page=1},enabled=!busy){Text("Search")}
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Search") },
+                    leadingIcon = { Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = AdminWebIndigo,
+                        unfocusedBorderColor = AdminWebBorder,
+                    ),
+                )
+                TextButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    submittedQuery = query; page = 1
+                }, enabled = !busy) { Text("Search") }
             }
         }
         if (view == "applications") {
@@ -116,13 +148,36 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                 "REJECTED" to "Rejected", "CONVERTED" to "Enrolled",
             )) { applicationStatus = it; page = 1 }
         }
-        if (manage && view == "enquiries") Button(onClick={selected=null;editing="new"},enabled=!busy&&currentYear.isNotBlank()) { Text("New enquiry") }
+        if (manage && view == "enquiries") Button(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selected = null; editing = "new"
+            },
+            enabled = !busy && currentYear.isNotBlank(),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("New enquiry")
+        }
         if (data != null && currentYear.isBlank()) Text("Ask an administrator to enable an admissions year.")
         LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if (view == "overview") {
                 item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                    ) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             AdminHeading("Admissions overview")
                             val counts = data?.optJSONObject("counts")
                             val applications = counts?.optJSONObject("applications")
@@ -132,17 +187,41 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                                     AdminMetric("Needs review", awaiting.toString(), Modifier.weight(1f))
                                     AdminMetric("Follow-ups", counts.optInt("pendingFollowups").toString(), Modifier.weight(1f))
                                 }
-                                Button(onClick = { applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Review applications") }
-                                TextButton(onClick = { view = "followups"; page = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Open follow-ups") }
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        applicationStatus = "NEEDS_REVIEW"; view = "applications"; page = 1
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text("Review applications")
+                                    Spacer(Modifier.width(8.dp))
+                                    Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                                TextButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        view = "followups"; page = 1
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Open follow-ups") }
                                 AdminHeading("Application stages")
                                 listOf("SUBMITTED", "UNDER_REVIEW", "APPROVED", "WAITLISTED", "REJECTED", "CONVERTED").chunked(2).forEach { stages ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         stages.forEach { stage ->
-                                            Surface(onClick = { applicationStatus = stage; view = "applications"; page = 1 },
-                                                modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
-                                                color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    Text((applications?.optInt(stage) ?: 0).toString(), style = MaterialTheme.typography.titleLarge)
+                                            Surface(
+                                                onClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    applicationStatus = stage; view = "applications"; page = 1
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = Color.White.copy(alpha = 0.92f),
+                                                border = BorderStroke(1.dp, AdminWebBorder),
+                                            ) {
+                                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text((applications?.optInt(stage) ?: 0).toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                     Text(label(stage), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 }
                                             }
@@ -165,9 +244,9 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                     } }
                 }
             } else if (view == "calculator") {
-                item { AdmissionAgeCalculator(activeYear,classes) }
+                item { AdminCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { AdmissionAgeCalculator(activeYear,classes) } } }
             } else if (view == "guide") {
-                item { Text("Admissions workflow",style=MaterialTheme.typography.titleMedium); Text("1. Choose an enabled academic year.\n2. Record enquiry and check age eligibility.\n3. Create application, arrange entrance and interview.\n4. Review documents and update status.\n5. Schedule parent follow-ups.\n6. Close unsuccessful enquiries with a reason. Administrators can restore them.") }
+                item { AdminCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Admissions workflow",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold); Text("1. Choose an enabled academic year.\n2. Record enquiry and check age eligibility.\n3. Create application, arrange entrance and interview.\n4. Review documents and update status.\n5. Schedule parent follow-ups.\n6. Close unsuccessful enquiries with a reason. Administrators can restore them.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } } }
             } else if (view == "alerts") {
                 items(admissionAlerts,key={it.string("id")}) { alert -> AdminCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text(alert.string("title"),style=MaterialTheme.typography.titleMedium); Text(alert.string("body")); if(!alert.optBoolean("read")) TextButton(enabled=!busy,onClick={save("api/v1/notifications",JSONObject().put("schoolSlug",school.schoolSlug).put("announcementId",alert.string("id")).put("read",true),true)}) { Text("Mark read") } } } }
                 if(admissionAlerts.isEmpty()) item{Text("No recent admissions alerts.")}

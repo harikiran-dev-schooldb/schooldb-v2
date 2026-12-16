@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -48,10 +50,11 @@ internal fun AdminWorkspaceTheme(content: @Composable () -> Unit) {
 
 @Composable
 internal fun AdminCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     Surface(modifier, shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp) { Column(content = content) }
+        shadowElevation = if (light) 1.dp else 0.dp) { Column(content = content) }
 }
 
 @Composable
@@ -95,11 +98,23 @@ internal fun AdminMetric(label: String, value: String, modifier: Modifier = Modi
 }
 
 @Composable
-internal fun AdminActionRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 72.dp)
+internal fun AdminActionRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    onClick: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val containerColor = if (accent == MaterialTheme.colorScheme.primary) MaterialTheme.colorScheme.primaryContainer
+        else accent.copy(alpha = 0.12f)
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onClick()
+    }.heightIn(min = 72.dp)
         .padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(icon, null, Modifier.padding(11.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Surface(shape = RoundedCornerShape(12.dp), color = containerColor) {
+            Icon(icon, null, Modifier.padding(11.dp).size(20.dp), tint = accent)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
@@ -111,16 +126,38 @@ internal fun AdminActionRow(icon: ImageVector, title: String, description: Strin
 
 @Composable
 internal fun <T> AdminNavigation(destinations: List<com.schooldb.mobile.ui.WorkspaceDestination<T>>, selected: T, onSelect: (T) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-        destinations.forEach { destination ->
-            NavigationBarItem(selected = selected == destination.key, onClick = { onSelect(destination.key) },
-                icon = {
-                    BadgedBox(badge = { if (destination.badge > 0) Badge { Text(if (destination.badge > 99) "99+" else destination.badge.toString()) } }) {
-                        Icon(destination.icon, null, Modifier.size(22.dp))
-                    }
-                }, label = { Text(destination.label, style = MaterialTheme.typography.labelSmall) },
-                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
+    val haptic = LocalHapticFeedback.current
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+            destinations.forEach { destination ->
+                NavigationBarItem(
+                    selected = selected == destination.key,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(destination.key)
+                    },
+                    icon = {
+                        BadgedBox(
+                            badge = {
+                                if (destination.badge > 0) {
+                                    Badge(modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
+                                        Text(if (destination.badge > 99) "99+" else destination.badge.toString())
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(destination.icon, null, Modifier.size(22.dp))
+                        }
+                    },
+                    label = { Text(destination.label, style = MaterialTheme.typography.labelSmall) },
+                    colors = NavigationBarItemDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         }
     }
 }
@@ -129,18 +166,21 @@ internal fun <T> AdminNavigation(destinations: List<com.schooldb.mobile.ui.Works
 internal fun AdminRootHeader(schoolName: String, schoolLogoUrl: String?, title: String,
     modifier: Modifier = Modifier, actions: @Composable BoxScope.() -> Unit = {}) {
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                com.schooldb.mobile.ui.SchoolLogo(schoolName, schoolLogoUrl, size = 28.dp)
-                Text(schoolName, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Column {
+            Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.schooldb.mobile.ui.SchoolLogo(schoolName, schoolLogoUrl, size = 28.dp)
+                    Text(schoolName, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+                    Box(contentAlignment = Alignment.Center, content = actions)
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                Box(contentAlignment = Alignment.Center, content = actions)
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

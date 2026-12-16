@@ -8,6 +8,7 @@ import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -55,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -119,6 +121,8 @@ import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Library
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.MessageSquareText
 import com.composables.icons.lucide.RefreshCw
@@ -737,9 +741,16 @@ private fun AdminWorkspaceContent(
                     }
                 },
             ) {
+                val allowedSearchTypes = remember(school.staffModules, school.role) {
+                    buildSet {
+                        if ("STUDENTS" in school.staffModules && school.role != "ACCOUNTANT") add("Student")
+                        if ("ADMISSIONS" in school.staffModules) add("Admission")
+                        if ("SUPPORT" in school.staffModules) add("Query")
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (school.staffModules.any { it in setOf("STUDENTS","ADMISSIONS","SUPPORT") }) SchoolDbHeaderAction(onClick = { showGlobalSearch = true }) { Icon(Lucide.Search, contentDescription = "Search SchoolDB", modifier = Modifier.size(20.dp)) }
-                    if (isAdministrator) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
+                    if (allowedSearchTypes.isNotEmpty()) SchoolDbHeaderAction(onClick = { showGlobalSearch = true }) { Icon(Lucide.Search, contentDescription = "Search SchoolDB", modifier = Modifier.size(20.dp)) }
+                    if (isAdministrator || "COMMUNICATION" in school.staffModules) SchoolDbHeaderAction(onClick = { showAnnouncements = true }) {
                         BadgedBox(badge = {
                             val unread = state.dashboard?.unreadAnnouncements ?: 0
                             if (unread > 0) Badge { Text(unread.coerceAtMost(99).toString()) }
@@ -778,6 +789,8 @@ private fun AdminWorkspaceContent(
             if (tab == "Reports" && hasReports) {
                 ReportsTab(
                     state, Modifier.padding(padding), onSelectYear = viewModel::selectReportYear,
+                    onOpenAttendance = if ("ATTENDANCE" in school.staffModules) { { openModule("attendance") } } else null,
+                    onOpenFees = if ("FEES" in school.staffModules) { { openModule("fee-collection") } } else null,
                     onOpenExams = if ("LEARNING" in school.staffModules) { { openModule("exams") } } else null,
                     onRetry = { viewModel.loadReport(forceRefresh = true) },
                 )
@@ -831,7 +844,16 @@ private fun AdminWorkspaceContent(
         }
     }
 
-    if (showGlobalSearch) AdminGlobalSearchDialog(onClose = { showGlobalSearch = false }) { type, resultId, label ->
+    if (showGlobalSearch) AdminGlobalSearchDialog(
+        allowedTypes = remember(school.staffModules, school.role) {
+            buildSet {
+                if ("STUDENTS" in school.staffModules && school.role != "ACCOUNTANT") add("Student")
+                if ("ADMISSIONS" in school.staffModules) add("Admission")
+                if ("SUPPORT" in school.staffModules) add("Query")
+            }
+        },
+        onClose = { showGlobalSearch = false },
+    ) { type, resultId, label ->
         showGlobalSearch = false
         when (type) {
             "Student" -> if ("STUDENTS" in school.staffModules && school.role != "ACCOUNTANT") selectedStudent = resultId.removePrefix("student-")
@@ -930,31 +952,21 @@ private fun AdminDashboardSkeleton(modifier: Modifier = Modifier) {
     val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Box(Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(28.dp)).background(fill)) }
-        item { Box(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
-        item { Box(Modifier.width(130.dp).height(24.dp).clip(RoundedCornerShape(12.dp)).background(fill)) }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(4) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(fill))
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(fill))
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(20.dp)).background(fill))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(14.dp)).background(fill))
+                    Box(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(14.dp)).background(fill))
                 }
+                Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(fill))
             }
         }
-        item { Box(Modifier.width(190.dp).height(24.dp).clip(RoundedCornerShape(12.dp)).background(fill)) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(3) {
-                    Box(Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(18.dp)).background(fill))
-                }
-            }
-        }
+        item { Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
+        item { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
     }
 }
 
@@ -1025,12 +1037,16 @@ private fun ReportsTab(
     state: AdminUiState,
     modifier: Modifier,
     onSelectYear: (String) -> Unit,
+    onOpenAttendance: (() -> Unit)?,
+    onOpenFees: (() -> Unit)?,
     onOpenExams: (() -> Unit)?,
     onRetry: () -> Unit,
 ) {
     val report = state.report
+    val haptic = LocalHapticFeedback.current
     var reportSection by rememberSaveable { mutableStateOf("Overview") }
     var decisionExpanded by rememberSaveable { mutableStateOf(false) }
+    var yoyExpanded by rememberSaveable { mutableStateOf(false) }
     if (report == null) {
         if (state.reportLoading || state.reportError == null) {
             AdminReportSkeleton(modifier)
@@ -1039,7 +1055,7 @@ private fun ReportsTab(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.reportError, color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Try again") }
+                Button(onClick = onRetry, shape = RoundedCornerShape(14.dp)) { Text("Try again") }
                 }
             }
         }
@@ -1052,7 +1068,7 @@ private fun ReportsTab(
                 Text("Select a recorded academic year to see reports.")
                 report.academicYears.forEach { year -> TextButton(onClick = { onSelectYear(year.id) }, enabled = !state.reportLoading) { Text(year.name) } }
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry) { Text("Refresh report") }
+                Button(onClick = onRetry, shape = RoundedCornerShape(14.dp)) { Text("Refresh report") }
             }
         }
         return
@@ -1061,9 +1077,20 @@ private fun ReportsTab(
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            AdminCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().background(
+                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                    ),
+                ) {
                     Row(
+                        Modifier.padding(18.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1072,11 +1099,20 @@ private fun ReportsTab(
                             "${report.from} to ${report.to} · All classes",
                             Modifier.weight(1f),
                         )
-                        OutlinedButton(onClick = onRetry, enabled = !state.reportLoading, shape = MaterialTheme.shapes.medium) {
-                            Text("Refresh")
+                        OutlinedButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onRetry()
+                            },
+                            enabled = !state.reportLoading,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, AdminWebBorder),
+                        ) {
+                            Icon(Lucide.RefreshCw, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Refresh", fontWeight = FontWeight.SemiBold)
                         }
                     }
-
                 }
             }
         }
@@ -1087,48 +1123,23 @@ private fun ReportsTab(
                 modifier = Modifier.fillMaxWidth(), onSelect = onSelectYear,
             )
         }
+        if (state.reportLoading) item {
+            LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
+        }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Overview", "Attendance", "Fees", "Academics", "Operations").forEach { label ->
                     WorkspaceFilterChip(selected = reportSection == label,
-                        onClick = { reportSection = label }, label = { Text(label) })
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            reportSection = label
+                        }, label = { Text(label) })
                 }
             }
         }
         if (state.reportFromOfflineCopy || state.reportError != null) item {
             ReportPanel("Last saved report", state.reportError ?: "The latest report is unavailable. Refresh to try again.") {
                 TextButton(onClick = onRetry, enabled = !state.reportLoading) { Text("Refresh report") }
-            }
-        }
-        if (reportSection == "Overview" && report.decisionMetrics.isNotEmpty()) item {
-            ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
-                if (decisionExpanded) Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    report.decisionMetrics.forEach { metric ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            Text(metric.value, fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
-                        }
-                    }
-                    Text("Review evidence before acting. Fee balances do not determine academic risk.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = { decisionExpanded = !decisionExpanded }) {
-                    Text(if (decisionExpanded) "Hide decision metrics" else "Show decision metrics")
-                }
-            }
-        }
-        if (reportSection == "Overview" && report.multiYearMetrics.isNotEmpty()) item {
-            ReportPanel("Year-on-year intelligence", report.multiYearTitle + " · equal academic-year reporting periods") {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    report.multiYearMetrics.forEach { metric ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(metric.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            Text(metric.value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Text("Roster and fee ledger are year-level snapshots.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
         }
         if (reportSection == "Overview") item { SectionHeading("Key indicators") }
@@ -1144,15 +1155,127 @@ private fun ReportsTab(
             ReportMetric("Exam average", formatPercent(report.examAverage), Modifier.weight(1f))
             ReportMetric("Pass rate", formatPercent(report.passRate), Modifier.weight(1f))
         } }
+        if (reportSection == "Overview" && report.decisionMetrics.isNotEmpty()) item {
+            ReportPanel("Principal decision brief", "Evidence as of ${report.decisionDate ?: report.to} (IST). Refresh for current values.") {
+                if (decisionExpanded) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    report.decisionMetrics.forEachIndexed { index, metric ->
+                        if (index > 0) HorizontalDivider(color = AdminWebBorder.copy(alpha = 0.6f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(metric.label, modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
+                            Text(metric.value, fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
+                        }
+                    }
+                    Text("Review evidence before acting. Fee balances do not determine academic risk.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        decisionExpanded = !decisionExpanded
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, if (decisionExpanded) AdminWebIndigo else AdminWebBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (decisionExpanded) Color(0xFFEEF2FF) else Color.White,
+                        contentColor = AdminWebIndigo,
+                    ),
+                ) {
+                    Text(
+                        if (decisionExpanded) "Hide decision metrics" else "Show decision metrics (${report.decisionMetrics.size})",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        if (decisionExpanded) Lucide.ChevronUp else Lucide.ChevronDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+        if (reportSection == "Overview" && report.multiYearMetrics.isNotEmpty()) item {
+            val visibleYoy = if (yoyExpanded || report.multiYearMetrics.size <= 5) report.multiYearMetrics else report.multiYearMetrics.take(5)
+            ReportPanel("Year-on-year intelligence", "Equal academic-year reporting periods") {
+                if (report.multiYearTitle.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFEEF2FF),
+                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                    ) {
+                        Text(
+                            report.multiYearTitle,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AdminWebIndigo,
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    visibleYoy.forEachIndexed { index, metric ->
+                        if (index > 0) HorizontalDivider(color = AdminWebBorder.copy(alpha = 0.55f))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                metric.label,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AdminWebSlate,
+                            )
+                            Text(
+                                metric.value,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
+                    Text(
+                        "Roster and fee ledger are year-level snapshots.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (report.multiYearMetrics.size > 5) {
+                        OutlinedButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                yoyExpanded = !yoyExpanded
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, AdminWebBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = AdminWebIndigo),
+                        ) {
+                            Text(
+                                if (yoyExpanded) "Show fewer comparisons" else "Show all ${report.multiYearMetrics.size} comparisons",
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                if (yoyExpanded) Lucide.ChevronUp else Lucide.ChevronDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (reportSection == "Attendance") item {
             ReportPanel("Attendance trend", "Absentees in the last seven reporting days") {
-                ReportBars(report.dailyAbsences.takeLast(7).map { it.date.takeLast(5) to it.absent.toDouble() },
-                    suffix = "")
+                DailyAbsenceChart(report.dailyAbsences.takeLast(7))
                 Spacer(Modifier.height(8.dp))
                 Text("${report.attendanceSessions} sessions · ${report.attendanceRecords} records · " +
                     "${report.lowAttendanceCount} below school threshold",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (onOpenAttendance != null) TextButton(onClick = onOpenAttendance) { Text("Open attendance register") }
             }
         }
         if (reportSection == "Attendance") item {
@@ -1170,6 +1293,7 @@ private fun ReportsTab(
                 Text("${formatMoney(report.feesCollected)} collected · ${formatMoney(report.feesOutstanding)} outstanding",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (onOpenFees != null) TextButton(onClick = onOpenFees) { Text("Open outstanding follow-up") }
             }
         }
         if (reportSection == "Academics") item {
@@ -1194,24 +1318,37 @@ private fun ReportsTab(
 @Composable
 private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
     onTicket: (String) -> Unit, onAllQueries: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            AdminCard(Modifier.fillMaxWidth()) {
-                AdminHeading(
-                    "Support overview",
-                    "Review school and parent requests.",
-                    modifier = Modifier.padding(16.dp),
-                )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().background(
+                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                    ),
+                ) {
+                    AdminHeading(
+                        "Support overview",
+                        "Review school and parent requests.",
+                        modifier = Modifier.padding(18.dp),
+                    )
+                }
             }
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AdminMetric("Open", dashboard.openTickets, Modifier.weight(1f))
-            AdminMetric("In progress", dashboard.inProgressTickets, Modifier.weight(1f))
+            AdminMetric("Open", dashboard.openTickets.toString(), Modifier.weight(1f), accent = AdminWebIndigo)
+            AdminMetric("In progress", dashboard.inProgressTickets.toString(), Modifier.weight(1f), accent = Color(0xFFD97706))
         } }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AdminMetric("Urgent", dashboard.urgentTickets, Modifier.weight(1f))
-            AdminMetric("Parent queries", dashboard.parentQueries, Modifier.weight(1f))
+            AdminMetric("Urgent", dashboard.urgentTickets.toString(), Modifier.weight(1f), accent = MaterialTheme.colorScheme.error)
+            AdminMetric("Parent queries", dashboard.parentQueries.toString(), Modifier.weight(1f), accent = Color(0xFF059669))
         } }
         item { SectionHeading("Latest tickets") }
         if (dashboard.recentTickets.isEmpty()) item {
@@ -1220,8 +1357,17 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
             }
         }
         items(dashboard.recentTickets, key = { it.id }) { ticket ->
-            AdminCard(Modifier.fillMaxWidth().clickable { onTicket(ticket.id) }) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val priorityColor = when (ticket.priority.uppercase()) {
+                "URGENT", "HIGH" -> MaterialTheme.colorScheme.error
+                "MEDIUM" -> Color(0xFFD97706)
+                else -> MaterialTheme.colorScheme.primary
+            }
+            AdminCard(Modifier.fillMaxWidth().clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onTicket(ticket.id)
+            }) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.width(4.dp).height(44.dp).clip(RoundedCornerShape(2.dp)).background(priorityColor))
                     Column(Modifier.weight(1f)) {
                         Text(ticket.number + if (ticket.parentQuery) " · Parent query" else "",
                             style = MaterialTheme.typography.labelMedium,
@@ -1232,14 +1378,26 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
                             modifier = Modifier.padding(top = 5.dp))
                     }
                     Icon(Lucide.ArrowRight,
-                        contentDescription = "Open ticket")
+                        contentDescription = "Open ticket",
+                        tint = AdminWebIndigo,
+                        modifier = Modifier.size(16.dp))
                 }
             }
         }
-        item { Button(onClick = onAllQueries, modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(16.dp)) {
-            Text("View all parent queries")
-        } }
+        item {
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onAllQueries()
+                },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text("View all parent queries", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp))
+                Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 
@@ -1309,9 +1467,18 @@ private fun MoreTab(
         item {
             OutlinedTextField(
                 value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(),
-                singleLine = true, shape = MaterialTheme.shapes.medium,
-                label = { Text("Search school tools") },
-                leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
+                singleLine = true, shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Search school tools") },
+                leadingIcon = { Icon(Lucide.Search, contentDescription = null, tint = AdminWebSlate) },
+                trailingIcon = if (search.isNotEmpty()) {
+                    { IconButton(onClick = { search = "" }) { Icon(Lucide.X, contentDescription = "Clear search", modifier = Modifier.size(18.dp)) } }
+                } else null,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = AdminWebIndigo,
+                    unfocusedBorderColor = AdminWebBorder,
+                ),
             )
         }
         navigationGroups.forEach { (group, destinations) ->
@@ -1335,28 +1502,43 @@ private fun MoreTab(
 
 @Composable
 private fun AdminToolGroup(title: String, tools: List<AdminTool>, onSection: (String) -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AdminHeading(title, modifier = Modifier.padding(start = 2.dp, top = 8.dp))
         tools.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { tool ->
-                    Surface(onClick = { onSection(tool.destination) }, modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    val accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary
+                    val tint = tool.colors.firstOrNull() ?: MaterialTheme.colorScheme.primaryContainer
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSection(tool.destination)
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 1.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Icon(tool.icon, null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(12.dp))
+                                        .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.18f), accent.copy(alpha = 0.09f)))),
+                                ) {
+                                    Icon(tool.icon, null, Modifier.padding(10.dp).size(22.dp), tint = accent)
                                 }
                                 Icon(Lucide.ArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(tool.label, style = MaterialTheme.typography.titleSmall)
+                            Text(tool.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(tool.description, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -1644,6 +1826,64 @@ private fun ReportPanel(title: String, subtitle: String, content: @Composable ()
 }
 
 @Composable
+private fun DailyAbsenceChart(days: List<ReportDay>) {
+    if (days.isEmpty()) {
+        Text("No data in this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val ceiling = days.maxOf { it.absent }.coerceAtLeast(1)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            days.forEach { day ->
+                val targetRatio = (day.absent.toFloat() / ceiling.toFloat()).coerceIn(0.08f, 1f)
+                val animatedRatio by animateFloatAsState(
+                    targetValue = targetRatio,
+                    animationSpec = tween(450),
+                    label = "absence-bar",
+                )
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        day.absent.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (day.absent > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Box(
+                        Modifier.fillMaxWidth().height(72.dp),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(0.55f)
+                                .height((72.dp * animatedRatio).coerceAtLeast(6.dp))
+                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                .background(
+                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF4F46E5), Color(0xFF818CF8)))
+                                    else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
+                                ),
+                        )
+                    }
+                    Text(
+                        day.date.takeLast(5),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
 private fun ReportBars(rows: List<Pair<String, Double>>, maximum: Double? = null, suffix: String) {
     if (rows.isEmpty()) {
         Text("No data in this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1668,9 +1908,14 @@ private fun ReportBars(rows: List<Pair<String, Double>>, maximum: Double? = null
 
 @Composable
 private fun ProgressBar(fraction: Double) {
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction.coerceIn(0.0, 1.0).toFloat(),
+        animationSpec = tween(450),
+        label = "progress-bar",
+    )
     Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.primaryContainer,
         RoundedCornerShape(50))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0.0, 1.0).toFloat()).height(8.dp)
+        Box(Modifier.fillMaxWidth(animatedFraction).height(8.dp)
             .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF38BDF8))),
                 RoundedCornerShape(50)))
     }

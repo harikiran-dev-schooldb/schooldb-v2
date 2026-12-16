@@ -3,6 +3,8 @@ package com.schooldb.mobile.admin
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,12 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +34,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.GraduationCap
@@ -125,6 +133,7 @@ internal fun AdminRecordScreen(
                                     "Marked" to "${students.count { it.recordText("studentId") in marked }} of ${students.size}",
                                     "Status" to if (session?.optBoolean("locked") == true) "Locked" else "Open",
                                 ),
+                                hero = true,
                             )
                         }
                         items(students, key = { it.recordText("studentId") }) { student ->
@@ -148,6 +157,7 @@ internal fun AdminRecordScreen(
                                     "Reference" to record.recordText("referenceNo"),
                                     "Status" to recordStatus(record.recordText("status")),
                                 ),
+                                hero = true,
                             )
                         }
                         if (record.records("allocations").isNotEmpty()) item {
@@ -166,7 +176,7 @@ internal fun AdminRecordScreen(
                             "Qualification" to record.recordText("qualification"),
                             "Joined" to shortDate(record.recordText("joiningDate")),
                             "Status" to if (record.optBoolean("active")) "Active" else "Inactive",
-                        ))
+                        ), hero = true)
                     }
                     "classes" -> item {
                         val branch = record.optJSONObject("branch")
@@ -175,7 +185,7 @@ internal fun AdminRecordScreen(
                             "Branch" to branch?.recordText("name").orEmpty(),
                             "Syllabus" to branch?.recordName("syllabus").orEmpty(),
                             "Status" to if (record.optBoolean("active")) "Active" else "Inactive",
-                        ))
+                        ), hero = true)
                     }
                 }
             }
@@ -209,6 +219,7 @@ private fun AdminExamRecord(
     var addSchedule by rememberSaveable(id) { mutableStateOf(false) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var revision by remember(id) { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(id, tab, classId, status, revision) {
@@ -278,14 +289,17 @@ private fun AdminExamRecord(
                     "PUBLISHED" -> "Scheduled"
                     else -> recordStatus(status)
                 },
-            ))
+            ), hero = true)
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val options = listOf("Timetable", "Performance") +
                     if (canPublish && status == "PUBLISHED") listOf("Publish review") else emptyList()
                 options.forEach { name ->
-                    WorkspaceFilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
+                    WorkspaceFilterChip(selected = tab == name, onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        tab = name
+                    }, label = { Text(name) })
                 }
             }
         }
@@ -298,9 +312,15 @@ private fun AdminExamRecord(
             "Timetable" -> {
                 if (canPublish && status in setOf("DRAFT", "PUBLISHED")) item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { addSchedule = true }) { Text("Add schedule") }
+                        Button(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            addSchedule = true
+                        }, shape = RoundedCornerShape(14.dp)) { Text("Add schedule") }
                         if (status == "DRAFT" && schedules.isNotEmpty()) {
-                            TextButton(onClick = { publishStatus = "PUBLISHED" }) { Text("Publish timetable") }
+                            TextButton(onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                publishStatus = "PUBLISHED"
+                            }) { Text("Publish timetable") }
                         }
                     }
                 }
@@ -372,7 +392,10 @@ private fun AdminExamRecord(
                     ))
                 }
                 item {
-                    if (expected > 0 && missing == 0) Button(enabled = !saving && !loading, onClick = { publishStatus = "COMPLETED" }) { Text("Publish results") }
+                    if (expected > 0 && missing == 0) Button(enabled = !saving && !loading, onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        publishStatus = "COMPLETED"
+                    }, shape = RoundedCornerShape(14.dp)) { Text("Publish results") }
                     else Text("Complete missing entries before publishing.")
                 }
             }
@@ -381,18 +404,38 @@ private fun AdminExamRecord(
 }
 
 @Composable
-private fun RecordFields(title: String, fields: List<Pair<String, String>>) {
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+private fun RecordFields(title: String, fields: List<Pair<String, String>>, hero: Boolean = false) {
+    val content: @Composable () -> Unit = {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (hero) Modifier.background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                    else Modifier
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             fields.filter { it.second.isNotBlank() }.forEach { (label, value) ->
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 }
             }
         }
+    }
+    if (hero) {
+        Surface(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+        ) { content() }
+    } else {
+        AdminCard(Modifier.fillMaxWidth()) { content() }
     }
 }
 

@@ -39,6 +39,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,9 +77,11 @@ import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.X
 import java.io.IOException
 import java.net.URLEncoder
@@ -388,6 +393,7 @@ internal fun AdminSectionScreen(
 ) {
     val viewModel: AdminSectionViewModel = viewModel(key = "admin-section-$stateKey")
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     val title = sectionTitles[section] ?: "School data"
     var query by rememberSaveable(section) { mutableStateOf("") }
     var studentClassId by rememberSaveable(section) { mutableStateOf("") }
@@ -558,8 +564,17 @@ internal fun AdminSectionScreen(
             onAction = { load(true) },
         )
         if (section == "queries" && onOpenSupport != null) {
-            Button(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenSupport()
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
                 Text("Open Support Desk")
+                Spacer(Modifier.width(8.dp))
+                Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
             }
         }
         }
@@ -587,19 +602,19 @@ internal fun AdminSectionScreen(
                         onValueChange = { query = it.take(100); requestedPage = 1 },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(if (section == "students") "Search name, admission no. or phone" else "Search $title") },
-                        leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
+                        leadingIcon = { Icon(Lucide.Search, contentDescription = null, tint = AdminWebSlate) },
                         trailingIcon = {
                             if (query.isNotEmpty()) IconButton(onClick = { query = ""; requestedPage = 1 }) {
                                 Icon(Lucide.X, contentDescription = "Clear search")
                             }
                         },
                         singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedBorderColor = AdminWebIndigo,
+                            unfocusedBorderColor = AdminWebBorder,
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
                         ),
                     )
                 }
@@ -660,7 +675,17 @@ internal fun AdminSectionScreen(
                     )
                 }
                 if (section == "exams" && canManageExams && state.years.isNotEmpty()) item {
-                    Button(onClick = { createExam = true }) { Text("Create exam") }
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            createExam = true
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Create exam")
+                    }
                 }
                 if (state.metrics.isNotEmpty()) item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -677,10 +702,25 @@ internal fun AdminSectionScreen(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 item {
-                    Text(
-                        if (section == "students") "${state.total} students" else "${state.total} records",
-                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            if (section == "students") "${state.total} students" else "${state.total} records",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (state.total > 0 && visibleRows.isNotEmpty()) {
+                            Text(
+                                "Page ${state.page} · ${visibleRows.size} shown",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AdminWebSlate,
+                            )
+                        }
+                    }
                 }
                 state.actionMessage?.let { message ->
                     item {
@@ -702,11 +742,18 @@ internal fun AdminSectionScreen(
                     }
                 }
                 if (visibleRows.isEmpty()) item {
-                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Lucide.Search, null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Lucide.Search, null, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                         Text(if (section == "birthdays" && query.isBlank()) {
                             when (birthdayPeriod) {
                                 "TODAY" -> "No birthdays today"
@@ -718,7 +765,7 @@ internal fun AdminSectionScreen(
                         } else {
                             "No matching records"
                         },
-                            style = MaterialTheme.typography.titleMedium)
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(if (query.isNotBlank() || statusFilter != "ALL") "Try a different search or adjust your filters." else "Records will appear here when they are added.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -734,8 +781,92 @@ internal fun AdminSectionScreen(
                         else -> null
                     }
                     val rowModifier = if (openRecord == null) Modifier
-                        else Modifier.clickable(onClickLabel = "Open record", onClick = openRecord)
+                        else Modifier.clickable(onClickLabel = "Open record", onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            openRecord()
+                        })
                     AdminCard(rowModifier.fillMaxWidth()) {
+                        if (section == "students") {
+                            val initials = row.title.trim().split(Regex("\\s+"))
+                                .filter { it.isNotEmpty() }.take(2)
+                                .joinToString("") { it.first().uppercaseChar().toString() }
+                                .ifBlank { "S" }
+                            val meta = listOf(
+                                row.subtitle.removePrefix("Admission ").trim(),
+                                row.detail.trim(),
+                            ).filter { it.isNotBlank() }.joinToString(" · ")
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(0xFFEEF2FF),
+                                    border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                                    modifier = Modifier.size(44.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            initials,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = AdminWebIndigo,
+                                        )
+                                    }
+                                }
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            row.title,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (row.status.isNotBlank()) {
+                                            AdminBadge(
+                                                row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
+                                            )
+                                        }
+                                    }
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            meta,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (openRecord != null) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color(0xFFEEF2FF),
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                Lucide.ArrowRight,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(15.dp),
+                                                tint = AdminWebIndigo,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -803,6 +934,7 @@ internal fun AdminSectionScreen(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             decisionRequest = row.id
                                             decisionType = "REJECTED"
                                             decisionNote = ""
@@ -817,6 +949,7 @@ internal fun AdminSectionScreen(
                                     }
                                     Button(
                                         onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             decisionRequest = row.id
                                             decisionType = "APPROVED"
                                             decisionNote = ""
@@ -832,17 +965,24 @@ internal fun AdminSectionScreen(
                                 }
                             }
                         }
+                        }
                     }
                 }
                 if (state.page > 1 || state.total > state.pageSize) item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { requestedPage = state.page - 1 },
+                        OutlinedButton(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            requestedPage = state.page - 1
+                        },
                             enabled = !state.loading && state.page > 1,
                             shape = RoundedCornerShape(14.dp)) { Text("Previous") }
                         Text("Page ${state.page} of ${((state.total + state.pageSize - 1) / state.pageSize).coerceAtLeast(1)}",
                             style = MaterialTheme.typography.bodySmall, color = AdminWebSlate)
-                        OutlinedButton(onClick = { requestedPage = state.page + 1 },
+                        OutlinedButton(onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            requestedPage = state.page + 1
+                        },
                             enabled = !state.loading && state.page * state.pageSize < state.total,
                             shape = RoundedCornerShape(14.dp)) { Text("Next") }
                     }
@@ -868,6 +1008,7 @@ internal fun StudentDirectoryFilters(
     onRte: (String) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val filterCount = listOf(classId, sectionId, gender, rte).count { it.isNotBlank() }
     val visibleSections = state.studentSections.filter { classId.isBlank() || it.classId == classId }
     val classNames = state.studentClasses.associate { it.id to it.name }
@@ -878,11 +1019,20 @@ internal fun StudentDirectoryFilters(
     }
     AdminCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.weight(1f)) {
+            TextButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                expanded = !expanded
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Lucide.SlidersHorizontal, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(if (expanded) "Hide filters" else if (filterCount > 0) "Filters · $filterCount active" else "Filter students")
             }
-            if (filterCount > 0) TextButton(onClick = { onClass(""); onSection(""); onGender(""); onRte("") }) { Text("Reset") }
+            if (filterCount > 0) TextButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClass(""); onSection(""); onGender(""); onRte("")
+            }) { Text("Reset") }
         }
+        if (expanded) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (expanded) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 Modifier.fillMaxWidth(),

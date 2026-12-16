@@ -1,34 +1,43 @@
 package com.schooldb.mobile.admin
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.BadgeIndianRupee
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarDays
@@ -51,6 +60,7 @@ private data class DashboardAction(
     val label: String,
     val detail: String,
     val icon: ImageVector,
+    val accent: Color,
     val open: () -> Unit,
 )
 
@@ -69,34 +79,38 @@ internal fun AdminHomeTab(
 ) {
     val administrator = school.role in setOf("SCHOOL_ADMIN", "SUPER_ADMIN")
     fun allowed(destination: String) = adminToolAllowed(destination, school.staffModules, administrator)
+    val primaryAccent = MaterialTheme.colorScheme.primary
+    val errorAccent = MaterialTheme.colorScheme.error
+    val warningAccent = Color(0xFFD97706)
     val actions = buildList {
         val activeTickets = dashboard.openTickets + dashboard.inProgressTickets
         if (allowed("queries") && activeTickets > 0) {
             val headline = if (dashboard.urgentTickets > 0) "${dashboard.urgentTickets} urgent support requests"
                 else "${activeTickets} open support requests"
+            val accent = if (dashboard.urgentTickets > 0) errorAccent else primaryAccent
             add(DashboardAction(headline,
                 "${activeTickets} active · ${dashboard.parentQueries} parent queries",
-                Lucide.CircleAlert, onQueries))
+                Lucide.CircleAlert, accent, onQueries))
         }
         if (allowed("leave") && dashboard.pendingLeaveRequests > 0) {
-            add(DashboardAction("Leave requests", "${dashboard.pendingLeaveRequests} awaiting review", Lucide.ClipboardCheck) {
+            add(DashboardAction("Leave requests", "${dashboard.pendingLeaveRequests} awaiting review", Lucide.ClipboardCheck, primaryAccent) {
                 onQueue("leave", "PENDING")
             })
         }
         val admissions = dashboard.pendingAdmissions ?: 0
         if (allowed("admissions") && admissions > 0) {
-            add(DashboardAction("Admissions", "${admissions} applications awaiting review", Lucide.UserRoundPlus) {
+            add(DashboardAction("Admissions", "${admissions} applications awaiting review", Lucide.UserRoundPlus, primaryAccent) {
                 onQueue("admissions", "NEEDS_REVIEW")
             })
         }
         if (allowed("attendance") && dashboard.unmarkedAttendanceToday > 0) {
-            add(DashboardAction("Unmarked attendance", "${dashboard.unmarkedAttendanceToday} open registers today", Lucide.CalendarCheck) {
+            add(DashboardAction("Unmarked attendance", "${dashboard.unmarkedAttendanceToday} open registers today", Lucide.CalendarCheck, errorAccent) {
                 onQueue("attendance", "UNMARKED")
             })
         }
         val attendance = dashboard.attendance
         if (allowed("attendance") && attendance != null && attendance.lowAttendanceCount > 0) {
-            add(DashboardAction("Low attendance", "${attendance.lowAttendanceCount} students below ${attendance.threshold}%", Lucide.CalendarCheck) {
+            add(DashboardAction("Low attendance", "${attendance.lowAttendanceCount} students below ${attendance.threshold}%", Lucide.CalendarCheck, warningAccent) {
                 onSection("attendance")
             })
         }
@@ -116,45 +130,75 @@ internal fun AdminHomeTab(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item("overview") {
-            AdminCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.primary)
+            val haptic = LocalHapticFeedback.current
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().background(
+                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                    ),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(
+                                modifier = Modifier.size(44.dp),
+                                shape = RoundedCornerShape(13.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                shadowElevation = 2.dp,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Lucide.Activity, null, tint = Color.White, modifier = Modifier.size(21.dp))
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("Your school today", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                val updated = dashboard.dataAsOf?.let(::dashboardTime)
+                                Text(listOfNotNull(dashboard.academicYear ?: "No active academic year", updated)
+                                    .joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onRefresh()
+                                },
+                                enabled = !state.loading,
+                                modifier = Modifier.size(38.dp),
+                                shape = CircleShape,
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFDDE3F5)),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Lucide.RefreshCw, "Refresh dashboard", modifier = Modifier.size(17.dp),
+                                        tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Your school today", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            val updated = dashboard.dataAsOf?.let(::dashboardTime)
-                            Text(listOfNotNull(dashboard.academicYear ?: "No active academic year", updated)
-                                .joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
+                        state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (allowed("students")) {
+                                DashboardValue("Students", dashboardNumber(dashboard.students),
+                                    if ("STAFF" in school.staffModules) "${dashboardNumber(dashboard.teachers)} teachers"
+                                    else if (allowed("classes")) "${dashboardNumber(dashboard.classes)} classes" else null,
+                                    Modifier.weight(1f), onClick = { onSection("students") })
+                            }
+                            if (allowed("attendance")) {
+                                DashboardValue("Attendance today", dashboard.attendance?.percentage?.let(::formatPercent) ?: "—",
+                                    dashboard.attendance?.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" },
+                                    Modifier.weight(1f), onClick = { onSection("attendance") })
+                            }
                         }
-                        IconButton(onClick = onRefresh, enabled = !state.loading) {
-                            Icon(Lucide.RefreshCw, "Refresh dashboard")
+                        if (allowed("fees")) {
+                            DashboardValue("Collected this month", dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
+                                dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
+                                onClick = { onSection("fees") })
                         }
-                    }
-                    if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (allowed("students")) {
-                            DashboardValue("Students", dashboardNumber(dashboard.students),
-                                if ("STAFF" in school.staffModules) "${dashboardNumber(dashboard.teachers)} teachers"
-                                else if (allowed("classes")) "${dashboardNumber(dashboard.classes)} classes" else null,
-                                Modifier.weight(1f))
-                        }
-                        if (allowed("attendance")) {
-                            DashboardValue("Attendance today", dashboard.attendance?.percentage?.let(::formatPercent) ?: "—",
-                                dashboard.attendance?.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" },
-                                Modifier.weight(1f))
-                        }
-                    }
-                    if (allowed("fees")) {
-                        DashboardValue("Collected this month", dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
-                            dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" })
                     }
                 }
             }
@@ -163,11 +207,12 @@ internal fun AdminHomeTab(
         item("actions") {
             DashboardPanel("Action inbox",
                 action = "Review".takeIf { allowed("command-centre") },
+                badge = actions.size.takeIf { it > 0 },
                 open = { onSection("command-centre") }) {
                 if (actions.isEmpty()) DashboardNote("No items awaiting review in the dashboard.")
                 actions.forEachIndexed { index, action ->
                     if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-                    AdminActionRow(action.icon, action.label, action.detail, action.open)
+                    AdminActionRow(action.icon, action.label, action.detail, accent = action.accent, onClick = action.open)
                 }
             }
         }
@@ -211,15 +256,33 @@ internal fun AdminHomeTab(
         }
 
         if (operations.isNotEmpty()) item("operations") {
+            val haptic = LocalHapticFeedback.current
             DashboardPanel("Quick operations") {
-                Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     operations.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { (destination, label, icon) ->
-                                OutlinedButton(onClick = { onSection(destination) }, modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                                    Icon(icon, null, Modifier.size(16.dp))
-                                    Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+                                Surface(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSection(destination)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                            Icon(icon, null, Modifier.padding(7.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                             if (row.size == 1) Box(Modifier.weight(1f))
@@ -253,7 +316,7 @@ internal fun AdminHomeTab(
                 dashboard.announcements.take(3).forEach { announcement ->
                     AdminActionRow(Lucide.Megaphone, announcement.title,
                         listOfNotNull("Unread".takeUnless { announcement.read }, announcement.target.takeIf { it.isNotBlank() })
-                            .joinToString(" · "), onAnnouncements)
+                            .joinToString(" · "), onClick = onAnnouncements)
                 }
             }
         }
@@ -275,13 +338,22 @@ private fun DashboardPanel(
     title: String,
     action: String? = null,
     open: () -> Unit = {},
+    badge: Int? = null,
     content: @Composable () -> Unit,
 ) {
     AdminCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, Modifier.padding(vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (badge != null) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(badge.toString(), Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Spacer(Modifier.weight(1f))
             if (action != null) TextButton(onClick = open) { Text(action) }
         }
         content()
@@ -289,13 +361,40 @@ private fun DashboardPanel(
 }
 
 @Composable
-private fun DashboardValue(label: String, value: String, detail: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
-        detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun DashboardValue(
+    label: String,
+    value: String,
+    detail: String? = null,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    val content: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (onClick != null) {
+                    Icon(Lucide.ArrowRight, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+    if (onClick != null) {
+        Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = Color.White.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        ) { content() }
+    } else {
+        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)) { content() }
     }
 }
 

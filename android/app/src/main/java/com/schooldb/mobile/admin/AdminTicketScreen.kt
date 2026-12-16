@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -172,6 +174,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var note by rememberSaveable(id) { mutableStateOf("") }
     var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    val haptic = LocalHapticFeedback.current
     pendingStatus?.let { next -> AlertDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
     val requestBack = rememberFormBackAction(note.isNotBlank(), state.saving, onBack)
     LaunchedEffect(id) { viewModel.load(id) }
@@ -198,21 +201,36 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-                            MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primaryContainer,
-                        ))).padding(20.dp)) {
+                    val highPriority = ticket.priority in setOf("URGENT", "HIGH")
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                    ) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                                .padding(20.dp),
+                        ) {
                             Text(ticket.number, style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
                             Text(ticket.subject, color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Surface(shape = RoundedCornerShape(50.dp), color = Color.White.copy(alpha = .86f),
-                                border = BorderStroke(1.dp, AdminWebBorder)) {
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50.dp),
+                                color = if (highPriority) Color(0xFFFEF2F2) else Color.White.copy(alpha = 0.92f),
+                                border = BorderStroke(1.dp, if (highPriority) Color(0xFFFECACA) else Color(0xFFC7D2FE)),
+                            ) {
                                 Text("${ticket.status.replace('_', ' ')} · ${ticket.priority}",
-                                    Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    color = if (highPriority) Color(0xFFDC2626) else AdminWebIndigo,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -231,7 +249,10 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         allowedTicketStatuses(ticket.status).forEach { status ->
                             FilterChip(selected = ticket.status == status,
-                                onClick = { pendingStatus = status },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    pendingStatus = status
+                                },
                                 enabled = !state.saving,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = Color.White,
@@ -258,7 +279,10 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                         label = { Text("Add reply") }, modifier = Modifier.fillMaxWidth(),
                         minLines = 3, maxLines = 6, shape = RoundedCornerShape(16.dp))
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = { viewModel.addNote(id, note) { note = "" } },
+                    Button(onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.addNote(id, note) { note = "" }
+                    },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(16.dp),
                         enabled = note.isNotBlank() && !state.saving) { Text("Send reply") }

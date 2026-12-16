@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -168,6 +171,7 @@ internal class AdminNotificationsViewModel : ViewModel() {
 fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
     val viewModel: AdminNotificationsViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     var filter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     val visibleItems = state.items.filter { item ->
@@ -208,7 +212,18 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (onCreate != null) item {
-                    androidx.compose.material3.FilledTonalButton(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text("Create announcement") }
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCreate()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Lucide.Megaphone, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Create announcement")
+                    }
                 }
                 item {
                     PremiumNotificationFilters(

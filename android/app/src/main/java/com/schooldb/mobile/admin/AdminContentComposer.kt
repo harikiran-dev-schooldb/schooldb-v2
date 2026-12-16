@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -266,6 +268,7 @@ internal fun AdminAnnouncementComposerScreen(
     viewModel: AdminContentComposerViewModel = viewModel(key = "admin-announcement-composer"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     var title by rememberSaveable { mutableStateOf("") }
     var body by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("GENERAL") }
@@ -358,7 +361,10 @@ internal fun AdminAnnouncementComposerScreen(
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && body.isNotBlank() && (audience == "SCHOOL" || targetId.isNotBlank()),
+                Button(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    confirm = true
+                }, enabled = !state.saving && title.isNotBlank() && body.isNotBlank() && (audience == "SCHOOL" || targetId.isNotBlank()),
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     Icon(Icons.Default.Campaign, null)
                     Spacer(Modifier.size(8.dp))
@@ -393,6 +399,7 @@ internal fun AdminHomeworkComposerScreen(
     viewModel: AdminContentComposerViewModel = viewModel(key = "admin-homework-composer"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
     var syllabusId by rememberSaveable { mutableStateOf("") }
     var branchId by rememberSaveable { mutableStateOf("") }
     var classId by rememberSaveable { mutableStateOf("") }
@@ -460,7 +467,10 @@ internal fun AdminHomeworkComposerScreen(
             }
             state.error?.let { error -> item { ComposerError(error) } }
             item {
-                Button(onClick = { confirm = true }, enabled = !state.saving && title.isNotBlank() && description.isNotBlank() && classId.isNotBlank() && runCatching { LocalDate.parse(dueDate) }.isSuccess,
+                Button(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    confirm = true
+                }, enabled = !state.saving && title.isNotBlank() && description.isNotBlank() && classId.isNotBlank() && runCatching { LocalDate.parse(dueDate) }.isSuccess,
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                     if (state.saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.AutoMirrored.Filled.Assignment, null)

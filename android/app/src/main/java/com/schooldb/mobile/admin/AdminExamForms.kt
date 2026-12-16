@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +23,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.WorkspaceOptionPicker
@@ -179,7 +185,20 @@ private suspend fun AuthenticatedApiClient.examOptions(path: String): List<Pair<
 
 @Composable
 private fun ExamField(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true)
+    OutlinedTextField(
+        value,
+        onChange,
+        Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedBorderColor = AdminWebIndigo,
+            unfocusedBorderColor = AdminWebBorder,
+        ),
+    )
 }
 
 @Composable
@@ -193,12 +212,13 @@ private fun AdminExamForm(
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val api = remember { AuthenticatedApiClient() }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = { if (!saving) onClose() },
-        title = { Text(title) },
+        title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 content()
@@ -206,7 +226,8 @@ private fun AdminExamForm(
             }
         },
         confirmButton = {
-            Button(enabled = canSave && !saving, onClick = {
+            Button(enabled = canSave && !saving, shape = RoundedCornerShape(14.dp), onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 saving = true
                 error = null
                 scope.launch {
@@ -224,5 +245,8 @@ private fun AdminExamForm(
             }) { Text(if (saving) "Saving…" else action) }
         },
         dismissButton = { TextButton(enabled = !saving, onClick = onClose) { Text("Cancel") } },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = Color.White,
+        tonalElevation = 4.dp,
     )
 }

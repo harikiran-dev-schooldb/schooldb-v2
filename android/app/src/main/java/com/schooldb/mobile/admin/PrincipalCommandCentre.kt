@@ -3,6 +3,9 @@ package com.schooldb.mobile.admin
 import com.schooldb.mobile.privacy.ContactAccessPreviewPanel
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,8 +17,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import com.composables.icons.lucide.Lucide
@@ -32,6 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.schooldb.mobile.network.AuthenticatedApiClient
@@ -55,6 +64,7 @@ internal fun PrincipalCommandCentre(
     onBack: () -> Unit,
     onSection: (String) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
     var selectedThread by remember(school.schoolSlug, school.userName) { mutableStateOf<String?>(null) }
     var priorityOnly by remember(school.schoolSlug,school.userName) { mutableStateOf(false) }
@@ -135,9 +145,28 @@ internal fun PrincipalCommandCentre(
             val counts = data.optJSONObject("counts") ?: JSONObject()
             val permissions = data.optJSONObject("permissions") ?: JSONObject()
             item {
-                Text("Live school overview", style = MaterialTheme.typography.titleMedium)
-                Text("Review pending work. Counts may overlap. Nothing is approved or sent from this overview.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Review pending work. Counts may overlap. Nothing is approved or sent from this overview.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             data.optJSONObject("unified")?.let { unified ->
                 item {
@@ -164,7 +193,32 @@ internal fun PrincipalCommandCentre(
                 } }
                 val signals=unified.rows("signals")
                 val visibleSignals=signals.filter { !priorityOnly || it.optString("severity")=="urgent" }
-                item { FilterChip(selected=priorityOnly,onClick={priorityOnly=!priorityOnly},label={Text(if(priorityOnly) "Priority only" else "All review signals")}) }
+                item {
+                    FilterChip(
+                        selected = priorityOnly,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            priorityOnly = !priorityOnly
+                        },
+                        label = {
+                            Text(
+                                if (priorityOnly) "Priority only" else "All review signals",
+                                fontWeight = FontWeight.Medium,
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFFEEF2FF),
+                            selectedLabelColor = AdminWebIndigo,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = priorityOnly,
+                            borderColor = AdminWebBorder,
+                            selectedBorderColor = AdminWebIndigo,
+                        ),
+                    )
+                }
                 if(visibleSignals.isEmpty())item { Text("No accessible signals in this view.",style=MaterialTheme.typography.bodySmall) }
                 items(visibleSignals,key={it.optString("key")}) { signal ->
                     AdminCard(Modifier.fillMaxWidth()) {
@@ -205,12 +259,21 @@ internal fun PrincipalCommandCentre(
                 val threads = data.rows("threads")
                 if (threads.isEmpty()) item { Text("No conversations.") }
                 items(threads, key = { it.optString("id") }) { thread ->
-                    Surface(onClick = { selectedThread = thread.optString("id") }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                    AdminCard(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                selectedThread = thread.optString("id")
+                            },
+                    ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(thread.optString("subject"), fontWeight = FontWeight.SemiBold)
-                            Text(thread.optString("status") + " · " + thread.optString("lastMessageAt").take(10),
+                            Text(
+                                thread.optString("status") + " · " + thread.optString("lastMessageAt").take(10),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }
@@ -227,14 +290,22 @@ internal fun PrincipalCommandCentre(
 @Composable
 private fun CommandMetric(title: String, count: Int, detail: String,
     action: String? = null, onAction: (() -> Unit)? = null) {
+    val haptic = LocalHapticFeedback.current
     AdminCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(count.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             if (action != null && onAction != null) {
-                OutlinedButton(onClick = onAction) { Text(action) }
+                OutlinedButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onAction()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, AdminWebBorder),
+                ) { Text(action, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
