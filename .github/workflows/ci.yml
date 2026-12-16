@@ -209,7 +209,8 @@ jobs:
             gradle_command=gradle
           fi
           bash ../scripts/ci-gradle-retry.sh "$gradle_command" testDebugUnitTest lintDebug lintRelease "${flags[@]}"
-          bash ../scripts/ci-gradle-retry.sh "$gradle_command" assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
+          # App instrumentation covers the embedded Support library; the library has no UI test sources.
+          bash ../scripts/ci-gradle-retry.sh "$gradle_command" assembleDebug :app:assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-support:
     name: android (school-support-android)
@@ -361,7 +362,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon
+          script: cd android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
 
   android-instrumentation-support:
     name: android-instrumentation (school-support-android)
