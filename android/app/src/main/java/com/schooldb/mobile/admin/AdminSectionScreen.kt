@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -37,8 +39,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -630,21 +630,10 @@ internal fun AdminSectionScreen(
                             "WEEK" to "This week",
                             "MONTH" to "This month",
                         ).forEach { (value, label) ->
-                            FilterChip(
+                            WorkspaceFilterChip(
                                 selected = birthdayPeriod == value,
                                 onClick = { birthdayPeriod = value; requestedPage = 1 },
                                 label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color.White,
-                                    selectedContainerColor = Color(0xFFEEF2FF),
-                                    selectedLabelColor = AdminWebIndigo,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = birthdayPeriod == value,
-                                    borderColor = AdminWebBorder,
-                                    selectedBorderColor = Color(0xFFC7D2FE),
-                                ),
                             )
                         }
                     }
@@ -652,7 +641,7 @@ internal fun AdminSectionScreen(
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         statuses.forEach { (status, label) ->
-                            FilterChip(
+                            WorkspaceFilterChip(
                                 selected = statusFilter == status,
                                 onClick = { statusFilter = status; requestedPage = 1 },
                                 label = { Text(label) },
