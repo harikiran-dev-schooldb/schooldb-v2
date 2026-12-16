@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -284,7 +285,7 @@ private fun AdminExamRecord(
                 val options = listOf("Timetable", "Performance") +
                     if (canPublish && status == "PUBLISHED") listOf("Publish review") else emptyList()
                 options.forEach { name ->
-                    FilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
+                    WorkspaceFilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
                 }
             }
         }
