@@ -61,6 +61,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb
       DIRECT_DATABASE_URL: postgresql://schooldb:schooldb@localhost:5432/schooldb
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -130,6 +131,7 @@ jobs:
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       E2E_SKIP_AUTH_REFRESH: "true"
       E2E_PRODUCTION_SERVER: "true"
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
@@ -196,8 +198,14 @@ jobs:
         run: |
           set -euo pipefail
           flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
-          bash ../scripts/ci-gradle-retry.sh ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
-          bash ../scripts/ci-gradle-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
+          gradle_command=./gradlew
+          if [ "${RUNNER_OS:-}" = "macOS" ]; then
+            # The self-hosted macOS runner already has a compatible Gradle installation.
+            # Using it avoids making every isolated CI job download the wrapper distribution.
+            gradle_command=gradle
+          fi
+          bash ../scripts/ci-gradle-retry.sh "$gradle_command" testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh "$gradle_command" assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-support:
     name: android (school-support-android)
@@ -254,8 +262,14 @@ jobs:
         run: |
           set -euo pipefail
           flags=(--no-daemon --no-parallel --max-workers=2 --no-configuration-cache --stacktrace)
-          bash ../scripts/ci-gradle-retry.sh ./gradlew testDebugUnitTest lintDebug lintRelease "${flags[@]}"
-          bash ../scripts/ci-gradle-retry.sh ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
+          gradle_command=./gradlew
+          if [ "${RUNNER_OS:-}" = "macOS" ]; then
+            # The self-hosted macOS runner already has a compatible Gradle installation.
+            # Using it avoids making every isolated CI job download the wrapper distribution.
+            gradle_command=gradle
+          fi
+          bash ../scripts/ci-gradle-retry.sh "$gradle_command" testDebugUnitTest lintDebug lintRelease "${flags[@]}"
+          bash ../scripts/ci-gradle-retry.sh "$gradle_command" assembleDebug assembleDebugAndroidTest assembleRelease "${flags[@]}"
 
   android-instrumentation-main:
     name: android-instrumentation (android)
