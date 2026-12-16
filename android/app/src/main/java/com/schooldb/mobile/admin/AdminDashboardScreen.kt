@@ -1294,16 +1294,13 @@ private fun MoreTab(
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            SchoolCommandHero(school, dashboard, enabledTools.size)
-        }
         item {
             OutlinedTextField(
                 value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(),
                 singleLine = true, shape = MaterialTheme.shapes.medium,
-                label = { Text("Find a school tool") },
+                label = { Text("Search school tools") },
                 leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
             )
         }

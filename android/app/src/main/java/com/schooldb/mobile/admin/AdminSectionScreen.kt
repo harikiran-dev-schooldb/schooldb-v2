@@ -74,6 +74,7 @@ import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
@@ -714,8 +715,8 @@ internal fun AdminSectionScreen(
                     }
                 }
                 if (visibleRows.isEmpty()) item {
-                    Surface(Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, AdminWebBorder)) {
+                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         Text(if (section == "birthdays" && query.isBlank()) {
                             when (birthdayPeriod) {
                                 "TODAY" -> "No birthdays today"
@@ -727,22 +728,26 @@ internal fun AdminSectionScreen(
                         } else {
                             "No matching records"
                         },
-                            Modifier.padding(18.dp), color = AdminWebSlate)
+                            Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 items(visibleRows, key = { it.id }) { row ->
-                    val rowModifier = when (section) {
-                        "queries" -> Modifier.clickable { onTicket(row.id) }
-                        "students" -> if (canOpenStudents) Modifier.clickable { onStudent(row.id) } else Modifier
+                    val openRecord: (() -> Unit)? = when (section) {
+                        "queries" -> { { onTicket(row.id) } }
+                        "students" -> if (canOpenStudents) { { onStudent(row.id) } } else null
                         "exams", "fees", "attendance", "teachers", "classes" ->
-                            if (onRecord == null) Modifier else Modifier.clickable { onRecord(section, row.id) }
-                        "fee-collection" -> if (canOpenStudents && row.studentId != null) Modifier.clickable { onStudent(row.studentId) } else Modifier
-                        else -> Modifier
+                            onRecord?.let { open -> { open(section, row.id) } }
+                        "fee-collection" -> row.studentId?.takeIf { canOpenStudents }?.let { id -> { onStudent(id) } }
+                        else -> null
                     }
+                    val rowModifier = if (openRecord == null) Modifier
+                        else Modifier.clickable(onClickLabel = "Open record", onClick = openRecord)
                     WorkspaceCard(rowModifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (row.status.isNotBlank()) {
                                     WorkspaceBadge(
@@ -750,13 +755,17 @@ internal fun AdminSectionScreen(
                                         isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
                                     )
                                 }
+                                if (openRecord != null) {
+                                    Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.primary)
+                                }
                             }
                             if (row.subtitle.isNotBlank()) Text(row.subtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (row.detail.isNotBlank()) {
-                                Spacer(Modifier.height(7.dp))
-                                Text(row.detail, style = MaterialTheme.typography.bodyMedium,
+                                Text(row.detail, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
                             if (section == "attendance") {

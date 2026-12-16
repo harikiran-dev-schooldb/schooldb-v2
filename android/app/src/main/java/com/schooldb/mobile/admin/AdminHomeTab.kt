@@ -129,7 +129,7 @@ internal fun AdminHomeTab(
                             Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.primary)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("School Command Center", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("School overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             val updated = dashboard.dataAsOf?.let(::dashboardTime)
                             Text(listOfNotNull(dashboard.academicYear ?: "No active academic year", updated)
                                 .joinToString(" · "), style = MaterialTheme.typography.bodySmall,
@@ -162,6 +162,18 @@ internal fun AdminHomeTab(
             }
         }
 
+        item("actions") {
+            DashboardPanel("Action inbox",
+                action = "Review".takeIf { allowed("command-centre") },
+                open = { onSection("command-centre") }) {
+                if (actions.isEmpty()) DashboardNote("No items awaiting review in the dashboard.")
+                actions.forEachIndexed { index, action ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                    WorkspaceActionRow(action.icon, action.label, action.detail, action.open)
+                }
+            }
+        }
+
         if (allowed("attendance")) item("attendance") {
             DashboardPanel("Attendance today", "Open", { onSection("attendance") }) {
                 val attendance = dashboard.attendance
@@ -176,12 +188,13 @@ internal fun AdminHomeTab(
                         )
                         Text(attendance.countingRule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DashboardValue("Present", dashboardNumber(attendance.present), modifier = Modifier.weight(1f))
-                            DashboardValue("Absent", dashboardNumber(attendance.absent), modifier = Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DashboardValue("Late", dashboardNumber(attendance.late), modifier = Modifier.weight(1f))
-                            DashboardValue("Leave", dashboardNumber(attendance.leave), modifier = Modifier.weight(1f))
+                            listOf("Present" to attendance.present, "Absent" to attendance.absent,
+                                "Late" to attendance.late, "Leave" to attendance.leave).forEach { (label, count) ->
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(dashboardNumber(count), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                         if (attendance.topClasses.isNotEmpty()) {
                             HorizontalDivider()
@@ -195,18 +208,6 @@ internal fun AdminHomeTab(
                             }
                         }
                     }
-                }
-            }
-        }
-
-        item("actions") {
-            DashboardPanel("Action inbox",
-                action = "Review".takeIf { allowed("command-centre") },
-                open = { onSection("command-centre") }) {
-                if (actions.isEmpty()) DashboardNote("No items awaiting review in the dashboard.")
-                actions.forEachIndexed { index, action ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-                    WorkspaceActionRow(action.icon, action.label, action.detail, action.open)
                 }
             }
         }
