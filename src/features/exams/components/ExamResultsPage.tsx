@@ -212,7 +212,7 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
       {/* HEADER                                                             */}
       {/* ------------------------------------------------------------------ */}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="workspace-page-header flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
           <Button
             variant="outline"

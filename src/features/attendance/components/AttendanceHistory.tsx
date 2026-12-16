@@ -171,7 +171,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
       {/* Header */}
       {/* ================================================================ */}
 
-      <div className="rounded-2xl border bg-card p-5 shadow-sm">
+      <div className="workspace-page-header rounded-2xl border bg-card p-5 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

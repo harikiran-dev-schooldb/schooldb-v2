@@ -175,7 +175,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
       {/* ================================================================ */}
       {/* Page Header                                                       */}
       {/* ================================================================ */}
-      <section className="relative overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <section className="workspace-page-header relative overflow-hidden rounded-2xl border bg-card shadow-sm p-0 sm:p-0">
         <div className="absolute inset-y-0 left-0 w-1 bg-primary" />
 
         <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">

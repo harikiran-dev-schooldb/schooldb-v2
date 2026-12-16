@@ -153,7 +153,7 @@ export function HomeworkDetails({ homeworkId }: Props) {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       {/* Header */}
-      <div className="rounded-2xl border bg-card p-6 shadow-sm">
+      <div className="workspace-page-header rounded-2xl border bg-card p-6 shadow-sm">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">

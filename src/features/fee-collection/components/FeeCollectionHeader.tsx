@@ -1,6 +1,6 @@
 export function FeeCollectionHeader() {
   return (
-    <div>
+    <div className="workspace-page-header">
       <h1 className="text-2xl font-semibold">Fee Collection</h1>
 
       <p className="text-sm text-muted-foreground">

@@ -1933,6 +1933,11 @@
       border-radius: var(--workspace-panel-radius);
     }
 
+    .schooldb-workspace .workspace-page-header h1 {
+      @apply text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-[1.75rem];
+      overflow-wrap: anywhere;
+    }
+
     .schooldb-workspace :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="tabs-list"]) {
       border-radius: var(--workspace-control-radius);
     }

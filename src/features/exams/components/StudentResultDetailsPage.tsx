@@ -250,7 +250,7 @@ export function StudentResultDetailsPage({
       {/* HEADER                                                             */}
       {/* ------------------------------------------------------------------ */}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
+      <div className="workspace-page-header flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
         <div className="flex items-start gap-3">
           <Button
             variant="outline"

@@ -133,7 +133,7 @@ export function ExamTimetablePage({ schoolSlug, examId }: Props) {
           <ArrowLeft className="mr-2 size-4" />
           Back to Exam
         </Button>
-        <div className="mt-3 flex items-start gap-3">
+        <div className="workspace-page-header mt-3 flex items-start gap-3">
           <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <CalendarDays className="size-5" />
           </div>

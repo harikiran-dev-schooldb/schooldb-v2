@@ -391,7 +391,7 @@ export function ExamMarksPage({ schoolSlug, examId }: Props) {
 
   return (
     <div className="flex min-h-[calc(100vh-64px)] w-full flex-col gap-6 p-4 sm:p-5 lg:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <Button
             variant="outline"

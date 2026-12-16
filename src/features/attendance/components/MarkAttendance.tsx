@@ -514,7 +514,7 @@ export function MarkAttendance({ sessionId }: Props) {
       {/* Page Header */}
       {/* ================================================================ */}
 
-      <div className="flex flex-col gap-1">
+      <div className="workspace-page-header flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-5 w-5 text-primary" />
 
