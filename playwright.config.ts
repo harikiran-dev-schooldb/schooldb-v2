@@ -152,10 +152,10 @@ export default defineConfig({
           : `npm run dev -- --hostname ${localServerHostname} --port ${localServerPort}`,
         url: `${baseURL}/api/health`,
         reuseExistingServer: !process.env.CI,
-        // A clean CI production build can take a little over two minutes
-        // before the health endpoint is available. Keep startup timing from
-        // failing the browser suite before any tests have run.
-        timeout: 240_000,
+        // A clean production build on the self-hosted ARM64 runner can take
+        // more than four minutes before the health endpoint is available.
+        // Allow final trace collection to finish before starting browser tests.
+        timeout: 480_000,
         stdout: "pipe",
         stderr: "pipe",
       }
