@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, Menu, MessageSquareText, Mail, X } from "lucide-react";
 
@@ -26,6 +26,9 @@ export function MarketingMobileMenu({ whatsappDemo }: { whatsappDemo: string }) 
 
 const moduleOptions = ["Admissions", "School Support", "Complete School ERP"] as const;
 const inputClass = "min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600";
+const subscribeToHydration = () => () => {};
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
 export function DemoEnquiry({ email, phone }: { email: string; phone: string }) {
   const [school, setSchool] = useState("");
@@ -38,8 +41,11 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ok:boolean;message:string}|null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
   async function submitEnquiry() {
     if (submitting || !consent) return;
     setSubmitting(true); setResult(null);
