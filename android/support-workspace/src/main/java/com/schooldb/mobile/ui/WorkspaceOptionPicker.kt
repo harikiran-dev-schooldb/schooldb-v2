@@ -35,16 +35,20 @@ fun WorkspaceOptionPicker(
     val selectedLabel = options.firstOrNull { it.first == value }?.second ?: placeholder
     val available = enabled && options.isNotEmpty()
     LaunchedEffect(available) { if (!available) expanded = false }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(
             onClick = { expanded = true },
             enabled = available,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .semantics { contentDescription = "$label: $selectedLabel" },
             shape = MaterialTheme.shapes.medium,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            ),
+            border = BorderStroke(1.dp, if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(selectedLabel, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -59,7 +63,7 @@ fun WorkspaceOptionPicker(
         }
         AlertDialog(
             onDismissRequest = { expanded = false },
-            title = { Text(label) },
+            title = { Text(label, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (options.size > 6) {
@@ -71,11 +75,11 @@ fun WorkspaceOptionPicker(
                         )
                     }
                     if (visible.isEmpty()) Text("No matching options", style = MaterialTheme.typography.bodyMedium)
-                    else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp).selectableGroup()) {
+                    else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(visible) { option ->
                             val selected = option.first == value
                             Surface(
-                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                 shape = MaterialTheme.shapes.small,
                             ) {
                                 Row(
@@ -89,7 +93,7 @@ fun WorkspaceOptionPicker(
                                 ) {
                                     RadioButton(selected = selected, onClick = null)
                                     Text(option.second, Modifier.weight(1f),
-                                        color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                                 }
                             }
