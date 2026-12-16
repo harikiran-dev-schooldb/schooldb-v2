@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +42,7 @@ internal fun AdminGlobalSearchDialog(onClose:()->Unit,onSelect:(String,String,St
         Column(Modifier.fillMaxWidth().heightIn(max=450.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             OutlinedTextField(query,{query=it.take(80)},label={Text("Name, admission no. or ticket")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                listOf("All","Student","Admission","Query").forEach { kind -> FilterChip(selected=category==kind,onClick={category=kind},label={Text(kind,style=MaterialTheme.typography.labelSmall)}) }
+                listOf("All","Student","Admission","Query").forEach { kind -> WorkspaceFilterChip(selected=category==kind,onClick={category=kind},label={Text(kind,style=MaterialTheme.typography.labelSmall)}) }
             }
             val visibleItems=items.filter { category=="All" || it.optString("type")==category }
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
