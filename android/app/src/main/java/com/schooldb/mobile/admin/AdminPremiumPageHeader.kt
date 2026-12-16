@@ -59,7 +59,7 @@ internal fun AdminPremiumPageHeader(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface,
-
+            tonalElevation = 1.dp,
         ) {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
@@ -67,20 +67,20 @@ internal fun AdminPremiumPageHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AdminPremiumHeaderButton(onClick = onBack, enabled = backEnabled, contentDescription = "Back") {
-                    Icon(Lucide.ArrowLeft, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Icon(Lucide.ArrowLeft, null, tint = if (backEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     if (eyebrow.isNotBlank()) {
                         Text(eyebrow, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(title, Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (subtitle.isNotBlank()) {
                         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (actionIcon != null && onAction != null) {
                     AdminPremiumHeaderButton(onClick = onAction, enabled = actionEnabled, contentDescription = actionDescription) {
-                        Icon(actionIcon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Icon(actionIcon, null, tint = if (actionEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -103,8 +103,8 @@ internal fun AdminPremiumHeaderButton(
         shape = MaterialTheme.shapes.medium,
         color = if (enabled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.primary,
-        border = null,
-        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 0.65f else 0.3f)),
+        shadowElevation = if (enabled) 1.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
