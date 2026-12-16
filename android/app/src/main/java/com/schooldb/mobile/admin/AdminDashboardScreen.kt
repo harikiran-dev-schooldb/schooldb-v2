@@ -1,5 +1,7 @@
 package com.schooldb.mobile.admin
 
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+
 import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.admin.AdminNavigation as WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
@@ -1088,7 +1090,7 @@ private fun ReportsTab(
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Overview", "Attendance", "Fees", "Academics", "Operations").forEach { label ->
-                    androidx.compose.material3.FilterChip(selected = reportSection == label,
+                    WorkspaceFilterChip(selected = reportSection == label,
                         onClick = { reportSection = label }, label = { Text(label) })
                 }
             }
