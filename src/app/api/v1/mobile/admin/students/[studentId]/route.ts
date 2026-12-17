@@ -68,7 +68,7 @@ export async function GET(
             rollNo: true,
             admissionDate: true,
             academicYearId: true,
-            academicYear: { select: { name: true } },
+            academicYear: { select: { name: true, startDate: true, endDate: true } },
             class: { select: { name: true } },
             section: { select: { name: true } },
             houseAssignment: { select: { house: { select: { name: true, color: true } } } },
@@ -86,7 +86,7 @@ export async function GET(
       select: { id: true, name: true, originalName: true, type: true, createdAt: true },
     }) : [];
 
-    const [attendance, installments, marks, yearlyPerformance] = enrollment
+    const [attendance, installments, marks, yearlyPerformance, attendanceRecords] = enrollment
       ? await Promise.all([
           canReadAttendance ? prisma.attendance.groupBy({
             by: ["status"],
@@ -132,8 +132,23 @@ export async function GET(
             studentId,
             enrollment.academicYearId,
           ) : null,
+          canReadAttendance ? prisma.attendance.findMany({
+            where: {
+              schoolId: membership.schoolId,
+              studentId,
+              session: { academicYearId: enrollment.academicYearId },
+            },
+            orderBy: [{ session: { attendanceDate: "asc" } }, { id: "asc" }],
+            select: {
+              id: true, status: true, remarks: true,
+              session: { select: {
+                attendanceDate: true, sessionType: true,
+                subject: { select: { name: true } },
+              } },
+            },
+          }) : [],
         ])
-      : [[], [], [], null];
+      : [[], [], [], null, []];
 
     const attendanceCounts = Object.fromEntries(
       attendance.map((item) => [item.status.toLowerCase(), item._count._all]),
@@ -159,6 +174,8 @@ export async function GET(
             className: enrollment.class.name,
             sectionName: enrollment.section.name,
             academicYear: enrollment.academicYear.name,
+            startDate: enrollment.academicYear.startDate,
+            endDate: enrollment.academicYear.endDate,
             rollNo: enrollment.rollNo,
             admissionDate: enrollment.admissionDate?.toISOString().slice(0, 10) ?? null,
             houseName: enrollment.houseAssignment?.house.name ?? null,
@@ -189,6 +206,14 @@ export async function GET(
       capabilities: { attendance: canReadAttendance, fees: canReadFees, results: canReadResults, documents: canReadDocuments },
       documents,
       attendance: {
+        records: attendanceRecords.map((record) => ({
+          id: record.id,
+          date: record.session.attendanceDate.toISOString().slice(0, 10),
+          sessionType: record.session.sessionType,
+          subjectName: record.session.subject?.name ?? null,
+          status: record.status,
+          remarks: record.remarks,
+        })),
         total: totalAttendance,
         present: attendanceCounts.present ?? 0,
         absent: attendanceCounts.absent ?? 0,

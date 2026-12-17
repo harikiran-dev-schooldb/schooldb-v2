@@ -63,6 +63,7 @@ internal fun AttendanceMonthCalendar(
     studentId: String,
     loadingMonth: YearMonth? = null,
     monthError: String? = null,
+    modifier: Modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     onRetry: () -> Unit,
     onMonthSelect: (YearMonth) -> Unit,
 ) {
@@ -78,7 +79,7 @@ internal fun AttendanceMonthCalendar(
     val selected = days.firstOrNull { it.date.toString() == selectedDate }
     val hasOtherStatus = remember(days) { days.any { AttendanceDayStatus.UNKNOWN in it.statuses } }
 
-    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    WorkspaceCard(modifier) {
         Column(
             Modifier.fillMaxWidth().padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

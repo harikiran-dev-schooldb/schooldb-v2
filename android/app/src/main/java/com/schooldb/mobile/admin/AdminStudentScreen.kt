@@ -61,6 +61,12 @@ import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.StudentAvatar
 import com.schooldb.mobile.ui.WorkspaceOptionPicker
+import com.schooldb.mobile.family.AttendanceMonthCalendar
+import com.schooldb.mobile.family.FamilyAcademicYear
+import com.schooldb.mobile.family.FamilyAttendanceRecord
+import com.schooldb.mobile.family.academicYearMonths
+import com.schooldb.mobile.family.defaultAttendanceMonth
+import java.time.YearMonth
 import com.schooldb.mobile.family.openFamilyFile
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -137,6 +143,8 @@ internal data class AdminStudent(
     val selectedYearId: String = "",
     val documents: List<AdminStudentDocument> = emptyList(),
     val attendanceLeave: Int = 0,
+    val attendanceYear: FamilyAcademicYear? = null,
+    val attendanceRecords: List<FamilyAttendanceRecord> = emptyList(),
 
 )
 internal data class AdminStudentState(
@@ -194,6 +202,19 @@ internal class AdminStudentViewModel : ViewModel() {
                         canReadResults = capabilities?.optBoolean("results") ?: true,
                         canReadDocuments = capabilities?.optBoolean("documents") ?: false,
                         attendanceLeave = attendance.optInt("leave"),
+                        attendanceYear = enrollment?.let {
+                            FamilyAcademicYear(data.clean("selectedYearId"), it.clean("academicYear"),
+                                it.clean("startDate"), it.clean("endDate"), false)
+                        },
+                        attendanceRecords = attendance.optJSONArray("records")?.let { rows ->
+                            (0 until rows.length()).map { index ->
+                                val row = rows.getJSONObject(index)
+                                FamilyAttendanceRecord(row.getString("id"), row.clean("date"),
+                                    row.clean("sessionType").ifBlank { "DAILY" },
+                                    row.clean("subjectName").takeIf(String::isNotBlank), row.clean("status"),
+                                    row.clean("remarks").takeIf(String::isNotBlank))
+                            }
+                        }.orEmpty(),
                         selectedYearId = data.clean("selectedYearId"),
                         years = (0 until (years?.length() ?: 0)).mapNotNull { index ->
                             years?.optJSONObject(index)?.let { it.clean("id") to it.clean("name") }
@@ -336,6 +357,9 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun StudentProfileContent(student: AdminStudent, studentId: String, onYear: (String) -> Unit) {
+    var attendanceMonth by rememberSaveable(studentId, student.selectedYearId) {
+        mutableStateOf(defaultAttendanceMonth(student.attendanceYear).toString())
+    }
     val currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
     val colors = MaterialTheme.colorScheme
     var selectedTab by rememberSaveable(student.admissionNo) {
@@ -485,15 +509,32 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                     ))
                 }
             }
-            AdminStudentTab.ATTENDANCE -> item {
-                StudentInfoCard("Attendance", Lucide.CalendarCheck, listOf(
-                    "Attendance rate" to if (student.attendanceTotal > 0) "${student.attendancePercentage}%" else "No records",
-                    "Present" to student.attendancePresent.toString(),
-                    "Absent" to student.attendanceAbsent.toString(),
-                    "Late" to student.attendanceLate.toString(),
-                    "Leave" to student.attendanceLeave.toString(),
-                    "Total marked" to student.attendanceTotal.toString(),
-                ))
+            AdminStudentTab.ATTENDANCE -> {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            StudentMetricCard("Year attendance", Lucide.CalendarCheck,
+                                main = if (student.attendanceTotal > 0) "${student.attendancePercentage}%" else "No records",
+                                detail = "${student.attendanceTotal} sessions")
+                        }
+                        Box(Modifier.weight(1f)) {
+                            StudentMetricCard("Attended", Lucide.CalendarCheck,
+                                main = (student.attendancePresent + student.attendanceLate).toString(),
+                                detail = "${student.attendanceAbsent} absent · ${student.attendanceLeave} leave")
+                        }
+                    }
+                }
+                item {
+                    AttendanceMonthCalendar(
+                        month = YearMonth.parse(attendanceMonth),
+                        months = academicYearMonths(student.attendanceYear),
+                        records = student.attendanceRecords,
+                        studentId = "$studentId:${student.selectedYearId}",
+                        onRetry = {},
+                        onMonthSelect = { attendanceMonth = it.toString() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             AdminStudentTab.FEES -> item {
                 StudentInfoCard("Fee position", Lucide.WalletCards, listOf(

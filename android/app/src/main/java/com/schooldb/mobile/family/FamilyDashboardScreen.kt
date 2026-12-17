@@ -3212,7 +3212,7 @@ internal fun attendanceRecordsForRole(
     calendarDate(record.date)?.let(YearMonth::from)?.toString() == selectedMonth
 }
 
-private fun academicYearMonths(year: FamilyAcademicYear?): List<YearMonth> {
+internal fun academicYearMonths(year: FamilyAcademicYear?): List<YearMonth> {
     val start = year?.startDate?.let(::calendarDate)?.let(YearMonth::from)
         ?: return listOf(familySchoolMonth())
     val end = year.endDate.let(::calendarDate)?.let(YearMonth::from) ?: start
@@ -3221,7 +3221,7 @@ private fun academicYearMonths(year: FamilyAcademicYear?): List<YearMonth> {
     }.take(24).toList()
 }
 
-private fun defaultAttendanceMonth(year: FamilyAcademicYear?): YearMonth {
+internal fun defaultAttendanceMonth(year: FamilyAcademicYear?): YearMonth {
     val months = academicYearMonths(year)
     val current = familySchoolMonth()
     return current.coerceIn(months.first(), months.last())
