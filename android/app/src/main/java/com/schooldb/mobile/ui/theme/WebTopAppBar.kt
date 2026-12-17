@@ -21,20 +21,17 @@ internal fun WebTopAppBar(
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
 ) {
     AdminLightStatusBarEffect()
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column {
-            TopAppBar(
-                title = { ProvideTextStyle(MaterialTheme.typography.titleMedium, title) },
-                navigationIcon = navigationIcon,
-                actions = actions,
-                colors = colors.copy(containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary),
-            )
-            OfflineDataBanner()
-        }
-    }
+    com.schooldb.mobile.ui.WorkspacePageHeader(
+        modifier = modifier,
+        title = title,
+        navigationIcon = {
+            Surface(shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.primary,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                navigationIcon()
+            }
+        },
+        actions = actions,
+    )
 }

@@ -127,7 +127,7 @@ private fun HomeworkListScreen(
                 Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) { CircularProgressIndicator() }
-            state.error != null -> Column(
+            state.error != null && state.items.isEmpty() -> Column(
                 Modifier.fillMaxSize().padding(padding).padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -143,6 +143,8 @@ private fun HomeworkListScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.loading) item { CircularProgressIndicator(Modifier.size(24.dp)) }
+                state.error?.let { message -> item { InfoCard(message) } }
                 item {
                     Button(
                         onClick = onCreate,

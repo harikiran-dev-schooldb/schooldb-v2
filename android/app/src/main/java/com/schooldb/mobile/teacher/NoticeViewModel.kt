@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.schooldb.mobile.network.ApiException
 import java.io.IOException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,12 +16,14 @@ import kotlinx.coroutines.withContext
 class NoticeViewModel(
     private val repository: NoticeRepository = NoticeRepository(),
 ) : ViewModel() {
+    private var refreshJob: Job? = null
     private val _uiState = MutableStateFlow(NoticeUiState())
     val uiState: StateFlow<NoticeUiState> = _uiState.asStateFlow()
 
     fun refresh() {
+        if (refreshJob?.isActive == true) return
         _uiState.value = _uiState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val (unread, items) = withContext(Dispatchers.IO) { repository.load() }
                 _uiState.value = _uiState.value.copy(
@@ -28,6 +32,8 @@ class NoticeViewModel(
                     loading = false,
                     error = null,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }

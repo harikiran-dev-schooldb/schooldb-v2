@@ -61,12 +61,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private val ResultsIndigo = Color(0xFF4F46E5)
-private val ResultsIndigoSoft = Color(0xFFEEF2FF)
-private val ResultsSlate900 = Color(0xFF0F172A)
-private val ResultsSlate600 = Color(0xFF475569)
-private val ResultsSlate500 = Color(0xFF64748B)
-private val ResultsSlate200 = Color(0xFFE2E8F0)
+private val ResultsIndigo: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val ResultsIndigoSoft: Color
+    @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val ResultsSlate900: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val ResultsSlate600: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ResultsSlate500: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val ResultsSlate200: Color
+    @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 @Composable
 fun ResultsScreen(

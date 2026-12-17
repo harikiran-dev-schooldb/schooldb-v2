@@ -155,7 +155,7 @@ internal fun PrincipalCommandCentre(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {

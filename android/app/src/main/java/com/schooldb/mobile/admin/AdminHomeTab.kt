@@ -140,7 +140,7 @@ internal fun AdminHomeTab(
             ) {
                 Box(
                     Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
                     ),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -25,6 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,33 +59,26 @@ fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
     }
 
     var filter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
-    val visible = state.items.filter { it.premiumData().matches(filter) }
+    val visible = remember(state.items, filter) { state.items.filter { it.premiumData().matches(filter) } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color.White,
-                Color(0xFFF1F3FF), Color(0xFFF5F3FF)))).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Surface(
-                        onClick = viewModel::refresh,
-                        enabled = !state.loading,
-                        modifier = Modifier.size(43.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .76f),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Lucide.RefreshCw, contentDescription = "Refresh notifications", modifier = Modifier.size(20.dp))
-                        }
+            com.schooldb.mobile.ui.WorkspacePageHeader(
+                navigationIcon = {},
+                title = {
+                    Column {
+                        Text("Notifications", style = MaterialTheme.typography.headlineSmall)
+                        Text(if (state.unreadCount > 0) "${state.unreadCount} unread school updates" else "You are all caught up",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
-                }
-                Text("Notifications", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    if (state.unreadCount > 0) "${state.unreadCount} unread school updates" else "You are all caught up",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
-            }
+                },
+                actions = {
+                    com.schooldb.mobile.ui.SchoolDbHeaderAction(onClick = viewModel::refresh, enabled = !state.loading) {
+                        Icon(Lucide.RefreshCw, "Refresh notifications", Modifier.size(20.dp))
+                    }
+                },
+            )
         },
     ) { padding ->
         when {
@@ -141,25 +137,23 @@ private fun TeacherNoticeDetails(item: NoticeItem, onBack: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color.White,
-                Color(0xFFF1F3FF), Color(0xFFF5F3FF)))).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Surface(
-                    onClick = onBack,
-                    modifier = Modifier.size(43.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .76f),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(21.dp))
+            com.schooldb.mobile.ui.WorkspacePageHeader(
+                navigationIcon = {
+                    com.schooldb.mobile.ui.SchoolDbHeaderAction(onClick = onBack) {
+                        Icon(Lucide.ArrowLeft, "Back", Modifier.size(20.dp))
                     }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("Notification", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold)
-                Text("School update details", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            }
+                },
+                title = {
+                    Column {
+                        Text("Notification", style = MaterialTheme.typography.headlineSmall)
+                        Text("School update details", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+            )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
             PremiumNotificationCard(item.premiumData(), expanded = true, onClick = {})
             Spacer(Modifier.height(14.dp))
             Surface(

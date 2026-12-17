@@ -9,6 +9,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
@@ -33,15 +37,15 @@ class AuthenticatedApiClient(
         forceRefresh: Boolean = false,
         useStaleCacheOnFailure: Boolean = cacheTtlMillis > 0L,
         onOfflineCopy: () -> Unit = {},
-    ): JSONObject {
-        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return request("GET", path)
+    ): JSONObject = withContext(Dispatchers.IO) {
+        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return@withContext request("GET", path)
         val userId = Clerk.activeUser?.id
             ?: throw ApiException("Your session expired. Please sign in again.")
         val cacheKey = apiCacheKey(userId, SchoolContext.schoolSlug(), path)
         if (!forceRefresh && cacheTtlMillis > 0L) {
-            ApiResponseCache.read(cacheKey, cacheTtlMillis)?.let { return it }
+            ApiResponseCache.read(cacheKey, cacheTtlMillis)?.let { return@withContext it }
         }
-        return try {
+        try {
             retryingGet(path).also { ApiResponseCache.write(cacheKey, it) }
         } catch (error: Exception) {
             val canUseOfflineCopy = error is IOException ||
@@ -86,10 +90,10 @@ class AuthenticatedApiClient(
         request(method, path, body, expectedUserId, expectedSchoolSlug)
     }
 
-    suspend fun download(path: String): DownloadedFile {
+    suspend fun download(path: String): DownloadedFile = withContext(Dispatchers.IO) {
         val token = sessionToken()
         val connection = URL(baseUrl + path.trimStart('/')).openConnection() as HttpURLConnection
-        return try {
+        try {
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
@@ -133,7 +137,7 @@ class AuthenticatedApiClient(
         throw lastFailure ?: IOException("SchoolDB request failed.")
     }
 
-    private suspend fun request(method: String, path: String, body: JSONObject? = null, expectedUserId: String? = null, expectedSchoolSlug: String? = null): JSONObject {
+    private suspend fun request(method: String, path: String, body: JSONObject? = null, expectedUserId: String? = null, expectedSchoolSlug: String? = null): JSONObject = withContext(Dispatchers.IO) {
         fun verifyScope() {
             if (expectedUserId != null && (Clerk.activeUser?.id != expectedUserId || SchoolContext.schoolSlug() != expectedSchoolSlug)) throw ApiException("Account or school changed. Reopen the workspace.", 401)
         }
@@ -142,7 +146,7 @@ class AuthenticatedApiClient(
         verifyScope()
         val requestSchool = expectedSchoolSlug ?: SchoolContext.schoolSlug()
         val connection = URL(baseUrl + path.trimStart('/')).openConnection() as HttpURLConnection
-        return try {
+        try {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
@@ -172,7 +176,7 @@ class AuthenticatedApiClient(
                 payload = payload,
                 status = status,
                 contentType = connection.contentType,
-            )
+            ).also { coroutineContext.ensureActive() }
         } finally {
             connection.disconnect()
         }

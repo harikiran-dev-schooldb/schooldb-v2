@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.schooldb.mobile.network.ApiException
 import java.io.IOException
 import java.time.LocalDate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,14 +17,16 @@ import kotlinx.coroutines.withContext
 class HomeworkViewModel(
     private val repository: HomeworkRepository = HomeworkRepository(),
 ) : ViewModel() {
+    private var refreshJob: Job? = null
     private val _uiState = MutableStateFlow(HomeworkUiState())
     val uiState: StateFlow<HomeworkUiState> = _uiState.asStateFlow()
 
     init { refresh() }
 
     fun refresh() {
+        if (refreshJob?.isActive == true) return
         _uiState.value = _uiState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val (allocations, items) = withContext(Dispatchers.IO) { repository.load() }
                 _uiState.value = _uiState.value.copy(
@@ -31,6 +35,8 @@ class HomeworkViewModel(
                     loading = false,
                     error = null,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }
@@ -96,6 +102,8 @@ class HomeworkViewModel(
                         message = "Homework saved offline and will sync automatically.",
                     )
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }

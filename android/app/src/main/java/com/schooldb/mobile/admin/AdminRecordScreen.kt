@@ -410,7 +410,7 @@ private fun RecordFields(title: String, fields: List<Pair<String, String>>, hero
             Modifier
                 .fillMaxWidth()
                 .then(
-                    if (hero) Modifier.background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                    if (hero) Modifier.background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
                     else Modifier
                 )
                 .padding(16.dp),
@@ -430,9 +430,9 @@ private fun RecordFields(title: String, fields: List<Pair<String, String>>, hero
         Surface(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 2.dp,
-            border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) { content() }
     } else {
         AdminCard(Modifier.fillMaxWidth()) { content() }

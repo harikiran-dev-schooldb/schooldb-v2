@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -101,6 +101,7 @@ internal data class AdminYearlyPerformance(
     val attendancePercentage: Double?,
     val observation: String,
     val subjects: List<AdminYearlySubject>,
+    val exams: List<AdminExamResult> = emptyList(),
 )
 internal data class AdminStudentDocument(val id: String, val title: String, val filename: String, val type: String)
 
@@ -175,123 +176,125 @@ internal class AdminStudentViewModel : ViewModel() {
         mutableState.value = mutableState.value.copy(loading = true, error = null)
         loadJob = viewModelScope.launch {
             try {
-                val data = withContext(Dispatchers.IO) {
-                    api.get("api/v1/mobile/admin/students/$id?academicYearId=${android.net.Uri.encode(yearId)}",
-                        cacheTtlMillis = 120_000L, forceRefresh = forceRefresh)
-                }
-                val profile = data.getJSONObject("student")
-                val enrollment = data.optJSONObject("enrollment")
-                val attendance = data.getJSONObject("attendance")
-                val fees = data.getJSONObject("fees")
-                val parentRows = data.getJSONArray("parents")
-                val resultRows = data.getJSONArray("recentResults")
-                val yearly = data.optJSONObject("yearlyPerformance")
-                val capabilities = data.optJSONObject("capabilities")
-                val years = data.optJSONArray("academicYears")
-                val documents = data.optJSONArray("documents")
-                val address = listOf(
-                    profile.clean("address"), profile.clean("city"), profile.clean("state"), profile.clean("pincode"),
-                ).filter(String::isNotBlank).joinToString(", ")
-                val medical = listOf(profile.clean("medicalConditions"), profile.clean("allergies"))
-                    .filter(String::isNotBlank).joinToString(" · ")
-                mutableState.value = AdminStudentState(
-                    student = AdminStudent(
-                        contactPrivacyPreview = data.optBoolean("contactPrivacyPreview"),
-                        canReadAttendance = capabilities?.optBoolean("attendance") ?: true,
-                        canReadFees = capabilities?.optBoolean("fees") ?: true,
-                        canReadResults = capabilities?.optBoolean("results") ?: true,
-                        canReadDocuments = capabilities?.optBoolean("documents") ?: false,
-                        attendanceLeave = attendance.optInt("leave"),
-                        attendanceYear = enrollment?.let {
-                            FamilyAcademicYear(data.clean("selectedYearId"), it.clean("academicYear"),
-                                it.clean("startDate"), it.clean("endDate"), false)
-                        },
-                        attendanceRecords = attendance.optJSONArray("records")?.let { rows ->
-                            (0 until rows.length()).map { index ->
-                                val row = rows.getJSONObject(index)
-                                FamilyAttendanceRecord(row.getString("id"), row.clean("date"),
-                                    row.clean("sessionType").ifBlank { "DAILY" },
-                                    row.clean("subjectName").takeIf(String::isNotBlank), row.clean("status"),
-                                    row.clean("remarks").takeIf(String::isNotBlank))
-                            }
-                        }.orEmpty(),
-                        selectedYearId = data.clean("selectedYearId"),
-                        years = (0 until (years?.length() ?: 0)).mapNotNull { index ->
-                            years?.optJSONObject(index)?.let { it.clean("id") to it.clean("name") }
-                        },
-                        documents = (0 until (documents?.length() ?: 0)).mapNotNull { index ->
-                            documents?.optJSONObject(index)?.let { row ->
-                                AdminStudentDocument(row.clean("id"), row.clean("name"), row.clean("originalName"), row.clean("type"))
-                            }
-                        },
-                        name = profile.clean("fullName").ifBlank { profile.clean("admissionNo") },
-                        admissionNo = profile.clean("admissionNo"),
-                        imageUrl = profile.clean("imageUrl").takeIf(String::isNotBlank),
-                        status = profile.clean("status"),
-                        gender = profile.clean("gender"),
-                        dob = profile.clean("dob"),
-                        joinedDate = profile.clean("joinedDate"),
-                        phone = profile.clean("phone"),
-                        email = profile.clean("email"),
-                        address = address,
-                        bloodGroup = profile.clean("bloodGroup"),
-                        medical = medical,
-                        className = enrollment?.clean("className").orEmpty(),
-                        sectionName = enrollment?.clean("sectionName").orEmpty(),
-                        academicYear = enrollment?.clean("academicYear").orEmpty(),
-                        rollNo = enrollment?.optInt("rollNo", -1)?.takeIf { it >= 0 }?.toString().orEmpty(),
-                        house = enrollment?.clean("houseName").orEmpty(),
-                        parents = (0 until parentRows.length()).map { index ->
-                            parentRows.getJSONObject(index).let { row ->
-                                StudentParent(row.clean("name"), row.clean("relationship"), row.clean("phone"), row.clean("email"))
-                            }
-                        },
-                        attendanceTotal = attendance.optInt("total"),
-                        attendancePresent = attendance.optInt("present"),
-                        attendanceAbsent = attendance.optInt("absent"),
-                        attendanceLate = attendance.optInt("late"),
-                        attendancePercentage = attendance.optDouble("percentage"),
-                        feePayable = fees.optDouble("payable"),
-                        feePaid = fees.optDouble("paid"),
-                        feeOutstanding = fees.optDouble("outstanding"),
-                        pendingInstallments = fees.optInt("pendingInstallments"),
-                        results = (0 until resultRows.length()).map { index ->
-                            resultRows.getJSONObject(index).let { row ->
-                                StudentResult(
-                                    id = row.getString("id"), exam = row.clean("exam"), subject = row.clean("subject"),
-                                    obtained = if (row.isNull("obtained")) null else row.optDouble("obtained"),
-                                    maximum = row.optDouble("maximum"), status = row.clean("status"),
+                val loaded = withContext(Dispatchers.IO) {
+                    val data = api.get("api/v1/mobile/admin/students/$id?academicYearId=${android.net.Uri.encode(yearId)}",
+                            cacheTtlMillis = 120_000L, forceRefresh = forceRefresh)
+                    val profile = data.getJSONObject("student")
+                    val enrollment = data.optJSONObject("enrollment")
+                    val attendance = data.getJSONObject("attendance")
+                    val fees = data.getJSONObject("fees")
+                    val parentRows = data.getJSONArray("parents")
+                    val resultRows = data.getJSONArray("recentResults")
+                    val yearly = data.optJSONObject("yearlyPerformance")
+                    val capabilities = data.optJSONObject("capabilities")
+                    val years = data.optJSONArray("academicYears")
+                    val documents = data.optJSONArray("documents")
+                    val address = listOf(
+                        profile.clean("address"), profile.clean("city"), profile.clean("state"), profile.clean("pincode"),
+                    ).filter(String::isNotBlank).joinToString(", ")
+                    val medical = listOf(profile.clean("medicalConditions"), profile.clean("allergies"))
+                        .filter(String::isNotBlank).joinToString(" · ")
+                    AdminStudentState(
+                        student = AdminStudent(
+                            contactPrivacyPreview = data.optBoolean("contactPrivacyPreview"),
+                            canReadAttendance = capabilities?.optBoolean("attendance") ?: true,
+                            canReadFees = capabilities?.optBoolean("fees") ?: true,
+                            canReadResults = capabilities?.optBoolean("results") ?: true,
+                            canReadDocuments = capabilities?.optBoolean("documents") ?: false,
+                            attendanceLeave = attendance.optInt("leave"),
+                            attendanceYear = enrollment?.let {
+                                FamilyAcademicYear(data.clean("selectedYearId"), it.clean("academicYear"),
+                                    it.clean("startDate"), it.clean("endDate"), false)
+                            },
+                            attendanceRecords = attendance.optJSONArray("records")?.let { rows ->
+                                (0 until rows.length()).map { index ->
+                                    val row = rows.getJSONObject(index)
+                                    FamilyAttendanceRecord(row.getString("id"), row.clean("date"),
+                                        row.clean("sessionType").ifBlank { "DAILY" },
+                                        row.clean("subjectName").takeIf(String::isNotBlank), row.clean("status"),
+                                        row.clean("remarks").takeIf(String::isNotBlank))
+                                }
+                            }.orEmpty(),
+                            selectedYearId = data.clean("selectedYearId"),
+                            years = (0 until (years?.length() ?: 0)).mapNotNull { index ->
+                                years?.optJSONObject(index)?.let { it.clean("id") to it.clean("name") }
+                            },
+                            documents = (0 until (documents?.length() ?: 0)).mapNotNull { index ->
+                                documents?.optJSONObject(index)?.let { row ->
+                                    AdminStudentDocument(row.clean("id"), row.clean("name"), row.clean("originalName"), row.clean("type"))
+                                }
+                            },
+                            name = profile.clean("fullName").ifBlank { profile.clean("admissionNo") },
+                            admissionNo = profile.clean("admissionNo"),
+                            imageUrl = profile.clean("imageUrl").takeIf(String::isNotBlank),
+                            status = profile.clean("status"),
+                            gender = profile.clean("gender"),
+                            dob = profile.clean("dob"),
+                            joinedDate = profile.clean("joinedDate"),
+                            phone = profile.clean("phone"),
+                            email = profile.clean("email"),
+                            address = address,
+                            bloodGroup = profile.clean("bloodGroup"),
+                            medical = medical,
+                            className = enrollment?.clean("className").orEmpty(),
+                            sectionName = enrollment?.clean("sectionName").orEmpty(),
+                            academicYear = enrollment?.clean("academicYear").orEmpty(),
+                            rollNo = enrollment?.optInt("rollNo", -1)?.takeIf { it >= 0 }?.toString().orEmpty(),
+                            house = enrollment?.clean("houseName").orEmpty(),
+                            parents = (0 until parentRows.length()).map { index ->
+                                parentRows.getJSONObject(index).let { row ->
+                                    StudentParent(row.clean("name"), row.clean("relationship"), row.clean("phone"), row.clean("email"))
+                                }
+                            },
+                            attendanceTotal = attendance.optInt("total"),
+                            attendancePresent = attendance.optInt("present"),
+                            attendanceAbsent = attendance.optInt("absent"),
+                            attendanceLate = attendance.optInt("late"),
+                            attendancePercentage = attendance.optDouble("percentage"),
+                            feePayable = fees.optDouble("payable"),
+                            feePaid = fees.optDouble("paid"),
+                            feeOutstanding = fees.optDouble("outstanding"),
+                            pendingInstallments = fees.optInt("pendingInstallments"),
+                            results = (0 until resultRows.length()).map { index ->
+                                resultRows.getJSONObject(index).let { row ->
+                                    StudentResult(
+                                        id = row.getString("id"), exam = row.clean("exam"), subject = row.clean("subject"),
+                                        obtained = if (row.isNull("obtained")) null else row.optDouble("obtained"),
+                                        maximum = row.optDouble("maximum"), status = row.clean("status"),
+                                    )
+                                }
+                            },
+                            yearlyPerformance = yearly?.let { report ->
+                                val summary = report.getJSONObject("summary")
+                                val subjectRows = report.optJSONArray("subjects") ?: org.json.JSONArray()
+                                AdminYearlyPerformance(
+                                    exams = parseAdminExamResults(report),
+                                    academicYear = report.clean("academicYearName"),
+                                    obtained = summary.optDouble("obtained"),
+                                    maximum = summary.optDouble("maximum"),
+                                    percentage = if (summary.isNull("percentage")) null else summary.optDouble("percentage"),
+                                    grade = summary.optString("grade", "—"),
+                                    status = summary.optString("status", "PENDING"),
+                                    attendancePercentage = if (report.isNull("attendancePercentage")) null else report.optDouble("attendancePercentage"),
+                                    observation = report.clean("observation"),
+                                    subjects = (0 until subjectRows.length()).map { subjectIndex ->
+                                        subjectRows.getJSONObject(subjectIndex).let { subject ->
+                                            AdminYearlySubject(
+                                                id = subject.getString("id"),
+                                                name = subject.clean("name"),
+                                                percentage = if (subject.isNull("percentage")) null else subject.optDouble("percentage"),
+                                                grade = subject.optString("grade", "—"),
+                                                status = subject.optString("status", "PENDING"),
+                                            )
+                                        }
+                                    },
                                 )
-                            }
-                        },
-                        yearlyPerformance = yearly?.let { report ->
-                            val summary = report.getJSONObject("summary")
-                            val subjectRows = report.optJSONArray("subjects") ?: org.json.JSONArray()
-                            AdminYearlyPerformance(
-                                academicYear = report.clean("academicYearName"),
-                                obtained = summary.optDouble("obtained"),
-                                maximum = summary.optDouble("maximum"),
-                                percentage = if (summary.isNull("percentage")) null else summary.optDouble("percentage"),
-                                grade = summary.optString("grade", "—"),
-                                status = summary.optString("status", "PENDING"),
-                                attendancePercentage = if (report.isNull("attendancePercentage")) null else report.optDouble("attendancePercentage"),
-                                observation = report.clean("observation"),
-                                subjects = (0 until subjectRows.length()).map { subjectIndex ->
-                                    subjectRows.getJSONObject(subjectIndex).let { subject ->
-                                        AdminYearlySubject(
-                                            id = subject.getString("id"),
-                                            name = subject.clean("name"),
-                                            percentage = if (subject.isNull("percentage")) null else subject.optDouble("percentage"),
-                                            grade = subject.optString("grade", "—"),
-                                            status = subject.optString("status", "PENDING"),
-                                        )
-                                    }
-                                },
-                            )
-                        },
-                    ),
-                    loading = false,
-                )
+                            },
+                        ),
+                        loading = false,
+                    )
+                }
+                mutableState.value = loaded
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
@@ -357,6 +360,10 @@ fun AdminStudentScreen(id: String, onBack: () -> Unit) {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun StudentProfileContent(student: AdminStudent, studentId: String, onYear: (String) -> Unit) {
+    var resultView by rememberSaveable(studentId) { mutableStateOf("Exam-wise") }
+    var selectedExamId by rememberSaveable(studentId, student.selectedYearId) { mutableStateOf("") }
+    val exams = student.yearlyPerformance?.exams.orEmpty()
+    val selectedExam = exams.firstOrNull { it.id == selectedExamId } ?: exams.lastOrNull()
     var attendanceMonth by rememberSaveable(studentId, student.selectedYearId) {
         mutableStateOf(defaultAttendanceMonth(student.attendanceYear).toString())
     }
@@ -387,14 +394,14 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
             Surface(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
+                color = colors.surface,
                 shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                border = BorderStroke(1.dp, colors.outlineVariant),
             ) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                        .background(Brush.linearGradient(listOf(colors.primaryContainer.copy(alpha = .35f), colors.surface)))
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.Top,
@@ -565,39 +572,45 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                 }
             }
             AdminStudentTab.RESULTS -> {
-                student.yearlyPerformance?.let { report ->
-                    item { AdminYearlyPerformanceCard(report) }
-                }
-                if (student.results.isEmpty()) item { EmptyStudentCard("No exam results have been entered.") }
-                if (student.results.isNotEmpty()) item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        AdminHeading("Subject results", modifier = Modifier.padding(16.dp))
-                        Surface(color = colors.surfaceContainer, contentColor = colors.onSurfaceVariant) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                                Text("Subject / exam", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                                Text("Marks / status", style = MaterialTheme.typography.labelMedium)
-                            }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Exam-wise", "Yearly summary").forEach { option ->
+                            FilterChip(selected = resultView == option, onClick = { resultView = option },
+                                label = { Text(option) })
                         }
-                        student.results.forEach { result ->
-                            HorizontalDivider(color = colors.outlineVariant)
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(result.subject, style = MaterialTheme.typography.titleSmall)
-                                    Text(result.exam, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                }
-                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    result.obtained?.let {
-                                        Text("${it.asMarks()} / ${result.maximum.asMarks()}",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                    }
+                }
+                if (resultView == "Yearly summary") {
+                    student.yearlyPerformance?.let { report -> item { AdminYearlyPerformanceCard(report) } }
+                        ?: item { EmptyStudentCard("No yearly results are available for this academic year.") }
+                } else {
+                    if (selectedExam == null) item { EmptyStudentCard("No exams are available for this academic year.") }
+                    else {
+                        item {
+                            WorkspaceOptionPicker("Exam", selectedExam.id, exams.map { it.id to it.name },
+                                modifier = Modifier.fillMaxWidth(), onSelect = { selectedExamId = it })
+                        }
+                        item {
+                            StudentInfoCard(selectedExam.name, Lucide.GraduationCap, listOf(
+                                "Result" to selectedExam.status.replace('_', ' '),
+                                "Percentage" to (selectedExam.percentage?.let { "${it.asMarks()}%" } ?: "—"),
+                                "Total marks" to "${selectedExam.obtained.asMarks()} / ${selectedExam.maximum.asMarks()}",
+                            ))
+                        }
+                        if (selectedExam.subjects.isEmpty()) item { EmptyStudentCard("No subjects are available for this exam.") }
+                        items(selectedExam.subjects, key = { "exam:${selectedExam.id}:${it.id}" }) { subject ->
+                            AdminCard(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                        AdminBadge(subject.status.replace('_', ' '))
                                     }
-                                    if (result.status.isNotBlank()) {
-                                        AdminBadge(result.status.replace('_', ' '),
-                                            isError = result.status == "FAIL" || result.status == "ABSENT")
-                                    }
+                                    Text(if (subject.assessmentType == "GRADE") "Grade: ${subject.grade ?: "—"}"
+                                        else "${subject.obtained?.asMarks() ?: "—"} / ${subject.maximum.asMarks()}",
+                                        style = MaterialTheme.typography.bodyMedium)
+                                    subject.remarks?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant) }
                                 }
                             }
                         }
@@ -625,14 +638,14 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
             ).forEach { (label, value) ->
                 HorizontalDivider(color = colors.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant)
+                    Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Text(value, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                 }
             }
             report.subjects.forEach { subject ->
                 HorizontalDivider(color = colors.outlineVariant)
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Text(subject.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Text(subject.percentage?.let { "${it.asMarks()}%" } ?: subject.grade,
                         style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                     if (subject.status.isNotBlank()) AdminBadge(subject.status, isError = subject.status == "FAIL")

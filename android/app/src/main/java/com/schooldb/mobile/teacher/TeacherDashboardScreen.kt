@@ -111,18 +111,30 @@ import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
 
 
-private val SchoolDbIndigo = Color(0xFF4F46E5)
-private val SchoolDbIndigoSoft = Color(0xFFEEF2FF)
-private val SchoolDbSlate900 = Color(0xFF0F172A)
-private val SchoolDbSlate800 = Color(0xFF1E293B)
-private val SchoolDbSlate500 = Color(0xFF64748B)
-private val SchoolDbSlate400 = Color(0xFF94A3B8)
-private val SchoolDbSlate300 = Color(0xFFCBD5E1)
-private val SchoolDbSlate200 = Color(0xFFE2E8F0)
-private val SchoolDbSlate100 = Color(0xFFF1F5F9)
-private val SchoolDbBackground = Color(0xFFF8FAFC)
-private val SchoolDbDanger = Color(0xFFDC2626)
-private val SchoolDbDangerBadge = Color(0xFFEF4444)
+private val SchoolDbIndigo: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val SchoolDbIndigoSoft: Color
+    @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val SchoolDbSlate900: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val SchoolDbSlate800: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val SchoolDbSlate500: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val SchoolDbSlate400: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val SchoolDbSlate300: Color
+    @Composable get() = MaterialTheme.colorScheme.outline
+private val SchoolDbSlate200: Color
+    @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val SchoolDbSlate100: Color
+    @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+private val SchoolDbBackground: Color
+    @Composable get() = MaterialTheme.colorScheme.background
+private val SchoolDbDanger: Color
+    @Composable get() = MaterialTheme.colorScheme.error
+private val SchoolDbDangerBadge: Color
+    @Composable get() = MaterialTheme.colorScheme.error
 
 private enum class TeacherTab {
     HOME,
@@ -734,7 +746,7 @@ private fun TeacherTimetableScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.surface,
                 ),
             ) {
                 Text(
@@ -757,7 +769,7 @@ private fun TeacherTimetableScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.White,
+                            containerColor = MaterialTheme.colorScheme.surface,
                         ),
                         border = BorderStroke(
                             width = 1.dp,
@@ -1520,7 +1532,7 @@ private fun StudentDirectoryCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, SchoolDbIndigo.copy(alpha = .18f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {

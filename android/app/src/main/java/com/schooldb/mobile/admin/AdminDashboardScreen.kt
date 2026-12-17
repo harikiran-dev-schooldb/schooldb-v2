@@ -135,9 +135,12 @@ import com.composables.icons.lucide.UserRoundSearch
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -272,10 +275,13 @@ internal class AdminDashboardViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(AdminUiState())
     val state = mutableState.asStateFlow()
 
+    private var dashboardJob: Job? = null
+
     fun refresh(forceRefresh: Boolean = false) {
+        if (dashboardJob?.isActive == true) return
         if (mutableState.value.loading && mutableState.value.dashboard != null) return
-        mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        mutableState.update { current -> current.copy(loading = true, error = null) }
+        dashboardJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val data = withContext(Dispatchers.IO) {
                     api.get("api/v1/mobile/admin/dashboard", cacheTtlMillis = 120_000L,
@@ -367,16 +373,18 @@ internal class AdminDashboardViewModel : ViewModel() {
                         }
                     },
                 )
-                mutableState.value = mutableState.value.copy(dashboard = dashboard, loading = false, error = null)
+                mutableState.update { current -> current.copy(dashboard = dashboard, loading = false, error = null) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     loading = false,
                     error = when (error) {
                         is ApiException -> error.message
                         is IOException -> "Could not reach SchoolDB. Check your connection."
                         else -> "Could not load the admin dashboard."
                     },
-                )
+                ) }
             }
         }
     }
@@ -389,8 +397,8 @@ internal class AdminDashboardViewModel : ViewModel() {
     }
     fun loadReport(forceRefresh: Boolean = false) {
         if (mutableState.value.reportLoading) return
-        mutableState.value = mutableState.value.copy(reportLoading = true, reportError = null)
-        viewModelScope.launch {
+        mutableState.update { current -> current.copy(reportLoading = true, reportError = null) }
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 val (data, fromOfflineCopy) = withContext(Dispatchers.IO) {
                     val path = "api/v1/mobile/admin/reports" + (selectedReportYear?.let { "?academicYearId=" + android.net.Uri.encode(it) } ?: "")
@@ -505,19 +513,21 @@ internal class AdminDashboardViewModel : ViewModel() {
                         decisionMetrics = decisionMetrics,
                     )
                 }
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     report = report, reportLoading = false, reportError = null,
                     reportFromOfflineCopy = fromOfflineCopy,
-                )
+                ) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     reportLoading = false,
                     reportError = when (error) {
                         is ApiException -> error.message
                         is IOException -> "Could not reach SchoolDB. Check your connection."
                         else -> "Could not load reports."
                     },
-                )
+                ) }
             }
         }
     }
@@ -1080,13 +1090,13 @@ private fun ReportsTab(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
             ) {
                 Box(
                     Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
                     ),
                 ) {
                     Row(
@@ -1325,13 +1335,13 @@ private fun QueriesTab(dashboard: AdminDashboard, modifier: Modifier,
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
             ) {
                 Box(
                     Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)),
+                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
                     ),
                 ) {
                     AdminHeading(
@@ -1474,8 +1484,8 @@ private fun MoreTab(
                     { IconButton(onClick = { search = "" }) { Icon(Lucide.X, contentDescription = "Clear search", modifier = Modifier.size(18.dp)) } }
                 } else null,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedBorderColor = AdminWebIndigo,
                     unfocusedBorderColor = AdminWebBorder,
                 ),
@@ -1532,7 +1542,7 @@ private fun AdminToolGroup(title: String, tools: List<AdminTool>, onSection: (St
                                 }
                                 Icon(Lucide.ArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(tool.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tool.label, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(tool.description, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }

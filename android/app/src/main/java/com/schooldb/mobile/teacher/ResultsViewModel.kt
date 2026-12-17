@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.schooldb.mobile.network.ApiException
 import java.io.IOException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,14 +16,16 @@ import kotlinx.coroutines.withContext
 class ResultsViewModel(
     private val repository: ResultsRepository = ResultsRepository(),
 ) : ViewModel() {
+    private var refreshJob: Job? = null
     private val _uiState = MutableStateFlow(ResultsUiState())
     val uiState: StateFlow<ResultsUiState> = _uiState.asStateFlow()
 
     init { refresh() }
 
     fun refresh() {
+        if (refreshJob?.isActive == true) return
         _uiState.value = _uiState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val schedules = withContext(Dispatchers.IO) { repository.loadSchedules() }
                 _uiState.value = _uiState.value.copy(
@@ -29,6 +33,8 @@ class ResultsViewModel(
                     loading = false,
                     error = null,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }
@@ -41,6 +47,8 @@ class ResultsViewModel(
             try {
                 val sheet = withContext(Dispatchers.IO) { repository.loadMarks(schedule) }
                 _uiState.value = _uiState.value.copy(sheet = sheet, loading = false, error = null)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }
@@ -90,6 +98,8 @@ class ResultsViewModel(
                         message = "Marks saved offline and will sync automatically.",
                     )
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
                 fail(error)
             }

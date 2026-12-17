@@ -59,13 +59,20 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val StudentsIndigo = Color(0xFF4F46E5)
-private val StudentsIndigoSoft = Color(0xFFEEF2FF)
-private val StudentsSlate900 = Color(0xFF0F172A)
-private val StudentsSlate600 = Color(0xFF475569)
-private val StudentsSlate500 = Color(0xFF64748B)
-private val StudentsSlate300 = Color(0xFFCBD5E1)
-private val StudentsSlate200 = Color(0xFFE2E8F0)
+private val StudentsIndigo: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val StudentsIndigoSoft: Color
+    @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val StudentsSlate900: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val StudentsSlate600: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val StudentsSlate500: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val StudentsSlate300: Color
+    @Composable get() = MaterialTheme.colorScheme.outline
+private val StudentsSlate200: Color
+    @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

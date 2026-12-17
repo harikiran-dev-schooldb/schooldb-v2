@@ -91,6 +91,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -216,8 +217,8 @@ internal class AdminSectionViewModel : ViewModel() {
         forceRefresh: Boolean = false,
     ) {
         loadJob?.cancel()
-        mutableState.value = mutableState.value.copy(loading = true, error = null)
-        loadJob = viewModelScope.launch {
+        mutableState.update { current -> current.copy(loading = true, error = null) }
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val data = withContext(Dispatchers.IO) {
                     val parameters = mapOf(
@@ -233,7 +234,7 @@ internal class AdminSectionViewModel : ViewModel() {
                 val items = data.getJSONArray("rows")
                 val classes = data.optJSONArray("classes")
                 val sections = data.optJSONArray("sections")
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     rows = (0 until items.length()).map { index ->
                         val item = items.getJSONObject(index)
                         AdminListRow(
@@ -278,18 +279,18 @@ internal class AdminSectionViewModel : ViewModel() {
                                 item.optString("classId"),
                             )
                         },
-                )
+                ) }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     loading = false,
                     error = when (error) {
                         is ApiException -> error.message
                         is IOException -> "Could not reach SchoolDB. Check your connection."
                         else -> "Could not load this page."
                     },
-                )
+                ) }
             }
         }
     }
@@ -301,11 +302,11 @@ internal class AdminSectionViewModel : ViewModel() {
         reload: () -> Unit,
     ) {
         if (mutableState.value.savingId != null) return
-        mutableState.value = mutableState.value.copy(
+        mutableState.update { current -> current.copy(
             savingId = requestId,
             error = null,
             actionMessage = null,
-        )
+        ) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -316,24 +317,26 @@ internal class AdminSectionViewModel : ViewModel() {
                             .put("decisionNote", note.trim()),
                     )
                 }
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     savingId = null,
                     actionMessage = if (decision == "APPROVED") {
                         "Leave request approved. A parent and student notification was created."
                     } else {
                         "Leave request rejected. A parent and student notification was created."
                     },
-                )
+                ) }
                 reload()
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     savingId = null,
                     error = when (error) {
                         is ApiException -> error.message
                         is IOException -> "Could not reach SchoolDB. Check your connection."
                         else -> "Could not update this leave request."
                     },
-                )
+                ) }
             }
         }
     }
@@ -343,30 +346,32 @@ internal class AdminSectionViewModel : ViewModel() {
         reload: () -> Unit,
     ) {
         if (mutableState.value.savingId != null) return
-        mutableState.value = mutableState.value.copy(
+        mutableState.update { current -> current.copy(
             savingId = sessionId,
             error = null,
             actionMessage = null,
-        )
+        ) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     api.post("api/v1/attendance/session/$sessionId/unlock", JSONObject())
                 }
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     savingId = null,
                     actionMessage = "Attendance unlocked for correction.",
-                )
+                ) }
                 reload()
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     savingId = null,
                     error = when (error) {
                         is ApiException -> error.message
                         is IOException -> "Could not reach SchoolDB. Check your connection."
                         else -> "Could not unlock this attendance session."
                     },
-                )
+                ) }
             }
         }
     }
@@ -477,8 +482,8 @@ internal fun AdminSectionScreen(
                         maxLines = 5,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                             focusedBorderColor = AdminWebIndigo,
                             unfocusedBorderColor = AdminWebBorder,
                         ),
@@ -511,7 +516,7 @@ internal fun AdminSectionScreen(
                 ) { Text("Cancel") }
             },
             shape = RoundedCornerShape(28.dp),
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
         )
     }
@@ -545,7 +550,7 @@ internal fun AdminSectionScreen(
                 ) { Text("Cancel") }
             },
             shape = RoundedCornerShape(28.dp),
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
         )
     }
@@ -613,8 +618,8 @@ internal fun AdminSectionScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = AdminWebIndigo,
                             unfocusedBorderColor = AdminWebBorder,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         ),
                     )
                 }
@@ -1102,7 +1107,7 @@ internal fun AdminSectionSkeleton(modifier: Modifier = Modifier) {
     val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Box(Modifier.width(100.dp).height(16.dp).clip(RoundedCornerShape(8.dp)).background(fill)) }
+        item { Text("Loading records…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(6) {
             Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp))
                 .background(fill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

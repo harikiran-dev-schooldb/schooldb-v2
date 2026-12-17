@@ -606,8 +606,8 @@ private fun ComposerError(message: String) {
 private fun composerTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = AdminWebIndigo,
     unfocusedBorderColor = AdminWebBorder,
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color.White,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
 )
 
 private fun audienceLabel(

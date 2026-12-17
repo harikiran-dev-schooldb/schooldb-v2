@@ -64,8 +64,10 @@ import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,8 +98,8 @@ internal class AdminTicketViewModel : ViewModel() {
     val state = mutableState.asStateFlow()
 
     fun load(id: String) {
-        mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        mutableState.update { current -> current.copy(loading = true, error = null) }
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 val data = withContext(Dispatchers.IO) { api.get("api/v1/support/tickets/$id") }
                 val messages = data.getJSONArray("messages")
@@ -122,41 +124,47 @@ internal class AdminTicketViewModel : ViewModel() {
                     },
                 )
                 mutableState.value = AdminTicketState(ticket = ticket, loading = false)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(loading = false, error = message(error))
+                mutableState.update { current -> current.copy(loading = false, error = message(error)) }
             }
         }
     }
 
     fun updateStatus(id: String, status: String) {
         if (mutableState.value.saving) return
-        mutableState.value = mutableState.value.copy(saving = true, error = null)
+        mutableState.update { current -> current.copy(saving = true, error = null) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     api.patch("api/v1/support/tickets/$id", JSONObject().put("status", status))
                 }
-                mutableState.value = mutableState.value.copy(saving = false)
+                mutableState.update { current -> current.copy(saving = false) }
                 load(id)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(saving = false, error = message(error))
+                mutableState.update { current -> current.copy(saving = false, error = message(error)) }
             }
         }
     }
 
     fun addNote(id: String, body: String, onSaved: () -> Unit) {
         if (mutableState.value.saving || body.isBlank()) return
-        mutableState.value = mutableState.value.copy(saving = true, error = null)
+        mutableState.update { current -> current.copy(saving = true, error = null) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     api.post("api/v1/support/tickets/$id/messages", JSONObject().put("body", body.trim()))
                 }
-                mutableState.value = mutableState.value.copy(saving = false)
+                mutableState.update { current -> current.copy(saving = false) }
                 onSaved()
                 load(id)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(saving = false, error = message(error))
+                mutableState.update { current -> current.copy(saving = false, error = message(error)) }
             }
         }
     }
@@ -212,7 +220,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
                                 .padding(20.dp),
                         ) {
                             Text(ticket.number, style = MaterialTheme.typography.labelMedium,
@@ -255,7 +263,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                                 },
                                 enabled = !state.saving,
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.surface,
                                     selectedContainerColor = Color(0xFFEEF2FF),
                                     selectedLabelColor = AdminWebIndigo,
                                 ),

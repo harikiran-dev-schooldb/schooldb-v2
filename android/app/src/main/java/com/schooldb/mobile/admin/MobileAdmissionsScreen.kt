@@ -129,8 +129,8 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedBorderColor = AdminWebIndigo,
                         unfocusedBorderColor = AdminWebBorder,
                     ),
@@ -167,14 +167,14 @@ internal fun MobileAdmissionsScreen(school: MobileContext, onBack: () -> Unit, i
                     Surface(
                         Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 2.dp,
-                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(listOf(Color(0xFFEEF2FF), Color(0xFFF8FAFF), Color.White)))
+                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
                                 .padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

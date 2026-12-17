@@ -55,38 +55,31 @@ internal fun AdminPremiumPageHeader(
     onAction: (() -> Unit)? = null,
 ) {
     AdminLightStatusBarEffect()
-    Column(modifier.fillMaxWidth()) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AdminPremiumHeaderButton(onClick = onBack, enabled = backEnabled, contentDescription = "Back") {
-                    Icon(Lucide.ArrowLeft, null, tint = if (backEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), modifier = Modifier.size(20.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    if (eyebrow.isNotBlank()) {
-                        Text(eyebrow, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Text(title, Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (subtitle.isNotBlank()) {
-                        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (actionIcon != null && onAction != null) {
-                    AdminPremiumHeaderButton(onClick = onAction, enabled = actionEnabled, contentDescription = actionDescription) {
-                        Icon(actionIcon, null, tint = if (actionEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f), modifier = Modifier.size(20.dp))
-                    }
+    com.schooldb.mobile.ui.WorkspacePageHeader(
+        modifier = modifier,
+        navigationIcon = {
+            AdminPremiumHeaderButton(onClick = onBack, enabled = backEnabled, contentDescription = "Back") {
+                Icon(Lucide.ArrowLeft, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            }
+        },
+        title = {
+            Column {
+                if (eyebrow.isNotBlank()) Text(eyebrow, color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        actions = {
+            if (actionIcon != null && onAction != null) {
+                AdminPremiumHeaderButton(onClick = onAction, enabled = actionEnabled, contentDescription = actionDescription) {
+                    Icon(actionIcon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
-        }
-        OfflineDataBanner()
-    }
+        },
+    )
 }
 
 @Composable
@@ -125,9 +118,14 @@ internal fun AdminLightStatusBarEffect() {
     }
 }
 
-internal val AdminWebIndigo = Color(0xFF4338CA)
-internal val AdminWebNavy = Color(0xFF0F172A)
-internal val AdminWebSlate = Color(0xFF475569)
-internal val AdminWebBorder = Color(0xFFE2E8F0)
-internal val AdminWebTint = Color(0xFFEEF2FF)
+internal val AdminWebIndigo: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+internal val AdminWebNavy: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+internal val AdminWebSlate: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+internal val AdminWebBorder: Color
+    @Composable get() = MaterialTheme.colorScheme.outlineVariant
+internal val AdminWebTint: Color
+    @Composable get() = MaterialTheme.colorScheme.primaryContainer
 

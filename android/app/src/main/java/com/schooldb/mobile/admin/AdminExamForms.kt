@@ -193,8 +193,8 @@ private fun ExamField(label: String, value: String, onChange: (String) -> Unit) 
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedBorderColor = AdminWebIndigo,
             unfocusedBorderColor = AdminWebBorder,
         ),
@@ -246,7 +246,7 @@ private fun AdminExamForm(
         },
         dismissButton = { TextButton(enabled = !saving, onClick = onClose) { Text("Cancel") } },
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 4.dp,
     )
 }

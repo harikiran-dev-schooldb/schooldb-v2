@@ -78,8 +78,11 @@ import com.schooldb.mobile.ui.notifications.PremiumNotificationFilters
 import com.schooldb.mobile.ui.notifications.matches
 import com.schooldb.mobile.ui.notifications.notificationDay
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -107,10 +110,13 @@ internal class AdminNotificationsViewModel : ViewModel() {
     private val mutableState = MutableStateFlow(AdminNotificationsState())
     val state = mutableState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     fun load(forceRefresh: Boolean = false) {
+        if (loadJob?.isActive == true) return
         if (mutableState.value.loading && mutableState.value.items.isNotEmpty()) return
-        mutableState.value = mutableState.value.copy(loading = true, error = null)
-        viewModelScope.launch {
+        mutableState.update { current -> current.copy(loading = true, error = null) }
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val data = withContext(Dispatchers.IO) {
                     api.get("api/v1/mobile/admin/notifications", cacheTtlMillis = 120_000L,
@@ -134,27 +140,31 @@ internal class AdminNotificationsViewModel : ViewModel() {
                     },
                     loading = false,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(loading = false, error = message(error))
+                mutableState.update { current -> current.copy(loading = false, error = message(error)) }
             }
         }
     }
 
     fun markRead(item: AdminNotification) {
         if (item.read) return
-        mutableState.value = mutableState.value.copy(
+        mutableState.update { current -> current.copy(
             items = mutableState.value.items.map { if (it.id == item.id) it.copy(read = true) else it },
-        )
+        ) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     api.post("api/v1/mobile/admin/notifications", JSONObject().put("id", item.id))
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(
+                mutableState.update { current -> current.copy(
                     items = mutableState.value.items.map { if (it.id == item.id) it.copy(read = false) else it },
                     error = message(error),
-                )
+                ) }
             }
         }
     }
