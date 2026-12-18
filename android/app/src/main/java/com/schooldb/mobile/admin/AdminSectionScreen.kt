@@ -791,14 +791,15 @@ internal fun AdminSectionScreen(
                             openRecord()
                         })
                     AdminCard(rowModifier.fillMaxWidth()) {
-                        if (section == "students") {
+                        if (section == "students" || section == "teachers") {
                             val initials = row.title.trim().split(Regex("\\s+"))
                                 .filter { it.isNotEmpty() }.take(2)
                                 .joinToString("") { it.first().uppercaseChar().toString() }
                                 .ifBlank { "S" }
-                            val meta = listOf(
-                                row.subtitle.removePrefix("Admission ").trim(),
-                                row.detail.trim(),
+                            val meta = if (section == "students") listOf(
+                                row.subtitle.removePrefix("Admission ").trim(), row.detail.trim(),
+                            ).filter { it.isNotBlank() }.joinToString(" · ") else listOf(
+                                row.subtitle.trim(), row.detail.trim(),
                             ).filter { it.isNotBlank() }.joinToString(" · ")
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

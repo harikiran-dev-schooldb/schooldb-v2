@@ -26,6 +26,10 @@ export async function GET(req: Request) {
     const search = searchParams.get("search") ?? undefined;
     const syllabusId = searchParams.get("syllabusId") ?? undefined;
     const branchId = searchParams.get("branchId") ?? undefined;
+    const assignedFrom = searchParams.get("assignedFrom") ?? undefined;
+    if (assignedFrom && !/^\d{4}-\d{2}-\d{2}$/.test(assignedFrom)) {
+      return ApiResponse.error("Invalid assignedFrom date.", 400);
+    }
     const teacherScope = tenant.role === "TEACHER"
       ? await teacherClassScope(tenant.schoolId)
       : undefined;
@@ -35,6 +39,7 @@ export async function GET(req: Request) {
       search,
       syllabusId,
       branchId,
+      assignedFrom,
       teacherScope,
     });
     return ApiResponse.success(homework);

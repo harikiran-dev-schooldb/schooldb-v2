@@ -471,6 +471,20 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
         when (currentTab) {
             AdminStudentTab.OVERVIEW -> {
                 item {
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        Column {
+                            Text("Explore student 360°", Modifier.padding(start = 16.dp, top = 16.dp),
+                                style = MaterialTheme.typography.titleMedium)
+                            if (student.canReadAttendance) AdminActionRow(Lucide.CalendarCheck, "Attendance",
+                                "Daily record and monthly calendar") { selectedTab = AdminStudentTab.ATTENDANCE }
+                            if (student.canReadResults) AdminActionRow(Lucide.GraduationCap, "Results",
+                                "Exam and yearly performance") { selectedTab = AdminStudentTab.RESULTS }
+                            if (student.canReadFees) AdminActionRow(Lucide.WalletCards, "Fees",
+                                "Paid and outstanding amounts") { selectedTab = AdminStudentTab.FEES }
+                        }
+                    }
+                }
+                item {
                     StudentInfoCard("Enrollment", Lucide.GraduationCap, listOf(
                         "Academic year" to student.academicYear,
                         "Class & section" to listOf(student.className, student.sectionName).filter(String::isNotBlank).joinToString(" · "),

@@ -63,6 +63,7 @@ export const homeworkService = {
       search?: string;
       syllabusId?: string;
       branchId?: string;
+      assignedFrom?: string;
       teacherScope?: Array<{ classId: string; sectionId: string }>;
     }
   ) {
@@ -71,6 +72,7 @@ export const homeworkService = {
 
     const where: Prisma.HomeworkWhereInput = {
       schoolId,
+      ...(query.assignedFrom ? { assignedDate: { gte: new Date(`${query.assignedFrom}T00:00:00.000Z`) } } : {}),
       ...(query.branchId || query.syllabusId
         ? {
             class: {

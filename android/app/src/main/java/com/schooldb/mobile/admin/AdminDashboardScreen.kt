@@ -572,6 +572,7 @@ private fun AdminWorkspaceContent(
     var showAnnouncements by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showAnnouncementComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showHomeworkComposer by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
+    var homeworkRevision by rememberSaveable(school.schoolSlug) { mutableStateOf(0) }
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showGlobalSearch by remember(school.schoolSlug) { mutableStateOf(false) }
     var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
@@ -608,8 +609,13 @@ private fun AdminWorkspaceContent(
     if (showHomeworkComposer) {
         AdminHomeworkComposerScreen(
             onBack = { showHomeworkComposer = false },
-            onPublished = { showHomeworkComposer = false },
+            onPublished = { showHomeworkComposer = false; homeworkRevision++ },
         )
+        return
+    }
+    if (selectedSection == "homework") {
+        AdminHomeworkListScreen(onBack = { selectedSection = null },
+            onCreate = { showHomeworkComposer = true }, revision = homeworkRevision)
         return
     }
     if (showAnnouncements) {
@@ -810,20 +816,21 @@ private fun AdminWorkspaceContent(
                     modifier = Modifier.padding(padding),
                     onSection = { openModule(it) },
                     onAnnouncement = { showAnnouncements = true },
-                    onHomework = { showHomeworkComposer = true },
+                    onHomework = { openModule("homework") },
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = { showSignOutConfirmation = true },
                 )
-            } else if (tab in setOf("Attendance", "Fees") &&
-                (if (tab == "Attendance") "ATTENDANCE" else "FEES") in school.staffModules) {
-                val section = if (tab == "Attendance") "attendance" else "fees"
+            } else if (tab == "Fees" && "FEES" in school.staffModules) {
+                AdminFeesHub(state.dashboard, Modifier.padding(padding),
+                    onPayments = { openModule("fees") },
+                    onOutstanding = { openModule("fee-collection") })
+            } else if (tab == "Attendance" && "ATTENDANCE" in school.staffModules) {
                 AdminSectionScreen(
-                    section, canUnlockAttendance = school.canUnlockAttendance,
+                    "attendance", canUnlockAttendance = school.canUnlockAttendance,
                     onBack = { selectedTab = "Home" }, onTicket = { selectedTicket = it },
                     onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
-                    stateKey = "$pageScope:section:$section", embedded = true,
-                    modifier = Modifier.padding(padding),
-                    dashboard = state.dashboard,
+                    stateKey = "$pageScope:section:attendance", embedded = true,
+                    modifier = Modifier.padding(padding), dashboard = state.dashboard,
                     onRecord = { kind, id -> recordSection = kind; recordId = id },
                     canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
                 )
@@ -1029,7 +1036,7 @@ private fun EmptyHomeCard(title: String, message: String) {
 }
 
 internal fun shortDate(value: String): String = runCatching {
-    java.time.LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM"))
+    java.time.LocalDate.parse(value.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy"))
 }.getOrDefault(value)
 
 @Composable
@@ -1105,7 +1112,7 @@ private fun ReportsTab(
                     ) {
                         AdminHeading(
                             report.academicYear,
-                            "${report.from} to ${report.to} · All classes",
+                            "Academic year to date · ${report.from} to ${report.to} · All classes",
                             Modifier.weight(1f),
                         )
                         OutlinedButton(

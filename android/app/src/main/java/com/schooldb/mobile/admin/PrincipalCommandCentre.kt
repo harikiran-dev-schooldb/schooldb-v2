@@ -67,7 +67,7 @@ internal fun PrincipalCommandCentre(
     val haptic = LocalHapticFeedback.current
     val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
     var selectedThread by remember(school.schoolSlug, school.userName) { mutableStateOf<String?>(null) }
-    var priorityOnly by remember(school.schoolSlug,school.userName) { mutableStateOf(false) }
+    var priorityOnly by remember(school.schoolSlug,school.userName) { mutableStateOf(true) }
     var revision by remember(school.schoolSlug, school.userName) { mutableStateOf(0) }
     var response by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf<JSONObject?>(null) }
     var failed by remember(school.schoolSlug, school.userName, selectedThread, revision) { mutableStateOf(false) }
@@ -161,7 +161,7 @@ internal fun PrincipalCommandCentre(
                     ) {
                         Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "Review pending work. Counts may overlap. Nothing is approved or sent from this overview.",
+                            "Priority checks and pending work across the school · ${data.optJSONObject("unified")?.optString("asOf").orEmpty()}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -176,18 +176,22 @@ internal fun PrincipalCommandCentre(
                 unified.optJSONObject("reviewSummary")?.let { summary -> item {
                     AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Evidence review coverage",fontWeight=FontWeight.SemiBold)
-                            Text("Clear: ${summary.optInt("clear")} · Needs review: ${summary.optInt("attention")}")
-                            Text("Priority: ${summary.optInt("urgent")} · Unavailable: ${summary.optInt("unavailable")}",style=MaterialTheme.typography.bodySmall)
-                            Text("Counts represent checks, not student counts.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Review status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("${summary.optInt("urgent")} priority · ${summary.optInt("attention")} need review · ${summary.optInt("clear")} clear",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (summary.optInt("unavailable") > 0) Text("${summary.optInt("unavailable")} checks unavailable",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 } }
                 unified.optJSONObject("finance")?.let { finance -> item {
                     AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("Posted receipts today: ${finance.optInt("receipts")}")
-                            Text("Receipt value: ₹${finance.optDouble("collected")} (not bank settlement)")
+                            Text("Receipts today", style = MaterialTheme.typography.titleSmall)
+                            Text("${finance.optInt("receipts")} posted · ${formatMoney(finance.optDouble("collected"))}",
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("Receipt value, before bank settlement", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 } }
@@ -221,11 +225,33 @@ internal fun PrincipalCommandCentre(
                 }
                 if(visibleSignals.isEmpty())item { Text("No accessible signals in this view.",style=MaterialTheme.typography.bodySmall) }
                 items(visibleSignals,key={it.optString("key")}) { signal ->
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            Text(signal.optString("label"),fontWeight=FontWeight.SemiBold)
-                            Text(if(signal.isNull("count")) "Evidence unavailable" else signal.optInt("count").toString(),style=MaterialTheme.typography.headlineSmall)
-                            Text(signal.optString("description"),style=MaterialTheme.typography.bodySmall)
+                    val severity = signal.optString("severity")
+                    val tone = if (severity == "urgent") Color(0xFFC62828) else Color(0xFF986109)
+                    val destination = when (signal.optString("route")) {
+                        "students" -> "students"
+                        "exams" -> "exams"
+                        "admissions" -> "admissions"
+                        "fees/payments" -> "fees"
+                        "fees/collection" -> "fee-collection"
+                        else -> null
+                    }
+                    AdminCard(Modifier.fillMaxWidth().then(if (destination != null) Modifier.clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSection(destination)
+                    } else Modifier)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = tone.copy(alpha = .10f)) {
+                                Text(if(signal.isNull("count")) "—" else signal.optInt("count").toString(),
+                                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tone)
+                            }
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                Text(signal.optString("label"),fontWeight=FontWeight.SemiBold)
+                                Text(signal.optString("description"),style=MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (destination != null) Text("Open ${signal.optString("route").replace('/', ' ')} →",
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }

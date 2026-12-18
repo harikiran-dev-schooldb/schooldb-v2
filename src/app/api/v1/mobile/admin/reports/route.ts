@@ -15,9 +15,13 @@ export async function GET(request:Request) {
   return apiHandler(async () => {
     const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
     const requestedYear=new URL(request.url).searchParams.get("academicYearId")||undefined;
-    const academicYears=await prisma.academicYear.findMany({where:{schoolId:membership.schoolId},orderBy:{startDate:"desc"},select:{id:true,name:true,active:true}});
+    const academicYears=await prisma.academicYear.findMany({where:{schoolId:membership.schoolId},orderBy:{startDate:"desc"},select:{id:true,name:true,active:true,startDate:true}});
     if(requestedYear&&!academicYears.some(year=>year.id===requestedYear))return ApiResponse.error("Academic year not found.",404);
-    const report = await getCachedSchoolReport(membership.schoolId, {academicYearId:requestedYear});
+    const selectedYear = academicYears.find(year => year.id === requestedYear) ?? academicYears.find(year => year.active);
+    const report = await getCachedSchoolReport(membership.schoolId, {
+      academicYearId: requestedYear,
+      from: selectedYear?.startDate.toISOString().slice(0, 10),
+    });
 
     if (!report) return ApiResponse.success({ available: false, academicYears });
 

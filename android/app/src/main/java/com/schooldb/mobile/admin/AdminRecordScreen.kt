@@ -5,10 +5,13 @@ import com.schooldb.mobile.ui.WorkspaceFilterChip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -41,6 +46,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.GraduationCap
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.schooldb.mobile.network.AuthenticatedApiClient
@@ -72,7 +78,7 @@ internal fun AdminRecordScreen(
     val path = when (section) {
         "attendance" -> "attendance/session/$id"
         "fees" -> "fee-payments/$id"
-        "teachers" -> "teachers/$id"
+        "teachers" -> "teachers/$id/profile"
         "classes" -> "classes/$id"
         "exams" -> "exams/$id"
         else -> return
@@ -80,7 +86,7 @@ internal fun AdminRecordScreen(
     val pageTitle = when (section) {
         "attendance" -> "Attendance register"
         "fees" -> "Payment receipt"
-        "teachers" -> "Teacher profile"
+        "teachers" -> "Teacher 360°"
         "classes" -> "Class details"
         else -> "Exam details"
     }
@@ -136,6 +142,23 @@ internal fun AdminRecordScreen(
                                 hero = true,
                             )
                         }
+                        item {
+                            val counts = students.groupingBy { student ->
+                                marked[student.recordText("studentId")]?.recordText("status")?.let(::recordStatus) ?: "Not marked"
+                            }.eachCount()
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("Present", "Absent", "Late", "Leave").forEach { status ->
+                                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                                        color = attendanceTone(status).copy(alpha = .11f)) {
+                                        Column(Modifier.padding(10.dp)) {
+                                            Text((counts[status] ?: 0).toString(), style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold, color = attendanceTone(status))
+                                            Text(status, style = MaterialTheme.typography.labelSmall, color = attendanceTone(status))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         items(students, key = { it.recordText("studentId") }) { student ->
                             val studentId = student.recordText("studentId")
                             val mark = marked[studentId]
@@ -169,14 +192,47 @@ internal fun AdminRecordScreen(
                             TextButton(onClick = { onStudent(student.recordText("id")) }) { Text("Open student profile") }
                         }
                     }
-                    "teachers" -> item {
-                        RecordFields(record.recordText("fullName"), listOf(
-                            "Employee ID" to record.recordText("employeeId"),
-                            "Designation" to record.recordText("designation"),
-                            "Qualification" to record.recordText("qualification"),
-                            "Joined" to shortDate(record.recordText("joiningDate")),
-                            "Status" to if (record.optBoolean("active")) "Active" else "Inactive",
-                        ), hero = true)
+                    "teachers" -> {
+                        val allocations = record.records("allocations")
+                        val classTeacher = record.records("classTeacherAssignments")
+                        val attendance = record.records("staffAttendances")
+                        item {
+                            RecordFields(record.recordText("fullName"), listOf(
+                                "Employee ID" to record.recordText("employeeId"),
+                                "Designation" to record.recordText("designation"),
+                                "Qualification" to record.recordText("qualification"),
+                                "Joined" to shortDate(record.recordText("joiningDate")),
+                                "Status" to if (record.optBoolean("active")) "Active" else "Inactive",
+                                "Academic year" to record.optJSONObject("academicYear")?.recordText("name").orEmpty(),
+                            ), hero = true)
+                        }
+                        item {
+                            RecordFields("Teaching overview", listOf(
+                                "Subject assignments" to allocations.size.toString(),
+                                "Class teacher roles" to classTeacher.size.toString(),
+                                "Attendance records" to attendance.size.toString(),
+                                "Leave requests" to record.records("staffLeaveRequests").size.toString(),
+                            ))
+                        }
+                        if (classTeacher.isNotEmpty()) item {
+                            RecordFields("Class teacher", classTeacher.map { assignment ->
+                                assignment.recordName("class") to assignment.recordName("section")
+                            })
+                        }
+                        if (allocations.isNotEmpty()) item {
+                            RecordFields("Subjects and classes", allocations.map { assignment ->
+                                assignment.recordName("subject") to listOf(assignment.recordName("class"), assignment.recordName("section"))
+                                    .filter(String::isNotBlank).joinToString(" · ")
+                            })
+                        }
+                        if (attendance.isNotEmpty()) item {
+                            val counts = attendance.groupingBy { recordStatus(it.recordText("status")) }.eachCount()
+                            RecordFields("Staff attendance", listOf(
+                                "Present" to (counts["Present"] ?: 0).toString(),
+                                "Absent" to (counts["Absent"] ?: 0).toString(),
+                                "Leave" to (counts["Leave"] ?: 0).toString(),
+                            ))
+                        }
                     }
                     "classes" -> item {
                         val branch = record.optJSONObject("branch")
@@ -440,13 +496,31 @@ private fun RecordFields(title: String, fields: List<Pair<String, String>>, hero
 }
 
 @Composable
+private fun attendanceTone(status: String): Color = when (status.lowercase()) {
+    "present" -> Color(0xFF087F66)
+    "absent" -> Color(0xFFC62828)
+    "late" -> Color(0xFF9A6700)
+    "leave" -> Color(0xFF315CAD)
+    else -> Color(0xFF64748B)
+}
+
+@Composable
 private fun RecordStudent(name: String, summary: String, id: String, onStudent: ((String) -> Unit)?) {
-    AdminCard(Modifier.fillMaxWidth()) {
-        if (onStudent == null || id.isBlank()) {
-            Column(Modifier.padding(14.dp)) {
-                Text(name, style = MaterialTheme.typography.titleSmall)
-                if (summary.isNotBlank()) AdminBadge(summary)
+    val canOpen = onStudent != null && id.isNotBlank()
+    AdminCard(Modifier.fillMaxWidth().then(if (canOpen) Modifier.clickable { onStudent?.invoke(id) } else Modifier)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(12.dp), color = attendanceTone(summary).copy(alpha = .10f)) {
+                Icon(Lucide.GraduationCap, null, Modifier.padding(10.dp).size(20.dp), tint = attendanceTone(summary))
             }
-        } else AdminActionRow(Lucide.GraduationCap, name, summary) { onStudent(id) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                Surface(shape = RoundedCornerShape(7.dp), color = attendanceTone(summary).copy(alpha = .10f)) {
+                    Text(summary, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall, color = attendanceTone(summary))
+                }
+            }
+            if (canOpen) Icon(Lucide.ArrowRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
