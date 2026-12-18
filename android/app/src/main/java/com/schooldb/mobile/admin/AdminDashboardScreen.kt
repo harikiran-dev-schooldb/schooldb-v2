@@ -622,6 +622,16 @@ private fun AdminWorkspaceContent(
         AdminTimetableScreen(onBack = { selectedSection = null })
         return
     }
+    if (selectedSection == "classes" && adminToolAllowed("classes", school.staffModules, isAdministrator)) {
+        AdminClassesScreen(
+            onBack = { selectedSection = null },
+            onClass = { id ->
+                recordSection = "classes"
+                recordId = id
+            },
+        )
+        return
+    }
     if (showAnnouncements) {
         AdminNotificationsScreen(
             onBack = {

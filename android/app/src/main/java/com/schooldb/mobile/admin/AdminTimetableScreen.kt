@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -26,8 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Clock3
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.LayoutGrid
@@ -37,13 +41,15 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Users
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
-import com.schooldb.mobile.ui.WorkspaceFilterChip
-import com.schooldb.mobile.ui.WorkspaceOptionPicker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 private data class TimetableYearOption(val id: String, val name: String, val active: Boolean)
 private data class TimetableSectionOption(val id: String, val name: String)
@@ -74,6 +80,13 @@ private data class TimetableEntry(
     val sectionName: String,
 )
 
+private sealed interface TimetableRow {
+    data class PeriodRow(val period: TimetablePeriod, val isLive: Boolean) : TimetableRow
+    data class BreakRow(val startTime: String, val endTime: String, val minutes: Int) : TimetableRow
+}
+
+private data class SubjectPalette(val accent: Color, val surface: Color, val border: Color)
+
 private val TIMETABLE_DAYS = listOf(
     "MONDAY" to "Mon",
     "TUESDAY" to "Tue",
@@ -93,6 +106,56 @@ private fun fullDayName(day: String): String = when (day.uppercase()) {
     else -> day
 }
 
+private fun parseTimeOrNull(value: String): LocalTime? = runCatching {
+    val clean = value.trim()
+    if (clean.length == 5 && clean[2] == ':') LocalTime.parse(clean) else null
+}.getOrNull()
+
+private fun buildTimetableRows(periods: List<TimetablePeriod>, isTodayActive: Boolean): List<TimetableRow> {
+    val nowIst = runCatching { LocalTime.now(ZoneId.of("Asia/Kolkata")) }.getOrNull()
+    return buildList {
+        periods.forEachIndexed { index, period ->
+            val start = parseTimeOrNull(period.startTime)
+            val end = parseTimeOrNull(period.endTime)
+            val live = isTodayActive && nowIst != null && start != null && end != null &&
+                !nowIst.isBefore(start) && nowIst.isBefore(end)
+            add(TimetableRow.PeriodRow(period, live))
+            if (index < periods.lastIndex) {
+                val nextStart = parseTimeOrNull(periods[index + 1].startTime)
+                if (end != null && nextStart != null) {
+                    val gap = ChronoUnit.MINUTES.between(end, nextStart).toInt()
+                    if (gap >= 5) {
+                        add(TimetableRow.BreakRow(period.endTime, periods[index + 1].startTime, gap))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun subjectPaletteFor(subjectName: String): SubjectPalette {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val accents = listOf(
+        Color(0xFF4F46E5), // Indigo
+        Color(0xFF0284C7), // Sky
+        Color(0xFFE11D48), // Rose
+        Color(0xFF059669), // Emerald
+        Color(0xFFD97706), // Amber
+        Color(0xFF7C3AED), // Violet
+        Color(0xFF0D9488), // Teal
+        Color(0xFFEA580C), // Orange
+    )
+    val key = subjectName.trim().lowercase()
+    val idx = abs(key.hashCode()) % accents.size
+    val accent = accents[idx]
+    return SubjectPalette(
+        accent = accent,
+        surface = accent.copy(alpha = if (isLight) 0.08f else 0.16f),
+        border = accent.copy(alpha = if (isLight) 0.22f else 0.34f),
+    )
+}
+
 @Composable
 internal fun AdminTimetableScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -109,6 +172,7 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     var focusedDay by rememberSaveable { mutableStateOf("") }
     var todayKey by rememberSaveable { mutableStateOf("MONDAY") }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var inspectedEntry by remember { mutableStateOf<TimetableEntry?>(null) }
 
     var years by remember { mutableStateOf<List<TimetableYearOption>>(emptyList()) }
     var classes by remember { mutableStateOf<List<TimetableClassOption>>(emptyList()) }
@@ -217,15 +281,24 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
         }
     }
 
+    val currentYear = years.firstOrNull { it.id == academicYearId }
     val currentClass = classes.firstOrNull { it.id == classId }
     val currentSections = currentClass?.sections.orEmpty()
+    val currentSection = currentSections.firstOrNull { it.id == sectionId }
+    val currentTeacher = teachers.firstOrNull { it.id == teacherId }
+
     val effectivePeriods = remember(periods, entries) {
-        val usedIds = entries.map { it.periodId }.toSet()
         if (periods.isNotEmpty()) periods else entries
             .distinctBy { it.periodId }
             .map { TimetablePeriod(it.periodId, it.periodName, it.periodOrder, it.startTime, it.endTime) }
             .sortedBy { it.displayOrder }
-            .filter { it.id in usedIds }
+    }
+    val timetableRows = remember(effectivePeriods, todayKey, mode, selectedDay, focusedDay) {
+        val isTodayContext = when (mode) {
+            "daily" -> selectedDay == todayKey
+            else -> layoutStyle == "grid" || focusedDay == todayKey
+        }
+        buildTimetableRows(effectivePeriods, isTodayContext)
     }
 
     Scaffold(
@@ -234,9 +307,11 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
             AdminPremiumPageHeader(
                 title = "Timetable",
                 subtitle = when (mode) {
-                    "teacher" -> "Weekly teaching schedule by teacher"
-                    "daily" -> "Complete daily school schedule"
-                    else -> "Weekly class schedule by period"
+                    "teacher" -> currentTeacher?.fullName ?: "Teacher schedule"
+                    "daily" -> "${fullDayName(selectedDay)} · Full school"
+                    else -> listOfNotNull(currentClass?.name, currentSection?.name)
+                        .joinToString(" · ")
+                        .ifBlank { "Class schedule" }
                 },
                 onBack = onBack,
                 actionIcon = Lucide.RefreshCw,
@@ -247,104 +322,99 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Mode tabs matching web: Class / Teacher / Daily
+            // 1. Compact segmented control for By Class / By Teacher / Daily
             item {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(
-                        "class" to "By Class",
-                        "teacher" to "By Teacher",
-                        "daily" to "Daily",
-                    ).forEach { (key, label) ->
-                        WorkspaceFilterChip(
-                            selected = mode == key,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                mode = key
-                            },
-                            label = { Text(label) },
-                        )
-                    }
-                }
+                SegmentedControlBar(
+                    options = listOf("class" to "Class", "teacher" to "Teacher", "daily" to "Daily"),
+                    selected = mode,
+                    onSelect = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        mode = it
+                    },
+                )
             }
 
-            // Filter workspace card matching web
+            // 2. Single-row compact filter bar (replaces bulky 2-row filter card)
             item {
-                AdminCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (years.isNotEmpty()) {
-                            WorkspaceOptionPicker(
-                                label = "Academic year",
-                                value = academicYearId,
+                when (mode) {
+                    "class" -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CompactDropdownPill(
+                                label = currentClass?.name ?: "Class",
+                                options = classes.map { it.id to it.name },
+                                selectedId = classId,
+                                modifier = Modifier.weight(1.25f),
+                                onSelect = { nextClassId ->
+                                    classId = nextClassId
+                                    sectionId = classes.firstOrNull { it.id == nextClassId }?.sections?.firstOrNull()?.id.orEmpty()
+                                },
+                            )
+                            CompactDropdownPill(
+                                label = currentSection?.let { "Sec ${it.name}" } ?: "Sec",
+                                options = currentSections.map { it.id to "Section ${it.name}" },
+                                selectedId = sectionId,
+                                modifier = Modifier.weight(0.95f),
+                                onSelect = { sectionId = it },
+                            )
+                            CompactDropdownPill(
+                                label = currentYear?.name ?: "Year",
                                 options = years.map { it.id to (it.name + if (it.active) " · Active" else "") },
-                                modifier = Modifier.fillMaxWidth(),
+                                selectedId = academicYearId,
+                                modifier = Modifier.weight(1.05f),
                                 onSelect = { academicYearId = it },
                             )
                         }
-                        when (mode) {
-                            "class" -> {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    WorkspaceOptionPicker(
-                                        label = "Class",
-                                        value = classId,
-                                        options = classes.map { it.id to it.name },
-                                        modifier = Modifier.weight(1f),
-                                        onSelect = { nextClassId ->
-                                            classId = nextClassId
-                                            val firstSec = classes.firstOrNull { it.id == nextClassId }?.sections?.firstOrNull()?.id.orEmpty()
-                                            sectionId = firstSec
+                    }
+                    "teacher" -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CompactDropdownPill(
+                                label = currentTeacher?.fullName ?: "Select teacher",
+                                options = teachers.map { it.id to it.fullName },
+                                selectedId = teacherId,
+                                modifier = Modifier.weight(1.8f),
+                                onSelect = { teacherId = it },
+                            )
+                            CompactDropdownPill(
+                                label = currentYear?.name ?: "Year",
+                                options = years.map { it.id to (it.name + if (it.active) " · Active" else "") },
+                                selectedId = academicYearId,
+                                modifier = Modifier.weight(1f),
+                                onSelect = { academicYearId = it },
+                            )
+                        }
+                    }
+                    else -> {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                TIMETABLE_DAYS.forEach { (key, shortLabel) ->
+                                    DayPillButton(
+                                        label = shortLabel,
+                                        selected = selectedDay == key,
+                                        isToday = key == todayKey,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedDay = key
                                         },
                                     )
-                                    WorkspaceOptionPicker(
-                                        label = "Section",
-                                        value = sectionId,
-                                        options = currentSections.map { it.id to it.name },
-                                        modifier = Modifier.weight(1f),
-                                        onSelect = { sectionId = it },
-                                    )
                                 }
                             }
-                            "teacher" -> {
-                                WorkspaceOptionPicker(
-                                    label = "Teacher",
-                                    value = teacherId,
-                                    options = teachers.map { it.id to it.fullName },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onSelect = { teacherId = it },
-                                )
-                            }
-                            "daily" -> {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        "Day",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Row(
-                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        TIMETABLE_DAYS.forEach { (key, shortLabel) ->
-                                            val isToday = key == todayKey
-                                            WorkspaceFilterChip(
-                                                selected = selectedDay == key,
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    selectedDay = key
-                                                },
-                                                label = {
-                                                    Text(if (isToday) "$shortLabel • Today" else shortLabel)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            CompactDropdownPill(
+                                label = currentYear?.name ?: "Year",
+                                options = years.map { it.id to (it.name + if (it.active) " · Active" else "") },
+                                selectedId = academicYearId,
+                                modifier = Modifier.width(102.dp),
+                                onSelect = { academicYearId = it },
+                            )
                         }
                     }
                 }
@@ -403,94 +473,61 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
             }
 
             if (entries.isNotEmpty()) {
-                // Summary KPI row matching web
+                // 3. Single-line summary + compact Grid/Day switch (replaces 3 stat boxes)
                 item {
                     val subjectCount = entries.map { it.subjectId }.distinct().size
                     val teacherCount = entries.map { it.teacherId }.distinct().size
                     val classCount = entries.map { "${it.classId}:${it.sectionId}" }.distinct().size
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimetableStatPill("Periods", entries.size.toString(), Modifier.weight(1f))
-                        TimetableStatPill(
-                            label = if (mode == "daily") "Classes" else "Subjects",
-                            value = if (mode == "daily") classCount.toString() else subjectCount.toString(),
+                    val summaryText = when (mode) {
+                        "teacher" -> "${entries.size} periods · $subjectCount subjects · $classCount classes"
+                        "daily" -> "${entries.size} slots · $classCount classes · $teacherCount teachers"
+                        else -> "${entries.size} periods · $subjectCount subjects · $teacherCount teachers"
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            summaryText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        TimetableStatPill(
-                            label = if (mode == "teacher") "Classes" else "Teachers",
-                            value = if (mode == "teacher") classCount.toString() else teacherCount.toString(),
-                            modifier = Modifier.weight(1f),
-                        )
+                        if (mode == "class" || mode == "teacher") {
+                            Spacer(Modifier.width(8.dp))
+                            CompactViewToggle(
+                                layoutStyle = layoutStyle,
+                                onSelect = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    layoutStyle = it
+                                },
+                            )
+                        }
                     }
                 }
 
                 if (mode == "class" || mode == "teacher") {
-                    // Toggle between Web Weekly Grid and Day-by-Day timeline
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                if (mode == "class") "Weekly Schedule" else "Weekly Teaching Schedule",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                WorkspaceFilterChip(
-                                    selected = layoutStyle == "grid",
-                                    onClick = { layoutStyle = "grid" },
-                                    label = {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Lucide.LayoutGrid, null, Modifier.size(14.dp))
-                                            Text("Grid")
-                                        }
-                                    },
-                                )
-                                WorkspaceFilterChip(
-                                    selected = layoutStyle == "day",
-                                    onClick = { layoutStyle = "day" },
-                                    label = {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Lucide.List, null, Modifier.size(14.dp))
-                                            Text("Day")
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-
                     if (layoutStyle == "grid") {
                         item {
                             WeeklyTimetableGridCard(
                                 mode = mode,
-                                periods = effectivePeriods,
+                                rows = timetableRows,
                                 entries = entries,
                                 todayKey = todayKey,
+                                onSelectEntry = { inspectedEntry = it },
                             )
                         }
                         item {
-                            // Legend matching web
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-                                    Text("Scheduled", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
-                                    Text("Free period", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text(
-                                    "Swipe grid left/right →",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                            Text(
+                                "Tap any class for details · Swipe grid left/right",
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     } else {
                         item {
@@ -499,63 +536,94 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 TIMETABLE_DAYS.forEach { (key, shortLabel) ->
-                                    val isToday = key == todayKey
-                                    WorkspaceFilterChip(
+                                    DayPillButton(
+                                        label = shortLabel,
                                         selected = focusedDay == key,
-                                        onClick = { focusedDay = key },
-                                        label = { Text(if (isToday) "$shortLabel • Today" else shortLabel) },
+                                        isToday = key == todayKey,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            focusedDay = key
+                                        },
                                     )
                                 }
                             }
                         }
-                        items(effectivePeriods, key = { it.id }) { period ->
-                            val lesson = entries.firstOrNull { it.periodId == period.id && it.day == focusedDay }
-                            DayTimelinePeriodCard(mode = mode, period = period, entry = lesson)
+                        items(timetableRows.size, key = { idx ->
+                            when (val r = timetableRows[idx]) {
+                                is TimetableRow.PeriodRow -> "p-${r.period.id}"
+                                is TimetableRow.BreakRow -> "b-$idx-${r.startTime}"
+                            }
+                        }) { idx ->
+                            when (val row = timetableRows[idx]) {
+                                is TimetableRow.BreakRow -> BreakTimelineDivider(row)
+                                is TimetableRow.PeriodRow -> {
+                                    val lesson = entries.firstOrNull { it.periodId == row.period.id && it.day == focusedDay }
+                                    DayTimelinePeriodCard(
+                                        mode = mode,
+                                        period = row.period,
+                                        isLive = row.isLive,
+                                        entry = lesson,
+                                        onClick = { if (lesson != null) inspectedEntry = lesson },
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {
-                    // Daily mode: grouped by period
                     val grouped = entries.groupBy { it.periodId }
-                    effectivePeriods.forEach { period ->
-                        val periodEntries = grouped[period.id].orEmpty()
-                        if (periodEntries.isNotEmpty()) {
-                            item(key = "daily-header-${period.id}") {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                    ) {
-                                        Text(
-                                            "#${period.displayOrder}",
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                    }
-                                    Column(Modifier.weight(1f)) {
-                                        Text(period.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        if (period.startTime.isNotBlank() && period.endTime.isNotBlank()) {
-                                            Text(
-                                                "${period.startTime} — ${period.endTime}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        "${periodEntries.size} classes",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                    timetableRows.forEachIndexed { idx, row ->
+                        when (row) {
+                            is TimetableRow.BreakRow -> {
+                                item(key = "daily-break-$idx-${row.startTime}") {
+                                    BreakTimelineDivider(row)
                                 }
                             }
-                            items(periodEntries, key = { it.id }) { item ->
-                                DailyEntryCard(item)
+                            is TimetableRow.PeriodRow -> {
+                                val period = row.period
+                                val periodEntries = grouped[period.id].orEmpty()
+                                if (periodEntries.isNotEmpty()) {
+                                    item(key = "daily-header-${period.id}") {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (row.isLive) Color(0xFF059669) else MaterialTheme.colorScheme.primaryContainer,
+                                            ) {
+                                                Text(
+                                                    "P${period.displayOrder}",
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (row.isLive) Color.White else MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                            Text(period.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                            if (period.startTime.isNotBlank() && period.endTime.isNotBlank()) {
+                                                Text(
+                                                    "${period.startTime}–${period.endTime}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Spacer(Modifier.weight(1f))
+                                            if (row.isLive) {
+                                                LivePill()
+                                            } else {
+                                                Text(
+                                                    "${periodEntries.size} classes",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    items(periodEntries, key = { it.id }) { item ->
+                                        DailyEntryCard(item, onClick = { inspectedEntry = item })
+                                    }
+                                }
                             }
                         }
                     }
@@ -564,92 +632,394 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
             item { Spacer(Modifier.height(12.dp)) }
         }
     }
+
+    // 5. Tap-any-cell detail & quick-jump dialog
+    inspectedEntry?.let { entry ->
+        val palette = subjectPaletteFor(entry.subjectName)
+        AlertDialog(
+            onDismissRequest = { inspectedEntry = null },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(palette.accent))
+                    Text(entry.subjectName, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "${fullDayName(entry.day)} · ${entry.periodName}" +
+                            if (entry.startTime.isNotBlank() && entry.endTime.isNotBlank()) " (${entry.startTime}–${entry.endTime})" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Class", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${entry.className} · ${entry.sectionName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Teacher", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(entry.teacherName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            },
+            confirmButton = {
+                if (mode != "teacher") {
+                    Button(
+                        onClick = {
+                            teacherId = entry.teacherId
+                            mode = "teacher"
+                            inspectedEntry = null
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("View teacher")
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Lucide.ArrowRight, null, Modifier.size(14.dp))
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            classId = entry.classId
+                            sectionId = entry.sectionId
+                            mode = "class"
+                            inspectedEntry = null
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("View ${entry.className} · ${entry.sectionName}")
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Lucide.ArrowRight, null, Modifier.size(14.dp))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { inspectedEntry = null }) { Text("Close") }
+            },
+        )
+    }
 }
 
 @Composable
-private fun TimetableStatPill(label: String, value: String, modifier: Modifier = Modifier) {
-    AdminCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun SegmentedControlBar(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            options.forEach { (key, label) ->
+                val isSelected = selected == key
+                Surface(
+                    onClick = { onSelect(key) },
+                    modifier = Modifier.weight(1f).height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation = if (isSelected) 1.dp else 0.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactDropdownPill(
+    label: String,
+    options: List<Pair<String, String>>,
+    selectedId: String,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Surface(
+            onClick = { if (options.isNotEmpty()) expanded = true },
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (id, text) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text,
+                            fontWeight = if (id == selectedId) FontWeight.Bold else FontWeight.Normal,
+                            color = if (id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(id)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactViewToggle(layoutStyle: String, onSelect: (String) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+    ) {
+        Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(
+                Triple("grid", "Grid", Lucide.LayoutGrid),
+                Triple("day", "Day", Lucide.List),
+            ).forEach { (key, label, icon) ->
+                val active = layoutStyle == key
+                Surface(
+                    onClick = { onSelect(key) },
+                    shape = RoundedCornerShape(7.dp),
+                    color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation = if (active) 1.dp else 0.dp,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayPillButton(label: String, selected: Boolean, isToday: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary
+            else if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (isToday) {
+                Box(
+                    Modifier.size(6.dp).clip(CircleShape).background(
+                        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
             Text(
                 label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                value,
-                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected || isToday) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             )
         }
     }
 }
 
 @Composable
+private fun LivePill() {
+    Surface(shape = RoundedCornerShape(50), color = Color(0xFF059669).copy(alpha = 0.14f)) {
+        Row(
+            Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF059669)))
+            Text("NOW", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF059669))
+        }
+    }
+}
+
+@Composable
+private fun BreakTimelineDivider(row: TimetableRow.BreakRow) {
+    val label = if (row.minutes >= 30) "Lunch break" else "Break"
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+        ) {
+            Text(
+                "$label · ${row.startTime}–${row.endTime} (${row.minutes}m)",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
 private fun WeeklyTimetableGridCard(
     mode: String,
-    periods: List<TimetablePeriod>,
+    rows: List<TimetableRow>,
     entries: List<TimetableEntry>,
     todayKey: String,
+    onSelectEntry: (TimetableEntry) -> Unit,
 ) {
     val gridHorizontalScroll = rememberScrollState()
-    val periodColumnWidth = 108.dp
-    val dayColumnWidth = 140.dp
-    val headerHeight = 52.dp
-    val rowHeight = 96.dp
+    val periodColumnWidth = 74.dp
+    val dayColumnWidth = 118.dp
+    val headerHeight = 44.dp
+    val periodRowHeight = 76.dp
+    val breakRowHeight = 28.dp
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val primary = MaterialTheme.colorScheme.primary
 
+    val totalHeight = remember(rows) {
+        var h = headerHeight
+        rows.forEach { row ->
+            h += 1.dp + when (row) {
+                is TimetableRow.PeriodRow -> periodRowHeight
+                is TimetableRow.BreakRow -> breakRowHeight
+            }
+        }
+        h
+    }
+
     AdminCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
-            // Sticky Period Column on the left (matching web sticky left-0)
+            // Compact Sticky Period Column on the left
             Column(Modifier.width(periodColumnWidth)) {
                 Box(
                     Modifier.fillMaxWidth().height(headerHeight)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        .padding(horizontal = 10.dp),
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Lucide.Clock3, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Lucide.Clock3, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            "PERIOD",
-                            style = MaterialTheme.typography.labelSmall,
+                            "TIME",
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                periods.forEach { period ->
+                rows.forEach { row ->
                     HorizontalDivider(color = borderColor)
-                    Column(
-                        Modifier.fillMaxWidth().height(rowHeight).padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            period.name,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (period.startTime.isNotBlank() && period.endTime.isNotBlank()) {
-                            Text(
-                                "${period.startTime}–${period.endTime}",
-                                modifier = Modifier.padding(top = 4.dp),
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
+                    when (row) {
+                        is TimetableRow.BreakRow -> {
+                            Box(
+                                Modifier.fillMaxWidth().height(breakRowHeight)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                                    .padding(horizontal = 6.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Text(
+                                    if (row.minutes >= 30) "LUNCH" else "BREAK",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        is TimetableRow.PeriodRow -> {
+                            val period = row.period
+                            Column(
+                                Modifier.fillMaxWidth().height(periodRowHeight)
+                                    .background(if (row.isLive) Color(0xFF059669).copy(alpha = 0.08f) else Color.Transparent)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        "P${period.displayOrder}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (row.isLive) Color(0xFF059669) else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (row.isLive) {
+                                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF059669)))
+                                    }
+                                }
+                                if (period.startTime.isNotBlank()) {
+                                    Text(
+                                        period.startTime,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                                if (period.endTime.isNotBlank()) {
+                                    Text(
+                                        period.endTime,
+                                        fontSize = 9.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Vertical divider between sticky Period column and scrollable Mon–Sat grid
-            Box(Modifier.width(1.dp).height(headerHeight + (rowHeight + 1.dp) * periods.size).background(borderColor))
+            Box(Modifier.width(1.dp).height(totalHeight).background(borderColor))
 
             // Horizontally scrollable Mon–Sat columns
             Row(Modifier.weight(1f).horizontalScroll(gridHorizontalScroll)) {
@@ -659,15 +1029,18 @@ private fun WeeklyTimetableGridCard(
                         Box(
                             Modifier.fillMaxWidth().height(headerHeight)
                                 .background(
-                                    if (isToday) primary.copy(alpha = 0.08f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    if (isToday) primary.copy(alpha = 0.10f)
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
                                 Text(
                                     shortLabel.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isToday) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -675,7 +1048,7 @@ private fun WeeklyTimetableGridCard(
                                     Surface(shape = RoundedCornerShape(50), color = primary) {
                                         Text(
                                             "TODAY",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                                             fontSize = 8.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimary,
@@ -685,79 +1058,105 @@ private fun WeeklyTimetableGridCard(
                             }
                         }
 
-                        periods.forEach { period ->
+                        rows.forEach { row ->
                             HorizontalDivider(color = borderColor)
-                            val item = entries.firstOrNull { it.periodId == period.id && it.day == dayKey }
-                            Box(
-                                Modifier.fillMaxWidth().height(rowHeight)
-                                    .background(if (isToday) primary.copy(alpha = 0.025f) else Color.Transparent)
-                                    .padding(6.dp),
-                            ) {
-                                if (item != null) {
-                                    Surface(
-                                        modifier = Modifier.fillMaxSize(),
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        border = BorderStroke(1.dp, borderColor),
-                                        shadowElevation = 0.5.dp,
-                                    ) {
-                                        Row(Modifier.fillMaxSize()) {
-                                            Box(Modifier.width(3.dp).fillMaxHeight().background(primary))
-                                            Column(
-                                                Modifier.weight(1f).fillMaxHeight().padding(horizontal = 8.dp, vertical = 7.dp),
-                                                verticalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                Text(
-                                                    item.subjectName,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    lineHeight = 15.sp,
-                                                )
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                ) {
-                                                    Icon(
-                                                        if (mode == "teacher") Lucide.GraduationCap else Lucide.Users,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(11.dp),
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                    Text(
-                                                        if (mode == "teacher") "${item.className} · ${item.sectionName}"
-                                                        else item.teacherName,
-                                                        fontSize = 10.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                } else {
+                            when (row) {
+                                is TimetableRow.BreakRow -> {
                                     Box(
-                                        Modifier.fillMaxSize()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
-                                            .border(1.dp, borderColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
+                                        Modifier.fillMaxWidth().height(breakRowHeight)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(
-                                            "FREE",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                        )
+                                        if (dayIndex == 0) {
+                                            Text(
+                                                "${row.startTime}–${row.endTime} · ${row.minutes}m",
+                                                fontSize = 9.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                                is TimetableRow.PeriodRow -> {
+                                    val period = row.period
+                                    val item = entries.firstOrNull { it.periodId == period.id && it.day == dayKey }
+                                    Box(
+                                        Modifier.fillMaxWidth().height(periodRowHeight)
+                                            .background(if (isToday) primary.copy(alpha = 0.03f) else Color.Transparent)
+                                            .padding(4.dp),
+                                    ) {
+                                        if (item != null) {
+                                            val palette = subjectPaletteFor(item.subjectName)
+                                            Surface(
+                                                onClick = { onSelectEntry(item) },
+                                                modifier = Modifier.fillMaxSize(),
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = palette.surface,
+                                                border = BorderStroke(
+                                                    width = if (row.isLive && isToday) 1.5.dp else 1.dp,
+                                                    color = if (row.isLive && isToday) palette.accent else palette.border,
+                                                ),
+                                            ) {
+                                                Row(Modifier.fillMaxSize()) {
+                                                    Box(Modifier.width(3.5.dp).fillMaxHeight().background(palette.accent))
+                                                    Column(
+                                                        Modifier.weight(1f).fillMaxHeight().padding(horizontal = 7.dp, vertical = 6.dp),
+                                                        verticalArrangement = Arrangement.SpaceBetween,
+                                                    ) {
+                                                        Text(
+                                                            item.subjectName,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            lineHeight = 14.sp,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                        )
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                        ) {
+                                                            Icon(
+                                                                if (mode == "teacher") Lucide.GraduationCap else Lucide.Users,
+                                                                contentDescription = null,
+                                                                modifier = Modifier.size(10.dp),
+                                                                tint = palette.accent,
+                                                            )
+                                                            Text(
+                                                                if (mode == "teacher") "${item.className} · ${item.sectionName}"
+                                                                else item.teacherName,
+                                                                fontSize = 10.sp,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            Box(
+                                                Modifier.fillMaxSize()
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                                                    .border(1.dp, borderColor.copy(alpha = 0.4f), RoundedCornerShape(10.dp)),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    "FREE",
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                     if (dayIndex < TIMETABLE_DAYS.lastIndex) {
-                        Box(Modifier.width(1.dp).height(headerHeight + (rowHeight + 1.dp) * periods.size).background(borderColor.copy(alpha = 0.6f)))
+                        Box(Modifier.width(1.dp).height(totalHeight).background(borderColor.copy(alpha = 0.55f)))
                     }
                 }
             }
@@ -766,41 +1165,57 @@ private fun WeeklyTimetableGridCard(
 }
 
 @Composable
-private fun DayTimelinePeriodCard(mode: String, period: TimetablePeriod, entry: TimetableEntry?) {
-    AdminCard(Modifier.fillMaxWidth()) {
+private fun DayTimelinePeriodCard(
+    mode: String,
+    period: TimetablePeriod,
+    isLive: Boolean,
+    entry: TimetableEntry?,
+    onClick: () -> Unit,
+) {
+    val palette = entry?.let { subjectPaletteFor(it.subjectName) }
+    Surface(
+        modifier = Modifier.fillMaxWidth().let { if (entry != null) it.clickable(onClick = onClick) else it },
+        shape = RoundedCornerShape(14.dp),
+        color = palette?.surface ?: MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isLive) 1.5.dp else 1.dp,
+            color = if (isLive) Color(0xFF059669) else (palette?.border ?: MaterialTheme.colorScheme.outlineVariant),
+        ),
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (entry != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(10.dp),
+                color = if (isLive) Color(0xFF059669) else (palette?.accent?.copy(alpha = 0.14f) ?: MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Column(
-                    Modifier.width(68.dp).padding(vertical = 8.dp, horizontal = 6.dp),
+                    Modifier.width(62.dp).padding(vertical = 7.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        period.name,
+                        "P${period.displayOrder}",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (entry != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isLive) Color.White else (palette?.accent ?: MaterialTheme.colorScheme.onSurfaceVariant),
                     )
                     if (period.startTime.isNotBlank()) {
                         Text(
                             period.startTime,
                             fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isLive) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
             if (entry != null) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(entry.subjectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(entry.subjectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        if (isLive) LivePill()
+                    }
                     Text(
                         if (mode == "teacher") "${entry.className} · ${entry.sectionName}" else entry.teacherName,
                         style = MaterialTheme.typography.bodySmall,
@@ -808,12 +1223,13 @@ private fun DayTimelinePeriodCard(mode: String, period: TimetablePeriod, entry: 
                     )
                     if (period.startTime.isNotBlank() && period.endTime.isNotBlank()) {
                         Text(
-                            "${period.startTime} — ${period.endTime}",
+                            "${period.startTime}–${period.endTime}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
+                Icon(Lucide.ArrowRight, null, Modifier.size(15.dp), tint = palette?.accent ?: MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(
                     "Free period",
@@ -827,26 +1243,33 @@ private fun DayTimelinePeriodCard(mode: String, period: TimetablePeriod, entry: 
 }
 
 @Composable
-private fun DailyEntryCard(item: TimetableEntry) {
-    AdminCard(Modifier.fillMaxWidth()) {
+private fun DailyEntryCard(item: TimetableEntry, onClick: () -> Unit) {
+    val palette = subjectPaletteFor(item.subjectName)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.border),
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(10.dp),
+                color = palette.accent.copy(alpha = 0.16f),
             ) {
                 Icon(
                     Lucide.BookOpen,
                     contentDescription = null,
-                    modifier = Modifier.padding(10.dp).size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(9.dp).size(17.dp),
+                    tint = palette.accent,
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.subjectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(item.subjectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     "${item.className} · ${item.sectionName}  •  ${item.teacherName}",
                     style = MaterialTheme.typography.bodySmall,
@@ -855,6 +1278,7 @@ private fun DailyEntryCard(item: TimetableEntry) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Icon(Lucide.ArrowRight, null, Modifier.size(15.dp), tint = palette.accent)
         }
     }
 }
