@@ -132,8 +132,8 @@ private fun paymentModeAccent(mode: String): Color = when (mode.uppercase()) {
 internal fun AdminFeesHub(
     dashboard: AdminDashboard?,
     modifier: Modifier = Modifier,
-    onPayments: () -> Unit,
-    onOutstanding: () -> Unit,
+    onPayments: (String?) -> Unit,
+    onOutstanding: (String?) -> Unit,
 ) {
     val api = remember { AuthenticatedApiClient() }
     val haptic = LocalHapticFeedback.current
@@ -510,7 +510,7 @@ internal fun AdminFeesHub(
                     Surface(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOutstanding()
+                            onOutstanding(payload?.academicYearId ?: selectedYearId)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -623,7 +623,7 @@ internal fun AdminFeesHub(
                     description = "Search receipts and filter by date or year",
                     pillText = if (thisMonthCount > 0) "$thisMonthCount this mo" else null,
                     accent = Color(0xFF4F46E5),
-                    onClick = onPayments,
+                    onClick = { onPayments(payload?.academicYearId ?: selectedYearId) },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FeeActionRowWithPill(
@@ -632,7 +632,7 @@ internal fun AdminFeesHub(
                     description = "Find unpaid installments and overdue balances",
                     pillText = payload?.totalOverdueCount?.takeIf { it > 0 }?.let { "$it overdue" },
                     accent = Color(0xFFD97706),
-                    onClick = onOutstanding,
+                    onClick = { onOutstanding(payload?.academicYearId ?: selectedYearId) },
                 )
             }
         }
@@ -649,7 +649,7 @@ internal fun AdminFeesHub(
                     TextButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPayments()
+                            onPayments(payload?.academicYearId ?: selectedYearId)
                         },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
@@ -674,7 +674,7 @@ internal fun AdminFeesHub(
                                 .fillMaxWidth()
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onPayments()
+                                    onPayments(payload?.academicYearId ?: selectedYearId)
                                 }
                                 .padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,

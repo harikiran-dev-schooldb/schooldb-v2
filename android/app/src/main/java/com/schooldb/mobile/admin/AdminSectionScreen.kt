@@ -446,6 +446,7 @@ internal fun AdminSectionScreen(
     onOpenSupport: (() -> Unit)? = null,
     stateKey: String = section,
     initialStatus: String = "",
+    initialAcademicYearId: String = "",
     embedded: Boolean = false,
     modifier: Modifier = Modifier,
     dashboard: AdminDashboard? = null,
@@ -474,7 +475,7 @@ internal fun AdminSectionScreen(
     var toDate by rememberSaveable(section) { mutableStateOf(todayIso) }
     var calendarMonth by rememberSaveable(section) { mutableStateOf(YearMonth.now().toString()) }
     var activeDatePicker by rememberSaveable(section) { mutableStateOf<String?>(null) }
-    var academicYearId by rememberSaveable(section) { mutableStateOf("") }
+    var academicYearId by rememberSaveable(section, initialAcademicYearId) { mutableStateOf(initialAcademicYearId) }
     var requestedPage by rememberSaveable(section) { mutableStateOf(1) }
     var birthdayPeriod by rememberSaveable(section) { mutableStateOf("TODAY") }
     var decisionRequest by rememberSaveable(section) { mutableStateOf<String?>(null) }

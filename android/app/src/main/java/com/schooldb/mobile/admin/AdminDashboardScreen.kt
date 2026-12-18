@@ -565,6 +565,7 @@ private fun AdminWorkspaceContent(
     var selectedTab by rememberSaveable(school.schoolSlug) { mutableStateOf("Home") }
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var destinationFilter by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
+    var destinationAcademicYearId by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var recordSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var recordId by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -576,8 +577,9 @@ private fun AdminWorkspaceContent(
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showGlobalSearch by remember(school.schoolSlug) { mutableStateOf(false) }
     var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
-    fun openModule(section: String, filter: String = "") {
+    fun openModule(section: String, filter: String = "", academicYearId: String = "") {
         destinationFilter = filter
+        destinationAcademicYearId = academicYearId
         selectedSection = section
     }
     LaunchedEffect(selectedTab) {
@@ -627,6 +629,17 @@ private fun AdminWorkspaceContent(
             onBack = { selectedSection = null },
             onClass = { id ->
                 recordSection = "classes"
+                recordId = id
+            },
+        )
+        return
+    }
+    if (selectedSection == "fees" && adminToolAllowed("fees", school.staffModules, isAdministrator)) {
+        AdminPaymentHistoryScreen(
+            initialAcademicYearId = destinationAcademicYearId,
+            onBack = { selectedSection = null },
+            onReceipt = { id ->
+                recordSection = "fees"
                 recordId = id
             },
         )
@@ -698,11 +711,12 @@ private fun AdminWorkspaceContent(
             Column(Modifier.padding(20.dp)) { Text("This module is unavailable for your account."); Button(onClick = { selectedSection = null }) { Text("Back") } }
             return
         }
-        pageState.SaveableStateProvider("$pageScope:section:$section:$destinationFilter") {
+        pageState.SaveableStateProvider("$pageScope:section:$section:$destinationFilter:$destinationAcademicYearId") {
         AdminSectionScreen(
             section,
-            stateKey = "$pageScope:section:$section:$destinationFilter",
+            stateKey = "$pageScope:section:$section:$destinationFilter:$destinationAcademicYearId",
             initialStatus = destinationFilter,
+            initialAcademicYearId = destinationAcademicYearId,
             dashboard = state.dashboard,
             canManageExams = isAdministrator && "LEARNING" in school.staffManagedModules,
             canDecideLeave = isAdministrator,
@@ -835,9 +849,12 @@ private fun AdminWorkspaceContent(
                     onSignOut = { showSignOutConfirmation = true },
                 )
             } else if (tab == "Fees" && "FEES" in school.staffModules) {
-                AdminFeesHub(state.dashboard, Modifier.padding(padding),
-                    onPayments = { openModule("fees") },
-                    onOutstanding = { openModule("fee-collection") })
+                AdminFeesHub(
+                    state.dashboard,
+                    Modifier.padding(padding),
+                    onPayments = { yearId -> openModule("fees", academicYearId = yearId.orEmpty()) },
+                    onOutstanding = { yearId -> openModule("fee-collection", academicYearId = yearId.orEmpty()) },
+                )
             } else if (tab == "Attendance" && "ATTENDANCE" in school.staffModules) {
                 AdminSectionScreen(
                     "attendance", canUnlockAttendance = school.canUnlockAttendance,
