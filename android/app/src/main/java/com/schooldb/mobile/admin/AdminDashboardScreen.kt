@@ -1112,7 +1112,7 @@ private fun ReportsTab(
                     ) {
                         AdminHeading(
                             report.academicYear,
-                            "Academic year to date · ${report.from} to ${report.to} · All classes",
+                            "${report.from} to ${report.to} · All classes",
                             Modifier.weight(1f),
                         )
                         OutlinedButton(
