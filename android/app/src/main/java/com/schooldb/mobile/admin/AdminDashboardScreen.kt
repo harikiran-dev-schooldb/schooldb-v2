@@ -618,6 +618,10 @@ private fun AdminWorkspaceContent(
             onCreate = { showHomeworkComposer = true }, revision = homeworkRevision)
         return
     }
+    if (selectedSection == "timetable" && adminToolAllowed("timetable", school.staffModules, isAdministrator)) {
+        AdminTimetableScreen(onBack = { selectedSection = null })
+        return
+    }
     if (showAnnouncements) {
         AdminNotificationsScreen(
             onBack = {
