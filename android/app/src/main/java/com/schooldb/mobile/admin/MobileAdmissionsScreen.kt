@@ -102,7 +102,7 @@ private fun admissionStageColor(stage: String): Color = when (stage.uppercase())
     "WAITLISTED", "SCHEDULED" -> Color(0xFF7C3AED)
     "REJECTED", "FAILED", "CLOSED" -> Color(0xFFE11D48)
     "CONVERTED", "ENROLLED" -> Color(0xFF4F46E5)
-    else -> AdminWebSlate
+    else -> Color(0xFF64748B)
 }
 
 @Composable
