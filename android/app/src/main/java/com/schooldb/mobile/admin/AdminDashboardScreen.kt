@@ -645,6 +645,16 @@ private fun AdminWorkspaceContent(
         )
         return
     }
+    if (selectedSection == "fee-collection" && adminToolAllowed("fee-collection", school.staffModules, isAdministrator)) {
+        AdminOutstandingFeesScreen(
+            initialAcademicYearId = destinationAcademicYearId,
+            initialFilter = destinationFilter,
+            canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
+            onBack = { selectedSection = null },
+            onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
+        )
+        return
+    }
     if (showAnnouncements) {
         AdminNotificationsScreen(
             onBack = {
