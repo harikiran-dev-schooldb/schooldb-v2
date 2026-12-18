@@ -42,8 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
@@ -438,34 +440,80 @@ private fun SignInScreen(
     var showPhone by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     AuthPage(
-        title = "Sign in",
-        subtitle = "Access your school workspace.",
+        title = "Welcome to SchoolDB",
+        subtitle = "Sign in with your registered Google email or a one-time code.",
+        showTrustFooter = true,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AuthMethodRow(
-                title = "Continue with Google",
-                detail = "Use your Google account",
-                enabled = !loading,
+            Surface(
                 onClick = onUseGoogle,
-                icon = {
-                    Image(painterResource(R.drawable.ic_google_sign_in), null, Modifier.size(21.dp))
-                },
-            )
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Transparent,
+                shadowElevation = 6.dp,
+                tonalElevation = 0.dp,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF2563EB)),
+                            ),
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(9.dp),
+                            color = Color.White,
+                        ) {
+                            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                                Image(painterResource(R.drawable.ic_google_sign_in), null, Modifier.size(18.dp))
+                            }
+                        }
+                        Text(
+                            "Continue with Google",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                }
+            }
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
-                Text("Or use a one-time code", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant)
+                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant.copy(alpha = 0.7f))
+                Text(
+                    "OR USE A ONE-TIME CODE",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                )
+                HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant.copy(alpha = 0.7f))
             }
             AuthMethodRow(
                 title = "Email code",
                 detail = "Use your registered email",
                 enabled = !loading,
                 onClick = onUseEmail,
-                icon = { Icon(Icons.Default.Email, null, Modifier.size(20.dp)) },
+                icon = { Icon(Icons.Default.Email, null, Modifier.size(19.dp)) },
             )
             AuthMethodRow(
                 title = "WhatsApp code",
@@ -473,11 +521,14 @@ private fun SignInScreen(
                 enabled = !loading,
                 onClick = { showPhone = !showPhone },
                 expanded = showPhone,
-                icon = { Icon(Icons.Default.Phone, null, Modifier.size(20.dp)) },
+                icon = { Icon(Icons.Default.Phone, null, Modifier.size(19.dp)) },
             )
             if (showPhone) {
-                Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow,
-                    border = BorderStroke(1.dp, colors.outlineVariant)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(1.dp, colors.outlineVariant),
+                ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SignInSchoolChoice(school.isNotBlank(), schoolName, !loading, onChooseSchool)
                         if (school.isNotBlank()) {
@@ -490,7 +541,7 @@ private fun SignInScreen(
                                 singleLine = true,
                                 enabled = !loading,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(12.dp),
                             )
                             PrimaryButton("Send WhatsApp code", loading, Icons.AutoMirrored.Filled.Send, enabled = phone.length == 10) {
                                 onSendOtp(school, phone)
@@ -500,7 +551,9 @@ private fun SignInScreen(
                 }
             }
             if (loading && !(showPhone && school.isNotBlank())) {
-                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                androidx.compose.material3.LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                )
             }
         }
     }
@@ -520,20 +573,22 @@ private fun AuthMethodRow(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (expanded == true) colors.primaryContainer.copy(alpha = .4f) else colors.surface,
-        border = BorderStroke(1.dp, if (expanded == true) colors.primary.copy(alpha = .35f) else colors.outlineVariant),
+        shape = RoundedCornerShape(16.dp),
+        color = if (expanded == true) colors.primary.copy(alpha = 0.06f) else colors.surface,
+        border = BorderStroke(1.dp, if (expanded == true) colors.primary.copy(alpha = 0.4f) else colors.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 13.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow, contentColor = colors.primary) {
-                Box(Modifier.size(37.dp), contentAlignment = Alignment.Center) { icon() }
+            Surface(shape = RoundedCornerShape(11.dp), color = colors.primary.copy(alpha = 0.10f), contentColor = colors.primary) {
+                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { icon() }
             }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             Icon(
@@ -715,56 +770,187 @@ private fun AuthPage(
     title: String,
     subtitle: String,
     onBack: (() -> Unit)? = null,
+    showTrustFooter: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(colors.primaryContainer, colors.surfaceContainerLow, colors.background)),
-        ).statusBarsPadding(),
-        contentAlignment = Alignment.TopCenter,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF4F46E5).copy(alpha = 0.09f),
+                        colors.background,
+                        Color(0xFF7C3AED).copy(alpha = 0.07f),
+                    ),
+                ),
+            ),
     ) {
+        Box(
+            modifier = Modifier
+                .size(280.dp)
+                .align(Alignment.TopStart)
+                .offset(x = (-90).dp, y = (-70).dp)
+                .background(
+                    Brush.radialGradient(listOf(Color(0xFF6366F1).copy(alpha = 0.16f), Color.Transparent)),
+                    CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .size(260.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 80.dp, y = 70.dp)
+                .background(
+                    Brush.radialGradient(listOf(Color(0xFF8B5CF6).copy(alpha = 0.14f), Color.Transparent)),
+                    CircleShape,
+                ),
+        )
         Column(
-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
-                .navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.85f)),
+                shadowElevation = 10.dp,
+                tonalElevation = 0.dp,
             ) {
-                if (onBack != null) {
-                    SchoolDbHeaderAction(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.schooldb_logo_light),
-                        contentDescription = null,
-                        modifier = Modifier.size(54.dp),
+                Box(Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp)
+                            .height(2.dp)
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color(0xFF6366F1).copy(alpha = 0.75f), Color.Transparent),
+                                ),
+                            ),
                     )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("SchoolDB", style = MaterialTheme.typography.titleLarge)
-                }
-            }
-            WorkspaceCard(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onBack != null) {
+                                SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.surface,
+                                border = BorderStroke(1.dp, colors.outlineVariant),
+                                shadowElevation = 2.dp,
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.schooldb_logo_light),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(44.dp),
+                                )
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "SchoolDB",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colors.onSurface,
+                                )
+                                Text(
+                                    "SCHOOL MANAGEMENT PLATFORM",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.primary.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.20f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.VerifiedUser,
+                                        contentDescription = null,
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                    Text(
+                                        "SECURE SIGN-IN",
+                                        color = colors.primary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.7.sp,
+                                    )
+                                }
+                            }
+                            Text(
+                                title,
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-0.5).sp,
+                                color = colors.onSurface,
+                            )
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                        Column(content = content)
+                        if (showTrustFooter) {
+                            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.7f))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.VerifiedUser,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.padding(top = 2.dp).size(15.dp),
+                                )
+                                Text(
+                                    "Only active, eligible school memberships are available. School privacy settings apply.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
-                    Column(content = content)
                 }
             }
+            Text(
+                "Smarter schools · brighter futures",
+                modifier = Modifier.padding(top = 18.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant.copy(alpha = 0.8f),
+                letterSpacing = 0.4.sp,
+            )
         }
     }
 }
