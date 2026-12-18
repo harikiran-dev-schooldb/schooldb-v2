@@ -1,30 +1,133 @@
 package com.schooldb.mobile.admin
 
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.BadgeIndianRupee
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptIndianRupee
+import com.composables.icons.lucide.WalletCards
+import com.schooldb.mobile.network.ApiException
+import com.schooldb.mobile.network.AuthenticatedApiClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
-private fun formatFeeAmount(value: Double): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
-    .apply { minimumFractionDigits = 0; maximumFractionDigits = 2 }
-    .format(value)
+private data class FeeYearOption(val id: String, val name: String, val active: Boolean)
 
-/** A starting point for fee work; history filters never hide the collection position. */
+private data class FeeAgeingBucket(val count: Int, val amount: Double)
+
+private data class FeeModeItem(
+    val mode: String,
+    val label: String,
+    val amount: Double,
+    val count: Int,
+    val share: Double,
+)
+
+private data class FeeRecentReceipt(
+    val id: String,
+    val receiptNo: String,
+    val paymentDate: String,
+    val amount: Double,
+    val paymentMode: String,
+    val paymentModeLabel: String,
+    val studentName: String,
+    val className: String,
+    val sectionName: String,
+)
+
+private data class FeeHubPayload(
+    val academicYearId: String?,
+    val academicYearName: String?,
+    val academicYears: List<FeeYearOption>,
+    val totalPayable: Double,
+    val totalPaid: Double,
+    val outstanding: Double,
+    val efficiency: Double,
+    val pendingCount: Int,
+    val partialCount: Int,
+    val today: Double,
+    val todayCount: Int,
+    val thisMonth: Double,
+    val thisMonthCount: Int,
+    val previousMonth: Double,
+    val ageingCurrent: FeeAgeingBucket,
+    val ageing31To60: FeeAgeingBucket,
+    val ageing61To90: FeeAgeingBucket,
+    val ageingOver90: FeeAgeingBucket,
+    val totalOverdueAmount: Double,
+    val totalOverdueCount: Int,
+    val paymentModes: List<FeeModeItem>,
+    val recentPayments: List<FeeRecentReceipt>,
+)
+
+private fun formatFeeWhole(value: Double): String =
+    NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
+        .apply { minimumFractionDigits = 0; maximumFractionDigits = 0 }
+        .format(value.roundToLong())
+
+private fun formatFeeExact(value: Double): String {
+    val hasFraction = abs(value - value.roundToLong()) > 0.005
+    return NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
+        .apply {
+            minimumFractionDigits = if (hasFraction) 2 else 0
+            maximumFractionDigits = if (hasFraction) 2 else 0
+        }
+        .format(value)
+}
+
+private fun formatFeeCompact(value: Double): String = when {
+    value >= 10_000_000.0 -> String.format(Locale.US, "₹%.2fCr", value / 10_000_000.0)
+    value >= 100_000.0 -> String.format(Locale.US, "₹%.1fL", value / 100_000.0)
+    value >= 1_000.0 -> String.format(Locale.US, "₹%.1fK", value / 1_000.0)
+    else -> "₹${value.roundToLong()}"
+}
+
+private fun formatReceiptDate(iso: String): String = runCatching {
+    LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("dd MMM"))
+}.getOrDefault(iso.take(10))
+
+private fun paymentModeAccent(mode: String): Color = when (mode.uppercase()) {
+    "UPI", "ONLINE" -> Color(0xFF4F46E5) // Indigo
+    "CASH" -> Color(0xFF059669) // Emerald
+    "BANK_TRANSFER" -> Color(0xFF0284C7) // Sky
+    "CARD" -> Color(0xFF7C3AED) // Violet
+    "CHEQUE", "DD" -> Color(0xFFD97706) // Amber
+    else -> Color(0xFF64748B) // Slate
+}
+
+/** Finance hub combining live collection KPIs, overdue ageing, payment mode split and recent receipts. */
 @Composable
 internal fun AdminFeesHub(
     dashboard: AdminDashboard?,
@@ -32,81 +135,753 @@ internal fun AdminFeesHub(
     onPayments: () -> Unit,
     onOutstanding: () -> Unit,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item { AdminHeading("Fee overview", dashboard?.academicYear?.let { "Collections and balances · $it" } ?: "Collections and balances") }
-        dashboard?.collections?.let { fees ->
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdminMetric(
-                        label = "This month",
-                        value = formatFeeAmount(fees.thisMonth),
-                        modifier = Modifier.weight(1f),
-                        description = "${fees.paymentCount} payments",
-                    )
-                    AdminMetric(
-                        label = "Today",
-                        value = formatFeeAmount(fees.today),
-                        modifier = Modifier.weight(1f),
-                        description = "Received today",
-                        accent = Color(0xFF059669),
+    val api = remember { AuthenticatedApiClient() }
+    val haptic = LocalHapticFeedback.current
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+
+    var selectedYearId by rememberSaveable { mutableStateOf<String?>(null) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var payload by remember { mutableStateOf<FeeHubPayload?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedYearId, refreshKey) {
+        loading = true
+        error = null
+        try {
+            val path = buildString {
+                append("api/v1/mobile/admin/fees")
+                selectedYearId?.let { append("?academicYearId=").append(Uri.encode(it)) }
+            }
+            val data = withContext(Dispatchers.IO) {
+                api.get(path, cacheTtlMillis = 60_000L, forceRefresh = refreshKey > 0)
+            }
+            val yearsArr = data.optJSONArray("academicYears")
+            val years = (0 until (yearsArr?.length() ?: 0)).mapNotNull { i ->
+                yearsArr?.optJSONObject(i)?.let {
+                    FeeYearOption(it.optString("id"), it.optString("name"), it.optBoolean("active"))
+                }
+            }
+            val summary = data.optJSONObject("summary")
+            val collection = data.optJSONObject("collection")
+            val ageing = data.optJSONObject("ageing")
+            fun bucket(key: String): FeeAgeingBucket {
+                val obj = ageing?.optJSONObject(key)
+                return FeeAgeingBucket(obj?.optInt("count") ?: 0, obj?.optDouble("amount") ?: 0.0)
+            }
+            val modesArr = data.optJSONArray("paymentModes")
+            val modes = (0 until (modesArr?.length() ?: 0)).mapNotNull { i ->
+                modesArr?.optJSONObject(i)?.let {
+                    FeeModeItem(
+                        mode = it.optString("mode"),
+                        label = it.optString("label"),
+                        amount = it.optDouble("amount"),
+                        count = it.optInt("count"),
+                        share = it.optDouble("share"),
                     )
                 }
             }
+            val recentArr = data.optJSONArray("recentPayments")
+            val recents = (0 until (recentArr?.length() ?: 0)).mapNotNull { i ->
+                recentArr?.optJSONObject(i)?.let {
+                    FeeRecentReceipt(
+                        id = it.optString("id"),
+                        receiptNo = it.optString("receiptNo"),
+                        paymentDate = it.optString("paymentDate"),
+                        amount = it.optDouble("amount"),
+                        paymentMode = it.optString("paymentMode"),
+                        paymentModeLabel = it.optString("paymentModeLabel"),
+                        studentName = it.optString("studentName"),
+                        className = it.optString("className"),
+                        sectionName = it.optString("sectionName"),
+                    )
+                }
+            }
+            payload = FeeHubPayload(
+                academicYearId = data.optString("academicYearId").takeIf { it.isNotBlank() && it != "null" },
+                academicYearName = data.optString("academicYearName").takeIf { it.isNotBlank() && it != "null" },
+                academicYears = years,
+                totalPayable = summary?.optDouble("totalPayable") ?: 0.0,
+                totalPaid = summary?.optDouble("totalPaid") ?: 0.0,
+                outstanding = summary?.optDouble("outstanding") ?: 0.0,
+                efficiency = summary?.optDouble("collectionEfficiency") ?: 0.0,
+                pendingCount = summary?.optInt("pendingCount") ?: 0,
+                partialCount = summary?.optInt("partialCount") ?: 0,
+                today = collection?.optDouble("today") ?: 0.0,
+                todayCount = collection?.optInt("todayPaymentCount") ?: 0,
+                thisMonth = collection?.optDouble("thisMonth") ?: 0.0,
+                thisMonthCount = collection?.optInt("thisMonthPaymentCount") ?: 0,
+                previousMonth = collection?.optDouble("previousMonth") ?: 0.0,
+                ageingCurrent = bucket("current"),
+                ageing31To60 = bucket("days31To60"),
+                ageing61To90 = bucket("days61To90"),
+                ageingOver90 = bucket("over90"),
+                totalOverdueAmount = ageing?.optDouble("totalOverdueAmount") ?: 0.0,
+                totalOverdueCount = ageing?.optInt("totalOverdueCount") ?: 0,
+                paymentModes = modes,
+                recentPayments = recents,
+            )
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            error = when (failure) {
+                is ApiException -> failure.message
+                is IOException -> "Could not reach SchoolDB."
+                else -> "Unable to load detailed fee insights."
+            }
+        } finally {
+            loading = false
+        }
+    }
+
+    val activeYearLabel = payload?.academicYearName ?: dashboard?.academicYear
+    val efficiency = (payload?.efficiency ?: dashboard?.collections?.efficiency ?: 0.0)
+        .takeIf { it.isFinite() }?.coerceIn(0.0, 100.0) ?: 0.0
+    val outstanding = payload?.outstanding ?: dashboard?.collections?.outstanding
+    val thisMonth = payload?.thisMonth ?: dashboard?.collections?.thisMonth
+    val thisMonthCount = payload?.thisMonthCount ?: dashboard?.collections?.paymentCount ?: 0
+    val today = payload?.today ?: dashboard?.collections?.today
+    val todayCount = payload?.todayCount ?: 0
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Header row with compact Academic Year selector
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Fee overview",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        activeYearLabel?.let { "Collections & balances · $it" } ?: "Collections & balances",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if ((payload?.academicYears?.size ?: 0) > 1) {
+                    FeeYearDropdownPill(
+                        label = activeYearLabel ?: "Year",
+                        options = payload?.academicYears ?: emptyList(),
+                        selectedId = payload?.academicYearId,
+                        onSelect = { yearId ->
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedYearId = yearId
+                        },
+                    )
+                }
+            }
+        }
+
+        if (loading && payload == null) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
+        }
+
+        // 1. Hero Collection Position Card
+        if (outstanding != null && thisMonth != null && today != null) {
             item {
-                val efficiency = fees.efficiency.takeIf { it.isFinite() }?.coerceIn(0.0, 100.0) ?: 0.0
-                AdminCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Outstanding balance", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            AdminBadge("${formatPercent(efficiency)} collected")
+                val primary = MaterialTheme.colorScheme.primary
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 1.dp,
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        primary.copy(alpha = if (isLight) 0.06f else 0.14f),
+                                        MaterialTheme.colorScheme.surface,
+                                    ),
+                                ),
+                            )
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (payload != null) "Total collected" else "Outstanding balance",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = primary.copy(alpha = if (isLight) 0.12f else 0.24f),
+                            ) {
+                                Text(
+                                    "${formatPercent(efficiency)} collected",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primary,
+                                )
+                            }
                         }
-                        Text(
-                            formatFeeAmount(fees.outstanding),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                        )
-                        LinearProgressIndicator(
-                            progress = { (efficiency / 100.0).toFloat() },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
-                        )
-                        Text(
-                            "Unpaid assigned fees across active installments",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+
+                        if (payload != null) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    formatFeeWhole(payload!!.totalPaid),
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Text(
+                                    "of ${formatFeeCompact(payload!!.totalPayable)}",
+                                    modifier = Modifier.padding(bottom = 3.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        } else {
+                            Text(
+                                formatFeeWhole(outstanding),
+                                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+
+                        // Progress bar
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth((efficiency / 100.0).toFloat().coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF059669))),
+                                    ),
+                            )
+                        }
+
+                        // Outstanding & Pending strip inside hero
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Text(
+                                    "Outstanding balance",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    formatFeeWhole(outstanding),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD97706),
+                                )
+                            }
+                            if (payload != null) {
+                                val unpaidInstallments = payload!!.pendingCount + payload!!.partialCount
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        "Unpaid installments",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        "$unpaidInstallments active",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. This Month (with MoM delta) + Today side-by-side
+            item {
+                val prevMonth = payload?.previousMonth ?: 0.0
+                val momDelta = if (payload != null && prevMonth > 0.0) {
+                    ((thisMonth - prevMonth) / prevMonth) * 100.0
+                } else null
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4F46E5)))
+                                    Text("This month", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (momDelta != null && momDelta.isFinite()) {
+                                    val positive = momDelta >= 0
+                                    val badgeColor = if (positive) Color(0xFF059669) else Color(0xFFDC2626)
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = badgeColor.copy(alpha = if (isLight) 0.12f else 0.22f),
+                                    ) {
+                                        Text(
+                                            "${if (positive) "+" else ""}${momDelta.roundToLong()}%",
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = badgeColor,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                formatFeeWhole(thisMonth),
+                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "$thisMonthCount receipts",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF059669)))
+                                Text("Today", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(
+                                formatFeeWhole(today),
+                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                if (todayCount > 0) "$todayCount received today" else "Received today",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
         }
-        item { AdminHeading("Review records", modifier = Modifier.padding(top = 4.dp)) }
+
+        // 3. Overdue Ageing Strip
+        payload?.let { fees ->
+            if (fees.totalOverdueCount > 0) {
+                item {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOutstanding()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Lucide.CircleAlert, null, Modifier.size(15.dp), tint = Color(0xFFDC2626))
+                                    Text("Overdue ageing", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                }
+                                Text(
+                                    "${fees.totalOverdueCount} overdue · ${formatFeeCompact(fees.totalOverdueAmount)}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFDC2626),
+                                )
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                AgeingBucketTile("0–30d", fees.ageingCurrent, Color(0xFFD97706), Modifier.weight(1f))
+                                AgeingBucketTile("31–60d", fees.ageing31To60, Color(0xFFEA580C), Modifier.weight(1f))
+                                AgeingBucketTile("61–90d", fees.ageing61To90, Color(0xFFE11D48), Modifier.weight(1f))
+                                AgeingBucketTile("90+d", fees.ageingOver90, Color(0xFF991B1B), Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Payment Modes Split (This Month)
+            if (fees.paymentModes.isNotEmpty()) {
+                item {
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Payment modes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("This month", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+
+                            // Stacked bar
+                            val totalModeSum = fees.paymentModes.sumOf { it.amount }.coerceAtLeast(1.0)
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(50)),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                fees.paymentModes.forEach { item ->
+                                    val w = (item.amount / totalModeSum).toFloat().coerceAtLeast(0.04f)
+                                    Box(
+                                        Modifier
+                                            .weight(w)
+                                            .fillMaxHeight()
+                                            .background(paymentModeAccent(item.mode)),
+                                    )
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                fees.paymentModes.forEach { item ->
+                                    val color = paymentModeAccent(item.mode)
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                                        Text(
+                                            item.label,
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        Text(
+                                            "${item.count} · ${formatPercent(item.share)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            formatFeeWhole(item.amount),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Action Rows with live badges
+        item { AdminHeading("Review records", modifier = Modifier.padding(top = 2.dp)) }
         item {
             AdminCard(Modifier.fillMaxWidth()) {
-                AdminActionRow(
+                FeeActionRowWithPill(
                     icon = Lucide.BadgeIndianRupee,
                     title = "Payment history",
                     description = "Search receipts and filter by date or year",
+                    pillText = if (thisMonthCount > 0) "$thisMonthCount this mo" else null,
+                    accent = Color(0xFF4F46E5),
                     onClick = onPayments,
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                AdminActionRow(
+                FeeActionRowWithPill(
                     icon = Lucide.ReceiptIndianRupee,
                     title = "Outstanding fees",
                     description = "Find unpaid installments and overdue balances",
+                    pillText = payload?.totalOverdueCount?.takeIf { it > 0 }?.let { "$it overdue" },
                     accent = Color(0xFFD97706),
                     onClick = onOutstanding,
                 )
             }
         }
-        if (dashboard?.collections == null) item {
+
+        // 6. Recent Receipts Feed
+        payload?.recentPayments?.takeIf { it.isNotEmpty() }?.let { receipts ->
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Recent receipts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    TextButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPayments()
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("See all", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Lucide.ArrowRight, null, Modifier.size(14.dp))
+                    }
+                }
+            }
+            item {
+                AdminCard(Modifier.fillMaxWidth()) {
+                    receipts.forEachIndexed { index, receipt ->
+                        if (index > 0) {
+                            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                        val modeColor = paymentModeAccent(receipt.paymentMode)
+                        val classLabel = listOf(receipt.className, receipt.sectionName)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · ")
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onPayments()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = modeColor.copy(alpha = if (isLight) 0.11f else 0.22f),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Lucide.WalletCards, null, Modifier.size(16.dp), tint = modeColor)
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    receipt.studentName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    listOfNotNull(
+                                        classLabel.takeIf { it.isNotBlank() },
+                                        receipt.paymentModeLabel,
+                                        receipt.receiptNo.takeIf { it.isNotBlank() },
+                                    ).joinToString(" · "),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    formatFeeExact(receipt.amount),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF059669),
+                                )
+                                Text(
+                                    formatReceiptDate(receipt.paymentDate),
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (error != null && payload == null && dashboard?.collections == null) {
+            item {
+                AdminCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error ?: "Unable to load fee data.", color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { refreshKey++ }) { Text("Try again") }
+                    }
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(10.dp)) }
+    }
+}
+
+@Composable
+private fun FeeYearDropdownPill(
+    label: String,
+    options: List<FeeYearOption>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Icon(Lucide.ChevronDown, contentDescription = "Switch academic year", modifier = Modifier.size(14.dp))
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { year ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (year.active) "${year.name} · Active" else year.name,
+                            fontWeight = if (year.id == selectedId) FontWeight.Bold else FontWeight.Normal,
+                            color = if (year.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(year.id)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgeingBucketTile(
+    label: String,
+    bucket: FeeAgeingBucket,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val hasAmount = bucket.amount > 0.0 || bucket.count > 0
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = if (hasAmount) accent.copy(alpha = if (isLight) 0.09f else 0.20f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, if (hasAmount) accent.copy(alpha = 0.25f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                "Open payment history or outstanding fees to see the selected academic year.",
-                style = MaterialTheme.typography.bodySmall,
+                label,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (hasAmount) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                if (hasAmount) formatFeeCompact(bucket.amount) else "₹0",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (hasAmount) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(
+                "${bucket.count}",
+                fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun FeeActionRowWithPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    pillText: String?,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = accent)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (!pillText.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = accent.copy(alpha = if (isLight) 0.12f else 0.22f),
+                    ) {
+                        Text(
+                            pillText,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                    }
+                }
+            }
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
