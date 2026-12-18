@@ -840,7 +840,7 @@ private fun AdminWorkspaceContent(
         Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "admin-tabs") { tab ->
             pageState.SaveableStateProvider("$pageScope:tab:$tab") {
             if (tab == "Reports" && hasReports) {
-                ReportsTab(
+                AdminReportsTab(
                     state, Modifier.padding(padding), onSelectYear = viewModel::selectReportYear,
                     onOpenAttendance = if ("ATTENDANCE" in school.staffModules) { { openModule("attendance") } } else null,
                     onOpenFees = if ("FEES" in school.staffModules) { { openModule("fee-collection") } } else null,
