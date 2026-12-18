@@ -119,7 +119,7 @@ export async function GET(request: Request) {
 
     const where: Prisma.FeePaymentWhereInput = {
       ...baseWhere,
-      ...(mode !== "ALL" ? { paymentMode: mode as Prisma.EnumPaymentModeFilter["equals"] } : {}),
+      ...(mode !== "ALL" ? { paymentMode: mode as Prisma.EnumFeePaymentModeFilter["equals"] } : {}),
     };
 
     const [total, filteredAgg, modeGroups, payments, collectionTotals] = await Promise.all([
