@@ -117,6 +117,8 @@ internal fun MobileAdmissionsScreen(
     val scope = rememberCoroutineScope()
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     var data by remember { mutableStateOf<JSONObject?>(null) }
+    val responseCache = remember(school.schoolSlug) { mutableMapOf<String, Pair<Long, JSONObject>>() }
+    var alertsCache by remember(school.schoolSlug) { mutableStateOf<Pair<Long, List<JSONObject>>?>(null) }
     var year by rememberSaveable { mutableStateOf("") }
     var view by rememberSaveable(initialQuery) {
         mutableStateOf(if (initialQuery.isBlank() && initialStatus.isBlank()) "overview" else "applications")
@@ -144,15 +146,33 @@ internal fun MobileAdmissionsScreen(
     var admissionAlerts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
 
     LaunchedEffect(year, view, submittedQuery, applicationStatus, page, refresh) {
-        busy = true; error = ""; data = null
+        val apiView = if (view in listOf("fees", "calculator", "guide", "alerts")) "overview" else view
+        val path = "api/v1/admissions/mobile?view=$apiView&year=${encoded(year)}&q=${encoded(submittedQuery)}&status=${encoded(applicationStatus)}&page=$page"
+        val now = System.currentTimeMillis()
+        val cached = responseCache[path]?.takeIf { now - it.first < 60_000L }
+        data = cached?.second
+        val cachedAlerts = alertsCache?.takeIf { now - it.first < 60_000L }
+        if (view == "alerts" && cachedAlerts != null) admissionAlerts = cachedAlerts.second
+        if (cached != null && (view != "alerts" || cachedAlerts != null)) {
+            busy = false
+            error = ""
+            return@LaunchedEffect
+        }
+        busy = true; error = ""
         try {
-            data = withContext(Dispatchers.IO) {
-                api.get("api/v1/admissions/mobile?view=${if (view in listOf("fees", "calculator", "guide", "alerts")) "overview" else view}&year=${encoded(year)}&q=${encoded(submittedQuery)}&status=${encoded(applicationStatus)}&page=$page")
+            if (cached == null) {
+                val loaded = withContext(Dispatchers.IO) { api.get(path, forceRefresh = true) }
+                responseCache[path] = System.currentTimeMillis() to loaded
+                data = loaded
             }
-            if (view == "alerts") admissionAlerts = withContext(Dispatchers.IO) {
-                api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}").rows("items").filter {
+            if (view == "alerts" && cachedAlerts == null) {
+                val loadedAlerts = withContext(Dispatchers.IO) {
+                    api.get("api/v1/notifications?schoolSlug=${encoded(school.schoolSlug)}", forceRefresh = true).rows("items").filter {
                     it.string("sourceType") in listOf("ADMISSION_EVENT", "ADMISSION_REMINDER", "ADMISSION_STAFF_REMINDER", "GOVERNANCE_ESCALATION")
+                    }
                 }
+                alertsCache = System.currentTimeMillis() to loadedAlerts
+                admissionAlerts = loadedAlerts
             }
         } catch (cancel: CancellationException) {
             throw cancel
@@ -171,6 +191,8 @@ internal fun MobileAdmissionsScreen(
                 val result = withContext(Dispatchers.IO) { if (patch) api.patch(path, body) else api.post(path, body) }
                 editing = null; selected = null
                 message = if (result.optBoolean("approvalRequested")) "Submitted for independent approval." else "Saved successfully."
+                responseCache.clear()
+                alertsCache = null
                 refresh++
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -193,7 +215,11 @@ internal fun MobileAdmissionsScreen(
             actionIcon = Lucide.RefreshCw,
             actionDescription = "Refresh admissions",
             actionEnabled = !busy,
-            onAction = { refresh++ },
+            onAction = {
+                responseCache.clear()
+                alertsCache = null
+                refresh++
+            },
         )
 
         Column(

@@ -1,4 +1,5 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import { indiaDateRange } from "@/features/fees/services/fee-date-range";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -9,26 +10,58 @@ const PAGE_SIZE = 25;
 const VALID_FILTERS = new Set(["ALL", "OVERDUE", "PARTIAL"]);
 const VALID_VIEWS = new Set(["STUDENT", "INSTALLMENT"]);
 
-function indiaTodayUtcStart() {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(new Date());
-  const year = Number(parts.find((p) => p.type === "year")?.value);
-  const month = Number(parts.find((p) => p.type === "month")?.value);
-  const day = Number(parts.find((p) => p.type === "day")?.value);
-  return new Date(Date.UTC(year, month - 1, day));
-}
+type SummaryRow = {
+  totalOutstanding: number;
+  overdueOutstanding: number;
+  installmentCount: number;
+  overdueCount: number;
+  studentCount: number;
+};
+type StudentRow = {
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  className: string;
+  sectionName: string;
+  totalOutstanding: number;
+  overdueAmount: number;
+  installmentCount: number;
+  overdueCount: number;
+  earliestDueDate: string;
+  maxOverdueDays: number;
+  hasPartial: boolean;
+};
+type InstallmentRow = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  admissionNo: string;
+  className: string;
+  sectionName: string;
+  installmentName: string;
+  categoryName: string;
+  dueDate: string;
+  payableAmount: number;
+  paidAmount: number;
+  outstanding: number;
+  status: string;
+  overdueDays: number;
+};
+type PreviewRow = {
+  studentId: string;
+  id: string;
+  name: string;
+  categoryName: string;
+  dueDate: string;
+  outstanding: number;
+  status: string;
+  overdueDays: number;
+};
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
     const membership = await requireRole([
-      "SUPER_ADMIN",
-      "SCHOOL_ADMIN",
-      "ACCOUNTANT",
-      "RECEPTIONIST",
+      "SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT", "RECEPTIONIST",
     ]);
     if (!hasModuleAccess(membership, "FEES", "VIEW")) {
       return ApiResponse.error("You do not have permission to view outstanding fees.", 403);
@@ -44,6 +77,7 @@ export async function GET(request: Request) {
     const classId = (searchParams.get("classId") ?? "").trim();
     const query = (searchParams.get("q") ?? "").trim().slice(0, 100);
     const page = Math.max(1, Math.min(1000, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1));
+    const skip = (page - 1) * PAGE_SIZE;
 
     const [academicYears, classes] = await Promise.all([
       prisma.academicYear.findMany({
@@ -57,251 +91,113 @@ export async function GET(request: Request) {
         select: { id: true, name: true },
       }),
     ]);
-
     const selectedYear =
-      (requestedYearId ? academicYears.find((y) => y.id === requestedYearId) : null) ??
-      academicYears.find((y) => y.active) ??
-      academicYears[0] ??
-      null;
+      (requestedYearId ? academicYears.find((year) => year.id === requestedYearId) : null) ??
+      academicYears.find((year) => year.active) ?? academicYears[0] ?? null;
+    const today = indiaDateRange().dateUtc.toISOString().slice(0, 10);
 
-    const feeYearId = selectedYear?.id;
-    const today = indiaTodayUtcStart();
-    const text = query ? { contains: query, mode: "insensitive" as const } : undefined;
+    // Keep the filtered rows in PostgreSQL. Only aggregates and the requested page cross the wire.
+    const base = Prisma.sql`
+      WITH base AS (
+        SELECT i."id", i."name" AS "installmentName", i."dueDate",
+          i."payableAmount", i."paidAmount", i."status"::text AS "status",
+          (i."payableAmount" - i."paidAmount") AS "outstanding",
+          GREATEST(0, (${today}::date - i."dueDate")) AS "overdueDays",
+          student."id" AS "studentId",
+          COALESCE(NULLIF(student."fullName", ''), student."admissionNo") AS "studentName",
+          student."admissionNo", cl."name" AS "className",
+          section."name" AS "sectionName", category."name" AS "categoryName"
+        FROM "StudentFeeInstallment" i
+        JOIN "StudentFeeItem" item ON item."id" = i."studentFeeItemId"
+        JOIN "StudentFee" fee ON fee."id" = item."studentFeeId"
+        JOIN "FeePlan" plan ON plan."id" = fee."feePlanId"
+        JOIN "StudentEnrollment" enrollment ON enrollment."id" = fee."studentEnrollmentId"
+        JOIN "Student" student ON student."id" = enrollment."studentId"
+        JOIN "Class" cl ON cl."id" = enrollment."classId"
+        JOIN "Section" section ON section."id" = enrollment."sectionId"
+        JOIN "FeeCategory" category ON category."id" = item."feeCategoryId"
+        WHERE fee."schoolId" = ${schoolId} AND fee."active" = true
+          AND student."status"::text IN ('ACTIVE', 'ALUMNI')
+          AND i."status"::text IN ('PENDING', 'PARTIAL')
+          AND i."payableAmount" > i."paidAmount"
+          ${selectedYear ? Prisma.sql`AND plan."academicYearId" = ${selectedYear.id}` : Prisma.empty}
+          ${classId ? Prisma.sql`AND enrollment."classId" = ${classId}` : Prisma.empty}
+          ${filter === "PARTIAL" ? Prisma.sql`AND i."status"::text = 'PARTIAL'` : Prisma.empty}
+          ${filter === "OVERDUE" ? Prisma.sql`AND i."dueDate" < ${today}::date` : Prisma.empty}
+          ${query ? Prisma.sql`AND (position(lower(${query}) in lower(i."name")) > 0
+            OR position(lower(${query}) in lower(COALESCE(student."fullName", ''))) > 0
+            OR position(lower(${query}) in lower(student."admissionNo")) > 0)` : Prisma.empty}
+      )`;
 
-    const studentFeeWhere: Prisma.StudentFeeWhereInput = {
-      schoolId,
-      active: true,
-      ...(feeYearId ? { feePlan: { academicYearId: feeYearId } } : {}),
-      studentEnrollment: {
-        ...(classId ? { classId } : {}),
-        student: { status: { in: ["ACTIVE", "ALUMNI"] } },
-      },
-    };
+    const [summary] = await prisma.$queryRaw<SummaryRow[]>(Prisma.sql`
+      ${base}
+      SELECT COALESCE(SUM("outstanding"), 0)::float8 AS "totalOutstanding",
+        COALESCE(SUM("outstanding") FILTER (WHERE "overdueDays" > 0), 0)::float8 AS "overdueOutstanding",
+        COUNT(*)::int AS "installmentCount",
+        COUNT(*) FILTER (WHERE "overdueDays" > 0)::int AS "overdueCount",
+        COUNT(DISTINCT "studentId")::int AS "studentCount"
+      FROM base`);
 
-    const where: Prisma.StudentFeeInstallmentWhereInput = {
-      status: filter === "PARTIAL" ? "PARTIAL" : { in: ["PENDING", "PARTIAL"] },
-      ...(filter === "OVERDUE" ? { dueDate: { lt: today } } : {}),
-      studentFeeItem: { studentFee: studentFeeWhere },
-      ...(text
-        ? {
-            OR: [
-              { name: text },
-              {
-                studentFeeItem: {
-                  studentFee: {
-                    studentEnrollment: {
-                      student: { OR: [{ fullName: text }, { admissionNo: text }] },
-                    },
-                  },
-                },
-              },
-            ],
-          }
-        : {}),
-    };
-
-    const installments = await prisma.studentFeeInstallment.findMany({
-      where,
-      orderBy: [{ dueDate: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        dueDate: true,
-        status: true,
-        payableAmount: true,
-        paidAmount: true,
-        studentFeeItem: {
-          select: {
-            feeCategory: { select: { name: true } },
-            studentFee: {
-              select: {
-                studentEnrollment: {
-                  select: {
-                    student: { select: { id: true, fullName: true, admissionNo: true } },
-                    class: { select: { id: true, name: true } },
-                    section: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    let totalOutstanding = 0;
-    let overdueOutstanding = 0;
-    let overdueCount = 0;
-
-    type StudentGroup = {
-      studentId: string;
-      studentName: string;
-      admissionNo: string;
-      className: string;
-      sectionName: string;
-      totalOutstanding: number;
-      overdueAmount: number;
-      installmentCount: number;
-      overdueCount: number;
-      earliestDueDate: string;
-      maxOverdueDays: number;
-      hasPartial: boolean;
-      installments: Array<{
-        id: string;
-        name: string;
-        categoryName: string;
-        dueDate: string;
-        outstanding: number;
-        status: string;
-        overdueDays: number;
-      }>;
-    };
-
-    const studentMap = new Map<string, StudentGroup>();
-    const flatInstallments: Array<{
-      id: string;
-      studentId: string;
-      studentName: string;
-      admissionNo: string;
-      className: string;
-      sectionName: string;
-      installmentName: string;
-      categoryName: string;
-      dueDate: string;
-      payableAmount: number;
-      paidAmount: number;
-      outstanding: number;
-      status: string;
-      overdueDays: number;
-    }> = [];
-
-    for (const inst of installments) {
-      const payableAmount = Number(inst.payableAmount ?? 0);
-      const paidAmount = Number(inst.paidAmount ?? 0);
-      const outstanding = Math.max(0, payableAmount - paidAmount);
-      if (outstanding <= 0) continue;
-
-      const overdueDays =
-        inst.dueDate < today
-          ? Math.max(1, Math.floor((today.getTime() - inst.dueDate.getTime()) / 86_400_000))
-          : 0;
-
-      totalOutstanding += outstanding;
-      if (overdueDays > 0) {
-        overdueOutstanding += outstanding;
-        overdueCount += 1;
+    let students: Array<StudentRow & { installments: PreviewRow[] }> = [];
+    let installments: InstallmentRow[] = [];
+    if (view === "STUDENT") {
+      const studentRows = await prisma.$queryRaw<StudentRow[]>(Prisma.sql`
+        ${base}
+        SELECT "studentId",
+          (ARRAY_AGG("studentName" ORDER BY "dueDate", "id"))[1] AS "studentName",
+          (ARRAY_AGG("admissionNo" ORDER BY "dueDate", "id"))[1] AS "admissionNo",
+          (ARRAY_AGG("className" ORDER BY "dueDate", "id"))[1] AS "className",
+          (ARRAY_AGG("sectionName" ORDER BY "dueDate", "id"))[1] AS "sectionName",
+          SUM("outstanding")::float8 AS "totalOutstanding",
+          COALESCE(SUM("outstanding") FILTER (WHERE "overdueDays" > 0), 0)::float8 AS "overdueAmount",
+          COUNT(*)::int AS "installmentCount",
+          COUNT(*) FILTER (WHERE "overdueDays" > 0)::int AS "overdueCount",
+          to_char(MIN("dueDate"), 'YYYY-MM-DD') AS "earliestDueDate",
+          MAX("overdueDays")::int AS "maxOverdueDays",
+          BOOL_OR("status" = 'PARTIAL') AS "hasPartial"
+        FROM base
+        GROUP BY "studentId"
+        ORDER BY "overdueAmount" DESC, "totalOutstanding" DESC, "studentName" ASC
+        LIMIT ${PAGE_SIZE} OFFSET ${skip}`);
+      const previews = studentRows.length === 0 ? [] : await prisma.$queryRaw<PreviewRow[]>(Prisma.sql`
+        ${base}, ranked AS (
+          SELECT "studentId", "id", "installmentName" AS "name", "categoryName",
+            to_char("dueDate", 'YYYY-MM-DD') AS "dueDate", "outstanding"::float8 AS "outstanding",
+            "status", "overdueDays",
+            ROW_NUMBER() OVER (PARTITION BY "studentId" ORDER BY "dueDate", "id") AS rank
+          FROM base WHERE "studentId" IN (${Prisma.join(studentRows.map((row) => row.studentId))})
+        )
+        SELECT "studentId", "id", "name", "categoryName", "dueDate", "outstanding", "status", "overdueDays"
+        FROM ranked WHERE rank <= 3 ORDER BY "studentId", rank`);
+      const previewsByStudent = new Map<string, PreviewRow[]>();
+      for (const preview of previews) {
+        const items = previewsByStudent.get(preview.studentId) ?? [];
+        items.push(preview);
+        previewsByStudent.set(preview.studentId, items);
       }
-
-      const enrollment = inst.studentFeeItem.studentFee.studentEnrollment;
-      const studentId = enrollment.student.id;
-      const studentName = enrollment.student.fullName || enrollment.student.admissionNo;
-      const admissionNo = enrollment.student.admissionNo;
-      const className = enrollment.class.name;
-      const sectionName = enrollment.section.name;
-      const categoryName = inst.studentFeeItem.feeCategory?.name ?? "";
-      const dueDateIso = inst.dueDate.toISOString().slice(0, 10);
-
-      flatInstallments.push({
-        id: inst.id,
-        studentId,
-        studentName,
-        admissionNo,
-        className,
-        sectionName,
-        installmentName: inst.name,
-        categoryName,
-        dueDate: dueDateIso,
-        payableAmount,
-        paidAmount,
-        outstanding,
-        status: inst.status,
-        overdueDays,
-      });
-
-      const existing = studentMap.get(studentId);
-      if (existing) {
-        existing.totalOutstanding += outstanding;
-        existing.installmentCount += 1;
-        if (overdueDays > 0) {
-          existing.overdueAmount += outstanding;
-          existing.overdueCount += 1;
-          if (overdueDays > existing.maxOverdueDays) existing.maxOverdueDays = overdueDays;
-        }
-        if (dueDateIso < existing.earliestDueDate) existing.earliestDueDate = dueDateIso;
-        if (inst.status === "PARTIAL") existing.hasPartial = true;
-        existing.installments.push({
-          id: inst.id,
-          name: inst.name,
-          categoryName,
-          dueDate: dueDateIso,
-          outstanding,
-          status: inst.status,
-          overdueDays,
-        });
-      } else {
-        studentMap.set(studentId, {
-          studentId,
-          studentName,
-          admissionNo,
-          className,
-          sectionName,
-          totalOutstanding: outstanding,
-          overdueAmount: overdueDays > 0 ? outstanding : 0,
-          installmentCount: 1,
-          overdueCount: overdueDays > 0 ? 1 : 0,
-          earliestDueDate: dueDateIso,
-          maxOverdueDays: overdueDays,
-          hasPartial: inst.status === "PARTIAL",
-          installments: [
-            {
-              id: inst.id,
-              name: inst.name,
-              categoryName,
-              dueDate: dueDateIso,
-              outstanding,
-              status: inst.status,
-              overdueDays,
-            },
-          ],
-        });
-      }
+      students = studentRows.map((row) => ({
+        ...row,
+        installments: previewsByStudent.get(row.studentId) ?? [],
+      }));
+    } else {
+      installments = await prisma.$queryRaw<InstallmentRow[]>(Prisma.sql`
+        ${base}
+        SELECT "id", "studentId", "studentName", "admissionNo", "className", "sectionName",
+          "installmentName", "categoryName", to_char("dueDate", 'YYYY-MM-DD') AS "dueDate",
+          "payableAmount"::float8 AS "payableAmount", "paidAmount"::float8 AS "paidAmount",
+          "outstanding"::float8 AS "outstanding", "status", "overdueDays"
+        FROM base ORDER BY "dueDate" ASC, "id" ASC
+        LIMIT ${PAGE_SIZE} OFFSET ${skip}`);
     }
 
-    const groupedStudents = Array.from(studentMap.values()).sort(
-      (a, b) =>
-        b.overdueAmount - a.overdueAmount ||
-        b.totalOutstanding - a.totalOutstanding ||
-        a.studentName.localeCompare(b.studentName),
-    );
-
-    const skip = (page - 1) * PAGE_SIZE;
-    const total = view === "STUDENT" ? groupedStudents.length : flatInstallments.length;
-
     return ApiResponse.success({
-      academicYearId: feeYearId ?? null,
+      academicYearId: selectedYear?.id ?? null,
       academicYearName: selectedYear?.name ?? null,
-      academicYears,
-      classes,
-      filter,
-      view,
-      page,
-      pageSize: PAGE_SIZE,
-      total,
-      summary: {
-        totalOutstanding,
-        overdueOutstanding,
-        installmentCount: flatInstallments.length,
-        overdueCount,
-        studentCount: groupedStudents.length,
-      },
-      students:
-        view === "STUDENT"
-          ? groupedStudents.slice(skip, skip + PAGE_SIZE).map((s) => ({
-              ...s,
-              installments: s.installments.slice(0, 3),
-            }))
-          : [],
-      installments: view === "INSTALLMENT" ? flatInstallments.slice(skip, skip + PAGE_SIZE) : [],
+      academicYears, classes, filter, view, page, pageSize: PAGE_SIZE,
+      total: view === "STUDENT" ? summary.studentCount : summary.installmentCount,
+      summary,
+      students,
+      installments,
     });
   });
 }

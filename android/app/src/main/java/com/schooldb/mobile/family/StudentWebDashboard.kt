@@ -16,11 +16,16 @@ import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -291,11 +296,18 @@ internal fun StudentWebDashboard(
                             Surface(onClick = { onOpen(tool.destination) }, modifier = Modifier.weight(1f),
                                 shape = MaterialTheme.shapes.large, color = colors.surface,
                                 border = BorderStroke(1.dp, colors.outlineVariant)) {
-                                Column(Modifier.fillMaxWidth().heightIn(min = 102.dp).padding(12.dp),
+                                Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(13.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    StudentIconTile(tool.icon, tool.tint)
-                                    Text(tool.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text(tool.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween) {
+                                        StudentIconTile(tool.icon, tool.tint)
+                                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(15.dp),
+                                            tint = colors.onSurfaceVariant.copy(alpha = 0.65f))
+                                    }
+                                    Text(tool.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(tool.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -309,23 +321,47 @@ internal fun StudentWebDashboard(
 @Composable
 private fun StudentWelcomeCard(student: FamilyStudent, now: ZonedDateTime, onOpen: (StudentHomeDestination) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    val heroWash = Brush.verticalGradient(
+        colors = listOf(
+            colors.primary.copy(alpha = if (isLight) 0.06f else 0.14f),
+            colors.surface,
+        ),
+    )
     WorkspaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().background(heroWash).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                StudentAvatar(student.fullName, student.imageUrl, size = 48.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    WorkspaceHeading(
-                        student.fullName,
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.28f)),
+                ) {
+                    StudentAvatar(student.fullName, student.imageUrl, size = 52.dp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
                         now.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.ENGLISH)),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primary,
+                    )
+                    Text(
+                        student.fullName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (student.admissionNo.isNotBlank()) {
                         Text("Admission no. " + student.admissionNo,
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     FlowRow(
+                        modifier = Modifier.padding(top = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -337,16 +373,24 @@ private fun StudentWelcomeCard(student: FamilyStudent, now: ZonedDateTime, onOpe
                     }
                 }
             }
-            HorizontalDivider(color = colors.outlineVariant)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.7f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Button(onClick = { onOpen(StudentHomeDestination.HOMEWORK) }, shape = MaterialTheme.shapes.medium) {
-                    Text("View homework")
+                Button(
+                    onClick = { onOpen(StudentHomeDestination.HOMEWORK) },
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text("View homework", fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
-                OutlinedButton(onClick = { onOpen(StudentHomeDestination.TIMETABLE) }, shape = MaterialTheme.shapes.medium) {
-                    Text("Timetable")
+                OutlinedButton(
+                    onClick = { onOpen(StudentHomeDestination.TIMETABLE) },
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text("Timetable", fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -355,9 +399,9 @@ private fun StudentWelcomeCard(student: FamilyStudent, now: ZonedDateTime, onOpe
 
 @Composable
 private fun StudentIconTile(icon: ImageVector, tint: Color) {
-    Surface(shape = MaterialTheme.shapes.medium, color = tint.copy(alpha = 0.10f)) {
+    Surface(shape = RoundedCornerShape(10.dp), color = tint.copy(alpha = 0.11f)) {
         Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(20.dp), tint = tint)
+            Icon(icon, null, Modifier.size(19.dp), tint = tint)
         }
     }
 }
@@ -368,16 +412,25 @@ private fun StudentSummaryTile(label: String, value: String, note: String, icon:
     val colors = MaterialTheme.colorScheme
     Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 118.dp).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
+        Column(Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                Icon(icon, null, Modifier.size(19.dp), tint = tint)
+                Box(Modifier.width(3.5.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(tint))
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+                Surface(shape = RoundedCornerShape(9.dp), color = tint.copy(alpha = 0.11f)) {
+                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                        Icon(icon, null, Modifier.size(16.dp), tint = tint)
+                    }
+                }
             }
             Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold, color = colors.onSurface)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                fontWeight = FontWeight.ExtraBold, color = colors.onSurface, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

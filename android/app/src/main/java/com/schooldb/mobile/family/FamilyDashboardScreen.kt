@@ -158,6 +158,7 @@ private fun StudentPremiumTopBar(
     studentName: String,
     studentImageUrl: String?,
     unread: Int,
+    academicYear: String? = null,
     onNotifications: () -> Unit,
     onSwitchAccount: () -> Unit,
 ) {
@@ -165,26 +166,50 @@ private fun StudentPremiumTopBar(
         schoolName = schoolName,
         schoolLogoUrl = schoolLogoUrl,
         title = title,
+        academicYear = academicYear,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SchoolDbHeaderAction(onClick = onNotifications) {
-                BadgedBox(badge = {
-                    if (unread > 0) Badge { Text(unread.coerceAtMost(99).toString(), fontSize = 9.sp) }
-                }) {
-                    Icon(Lucide.Bell, contentDescription = "Notifications", modifier = Modifier.size(20.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box {
+                SchoolDbHeaderAction(
+                    onClick = onNotifications,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(Lucide.Bell, contentDescription = "Notifications", modifier = Modifier.size(19.dp))
+                }
+                if (unread > 0) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 4.dp, y = (-4).dp),
+                        shape = CircleShape,
+                        color = FamilyRed,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                    ) {
+                        Text(
+                            text = if (unread > 99) "99+" else unread.toString(),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 11.sp,
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.width(9.dp))
             Surface(
                 onClick = onSwitchAccount,
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(40.dp),
                 shape = CircleShape,
                 color = Color.Transparent,
+                border = BorderStroke(1.5.dp, FamilyIndigo.copy(alpha = 0.35f)),
             ) {
                 StudentAvatar(
                     name = studentName,
                     imageUrl = studentImageUrl,
-                    size = 42.dp,
+                    size = 40.dp,
                     backgroundColor = FamilyIndigo,
                     contentColor = Color.White,
                 )
@@ -206,10 +231,88 @@ private fun StudentPremiumNavigation(
         StudentNavItem(FamilyTab.RESULTS, Lucide.GraduationCap),
         StudentNavItem(FamilyTab.MORE, Lucide.LayoutGrid),
     )
-    WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.tab, it.tab.label, it.icon, 0) },
-        selected = selected, onSelect = onSelect,
-    )
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surface,
+        shadowElevation = 10.dp,
+        tonalElevation = 0.dp,
+    ) {
+        Column(Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val active = item.tab == selected
+                    val pillColor = if (active) {
+                        colors.primary.copy(alpha = if (isLight) 0.11f else 0.24f)
+                    } else Color.Transparent
+                    val contentColor = if (active) colors.primary else colors.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .selectable(
+                                selected = active,
+                                role = Role.Tab,
+                                onClick = {
+                                    if (!active) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    onSelect(item.tab)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (active) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .width(24.dp)
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                                    .background(colors.primary),
+                            )
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(pillColor)
+                                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.tab.label,
+                                    modifier = Modifier.size(if (active) 21.dp else 20.dp),
+                                    tint = contentColor,
+                                )
+                            }
+                            Text(
+                                text = item.tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -307,14 +410,35 @@ fun FamilyDashboardScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            val topBarTitle = when (tab) {
+                FamilyTab.HOME -> if (dashboard?.role == "STUDENT") "Student Portal" else "My School"
+                FamilyTab.ATTENDANCE -> "Attendance"
+                FamilyTab.HOMEWORK -> "Homework"
+                FamilyTab.RESULTS -> "Results"
+                FamilyTab.FEES -> "Fees"
+                FamilyTab.MORE -> when (moreScreen) {
+                    "FEES" -> "Fees"
+                    "EXAMS" -> "Exams"
+                    "REPORT_CARD" -> "Report Card"
+                    "TIMETABLE" -> "Timetable"
+                    "LEAVE" -> "Leave Requests"
+                    "CALENDAR" -> "School Calendar"
+                    "TRANSPORT" -> "Transport"
+                    "LIBRARY" -> "My Library"
+                    "DOCUMENTS" -> "Documents"
+                    "NOTIFICATIONS" -> "Notifications"
+                    else -> "More"
+                }
+            }
             Column {
                 StudentPremiumTopBar(
                     schoolName = dashboard?.schoolName ?: "SchoolDB",
                     schoolLogoUrl = dashboard?.schoolLogoUrl,
-                    title = if (dashboard?.role == "STUDENT") "Student Portal" else "My School",
+                    title = topBarTitle,
                     studentName = student?.fullName ?: dashboard?.userName.orEmpty(),
                     studentImageUrl = student?.imageUrl,
                     unread = state.unreadNotificationCount,
+                    academicYear = student?.academicYearName,
                     onNotifications = {
                         reportOpenedFromResults = false
                         tab = FamilyTab.MORE
@@ -849,19 +973,14 @@ private fun StudentMetricCard(label: String, value: String, detail: String, icon
 
 @Composable
 private fun StudentEmptyState(icon: ImageVector, title: String, detail: String) {
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(FamilyIndigo.copy(alpha = .09f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(22.dp))
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(FamilyIndigo.copy(alpha = .10f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(21.dp))
             }
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -1101,22 +1220,43 @@ private fun ResultsTab(
                 } else {
                     if (details.results.size > 1) item { StudentResultsSummary(details.results) }
                     items(details.results, key = { it.id }) { result ->
+                        val grades = result.subjects.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
+                        val summary = when {
+                            result.maximum > 0 -> "${number(result.obtained)} / ${number(result.maximum)} marks"
+                            grades.isNotEmpty() -> "Grades · ${grades.joinToString(", ")}"
+                            else -> "Subject results"
+                        }
+                        val accent = statusColor(result.status)
                         WorkspaceCard(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
                                 .clickable { resultId = result.id },
                         ) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(result.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                val grades = result.subjects.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
-                                val summary = when {
-                                    result.maximum > 0 -> "${number(result.obtained)} of ${number(result.maximum)} marks"
-                                    grades.isNotEmpty() -> "Grades · ${grades.joinToString(", ")}"
-                                    else -> "Subject results"
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Surface(shape = RoundedCornerShape(11.dp), color = accent.copy(alpha = 0.11f)) {
+                                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                                    }
                                 }
-                                Text(summary, style = MaterialTheme.typography.bodyMedium)
-                                if (result.status.isNotBlank()) {
-                                    WorkspaceBadge(familyReadable(result.status), isError = result.status == "FAIL")
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(result.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (result.status.isNotBlank()) {
+                                        WorkspaceBadge(familyReadable(result.status), isError = result.status == "FAIL")
+                                    }
                                 }
+                                if (result.maximum > 0) {
+                                    Text(
+                                        "${number(result.percentage)}%",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = accent,
+                                    )
+                                }
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -1152,7 +1292,7 @@ private fun AcademicWorkspaceTab(
             val workspace = details.workspace
             if (report) {
                 val performance = details.yearlyPerformance
-                if (performance == null) item { EmptyMessage("No annual report is published for this year.") }
+                if (performance == null) item { StudentEmptyState(Icons.Outlined.Description, "No annual report yet", "Your annual report card will appear here once published.") }
                 else {
                     item { YearlyPerformanceCard(performance, student.fullName) }
                     if (performance.subjects.isNotEmpty()) {
@@ -1165,21 +1305,50 @@ private fun AcademicWorkspaceTab(
                 }
             } else if (workspace?.view == "EXAMS" && examId == null) {
                 val exams = workspace.examOptions
-                if (exams.isEmpty()) item { EmptyMessage("No published exams for this year.") }
+                if (exams.isEmpty()) item { StudentEmptyState(Icons.Outlined.CalendarMonth, "No published exams", "Published exams for this academic year will appear here.") }
                 items(exams, key = { it.id }) { exam ->
+                    val badgeTint = when (exam.status?.uppercase()) {
+                        "COMPLETED", "RESULTS_PUBLISHED", "PUBLISHED" -> FamilyGreen
+                        "SCHEDULED", "UPCOMING" -> FamilyIndigo
+                        else -> FamilyAmber
+                    }
                     WorkspaceCard(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
                             .clickable {
                                 examId = exam.id
                                 actions.filter("exam", exam.id)
                             },
                     ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(exam.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            exam.status?.let { Text(familyReadable(it), style = MaterialTheme.typography.labelMedium) }
-                            exam.firstExamDate?.let {
-                                Text("First paper · ${date(it)}", style = MaterialTheme.typography.bodySmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(shape = RoundedCornerShape(11.dp), color = badgeTint.copy(alpha = 0.11f)) {
+                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = badgeTint, modifier = Modifier.size(20.dp))
+                                }
                             }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(exam.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    exam.status?.takeIf(String::isNotBlank)?.let {
+                                        Surface(shape = CircleShape, color = badgeTint.copy(alpha = 0.12f)) {
+                                            Text(
+                                                text = familyReadable(it),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = badgeTint,
+                                            )
+                                        }
+                                    }
+                                    exam.firstExamDate?.let {
+                                        Text("First paper · ${date(it)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -1187,26 +1356,26 @@ private fun AcademicWorkspaceTab(
                 workspace.examOptions.firstOrNull { it.id == examId }?.let { exam ->
                     item { Subheading(exam.name) }
                 }
-                if (details.examSchedules.isEmpty()) item { EmptyMessage("No schedule published for this examination.") }
+                if (details.examSchedules.isEmpty()) item { StudentEmptyState(Icons.Outlined.CalendarMonth, "No schedule published", "Exam paper timings will appear here once published.") }
                 items(details.examSchedules, key = { it.id }) { exam ->
-                    WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp), shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(46.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = .1f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(shape = RoundedCornerShape(11.dp), color = FamilyIndigo.copy(alpha = 0.11f)) {
+                                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(20.dp))
+                                }
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(exam.subjectName, fontWeight = FontWeight.Bold)
-                                Text(date(exam.date) + " · " + (exam.startTime ?: "Time pending") + (exam.endTime?.let { " – $it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                                Text(if (exam.assessmentType == "GRADE") "Grade assessment" else "${number(exam.maxMarks)} marks", fontSize = 12.sp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(exam.subjectName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(date(exam.date) + " · " + (exam.startTime ?: "Time pending") + (exam.endTime?.let { " – $it" } ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                Text(if (exam.assessmentType == "GRADE") "Grade assessment" else "${number(exam.maxMarks)} marks", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             StatusText(exam.status)
                         }
                     }
                 }
             } else if (workspace?.view == "EXAMS") {
-                item { EmptyMessage("This exam is no longer available. Go back to choose another exam.") }
+                item { StudentEmptyState(Icons.Outlined.CalendarMonth, "Exam unavailable", "Go back to choose another exam.") }
             }
         }
     }
@@ -1239,7 +1408,7 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                 if (item.status.isNotBlank()) WorkspaceBadge(familyReadable(item.status), isError = item.status == "FAIL")
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 17.dp),
+                Modifier.fillMaxWidth().padding(top = 16.dp).height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StudentMetricCard(
@@ -1248,12 +1417,13 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
                     "${number(item.obtained)} / ${number(item.maximum)} marks",
                     Icons.Default.EmojiEvents,
                     FamilyIndigo,
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).fillMaxHeight(),
                 )
                 WorkspaceMetric(
                     "Attendance",
                     item.attendancePercentage?.let { "${number(it)}%" } ?: "—",
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).fillMaxHeight(),
+                    description = "Annual attendance",
                     icon = Icons.Outlined.CalendarMonth,
                     accent = FamilyGreen,
                 )
@@ -1266,18 +1436,20 @@ private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: St
             if (item.observation.isNotBlank()) {
                 Text(
                     item.observation,
-                    Modifier.fillMaxWidth().padding(top = 12.dp).background(FamilyAmber.copy(alpha = .09f), RoundedCornerShape(13.dp)).padding(13.dp),
+                    Modifier.fillMaxWidth().padding(top = 12.dp).background(FamilyAmber.copy(alpha = .09f), RoundedCornerShape(12.dp)).padding(13.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                 )
             }
-            TextButton(
+            OutlinedButton(
                 onClick = { saveReport.launch("${studentName.replace(' ', '-')}-${item.academicYearName}-year-report.pdf") },
-                modifier = Modifier.align(Alignment.End).padding(top = 5.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 46.dp),
+                shape = RoundedCornerShape(12.dp),
             ) {
-                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text("Save report PDF", Modifier.padding(start = 5.dp))
+                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Save report PDF", fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1752,86 +1924,206 @@ private fun StudentMoreTab(
     onSecureReentryChange: (Boolean) -> Unit,
     modifier: Modifier,
 ) {
+    val blue = Color(0xFF2563EB)
+    val violet = Color(0xFF7C3AED)
+    val slate = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { FamilyPageIntro(dashboard, student, "More", onSelect) }
-        item { StudentSectionHeading("Learning", "Your classes and important dates") }
-        item { StudentMoreAction(Icons.Outlined.Schedule, "Class timetable", "See your weekly class schedule", Color(0xFF4F46E5), onOpenTimetable) }
-        item { StudentMoreAction(Icons.Outlined.CalendarMonth, "Exams", "Select an examination timetable", FamilyIndigo, onOpenExams) }
-        item { StudentMoreAction(Icons.Outlined.Description, "Report card", "Annual academic performance", FamilyIndigo, onOpenReportCard) }
-        item { StudentMoreAction(Icons.Outlined.CalendarMonth, "School calendar", "Exams, holidays and deadlines", FamilyIndigo, onOpenCalendar) }
-        item { Spacer(Modifier.height(5.dp)) }
-        item { StudentSectionHeading("School life", "Updates and daily essentials") }
-        item {
-            StudentMoreAction(
-                Icons.Outlined.Notifications, "Notifications", "Announcements and school updates",
-                FamilyIndigo, onOpenNotifications,
-                if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} new" else null,
-            )
-        }
-        item { StudentMoreAction(Icons.Outlined.DirectionsBus, "School transport", "Route, stop and pickup time", FamilyIndigo, onOpenTransport) }
-        item { StudentMoreAction(Icons.Outlined.LocalLibrary, "My library", "Loans, due dates and return history", FamilyIndigo, onOpenLibrary) }
-        item { StudentMoreAction(Icons.Outlined.Description, "Documents", "School-shared records and certificates", FamilyIndigo, onOpenDocuments) }
-        item { StudentMoreAction(Icons.AutoMirrored.Outlined.EventNote, "Leave requests", "Request leave and track decisions", FamilyIndigo, onOpenLeave) }
-        item { Spacer(Modifier.height(5.dp)) }
-        item { StudentSectionHeading("Account", "Your school account") }
-        item {
-            WorkspacePanel(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            ) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(43.dp).background(FamilyGreen.copy(alpha = .1f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FamilyGreen, modifier = Modifier.size(22.dp))
+        if (dashboard.students.size > 1) {
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(dashboard.students, key = { it.id }) { item ->
+                        StudentChip(item, item.id == student.id) { onSelect(item.id) }
                     }
-                    Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                        Text("Secure app re-entry", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text("Use your device lock after leaving SchoolDB", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    }
-                    Switch(checked = secureReentry, onCheckedChange = onSecureReentryChange)
                 }
             }
         }
-        item { StudentMoreAction(Icons.Outlined.Payments, "Fees", "Installments and payments", FamilyIndigo, onOpenFees) }
-        item { StudentMoreAction(Icons.Default.SwapHoriz, "Switch account or role", "Choose another linked profile", FamilyIndigo, onSwitchAccount) }
-        item { StudentMoreAction(Icons.AutoMirrored.Filled.Logout, "Sign out", "Sign out completely on this device", FamilyRed, onSignOut) }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WorkspaceHeading("Learning", "Your classes and academic records")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StudentMoreGridTile(Icons.Outlined.Schedule, "Timetable", "Weekly classes", FamilyIndigo, Modifier.weight(1f), onOpenTimetable)
+                    StudentMoreGridTile(Icons.Outlined.CalendarMonth, "Exams", "Exam schedules", FamilyAmber, Modifier.weight(1f), onOpenExams)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StudentMoreGridTile(Icons.Outlined.Description, "Report card", "Annual performance", FamilyGreen, Modifier.weight(1f), onOpenReportCard)
+                    StudentMoreGridTile(Icons.Outlined.CalendarMonth, "Calendar", "Events & holidays", blue, Modifier.weight(1f), onOpenCalendar)
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WorkspaceHeading("School life", "Updates and daily essentials")
+                WorkspaceCard(Modifier.fillMaxWidth()) {
+                    Column {
+                        StudentMoreGroupRow(
+                            icon = Icons.Outlined.Notifications,
+                            title = "Notifications",
+                            subtitle = "Announcements and school updates",
+                            accent = FamilyIndigo,
+                            badge = if (state.unreadNotificationCount > 0) "${state.unreadNotificationCount} new" else null,
+                            badgeError = state.unreadNotificationCount > 0,
+                            onClick = onOpenNotifications,
+                        )
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.Outlined.DirectionsBus, "School transport", "Route, stop and pickup time", blue, onClick = onOpenTransport)
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.Outlined.LocalLibrary, "My library", "Loans, due dates and history", violet, onClick = onOpenLibrary)
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.Outlined.Description, "Documents", "School-shared records and files", slate, onClick = onOpenDocuments)
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.AutoMirrored.Outlined.EventNote, "Leave requests", "Request leave and track status", FamilyAmber, onClick = onOpenLeave)
+                    }
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WorkspaceHeading("Account", "Profile, fees and security")
+                WorkspaceCard(Modifier.fillMaxWidth()) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            StudentAvatar(student.fullName, student.imageUrl, size = 40.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(student.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Section $it" }, student.academicYearName)
+                                        .joinToString(" · ").ifBlank { dashboard.role.lowercase().replaceFirstChar(Char::uppercase) },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(
+                            icon = Icons.Outlined.Payments,
+                            title = "Fees",
+                            subtitle = "Installments, receipts and online payments",
+                            accent = blue,
+                            badge = if (student.outstandingFee > 0) currency(student.outstandingFee) else null,
+                            badgeError = student.outstandingFee > 0,
+                            onClick = onOpenFees,
+                        )
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(Modifier.size(36.dp).background(FamilyGreen.copy(alpha = 0.11f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FamilyGreen, modifier = Modifier.size(19.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("Secure app re-entry", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text("Use device lock after leaving SchoolDB", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = secureReentry, onCheckedChange = onSecureReentryChange)
+                        }
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.Default.SwapHoriz, "Switch account or role", "Choose another linked profile", FamilyIndigo, onClick = onSwitchAccount)
+                        HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        StudentMoreGroupRow(Icons.AutoMirrored.Filled.Logout, "Sign out", "Sign out completely on this device", FamilyRed, onClick = onSignOut)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun StudentMoreAction(
+private fun StudentMoreGridTile(
     icon: ImageVector,
     title: String,
     subtitle: String,
     accent: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    badge: String? = null,
 ) {
-    WorkspacePanel(
+    val colors = MaterialTheme.colorScheme
+    Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(43.dp).background(accent.copy(alpha = .1f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 102.dp).padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.11f)) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.size(15.dp),
+                )
             }
-            Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            if (badge != null) {
-                Text(badge, color = accent, fontWeight = FontWeight.Bold, fontSize = 10.sp, modifier = Modifier.padding(end = 6.dp))
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun StudentMoreGroupRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    badge: String? = null,
+    badgeError: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(36.dp).background(accent.copy(alpha = 0.11f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, color = if (accent == FamilyRed) FamilyRed else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (badge != null) {
+            val pillTint = if (badgeError) FamilyRed else accent
+            Surface(shape = CircleShape, color = pillTint.copy(alpha = 0.12f)) {
+                Text(
+                    text = badge,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    color = pillTint,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(15.dp))
     }
 }
 
@@ -1874,14 +2166,12 @@ private fun NotificationsTab(
             }
         }
         item {
-            WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                PremiumNotificationFilters(
-                    selected = filter,
-                    unreadCount = state.unreadNotificationCount,
-                    onSelect = { onFilter(it.name) },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                )
-            }
+            PremiumNotificationFilters(
+                selected = filter,
+                unreadCount = state.unreadNotificationCount,
+                onSelect = { onFilter(it.name) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
         }
         when {
             state.notificationsLoading && state.notifications.isEmpty() -> item { LoadingBlock() }
@@ -1946,24 +2236,16 @@ private fun TimetableTab(
     DetailList(modifier, dashboard, student, "Class timetable", state, onSelect, onRefresh, onBack) { details ->
         item {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(schoolDays) { day ->
-                    if (dashboard.role == "STUDENT") {
-                        WorkspaceFilterChip(
-                            selected = selectedDay == day,
-                            onClick = { selectedDay = day },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
-                        )
-                    } else {
-                        WorkspaceFilterChip(
-                            selected = selectedDay == day,
-                            onClick = { selectedDay = day },
-                            label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
-                        )
-                    }
+                    WorkspaceFilterChip(
+                        selected = selectedDay == day,
+                        onClick = { selectedDay = day },
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        label = { Text(day.take(3).lowercase().replaceFirstChar(Char::uppercase)) },
+                    )
                 }
             }
         }
@@ -1982,11 +2264,11 @@ private fun TimetableTab(
         }
         if (entries.isEmpty()) {
             item {
-                if (dashboard.role == "STUDENT") {
-                    StudentEmptyState(Icons.Outlined.Schedule, "No classes scheduled", "Your timetable has no classes for ${selectedDay.lowercase().replaceFirstChar(Char::uppercase)}.")
-                } else {
-                    EmptyMessage("No classes are scheduled for ${selectedDay.lowercase().replaceFirstChar(Char::uppercase)}.")
-                }
+                StudentEmptyState(
+                    Icons.Outlined.Schedule,
+                    "No classes scheduled",
+                    "Your timetable has no classes for ${selectedDay.lowercase().replaceFirstChar(Char::uppercase)}.",
+                )
             }
         } else {
             items(entries, key = { it.id }) { entry ->
@@ -1999,44 +2281,65 @@ private fun TimetableTab(
 
 @Composable
 private fun StudentTimetableSummary(day: String, count: Int, isToday: Boolean) {
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = FamilyIndigo.copy(alpha = .08f)),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = FamilyIndigo.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).background(FamilyIndigo.copy(alpha = .12f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(22.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(12.dp), color = FamilyIndigo.copy(alpha = 0.14f)) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(20.dp))
+                }
             }
-            Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                Text(day, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("$count ${if (count == 1) "class" else "classes"} scheduled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(day, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("$count ${if (count == 1) "class" else "classes"} scheduled", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            if (isToday) Text("TODAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = .7.sp)
+            if (isToday) {
+                Surface(shape = CircleShape, color = FamilyIndigo) {
+                    Text(
+                        "TODAY",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun StudentTimetableCard(entry: FamilyTimetableEntry) {
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+    val timeRange = listOf(entry.startTime.take(5), entry.endTime.take(5)).filter(String::isNotBlank).joinToString(" – ")
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Column(
-                Modifier.width(86.dp).background(FamilyIndigo.copy(alpha = .09f), RoundedCornerShape(13.dp)).padding(horizontal = 10.dp, vertical = 12.dp),
+                modifier = Modifier.width(82.dp).background(FamilyIndigo.copy(alpha = .09f), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(entry.periodName, color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.startTime.take(5), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                Text(entry.startTime.take(5), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"))
             }
-            Column(Modifier.weight(1f).padding(start = 15.dp)) {
-                Text(entry.subjectName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                if (entry.teacherName.isNotBlank()) Text(entry.teacherName, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                if (entry.endTime.isNotBlank()) Text("Until ${entry.endTime.take(5)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(entry.subjectName, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                if (entry.teacherName.isNotBlank()) Text(entry.teacherName, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (timeRange.isNotBlank()) Text(timeRange, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"))
             }
         }
     }
@@ -2114,22 +2417,16 @@ private fun LeaveRequestsTab(
 
     DetailList(modifier, dashboard, student, "Leave requests", state, onSelect, onRefresh, onBack) { details ->
         item {
-            WorkspacePanel(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .75f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(13.dp), color = FamilyIndigo.copy(alpha = .10f)) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = FamilyIndigo.copy(alpha = .10f)) {
                             Icon(Icons.AutoMirrored.Outlined.EventNote, contentDescription = null, tint = FamilyIndigo,
                                 modifier = Modifier.padding(10.dp).size(20.dp))
                         }
                         Column(Modifier.padding(start = 12.dp)) {
-                            Text("Request leave", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Send an absence request to your school", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text("Request leave", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Send an absence request to your school", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2143,7 +2440,7 @@ private fun LeaveRequestsTab(
                         placeholder = { Text("Medical appointment, family function…") },
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(17.dp),
+                        shape = RoundedCornerShape(14.dp),
                     )
                     state.leaveMessage?.let {
                         Text(
@@ -2156,18 +2453,18 @@ private fun LeaveRequestsTab(
                     Button(
                         onClick = { onSubmit(startDate, endDate, reason.trim()) },
                         enabled = !state.leaveSaving && startDate.isNotBlank() && endDate.isNotBlank() && endDate >= startDate && reason.trim().length >= 5,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(17.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         if (state.leaveSaving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Text("Submit request")
+                        else Text("Submit request", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
         item { Subheading("Leave history") }
         if (details.leaveRequests.isEmpty()) {
-            item { EmptyMessage("No leave requests have been submitted for this student.") }
+            item { StudentEmptyState(Icons.AutoMirrored.Outlined.EventNote, "No leave requests yet", "Requests you submit will appear here with their approval status.") }
         } else {
             items(details.leaveRequests, key = { it.id }) { request ->
                 LeaveRequestCard(request, state.leaveSaving, onCancel)
@@ -2239,7 +2536,7 @@ private fun CalendarTab(
 
 
     DetailList(modifier, dashboard, student, "School calendar", state, onSelect, onRefresh, onBack) { details ->
-        if (details.calendarEvents.isEmpty()) item { EmptyMessage("No matching school events.") }
+        if (details.calendarEvents.isEmpty()) item { StudentEmptyState(Icons.Outlined.CalendarMonth, "No matching school events", "Holidays, exams, and school events will appear here.") }
         else items(details.calendarEvents, key = { it.id }) { CalendarEventCard(it) }
     }
 }
@@ -2247,27 +2544,31 @@ private fun CalendarTab(
 @Composable
 private fun CalendarEventCard(event: FamilyCalendarEvent) {
     val color = calendarColor(event.category)
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = .09f)),
-        border = BorderStroke(1.dp, color.copy(alpha = .22f)),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = color.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(event.startDate.take(10).let(::calendarDate)?.format(DateTimeFormatter.ofPattern("MMM"))?.uppercase() ?: "DATE", color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(event.startDate.take(10).let(::calendarDate)?.dayOfMonth?.toString() ?: "—", color = color, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(12.dp), color = color.copy(alpha = 0.13f)) {
+                Column(Modifier.width(52.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(event.startDate.take(10).let(::calendarDate)?.format(DateTimeFormatter.ofPattern("MMM"))?.uppercase() ?: "DATE", color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(event.startDate.take(10).let(::calendarDate)?.dayOfMonth?.toString() ?: "—", color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                }
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(event.category.replace('_', ' '), color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(event.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(event.category.replace('_', ' '), color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+                Text(event.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     if (event.startDate.take(10) == event.endDate.take(10)) date(event.startDate)
                     else "${date(event.startDate)} – ${date(event.endDate)}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                 )
-                event.description?.let { Text(it, Modifier.padding(top = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                event.description?.let { Text(it, Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
@@ -2285,29 +2586,43 @@ private fun LibraryTab(
 ) = DetailList(modifier, dashboard, student, "My library", state, onSelect, onRefresh, onBack) { details ->
     val active = details.libraryLoans.filter { it.returnedAt == null }
     val history = details.libraryLoans.filter { it.returnedAt != null }
+    val libraryViolet = Color(0xFF7C3AED)
     item {
-        WorkspacePanel(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Icon(Icons.Outlined.LocalLibrary, contentDescription = null, tint = FamilyIndigo,
-                    modifier = Modifier.size(27.dp))
-                Text("Your reading shelf", Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Borrowed books and return history",
-                    Modifier.padding(top = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(shape = RoundedCornerShape(12.dp), color = libraryViolet.copy(alpha = 0.11f)) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.LocalLibrary, contentDescription = null, tint = libraryViolet, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Your reading shelf", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Borrowed books and return history", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                if (active.isNotEmpty()) {
+                    Surface(shape = CircleShape, color = libraryViolet.copy(alpha = 0.12f)) {
+                        Text(
+                            "${active.size} active",
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            color = libraryViolet,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
     }
     if (details.libraryLoans.isEmpty()) {
-        item { EmptyMessage("Books issued by the school library will appear here.") }
+        item { StudentEmptyState(Icons.Outlined.LocalLibrary, "No books issued yet", "Books issued by the school library will appear here.") }
     } else {
         if (state.workspaceStatus != "RETURNED") {
             item { Subheading("Currently borrowed") }
-            if (active.isEmpty()) item { EmptyMessage("No books on this page are currently borrowed.") }
+            if (active.isEmpty()) item { StudentEmptyState(Icons.Outlined.LocalLibrary, "Nothing currently borrowed", "No books on this page are currently borrowed.") }
             else items(active, key = { it.id }) { LibraryLoanCard(it) }
         }
         if (history.isNotEmpty()) {
@@ -2364,20 +2679,18 @@ private fun DocumentsTab(
     var openingId by remember { mutableStateOf<String?>(null) }
 
     DetailList(modifier, dashboard, student, "Documents", state, onSelect, onRefresh, onBack) { details ->
-    item {
-        Text(
-            "Documents shared by your school.",
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
-    }
     if (details.documents.isEmpty()) {
-        item { EmptyMessage("No documents have been shared with this student yet.") }
+        item {
+            StudentEmptyState(
+                Icons.Outlined.Description,
+                "No documents shared yet",
+                "Certificates, circulars, and records shared by your school will appear here.",
+            )
+        }
     } else {
         items(details.documents, key = { it.id }) { document ->
-            WorkspacePanel(
-                onClick = {
+            WorkspaceCard(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).clickable {
                     if (openingId == null) {
                         openingId = document.id
                         scope.launch {
@@ -2388,32 +2701,28 @@ private fun DocumentsTab(
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
-                Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(44.dp).background(FamilyIndigo.copy(alpha = .1f), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Outlined.Description, contentDescription = null, tint = FamilyIndigo)
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = FamilyIndigo.copy(alpha = 0.10f)) {
+                        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Description, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(20.dp))
+                        }
                     }
-                    Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                        Text(document.name, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(document.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             "${document.type.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)} · ${formatFileSize(document.sizeBytes)}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                         )
                         document.notes?.let {
-                            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (openingId == document.id) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open ${document.name}")
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open ${document.name}", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -2440,16 +2749,16 @@ private fun TransportTab(
 ) = DetailList(modifier, dashboard, student, "School transport", state, onSelect, onRefresh, onBack) { details ->
     val transport = details.transport
     if (transport == null) {
-        item { EmptyMessage("No active transport assignment is linked to this student.") }
+        item { StudentEmptyState(Icons.Outlined.DirectionsBus, "No transport assigned", "Route, stop, and bus timings will appear here once assigned.") }
     } else {
         item { TransportHero(transport) }
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TransportMetric("Pickup", transport.stop.pickupTime ?: "To confirm", Modifier.weight(1f))
-                TransportMetric("Drop", transport.stop.dropTime ?: "To confirm", Modifier.weight(1f))
+                TransportMetric("Pickup", transport.stop.pickupTime ?: "To confirm", FamilyIndigo, Modifier.weight(1f))
+                TransportMetric("Drop", transport.stop.dropTime ?: "To confirm", FamilyAmber, Modifier.weight(1f))
             }
         }
         item { TransportVehicleCard(transport) }
@@ -2460,25 +2769,38 @@ private fun TransportTab(
             }
         }
         transport.notes?.let { note ->
-            item { ColumnCard { Text("Transport note", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(note, Modifier.padding(top = 6.dp), fontSize = 13.sp) } }
+            item {
+                WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Transport note", color = FamilyIndigo, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun TransportHero(transport: FamilyTransportAssignment) {
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = FamilyIndigo.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Route, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("YOUR DAILY JOURNEY", Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(9.dp), color = FamilyIndigo.copy(alpha = 0.14f)) {
+                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Route, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(17.dp))
+                    }
+                }
+                Text("YOUR DAILY JOURNEY", color = FamilyIndigo, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
             }
-            Text(transport.routeName, Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(transport.routeName, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 listOf(
                     transport.routeCode,
@@ -2489,20 +2811,27 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
                         else -> "Transport assigned"
                     },
                 ).filter(String::isNotBlank).joinToString(" · "),
-                Modifier.padding(top = 4.dp),
+                Modifier.padding(top = 3.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
-            WorkspacePanel(
-                Modifier.fillMaxWidth().padding(top = 14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
             ) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.padding(start = 10.dp)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = FamilyIndigo.copy(alpha = 0.10f)) {
+                        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text("Boarding stop", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                        Text(transport.stop.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(transport.stop.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -2511,11 +2840,22 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
 }
 
 @Composable
-private fun TransportMetric(label: String, value: String, modifier: Modifier) {
-    WorkspacePanel(modifier, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(16.dp)) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(value, Modifier.padding(top = 4.dp), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+private fun TransportMetric(label: String, value: String, accent: Color, modifier: Modifier) {
+    WorkspaceCard(modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.11f)) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -2523,26 +2863,45 @@ private fun TransportMetric(label: String, value: String, modifier: Modifier) {
 @Composable
 private fun TransportVehicleCard(transport: FamilyTransportAssignment) {
     val vehicle = transport.vehicle
-    ColumnCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.DirectionsBus, contentDescription = null, tint = FamilyIndigo)
-            Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text("Assigned vehicle", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                Text(vehicle?.name ?: vehicle?.registrationNo ?: "Vehicle to be assigned", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                vehicle?.let { Text("${it.registrationNo} · ${it.type.replace('_', ' ')}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = RoundedCornerShape(12.dp), color = FamilyIndigo.copy(alpha = 0.11f)) {
+                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.DirectionsBus, contentDescription = null, tint = FamilyIndigo, modifier = Modifier.size(21.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Assigned vehicle", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    Text(vehicle?.name ?: vehicle?.registrationNo ?: "Vehicle to be assigned", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    vehicle?.let { Text("${it.registrationNo} · ${it.type.replace('_', ' ')}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                }
             }
-        }
-        vehicle?.let {
-            HorizontalDivider(Modifier.padding(vertical = 14.dp))
-            TransportContact("Driver", it.driverName, it.driverPhone)
-            if (!it.attendantName.isNullOrBlank()) {
-                Spacer(Modifier.height(12.dp))
-                TransportContact("Attendant", it.attendantName, it.attendantPhone)
+            vehicle?.let {
+                HorizontalDivider(Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                TransportContact("Driver", it.driverName, it.driverPhone)
+                if (!it.attendantName.isNullOrBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    TransportContact("Attendant", it.attendantName, it.attendantPhone)
+                }
             }
-        }
-        transport.stop.monthlyFee?.let {
-            HorizontalDivider(Modifier.padding(vertical = 14.dp))
-            Text("Monthly transport fee: ${currency(it)}", color = FamilyIndigo, fontWeight = FontWeight.SemiBold)
+            transport.stop.monthlyFee?.let {
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = FamilyIndigo.copy(alpha = 0.08f),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Monthly transport fee", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(currency(it), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = FamilyIndigo, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
 }
@@ -2552,16 +2911,17 @@ private fun TransportContact(label: String, name: String, phone: String?) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(name, fontWeight = FontWeight.SemiBold)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
         if (!phone.isNullOrBlank()) {
-            OutlinedButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_DIAL, "tel:+91$phone".toUri()))
-            }) {
-                Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(17.dp))
+            OutlinedButton(
+                onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:+91$phone".toUri())) },
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Call")
+                Text("Call", fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -2569,21 +2929,23 @@ private fun TransportContact(label: String, name: String, phone: String?) {
 
 @Composable
 private fun TransportStopCard(stop: FamilyTransportStop, selected: Boolean) {
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = if (selected) FamilyIndigo.copy(alpha = .1f) else MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, if (selected) FamilyIndigo else MaterialTheme.colorScheme.outlineVariant),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) FamilyIndigo.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (selected) FamilyIndigo.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = if (selected) FamilyIndigo else MaterialTheme.colorScheme.surfaceVariant) {
-                Text(stop.sequence?.toString() ?: "•", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                Text(stop.sequence?.toString() ?: "•", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(stop.name, fontWeight = FontWeight.SemiBold, color = if (selected) FamilyIndigo else MaterialTheme.colorScheme.onSurface)
-                if (selected) Text("Your stop", color = FamilyIndigo, fontSize = 11.sp)
+                Text(stop.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (selected) FamilyIndigo else MaterialTheme.colorScheme.onSurface)
+                if (selected) Text("Your stop", color = FamilyIndigo, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
             }
-            Text(stop.pickupTime ?: "—", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(stop.pickupTime ?: "—", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
         }
     }
 }
@@ -2661,16 +3023,34 @@ private fun StudentPageHeader(
 ) {
     WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (onBack != null) {
-                SchoolDbHeaderAction(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
                 }
             }
-            WorkspaceHeading(title, subtitle, Modifier.weight(1f).padding(vertical = 6.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (action != null) action()
         }
     }
@@ -2963,37 +3343,63 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 color = statusColor(item.status),
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
             )
             Text("${number(item.obtained)} of ${number(item.maximum)} marks",
                 Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             if (item.subjects.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                SubjectMarksHeading("Marks / grade")
-                item.subjects.forEach { subject ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(subject.subjectName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (subject.assessmentType == "GRADE") subject.grade ?: familyReadable(subject.status)
-                            else if (subject.marksObtained == null) subject.status.lowercase().replaceFirstChar(Char::uppercase)
-                            else "${number(subject.marksObtained)} / ${number(subject.maxMarks)}",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (subject.status == "FAIL" || subject.status == "ABSENT") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                        )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                ) {
+                    Column {
+                        SubjectMarksHeading("Marks / grade")
+                        item.subjects.forEach { subject ->
+                            val scoreLabel = when {
+                                subject.assessmentType == "GRADE" -> subject.grade ?: familyReadable(subject.status)
+                                subject.marksObtained == null -> subject.status.lowercase().replaceFirstChar(Char::uppercase)
+                                else -> "${number(subject.marksObtained)} / ${number(subject.maxMarks)}"
+                            }
+                            val pct = if (subject.marksObtained != null && subject.maxMarks > 0) (subject.marksObtained / subject.maxMarks) * 100.0 else null
+                            val pillTint = when {
+                                subject.status == "FAIL" || subject.status == "ABSENT" -> FamilyRed
+                                pct != null && pct >= 75.0 -> FamilyGreen
+                                pct != null && pct >= 50.0 -> FamilyIndigo
+                                pct != null -> FamilyAmber
+                                else -> FamilyIndigo
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(subject.subjectName, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Surface(shape = RoundedCornerShape(8.dp), color = pillTint.copy(alpha = 0.11f)) {
+                                    Text(
+                                        text = scoreLabel,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = pillTint,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
             if (studentName != null) {
-                TextButton(
+                OutlinedButton(
                     onClick = { saveReport.launch("${item.name.replace(' ', '-')}-report-card.pdf") },
-                    modifier = Modifier.align(Alignment.End).padding(top = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
-                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text("Save report card", Modifier.padding(start = 5.dp))
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Save report card", fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -2,10 +2,13 @@ package com.schooldb.mobile.family
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -24,13 +26,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
 import com.schooldb.mobile.ui.WorkspaceCard
 import java.time.LocalDate
 import java.time.YearMonth
@@ -39,6 +42,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val shortMonthFormat = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
+private val rangeMonthFormat = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private val dayFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
 private val weekdayLabels = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
@@ -154,6 +159,7 @@ internal fun AttendanceMonthCalendar(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarMonthNavigation(
     month: YearMonth,
@@ -162,6 +168,7 @@ private fun CalendarMonthNavigation(
     onMonthSelect: (YearMonth) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     var open by remember { mutableStateOf(false) }
     val label = month.format(monthFormat)
     Surface(shape = MaterialTheme.shapes.large, color = colors.primaryContainer.copy(alpha = .5f)) {
@@ -172,12 +179,12 @@ private fun CalendarMonthNavigation(
             IconButton(onClick = { onMonthSelect(month.minusMonths(1)) }, enabled = enabled && month.minusMonths(1) in months) {
                 Icon(Lucide.ChevronLeft, "Previous month", modifier = Modifier.size(21.dp))
             }
-            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TextButton(
                     onClick = { open = true },
                     enabled = enabled && months.size > 1,
                     modifier = Modifier.semantics { contentDescription = "Month: $label" },
-                    contentPadding = PaddingValues(horizontal = 3.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                 ) {
                     Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Attendance calendar", style = MaterialTheme.typography.labelSmall,
@@ -185,53 +192,197 @@ private fun CalendarMonthNavigation(
                         Text(label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
                             color = colors.onSurface, textAlign = TextAlign.Center)
                     }
-                    if (months.size > 1) Icon(Lucide.ChevronDown, null, Modifier.padding(start = 3.dp).size(18.dp))
-                }
-                if (open && enabled) {
-                    val currentIndex = months.indexOf(month).coerceAtLeast(0)
-                    val itemHeight = 48.dp
-                    val scrollState = rememberScrollState(with(LocalDensity.current) { itemHeight.roundToPx() } * currentIndex)
-                    DropdownMenu(
-                        expanded = true,
-                        onDismissRequest = { open = false },
-                        modifier = Modifier.width(maxWidth.coerceIn(184.dp, 280.dp)).heightIn(max = 300.dp),
-                        scrollState = scrollState,
-                        shape = MaterialTheme.shapes.large,
-                        containerColor = colors.surface,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
-                        shadowElevation = 8.dp,
-                    ) {
-                        months.forEach { option ->
-                            val current = option == month
-                            DropdownMenuItem(
-                                modifier = Modifier.padding(horizontal = 6.dp)
-                                    .heightIn(min = itemHeight)
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .background(if (current) colors.primaryContainer else colors.surface)
-                                    .semantics { selected = current },
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                text = {
-                                    Text(option.format(monthFormat),
-                                        color = if (current) colors.onPrimaryContainer else colors.onSurface,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                },
-                                leadingIcon = {
-                                    if (current) Icon(Lucide.Check, "Current month", tint = colors.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                                    else Spacer(Modifier.size(18.dp))
-                                },
-                                onClick = {
-                                    open = false
-                                    if (!current) onMonthSelect(option)
-                                },
-                            )
-                        }
-                    }
+                    if (months.size > 1) Icon(Lucide.ChevronDown, null, Modifier.padding(start = 4.dp).size(18.dp))
                 }
             }
             IconButton(onClick = { onMonthSelect(month.plusMonths(1)) }, enabled = enabled && month.plusMonths(1) in months) {
                 Icon(Lucide.ChevronRight, "Next month", modifier = Modifier.size(21.dp))
+            }
+        }
+    }
+
+    if (open && enabled) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val todayMonth = remember { YearMonth.now(ZoneId.of("Asia/Kolkata")) }
+        val groupedByYear = remember(months) { months.groupBy { it.year } }
+        val rangeSubtitle = remember(months) {
+            if (months.size > 1) "${months.first().format(rangeMonthFormat)} – ${months.last().format(rangeMonthFormat)}"
+            else label
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { open = false },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = colors.surface,
+            contentColor = colors.onSurface,
+            dragHandle = {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 4.dp)
+                        .size(width = 38.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.outlineVariant.copy(alpha = 0.7f)),
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.primary.copy(alpha = if (isLight) 0.10f else 0.18f),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Lucide.Calendar, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Select month",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            rangeSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { open = false },
+                        shape = CircleShape,
+                        color = colors.surfaceContainerHigh,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Lucide.X, contentDescription = "Close", tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+
+                // Grouped 3-column month grid
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    groupedByYear.forEach { (year, yearMonths) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                year.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurfaceVariant,
+                            )
+                            yearMonths.chunked(3).forEach { rowMonths ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    rowMonths.forEach { option ->
+                                        val isSelected = option == month
+                                        val isTodayMonth = option == todayMonth
+                                        Surface(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(50.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .selectable(
+                                                    selected = isSelected,
+                                                    role = Role.Button,
+                                                    onClick = {
+                                                        open = false
+                                                        if (!isSelected) onMonthSelect(option)
+                                                    },
+                                                )
+                                                .semantics {
+                                                    selected = isSelected
+                                                    contentDescription = option.format(monthFormat)
+                                                },
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = when {
+                                                isSelected -> colors.primary
+                                                isTodayMonth -> colors.primary.copy(alpha = if (isLight) 0.08f else 0.16f)
+                                                else -> colors.surfaceContainerLow
+                                            },
+                                            border = when {
+                                                isSelected -> null
+                                                isTodayMonth -> BorderStroke(1.25.dp, colors.primary.copy(alpha = 0.45f))
+                                                else -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
+                                            },
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                                            ) {
+                                                if (isSelected) {
+                                                    Icon(
+                                                        Lucide.Check,
+                                                        contentDescription = null,
+                                                        tint = colors.onPrimary,
+                                                        modifier = Modifier.size(15.dp),
+                                                    )
+                                                }
+                                                Text(
+                                                    option.format(shortMonthFormat),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = if (isSelected || isTodayMonth) FontWeight.Bold else FontWeight.Medium,
+                                                    color = when {
+                                                        isSelected -> colors.onPrimary
+                                                        isTodayMonth -> colors.primary
+                                                        else -> colors.onSurface
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                    repeat(3 - rowMonths.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Quick jump to current month if available and not selected
+                if (todayMonth in months && todayMonth != month) {
+                    OutlinedButton(
+                        onClick = {
+                            open = false
+                            onMonthSelect(todayMonth)
+                        },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f)),
+                    ) {
+                        Text(
+                            "Jump to ${todayMonth.format(monthFormat)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.primary,
+                        )
+                    }
+                }
             }
         }
     }

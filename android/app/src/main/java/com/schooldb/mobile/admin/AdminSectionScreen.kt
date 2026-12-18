@@ -480,6 +480,7 @@ internal fun AdminSectionScreen(
     var calendarMonth by rememberSaveable(section) { mutableStateOf(YearMonth.now().toString()) }
     var activeDatePicker by rememberSaveable(section) { mutableStateOf<String?>(null) }
     var academicYearId by rememberSaveable(section, initialAcademicYearId) { mutableStateOf(initialAcademicYearId) }
+    var yearManuallySelected by rememberSaveable(section, initialAcademicYearId) { mutableStateOf(initialAcademicYearId.isNotBlank()) }
     var requestedPage by rememberSaveable(section) { mutableStateOf(1) }
     var birthdayPeriod by rememberSaveable(section) { mutableStateOf("TODAY") }
     var decisionRequest by rememberSaveable(section) { mutableStateOf<String?>(null) }
@@ -500,6 +501,14 @@ internal fun AdminSectionScreen(
         forceRefresh = force,
     )
     BackHandler(enabled = !embedded, onBack = onBack)
+    LaunchedEffect(section, state.years) {
+        if (section in setOf("exams", "leave") && !yearManuallySelected && academicYearId.isBlank() && state.years.isNotEmpty()) {
+            val activeId = state.years.firstOrNull { it.active }?.id ?: state.years.first().id
+            if (activeId.isNotBlank()) {
+                academicYearId = activeId
+            }
+        }
+    }
     LaunchedEffect(section, query, period, studentClassId, studentSectionId, studentGender, studentRte,
         statusFilter, academicYearId, fromDate, toDate, calendarMonth, requestedPage) {
         if (query.isNotBlank()) delay(300)
@@ -838,7 +847,7 @@ internal fun AdminSectionScreen(
                     val defaultsToCurrent = section in setOf("fees", "fee-collection", "timetable")
                     val options = state.years.map { it.id to (it.name + if (it.active) " · Active" else "") }
                     val allOptions = if (defaultsToCurrent) options else listOf("" to "All academic years") + options
-                    val selectedId = academicYearId.ifBlank { state.selectedYearId }
+                    val selectedId = if (yearManuallySelected) academicYearId else academicYearId.ifBlank { state.selectedYearId }
                     if (section == "leave" || section == "exams") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -848,7 +857,7 @@ internal fun AdminSectionScreen(
                             CompactSectionYearPill(
                                 options = allOptions,
                                 selected = selectedId,
-                                onSelect = { academicYearId = it; requestedPage = 1 },
+                                onSelect = { yearManuallySelected = true; academicYearId = it; requestedPage = 1 },
                             )
                             if (section == "exams" && canManageExams) {
                                 Button(
@@ -871,7 +880,7 @@ internal fun AdminSectionScreen(
                             "Academic year",
                             allOptions,
                             selectedId,
-                            onSelect = { academicYearId = it; requestedPage = 1 },
+                            onSelect = { yearManuallySelected = true; academicYearId = it; requestedPage = 1 },
                         )
                     }
                 }

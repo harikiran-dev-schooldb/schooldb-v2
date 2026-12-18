@@ -62,6 +62,7 @@ import com.composables.icons.lucide.X
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.LocalDate
@@ -98,41 +99,33 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
     val today = remember { LocalDate.now(ZoneId.of("Asia/Kolkata")) }
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
 
-    LaunchedEffect(range, page, revision, refresh) {
+    LaunchedEffect(range, page, searchQuery, revision, refresh) {
         loading = true
         error = null
         try {
+            if (searchQuery.isNotBlank()) delay(250)
             val from = when (range) {
                 "2 days" -> today.minusDays(1).toString()
                 "7 days" -> today.minusDays(6).toString()
                 else -> null
             }
-            val path = "api/v1/homework?page=$page&pageSize=20" + (from?.let { "&assignedFrom=$it" } ?: "")
+            val path = "api/v1/homework?page=$page&pageSize=20" +
+                (from?.let { "&assignedFrom=$it" } ?: "") +
+                (searchQuery.trim().takeIf { it.isNotEmpty() }?.let {
+                    "&search=${android.net.Uri.encode(it)}"
+                } ?: "")
             val data = withContext(Dispatchers.IO) { api.get(path, forceRefresh = true) }
             val array = data.getJSONArray("data")
             val next = (0 until array.length()).mapNotNull(array::optJSONObject)
-            val visible = if (from == null) next else next.filter { it.optString("assignedDate").take(10) >= from }
-            rows = if (page == 1) visible else (rows + visible).distinctBy { it.optString("id") }
+            rows = if (page == 1) next else (rows + next).distinctBy { it.optString("id") }
             total = data.optInt("total")
-            hasMore = page * 20 < total && (from == null ||
-                (next.size == 20 && next.last().optString("assignedDate").take(10) >= from))
+            hasMore = page * 20 < total
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
             error = failure.message ?: "Unable to load homework."
         } finally {
             loading = false
-        }
-    }
-
-    val filteredRows = remember(rows, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) rows
-        else rows.filter { hw ->
-            val title = hw.optString("title").lowercase()
-            val cls = hw.optJSONObject("class")?.optString("name").orEmpty().lowercase()
-            val sec = hw.optJSONObject("section")?.optString("name").orEmpty().lowercase()
-            q in title || q in cls || q in sec
         }
     }
 
@@ -233,13 +226,21 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                 item {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it.take(80) },
+                        onValueChange = {
+                            searchQuery = it.take(80)
+                            page = 1
+                            rows = emptyList()
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Search subject, topic or class") },
                         leadingIcon = { Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp), tint = AdminWebSlate) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = {
+                                    searchQuery = ""
+                                    page = 1
+                                    rows = emptyList()
+                                }) {
                                     Icon(Lucide.X, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
                                 }
                             }
@@ -262,15 +263,14 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val shownCount = if (searchQuery.isNotBlank()) filteredRows.size
-                            else if (range == "All") total else rows.size
+                        val shownCount = total
                         Text(
                             "$shownCount ${if (shownCount == 1) "assignment" else "assignments"} · $range",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (rows.isNotEmpty() && searchQuery.isBlank()) {
+                        if (rows.isNotEmpty()) {
                             Text(
                                 "${rows.size} loaded",
                                 style = MaterialTheme.typography.labelSmall,
@@ -303,7 +303,7 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                     }
                 }
 
-                if (!loading && filteredRows.isEmpty() && error == null) {
+                if (!loading && rows.isEmpty() && error == null) {
                     item {
                         AdminCard(Modifier.fillMaxWidth()) {
                             Column(
@@ -336,11 +336,11 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                     }
                 }
 
-                items(filteredRows, key = { it.optString("id") }) { homework ->
+                items(rows, key = { it.optString("id") }) { homework ->
                     HomeworkRowCard(homework = homework, today = today, isLight = isLight)
                 }
 
-                if (hasMore && searchQuery.isBlank()) {
+                if (hasMore) {
                     item {
                         OutlinedButton(
                             onClick = { page++ },

@@ -1,4 +1,5 @@
 import { feePaymentAcademicYearFilter, getFeeCollectionTotals } from "@/features/fees/services/fee-dashboard.service";
+import { indiaDateRange } from "@/features/fees/services/fee-date-range";
 import type { Prisma } from "@/generated/prisma/client";
 import { apiHandler } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
@@ -24,37 +25,18 @@ function formatModeLabel(mode: string) {
   return MODE_LABELS[mode] ?? mode.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function indiaNowParts() {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(new Date());
-  return {
-    year: Number(parts.find((p) => p.type === "year")?.value),
-    month: Number(parts.find((p) => p.type === "month")?.value),
-    day: Number(parts.find((p) => p.type === "day")?.value),
-  };
-}
-
 function periodDateFilter(period: string): Prisma.DateTimeFilter | undefined {
   if (period === "ALL") return undefined;
-  const { year, month, day } = indiaNowParts();
-  // IST is UTC+05:30 (330 minutes)
-  const IST_OFFSET_MS = 330 * 60_000;
-  const todayStartIst = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS);
-  const tomorrowStartIst = new Date(todayStartIst.getTime() + 86_400_000);
+  const { todayStart, tomorrowStart, monthStart } = indiaDateRange();
 
   if (period === "TODAY") {
-    return { gte: todayStartIst, lt: tomorrowStartIst };
+    return { gte: todayStart, lt: tomorrowStart };
   }
   if (period === "WEEK") {
-    return { gte: new Date(todayStartIst.getTime() - 6 * 86_400_000), lt: tomorrowStartIst };
+    return { gte: new Date(todayStart.getTime() - 6 * 86_400_000), lt: tomorrowStart };
   }
   if (period === "MONTH") {
-    const monthStartIst = new Date(Date.UTC(year, month - 1, 1) - IST_OFFSET_MS);
-    return { gte: monthStartIst, lt: tomorrowStartIst };
+    return { gte: monthStart, lt: tomorrowStart };
   }
   return undefined;
 }

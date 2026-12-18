@@ -1,25 +1,30 @@
 package com.schooldb.mobile.admin
 
-import com.schooldb.mobile.ui.WorkspaceFilterChip
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,21 +42,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.GraduationCap
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.ConnectionStateScreen
-import com.schooldb.mobile.ui.WorkspaceOptionPicker
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -249,6 +263,39 @@ internal fun AdminRecordScreen(
     }
 }
 
+private fun examClassSortKey(name: String): Pair<Int, String> {
+    val norm = name.trim().uppercase(Locale.ENGLISH).replace(Regex("[\\s_-]+"), "")
+    val rank = when (norm) {
+        "PLAYGROUP", "PG", "NURSERY", "NUR" -> 0
+        "PREKG", "PKG", "PP1" -> 1
+        "LKG", "KG1", "LOWERKG" -> 2
+        "UKG", "KG2", "UPPERKG", "PP2" -> 3
+        "I", "1", "CLASS1", "GRADE1" -> 11
+        "II", "2", "CLASS2", "GRADE2" -> 12
+        "III", "3", "CLASS3", "GRADE3" -> 13
+        "IV", "4", "CLASS4", "GRADE4" -> 14
+        "V", "5", "CLASS5", "GRADE5" -> 15
+        "VI", "6", "CLASS6", "GRADE6" -> 16
+        "VII", "7", "CLASS7", "GRADE7" -> 17
+        "VIII", "8", "CLASS8", "GRADE8" -> 18
+        "IX", "9", "CLASS9", "GRADE9" -> 19
+        "X", "10", "CLASS10", "GRADE10" -> 20
+        "XI", "11", "CLASS11", "GRADE11" -> 21
+        "XII", "12", "CLASS12", "GRADE12" -> 22
+        else -> 50
+    }
+    return rank to norm
+}
+
+private val ExamSubjectPalette = listOf(
+    Color(0xFF4F46E5),
+    Color(0xFF0284C7),
+    Color(0xFF059669),
+    Color(0xFF7C3AED),
+    Color(0xFFD97706),
+    Color(0xFFE11D48),
+)
+
 @Composable
 private fun AdminExamRecord(
     exam: JSONObject,
@@ -261,12 +308,26 @@ private fun AdminExamRecord(
     val id = exam.recordText("id")
     val path = "api/v1/exams/$id"
     val status = exam.recordText("status")
-    val schedules = exam.records("schedules")
-    val classes = schedules.mapNotNull { row ->
-        row.optJSONObject("class")?.let { it.recordText("id") to it.recordText("name") }
-    }.distinctBy { it.first }
+    val schedules = remember(exam) {
+        exam.records("schedules").sortedWith(
+            compareBy<JSONObject>(
+                { it.recordText("examDate") },
+                { examClassSortKey(it.recordName("class")).first },
+                { examClassSortKey(it.recordName("class")).second },
+                { it.recordText("startTime") },
+                { it.recordName("subject") },
+            ),
+        )
+    }
+    val classes = remember(schedules) {
+        schedules.mapNotNull { row ->
+            row.optJSONObject("class")?.let { it.recordText("id") to it.recordText("name") }
+        }.distinctBy { it.first }
+            .sortedWith(compareBy({ examClassSortKey(it.second).first }, { examClassSortKey(it.second).second }))
+    }
     var tab by rememberSaveable(id) { mutableStateOf("Timetable") }
-    var classId by rememberSaveable(id) { mutableStateOf("") }
+    var timetableClassId by rememberSaveable(id) { mutableStateOf(classes.firstOrNull()?.first.orEmpty()) }
+    var perfClassId by rememberSaveable(id) { mutableStateOf(classes.firstOrNull()?.first.orEmpty()) }
     var subjectId by rememberSaveable(id) { mutableStateOf("") }
     var data by remember(id) { mutableStateOf<JSONObject?>(null) }
     var loading by remember(id) { mutableStateOf(false) }
@@ -277,13 +338,20 @@ private fun AdminExamRecord(
     var revision by remember(id) { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
 
-    LaunchedEffect(id, tab, classId, status, revision) {
+    LaunchedEffect(classes) {
+        if (perfClassId.isBlank() && classes.isNotEmpty()) {
+            perfClassId = classes.first().first
+        }
+    }
+
+    LaunchedEffect(id, tab, perfClassId, status, revision) {
         data = null
         error = null
         val endpoint = when {
-            tab == "Performance" && classId.isNotBlank() ->
-                "$path/subject-performance?classId=${android.net.Uri.encode(classId)}"
+            tab == "Performance" && perfClassId.isNotBlank() ->
+                "$path/subject-performance?classId=${android.net.Uri.encode(perfClassId)}"
             tab == "Publish review" && canPublish && status == "PUBLISHED" -> "$path/publish-checklist"
             else -> return@LaunchedEffect
         }
@@ -311,8 +379,12 @@ private fun AdminExamRecord(
         AlertDialog(
             onDismissRequest = { if (!saving) publishStatus = null },
             title = { Text("$action?") },
-            text = { Text(if (publishingResults) "Students and families will be able to view these results."
-                else "Students and families will be able to view this exam schedule.") },
+            text = {
+                Text(
+                    if (publishingResults) "Students and families will be able to view these results."
+                    else "Students and families will be able to view this exam schedule.",
+                )
+            },
             confirmButton = {
                 Button(enabled = !saving, onClick = {
                     saving = true
@@ -336,89 +408,301 @@ private fun AdminExamRecord(
         )
     }
 
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val statusColor = when (status) {
+        "COMPLETED" -> Color(0xFF059669)
+        "PUBLISHED" -> AdminWebIndigo
+        "DRAFT" -> Color(0xFFD97706)
+        "CANCELLED" -> Color(0xFFE11D48)
+        else -> Color(0xFF64748B)
+    }
+    val statusLabel = when (status) {
+        "COMPLETED" -> "Results published"
+        "PUBLISHED" -> "Scheduled"
+        else -> recordStatus(status)
+    }
+
+    val filteredSchedules = remember(schedules, timetableClassId) {
+        if (timetableClassId.isBlank()) schedules
+        else schedules.filter { it.optJSONObject("class")?.recordText("id") == timetableClassId }
+    }
+
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Compact Exam Hero Card
         item {
-            RecordFields(exam.recordText("name"), listOf(
-                "Academic year" to exam.recordName("academicYear"),
-                "Status" to when (status) {
-                    "COMPLETED" -> "Results published"
-                    "PUBLISHED" -> "Scheduled"
-                    else -> recordStatus(status)
-                },
-            ), hero = true)
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val options = listOf("Timetable", "Performance") +
-                    if (canPublish && status == "PUBLISHED") listOf("Publish review") else emptyList()
-                options.forEach { name ->
-                    WorkspaceFilterChip(selected = tab == name, onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        tab = name
-                    }, label = { Text(name) })
+            AdminCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            exam.recordText("name"),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        ExamPill(text = statusLabel, accent = statusColor, isLight = isLight)
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val yearName = exam.recordName("academicYear")
+                        if (yearName.isNotBlank()) {
+                            ExamPill(text = yearName, accent = AdminWebIndigo, isLight = isLight)
+                        }
+                        Text(
+                            "${schedules.size} schedules · ${classes.size} classes",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
-        if (loading || saving) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        error?.let { message -> item {
-            Text(message, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { revision++ }) { Text("Reload review") }
-        } }
-        when (tab) {
-            "Timetable" -> {
-                if (canPublish && status in setOf("DRAFT", "PUBLISHED")) item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            addSchedule = true
-                        }, shape = RoundedCornerShape(14.dp)) { Text("Add schedule") }
-                        if (status == "DRAFT" && schedules.isNotEmpty()) {
-                            TextButton(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                publishStatus = "PUBLISHED"
-                            }) { Text("Publish timetable") }
+
+        // Sleek segmented tab bar
+        item {
+            val options = listOf("Timetable", "Performance") +
+                if (canPublish && status == "PUBLISHED") listOf("Publish review") else emptyList()
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.35f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    options.forEach { name ->
+                        val selected = tab == name
+                        Surface(
+                            onClick = {
+                                if (!selected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (name == "Performance" && timetableClassId.isNotBlank()) {
+                                        perfClassId = timetableClassId
+                                    }
+                                    tab = name
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(11.dp),
+                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            shadowElevation = if (selected) 1.dp else 0.dp,
+                        ) {
+                            Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                Text(
+                                    name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) AdminWebIndigo else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
-                if (schedules.isEmpty()) item { Text("No schedules have been added.") }
-                items(schedules, key = { it.recordText("id") }) { schedule ->
-                    RecordFields(schedule.recordName("subject"), listOf(
-                        "Class" to listOf(schedule.recordName("class"), schedule.recordName("section")).filter(String::isNotBlank).joinToString(" · "),
-                        "Exam date" to shortDate(schedule.recordText("examDate")),
-                        "Time" to listOf(schedule.recordText("startTime"), schedule.recordText("endTime")).filter(String::isNotBlank).joinToString(" – "),
-                        "Assessment" to if (schedule.recordText("assessmentType") == "GRADE") "Grade" else "${schedule.recordText("maxMarks")} marks",
-                    ))
+            }
+        }
+
+        if (loading || saving) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        error?.let { message ->
+            item {
+                AdminCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { revision++ }) { Text("Reload") }
+                    }
                 }
             }
-            "Performance" -> {
-                if (classes.isEmpty()) item { Text("Add an exam schedule to open class performance.") }
-                else item {
-                    WorkspaceOptionPicker("Class", classId, classes, modifier = Modifier.fillMaxWidth(),
-                        onSelect = { classId = it; subjectId = "" }, placeholder = "Select class")
+        }
+
+        when (tab) {
+            "Timetable" -> {
+                // Sorted horizontal Class filter pills
+                if (classes.isNotEmpty()) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ExamClassChip(
+                                label = "All (${schedules.size})",
+                                selected = timetableClassId.isBlank(),
+                                isLight = isLight,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    timetableClassId = ""
+                                },
+                            )
+                            classes.forEach { (cId, cName) ->
+                                ExamClassChip(
+                                    label = cName,
+                                    selected = timetableClassId == cId,
+                                    isLight = isLight,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        timetableClassId = cId
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
+
+                if (canPublish && status in setOf("DRAFT", "PUBLISHED")) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    addSchedule = true
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AdminWebIndigo, contentColor = Color.White),
+                            ) {
+                                Icon(Lucide.Plus, null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Add schedule", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (status == "DRAFT" && schedules.isNotEmpty()) {
+                                TextButton(onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    publishStatus = "PUBLISHED"
+                                }) { Text("Publish timetable", fontWeight = FontWeight.SemiBold) }
+                            }
+                        }
+                    }
+                }
+
+                if (filteredSchedules.isEmpty()) {
+                    item {
+                        AdminCard(Modifier.fillMaxWidth()) {
+                            Text(
+                                "No schedules for this class.",
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                items(filteredSchedules, key = { it.recordText("id") }) { schedule ->
+                    ExamTimetableCard(schedule = schedule, showClassBadge = timetableClassId.isBlank(), isLight = isLight)
+                }
+            }
+
+            "Performance" -> {
+                if (classes.isEmpty()) {
+                    item {
+                        AdminCard(Modifier.fillMaxWidth()) {
+                            Text(
+                                "Add an exam schedule to open class performance.",
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    // Sorted horizontal Class selector pills
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            classes.forEach { (cId, cName) ->
+                                ExamClassChip(
+                                    label = cName,
+                                    selected = perfClassId == cId,
+                                    isLight = isLight,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        perfClassId = cId
+                                        subjectId = ""
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
                 val subjects = data?.records("subjects").orEmpty()
                 if (subjects.isNotEmpty()) {
+                    // Compact horizontal Subject filter pills
                     item {
-                        WorkspaceOptionPicker("Subject", subjectId, listOf("" to "All subjects") +
-                            subjects.map { it.recordText("id") to it.recordText("name") }, modifier = Modifier.fillMaxWidth(),
-                            onSelect = { subjectId = it }, placeholder = "All subjects")
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ExamClassChip(
+                                label = "All subjects (${subjects.size})",
+                                selected = subjectId.isBlank(),
+                                isLight = isLight,
+                                accent = Color(0xFF0284C7),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    subjectId = ""
+                                },
+                            )
+                            subjects.forEach { sub ->
+                                val sId = sub.recordText("id")
+                                ExamClassChip(
+                                    label = sub.recordText("name"),
+                                    selected = subjectId == sId,
+                                    isLight = isLight,
+                                    accent = Color(0xFF0284C7),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        subjectId = sId
+                                    },
+                                )
+                            }
+                        }
                     }
+
                     items(subjects.filter { subjectId.isBlank() || it.recordText("id") == subjectId }, key = { it.recordText("id") }) { subject ->
-                        RecordFields(subject.recordText("name"), listOf(
-                            "Average" to subject.percent("averagePercentage"),
-                            "Pass rate" to subject.percent("passRate"),
-                            "Passed" to subject.recordText("passedStudents"),
-                            "Need review" to subject.recordText("failedStudents"),
-                            "Pending" to subject.recordText("pendingStudents"),
-                        ))
+                        ExamPerformanceCard(subject = subject, isLight = isLight)
                     }
+
                     val students = data?.records("students").orEmpty()
                     val support = students.filter { student ->
-                        student.records("results").any { cell -> (subjectId.isBlank() || cell.recordText("subjectId") == subjectId) &&
-                            cell.recordText("status") in setOf("FAIL", "ABSENT", "PENDING") }
+                        student.records("results").any { cell ->
+                            (subjectId.isBlank() || cell.recordText("subjectId") == subjectId) &&
+                                cell.recordText("status") in setOf("FAIL", "ABSENT", "PENDING")
+                        }
                     }
-                    item { AdminHeading("Students needing review") }
-                    if (support.isEmpty()) item { Text("No failed, absent, or pending entries in this view.") }
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Students needing review", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            if (support.isNotEmpty()) {
+                                ExamPill(text = "${support.size}", accent = Color(0xFFE11D48), isLight = isLight)
+                            }
+                        }
+                    }
+                    if (support.isEmpty()) {
+                        item {
+                            AdminCard(Modifier.fillMaxWidth()) {
+                                Text(
+                                    "No failed, absent, or pending entries in this view.",
+                                    modifier = Modifier.padding(14.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     items(support, key = { it.recordText("studentId") }) { student ->
                         val subjectNames = subjects.associate { it.recordText("id") to it.recordText("name") }
                         val review = student.records("results").filter { cell ->
@@ -429,8 +713,19 @@ private fun AdminExamRecord(
                         }
                         RecordStudent(student.recordText("fullName"), review, student.recordText("studentId"), onStudent)
                     }
-                } else if (data != null) item { Text("No assessment data for this class.") }
+                } else if (data != null) {
+                    item {
+                        AdminCard(Modifier.fillMaxWidth()) {
+                            Text(
+                                "No assessment data for this class.",
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
+
             "Publish review" -> data?.let { checklist ->
                 val expected = checklist.optInt("expectedCount")
                 val missing = checklist.optInt("missingCount")
@@ -448,14 +743,217 @@ private fun AdminExamRecord(
                     ))
                 }
                 item {
-                    if (expected > 0 && missing == 0) Button(enabled = !saving && !loading, onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        publishStatus = "COMPLETED"
-                    }, shape = RoundedCornerShape(14.dp)) { Text("Publish results") }
-                    else Text("Complete missing entries before publishing.")
+                    if (expected > 0 && missing == 0) Button(
+                        enabled = !saving && !loading,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            publishStatus = "COMPLETED"
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text("Publish results") }
+                    else Text("Complete missing entries before publishing.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExamTimetableCard(schedule: JSONObject, showClassBadge: Boolean, isLight: Boolean) {
+    val subject = schedule.recordName("subject").ifBlank { "Subject" }
+    val classLabel = listOf(schedule.recordName("class"), schedule.recordName("section"))
+        .filter(String::isNotBlank).joinToString(" · ")
+    val isoDate = schedule.recordText("examDate").take(10)
+    val parsedDate = runCatching { LocalDate.parse(isoDate) }.getOrNull()
+    val dayNum = parsedDate?.dayOfMonth?.toString()?.padStart(2, '0') ?: "—"
+    val monthShort = parsedDate?.format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH))?.uppercase(Locale.ENGLISH) ?: ""
+    val timeRange = listOf(schedule.recordText("startTime"), schedule.recordText("endTime"))
+        .filter(String::isNotBlank).joinToString(" – ")
+    val assessment = if (schedule.recordText("assessmentType") == "GRADE") "Grade" else "${schedule.recordText("maxMarks")} marks"
+    val accent = ExamSubjectPalette[abs(subject.hashCode()) % ExamSubjectPalette.size]
+
+    AdminCard(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = accent.copy(alpha = if (isLight) 0.10f else 0.22f),
+                modifier = Modifier.width(48.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        dayNum,
+                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                    )
+                    if (monthShort.isNotBlank()) {
+                        Text(
+                            monthShort,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+            }
+
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    subject,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (showClassBadge && classLabel.isNotBlank()) {
+                        ExamPill(text = classLabel, accent = accent, isLight = isLight)
+                    }
+                    if (timeRange.isNotBlank()) {
+                        Text(
+                            timeRange,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (parsedDate != null) {
+                        Text(
+                            parsedDate.format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            ExamPill(text = assessment, accent = Color(0xFF64748B), isLight = isLight)
+        }
+    }
+}
+
+@Composable
+private fun ExamPerformanceCard(subject: JSONObject, isLight: Boolean) {
+    val name = subject.recordText("name")
+    val avgPct = subject.optDouble("averagePercentage").takeIf { it.isFinite() } ?: 0.0
+    val passPct = subject.optDouble("passRate").takeIf { it.isFinite() } ?: 0.0
+    val passed = subject.optInt("passedStudents")
+    val failed = subject.optInt("failedStudents")
+    val pending = subject.optInt("pendingStudents")
+    val tone = when {
+        passPct >= 85.0 -> Color(0xFF059669)
+        passPct >= 65.0 -> Color(0xFFD97706)
+        else -> Color(0xFFE11D48)
+    }
+
+    AdminCard(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    name,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Avg ${formatPercent(avgPct)}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    ExamPill(text = "${formatPercent(passPct)} pass", accent = tone, isLight = isLight)
+                }
+            }
+
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(tone.copy(alpha = if (isLight) 0.14f else 0.24f)),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth((passPct / 100.0).toFloat().coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(tone),
+                )
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExamPill(text = "$passed passed", accent = Color(0xFF059669), isLight = isLight)
+                ExamPill(
+                    text = "$failed review",
+                    accent = if (failed > 0) Color(0xFFE11D48) else Color(0xFF64748B),
+                    isLight = isLight,
+                )
+                if (pending > 0) {
+                    ExamPill(text = "$pending pending", accent = Color(0xFFD97706), isLight = isLight)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExamClassChip(
+    label: String,
+    selected: Boolean,
+    isLight: Boolean,
+    accent: Color = AdminWebIndigo,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(11.dp),
+        color = if (selected) accent else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (selected) accent else AdminWebBorder),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ExamPill(text: String, accent: Color, isLight: Boolean) {
+    Surface(
+        shape = RoundedCornerShape(7.dp),
+        color = accent.copy(alpha = if (isLight) 0.10f else 0.22f),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            maxLines = 1,
+        )
     }
 }
 

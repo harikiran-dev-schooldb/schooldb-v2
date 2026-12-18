@@ -1,29 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-
-function startOfDay(date: Date) {
-  const result = new Date(date);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function endOfDay(date: Date) {
-  const result = new Date(date);
-  result.setHours(23, 59, 59, 999);
-  return result;
-}
-
-function startOfMonth(date: Date) {
-  const result = new Date(date.getFullYear(), date.getMonth(), 1);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function startOfPreviousMonth(date: Date) {
-  const result = new Date(date.getFullYear(), date.getMonth() - 1, 1);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
+import { indiaDateRange } from "./fee-date-range";
 
 function money(value: unknown) {
   return Number(value ?? 0);
@@ -40,11 +17,11 @@ export function feePaymentAcademicYearFilter(academicYearId?: string): Prisma.Fe
 
 export async function getFeeCollectionTotals(schoolId: string, academicYearId: string, now = new Date()) {
   const where = { schoolId, status: "SUCCESS" as const, ...feePaymentAcademicYearFilter(academicYearId) };
-  const end = endOfDay(now);
+  const { todayStart, tomorrowStart, monthStart } = indiaDateRange(now);
   const [today, month] = await Promise.all([
-    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: startOfDay(now), lte: end } },
+    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: todayStart, lt: tomorrowStart } },
       _sum: { amount: true }, _count: { id: true } }),
-    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: startOfMonth(now), lte: end } },
+    prisma.feePayment.aggregate({ where: { ...where, paymentDate: { gte: monthStart, lt: tomorrowStart } },
       _sum: { amount: true }, _count: { id: true } }),
   ]);
   return {
@@ -78,11 +55,7 @@ export async function getFeeDashboard(
   };
 
   const now = new Date();
-  const todayStart = startOfDay(now);
-  const todayEnd = endOfDay(now);
-  const monthStart = startOfMonth(now);
-  const previousMonthStart = startOfPreviousMonth(now);
-  const previousMonthEnd = new Date(monthStart.getTime() - 1);
+  const { dateUtc: todayStart, tomorrowStart: todayEnd, monthStart, previousMonthStart } = indiaDateRange(now);
 
   const [
     collectionTotals,
@@ -117,7 +90,7 @@ export async function getFeeDashboard(
         schoolId,
         status: "SUCCESS",
         ...academicYearPaymentFilter,
-        paymentDate: { gte: monthStart, lte: todayEnd },
+        paymentDate: { gte: monthStart, lt: todayEnd },
       },
       _sum: { amount: true },
       _count: { id: true },
@@ -150,7 +123,7 @@ export async function getFeeDashboard(
         schoolId,
         status: "SUCCESS",
         ...academicYearPaymentFilter,
-        paymentDate: { gte: previousMonthStart, lte: previousMonthEnd },
+        paymentDate: { gte: previousMonthStart, lt: monthStart },
       },
       _sum: { amount: true },
       _count: { id: true },
@@ -159,7 +132,7 @@ export async function getFeeDashboard(
       where: {
         schoolId,
         status: "POSTED",
-        expenseDate: { gte: monthStart, lte: todayEnd },
+        expenseDate: { gte: monthStart, lt: todayEnd },
       },
       _sum: { amount: true },
       _count: { id: true },
