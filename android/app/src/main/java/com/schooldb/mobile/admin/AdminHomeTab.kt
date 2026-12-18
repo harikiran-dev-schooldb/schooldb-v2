@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -134,16 +133,11 @@ internal fun AdminHomeTab(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.Transparent,
+                color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Box(
-                    Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
-                    ),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Surface(
                                 modifier = Modifier.size(44.dp),
@@ -170,8 +164,8 @@ internal fun AdminHomeTab(
                                 enabled = !state.loading,
                                 modifier = Modifier.size(38.dp),
                                 shape = CircleShape,
-                                color = Color.White,
-                                border = BorderStroke(1.dp, Color(0xFFDDE3F5)),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(Lucide.RefreshCw, "Refresh dashboard", modifier = Modifier.size(17.dp),
@@ -199,7 +193,6 @@ internal fun AdminHomeTab(
                                 dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
                                 onClick = { onSection("fees") })
                         }
-                    }
                 }
             }
         }
@@ -389,8 +382,8 @@ private fun DashboardValue(
             },
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            color = Color.White.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) { content() }
     } else {
         Column(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))

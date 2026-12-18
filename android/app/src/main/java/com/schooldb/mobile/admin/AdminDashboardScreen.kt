@@ -577,10 +577,10 @@ private fun AdminWorkspaceContent(
     var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
     fun openModule(section: String, filter: String = "") {
         destinationFilter = filter
-        if (section == "students" && filter.isBlank()) {
-            selectedSection = null
-            selectedTab = "Students"
-        } else selectedSection = section
+        selectedSection = section
+    }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == "Students" || selectedTab == "Queries") selectedTab = "More"
     }
     BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || recordId != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
         when {
@@ -727,10 +727,9 @@ private fun AdminWorkspaceContent(
             PremiumAdminNavigation(
                 selectedTab = selectedTab,
                 showReports = hasReports,
-                showStudents = "STUDENTS" in school.staffModules,
-                showQueries = "SUPPORT" in school.staffModules,
+                showAttendance = "ATTENDANCE" in school.staffModules,
+                showFees = "FEES" in school.staffModules,
                 homeBadge = state.dashboard?.unreadAnnouncements ?: 0,
-                queriesBadge = state.dashboard?.let { it.openTickets + it.inProgressTickets } ?: 0,
                 onSelect = { selectedTab = it },
             )
         },
@@ -740,9 +739,9 @@ private fun AdminWorkspaceContent(
                 schoolName = school.schoolName,
                 schoolLogoUrl = school.schoolLogoUrl,
                 title = when (selectedTab) {
-                    "Students" -> "Students"
+                    "Attendance" -> "Attendance"
+                    "Fees" -> "Fees"
                     "Reports" -> "Reports"
-                    "Queries" -> "Queries"
                     "More" -> "School Tools"
                     else -> when (school.role) {
                         "ACCOUNTANT" -> "Accounts Overview"
@@ -815,15 +814,19 @@ private fun AdminWorkspaceContent(
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = { showSignOutConfirmation = true },
                 )
-            } else if (tab == "Students" && "STUDENTS" in school.staffModules) {
+            } else if (tab in setOf("Attendance", "Fees") &&
+                (if (tab == "Attendance") "ATTENDANCE" else "FEES") in school.staffModules) {
+                val section = if (tab == "Attendance") "attendance" else "fees"
                 AdminSectionScreen(
-                    "students", canUnlockAttendance = false, onBack = { selectedTab = "Home" },
-                    onTicket = {}, onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
-                    stateKey = "$pageScope:section:students", embedded = true, modifier = Modifier.padding(padding),
+                    section, canUnlockAttendance = school.canUnlockAttendance,
+                    onBack = { selectedTab = "Home" }, onTicket = { selectedTicket = it },
+                    onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
+                    stateKey = "$pageScope:section:$section", embedded = true,
+                    modifier = Modifier.padding(padding),
+                    dashboard = state.dashboard,
+                    onRecord = { kind, id -> recordSection = kind; recordId = id },
                     canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
                 )
-            } else if (tab == "Queries" && !hasDashboard && "SUPPORT" in school.staffModules) {
-                LaunchedEffect(Unit) { openModule("queries"); selectedTab = "Home" }
             } else if (dashboard == null && state.loading) {
                 AdminDashboardSkeleton(Modifier.padding(padding))
             } else if (dashboard == null) {
@@ -832,9 +835,6 @@ private fun AdminWorkspaceContent(
                     onRetry = viewModel::refresh,
                     modifier = Modifier.padding(padding),
                 )
-            } else if (tab == "Queries") {
-                QueriesTab(dashboard, Modifier.padding(padding),
-                    onTicket = { selectedTicket = it }, onAllQueries = { openModule("queries") })
             } else {
                 AdminHomeTab(
                     school = school,
@@ -843,7 +843,7 @@ private fun AdminWorkspaceContent(
                     modifier = Modifier.padding(padding),
                     onSection = { openModule(it) },
                     onQueue = { section, filter -> openModule(section, filter) },
-                    onQueries = { selectedTab = "Queries" },
+                    onQueries = { openModule("queries") },
                     onTicket = { selectedTicket = it },
                     onAnnouncements = { showAnnouncements = true },
                     onRefresh = { viewModel.refresh(forceRefresh = true) },
@@ -902,28 +902,27 @@ private data class AdminNavDestination(
 private fun PremiumAdminNavigation(
     selectedTab: String,
     showReports: Boolean,
-    showStudents: Boolean,
-    showQueries: Boolean,
+    showAttendance: Boolean,
+    showFees: Boolean,
     homeBadge: Int,
-    queriesBadge: Int,
     onSelect: (String) -> Unit,
 ) {
     val items = listOf(
         AdminNavDestination("Home", "Home", Lucide.House),
-        AdminNavDestination("Students", "Students", Lucide.GraduationCap),
+        AdminNavDestination("Attendance", "Attendance", Lucide.CalendarCheck),
+        AdminNavDestination("Fees", "Fees", Lucide.WalletCards),
         AdminNavDestination("Reports", "Reports", Lucide.ChartNoAxesColumnIncreasing),
-        AdminNavDestination("Queries", "Queries", Lucide.MessageSquareText),
         AdminNavDestination("More", "More", Lucide.LayoutGrid),
     ).filter { item ->
         when (item.key) {
             "Reports" -> showReports
-            "Students" -> showStudents
-            "Queries" -> showQueries
+            "Attendance" -> showAttendance
+            "Fees" -> showFees
             else -> true
         }
     }
     WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, when (it.key) { "Home" -> homeBadge; "Queries" -> queriesBadge; else -> 0 }) },
+        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, if (it.key == "Home") homeBadge else 0) },
         selected = selectedTab, onSelect = onSelect,
     )
 }
@@ -1451,7 +1450,7 @@ private fun MoreTab(
         AdminTool("Student health", "FRONT OFFICE", "Review clinic visits", Lucide.Activity, "health", listOf(AdminWebTint, AdminWebIndigo)),
         AdminTool("Student pickup", "FRONT OFFICE", "Review authorized pickups", Lucide.Bus, "pickup", listOf(AdminWebTint, AdminWebIndigo)),
         AdminTool("Maintenance tickets", "FRONT OFFICE", "Review facility issues", Lucide.CircleAlert, "maintenance", listOf(AdminWebTint, AdminWebIndigo)),
-        AdminTool("Parent queries", "SUPPORT", "Review parent and school support requests", Lucide.MessageSquareText, "queries", listOf(AdminWebTint, AdminWebIndigo)),
+        AdminTool("Queries", "SUPPORT", "Review parent and school support requests", Lucide.MessageSquareText, "queries", listOf(AdminWebTint, AdminWebIndigo)),
     )
     val enabledTools = tools.filter { adminToolAllowed(it.destination, school.staffModules, true) }
     val navigationGroups = listOf(

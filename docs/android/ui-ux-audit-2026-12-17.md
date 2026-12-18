@@ -38,3 +38,7 @@ Checked the linked student's Home, Attendance calendar, Homework, Results, More,
 The emulator provides administrator and student profiles. Teacher pages receive the shared-component and code fixes and compile successfully, but no linked teacher profile is available for authenticated live navigation. Parent-only, accountant-only and receptionist-only behavior cannot be independently verified through these two profiles.
 
 This audit does not establish that every intermittent slowdown is eliminated. Cold network requests, large reports and remote-service latency can still take time; frame samples are emulator observations, not a physical-device benchmark.
+
+## Navigation follow-up — 18 December 2026
+
+The administrator bottom navigation now shows Home, Attendance, Fees, Reports and More, subject to role permissions. Students and Queries remain available from More. Earlier saved Students or Queries tab selection migrates to More. Build 97 contains this navigation change.
