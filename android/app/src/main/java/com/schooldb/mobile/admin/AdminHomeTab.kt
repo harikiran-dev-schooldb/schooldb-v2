@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,7 +45,6 @@ import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.MessageSquareText
-import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.UserRoundPlus
 import com.schooldb.mobile.teacher.MobileContext
 import java.text.NumberFormat
@@ -125,122 +123,132 @@ internal fun AdminHomeTab(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item("overview") {
-            val haptic = LocalHapticFeedback.current
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp,
+                shadowElevation = 1.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(
-                                modifier = Modifier.size(44.dp),
-                                shape = RoundedCornerShape(13.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                shadowElevation = 2.dp,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Lucide.Activity, null, tint = Color.White, modifier = Modifier.size(21.dp))
-                                }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("Your school today", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                val updated = dashboard.dataAsOf?.let(::dashboardTime)
-                                Text(listOfNotNull(dashboard.academicYear ?: "No active academic year", updated)
-                                    .joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onRefresh()
-                                },
-                                enabled = !state.loading,
-                                modifier = Modifier.size(38.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Lucide.RefreshCw, "Refresh dashboard", modifier = Modifier.size(17.dp),
-                                        tint = MaterialTheme.colorScheme.primary)
-                                }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(
+                            modifier = Modifier.size(42.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
                             }
                         }
-                        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
-                        state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (allowed("students")) {
-                                DashboardValue("Students", dashboardNumber(dashboard.students),
-                                    if ("STAFF" in school.staffModules) "${dashboardNumber(dashboard.teachers)} teachers"
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Your school today", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            val updated = dashboard.dataAsOf?.let(::dashboardTime)
+                            Text(
+                                listOfNotNull(dashboard.academicYear ?: "No active academic year", updated).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
+                    state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (allowed("students")) {
+                            DashboardValue(
+                                label = "Students",
+                                value = dashboardNumber(dashboard.students),
+                                detail = if ("STAFF" in school.staffModules) "${dashboardNumber(dashboard.teachers)} teachers"
                                     else if (allowed("classes")) "${dashboardNumber(dashboard.classes)} classes" else null,
-                                    Modifier.weight(1f), onClick = { onSection("students") })
-                            }
-                            if (allowed("attendance")) {
-                                DashboardValue("Attendance today", dashboard.attendance?.percentage?.let(::formatPercent) ?: "—",
-                                    dashboard.attendance?.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" },
-                                    Modifier.weight(1f), onClick = { onSection("attendance") })
-                            }
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSection("students") },
+                            )
                         }
-                        if (allowed("fees")) {
-                            DashboardValue("Collected this month", dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
-                                dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
-                                onClick = { onSection("fees") })
+                        if (allowed("attendance")) {
+                            val pct = dashboard.attendance?.percentage
+                            DashboardValue(
+                                label = "Attendance today",
+                                value = pct?.let(::formatPercent) ?: "Not marked",
+                                detail = when {
+                                    pct != null -> dashboard.attendance?.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" }
+                                    dashboard.unmarkedAttendanceToday > 0 -> "${dashboard.unmarkedAttendanceToday} open registers"
+                                    else -> "No sessions yet"
+                                },
+                                mutedValue = pct == null,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSection("attendance") },
+                            )
                         }
+                    }
+                    if (allowed("fees")) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DashboardValue(
+                                label = "Collected (month)",
+                                value = dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
+                                detail = dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSection("fees") },
+                            )
+                            DashboardValue(
+                                label = "Outstanding",
+                                value = dashboard.collections?.let { formatMoney(it.outstanding) } ?: "—",
+                                detail = dashboard.collections?.let { "${formatPercent(it.efficiency)} collected" },
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSection("fee-collection") },
+                            )
+                        }
+                    }
                 }
             }
         }
 
         item("actions") {
-            DashboardPanel("Action inbox",
+            DashboardPanel(
+                title = "Action inbox",
                 action = "Review".takeIf { allowed("command-centre") },
                 badge = actions.size.takeIf { it > 0 },
-                open = { onSection("command-centre") }) {
-                if (actions.isEmpty()) DashboardNote("No items awaiting review in the dashboard.")
+                open = { onSection("command-centre") },
+            ) {
+                if (actions.isEmpty()) DashboardNote("All caught up — no items awaiting review.")
                 actions.forEachIndexed { index, action ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     AdminActionRow(action.icon, action.label, action.detail, accent = action.accent, onClick = action.open)
                 }
             }
         }
 
-        if (allowed("attendance")) item("attendance") {
-            DashboardPanel("Attendance today", "Open", { onSection("attendance") }) {
+        if (allowed("attendance") && dashboard.attendance?.percentage != null) item("attendance") {
+            DashboardPanel("Attendance breakdown", "Open", { onSection("attendance") }) {
                 val attendance = dashboard.attendance
-                if (attendance?.percentage == null) {
-                    DashboardNote(if (dashboard.attendanceSessionsToday == 0) "No attendance sessions recorded today."
-                        else "${dashboard.attendanceSessionsToday} sessions today. Attendance totals are unavailable.")
-                } else {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LinearProgressIndicator(
-                            progress = { (attendance.percentage / 100).toFloat().coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),
-                        )
-                        Text(attendance.countingRule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Present" to attendance.present, "Absent" to attendance.absent,
-                                "Late" to attendance.late, "Leave" to attendance.leave).forEach { (label, count) ->
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(dashboardNumber(count), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LinearProgressIndicator(
+                        progress = { ((attendance.percentage ?: 0.0) / 100).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
+                    )
+                    Text(attendance.countingRule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Present" to attendance.present, "Absent" to attendance.absent,
+                            "Late" to attendance.late, "Leave" to attendance.leave).forEach { (label, count) ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(dashboardNumber(count), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        if (attendance.topClasses.isNotEmpty()) {
-                            HorizontalDivider()
-                            Text("Top classes today", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            attendance.topClasses.take(3).forEach { row ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                    Text("${row.present}/${row.total} · ${formatPercent(row.percentage)}",
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                    }
+                    if (attendance.topClasses.isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text("Top classes today", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        attendance.topClasses.take(3).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Text("${row.present}/${row.total} · ${formatPercent(row.percentage)}",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -285,28 +293,18 @@ internal fun AdminHomeTab(
             }
         }
 
-        if (allowed("fees")) item("collections") {
-            DashboardPanel("Collections", "Open", { onSection("fees") }) {
-                val collection = dashboard.collections
-                if (collection == null) DashboardNote("Collection totals are unavailable.")
-                else Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DashboardValue("Outstanding balance", formatMoney(collection.outstanding),
-                        "${formatPercent(collection.efficiency)} of payable fees collected")
-                    DashboardValue("Collected today", formatMoney(collection.today))
-                }
-            }
-        }
-
         if (allowed("calendar") && dashboard.upcomingEvents.isNotEmpty()) item("calendar") {
             DashboardPanel("Coming up", "Calendar", { onSection("calendar") }) {
-                dashboard.upcomingEvents.take(3).forEach { event ->
+                dashboard.upcomingEvents.take(3).forEachIndexed { index, event ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     AdminActionRow(Lucide.CalendarDays, event.title, shortDate(event.startDate)) { onSection("calendar") }
                 }
             }
         }
         if (allowed("announcements") && dashboard.announcements.isNotEmpty()) item("announcements") {
             DashboardPanel("Announcements", "View all", onAnnouncements) {
-                dashboard.announcements.take(3).forEach { announcement ->
+                dashboard.announcements.take(3).forEachIndexed { index, announcement ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     AdminActionRow(Lucide.Megaphone, announcement.title,
                         listOfNotNull("Unread".takeUnless { announcement.read }, announcement.target.takeIf { it.isNotBlank() })
                             .joinToString(" · "), onClick = onAnnouncements)
@@ -315,7 +313,8 @@ internal fun AdminHomeTab(
         }
         if (allowed("queries") && dashboard.recentTickets.isNotEmpty()) item("recent-queries") {
             DashboardPanel("Recent queries", "View all", onQueries) {
-                dashboard.recentTickets.take(3).forEach { ticket ->
+                dashboard.recentTickets.take(3).forEachIndexed { index, ticket ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     AdminActionRow(Lucide.MessageSquareText, ticket.subject,
                         "${ticket.number} · ${ticket.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)}") {
                         onTicket(ticket.id)
@@ -359,19 +358,42 @@ private fun DashboardValue(
     value: String,
     detail: String? = null,
     modifier: Modifier = Modifier,
+    mutedValue: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 if (onClick != null) {
                     Icon(Lucide.ArrowRight, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(
+                value,
+                style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+                color = if (mutedValue) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            detail?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
     if (onClick != null) {

@@ -207,7 +207,7 @@ private fun StudentPremiumNavigation(
         StudentNavItem(FamilyTab.MORE, Lucide.LayoutGrid),
     )
     WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.tab, it.tab.label, it.icon, if (it.tab == FamilyTab.MORE) unread else 0) },
+        destinations = items.map { WorkspaceDestination(it.tab, it.tab.label, it.icon, 0) },
         selected = selected, onSelect = onSelect,
     )
 }
@@ -647,29 +647,41 @@ private fun StudentHome(
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-                Text(if (isParent) "YOUR CHILD’S SCHOOL DAY" else "YOUR SCHOOL DAY", color = FamilyIndigo, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp)
-                Text("Hello, $firstName", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 25.sp, letterSpacing = (-.4).sp)
-                Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            }
-        }
         if (dashboard.students.size > 1) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StudentSectionHeading("Children", "Choose whose school space you want to view")
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(dashboard.students, key = { it.id }) { item ->
-                            StudentChip(item, item.id == student.id) { onSelect(item.id) }
-                        }
+                LazyRow(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(dashboard.students, key = { it.id }) { item ->
+                        StudentChip(item, item.id == student.id) { onSelect(item.id) }
                     }
                 }
             }
         }
-        item { StudentHero(student) }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (dashboard.students.size > 1) 0.dp else 12.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Hello, $firstName · ${today.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(student.fullName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Sec $it" }, student.rollNo?.let { "Roll $it" }, student.admissionNo.takeIf(String::isNotBlank)?.let { "Adm $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
         item {
             FamilyTodayPanel(student, state, today, isParent, onOpen = { destination ->
                 when (destination) {
@@ -705,17 +717,7 @@ private fun StudentHome(
                 }
             }
         }
-        item {
-            StudentQuickActions(
-                onOpenAttendance,
-                onOpenHomework,
-                onOpenResults,
-                onOpenFees,
-                onOpenTimetable,
-                onOpenNotifications,
-                isParent,
-            )
-        }
+
         item {
             Column {
                 StudentSectionHeading("At a glance", "A quick view of your progress")
@@ -1410,18 +1412,35 @@ private fun FeesTab(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    DetailList(modifier, dashboard, student, "Fees", state, onSelect, onRefresh, onBack) { details ->
+    val loadedDetails = state.details
+    val canPaySticky = loadedDetails?.workspace?.canPay == true && activeOrder == null
+    val stickySelected = loadedDetails?.fees?.installments
+        ?.filter { it.outstanding > 0 && it.id in selectedIds }
+        .orEmpty()
+    val showStickyCheckout = canPaySticky && stickySelected.isNotEmpty()
+
+    Box(modifier.fillMaxSize()) {
+    DetailList(Modifier.fillMaxSize().padding(bottom = if (showStickyCheckout) 88.dp else 0.dp), dashboard, student, "Fees", state, onSelect, onRefresh, onBack) { details ->
         val canPay = details.workspace?.canPay == true
-        if (!canPay) item { Text("Historical fees are read-only. Contact the school office about earlier balances.", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+        if (!canPay) item { Text("Historical fees are read-only. Contact the school office about earlier balances.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         val outstanding = details.fees.installments.filter { it.outstanding > 0 }
-        val selected = outstanding.filter { it.id in selectedIds }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("Paid", currency(details.fees.paid), "of ${currency(details.fees.payable)}", Modifier.weight(1f))
                 MetricCard("Outstanding", currency(details.fees.outstanding), "remaining balance", Modifier.weight(1f))
             }
         }
         item { Subheading("Installments") }
+        if (canPay && outstanding.isNotEmpty() && activeOrder == null) {
+            item {
+                Text(
+                    "Select installments below to pay online.",
+                    Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
         if (details.fees.installments.isEmpty()) item { EmptyMessage("No fee plan is assigned.") }
         else if (outstanding.isEmpty()) item { EmptyMessage("No outstanding installments.") }
         else items(outstanding, key = { it.id }) { installment ->
@@ -1435,39 +1454,6 @@ private fun FeesTab(
                     }
                 } else null,
             )
-        }
-        if (canPay && outstanding.isNotEmpty()) {
-            item {
-                WorkspacePanel(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = .22f)),
-                ) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Pay fees online", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text(
-                            if (selected.isEmpty()) "Select one or more installments below."
-                            else "${selected.size} selected · ${currency(selected.sumOf { it.outstanding })}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                        )
-                        Button(
-                            onClick = { onStartPayment(selected.map { it.id }) },
-                            enabled = selected.isNotEmpty() && !state.paymentLoading,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                        ) {
-                            if (state.paymentLoading && activeOrder == null) {
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(if (selected.isEmpty()) "Select installments" else "Pay ${currency(selected.sumOf { it.outstanding })} securely")
-                        }
-                        Text("Payments are verified by SchoolDB before balances and receipts change.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                    }
-                }
-            }
         }
         activeOrder?.let { order ->
             item {
@@ -1516,6 +1502,46 @@ private fun FeesTab(
                 PaymentCard(it, dashboard.schoolName, student.fullName)
             }
         }
+    }
+    if (showStickyCheckout) {
+        val totalAmount = stickySelected.sumOf { it.outstanding }
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 8.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${stickySelected.size} selected",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        currency(totalAmount),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Button(
+                    onClick = { onStartPayment(stickySelected.map { it.id }) },
+                    enabled = !state.paymentLoading,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    if (state.paymentLoading) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Pay securely", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
     }
 }
 
@@ -2442,16 +2468,17 @@ private fun TransportTab(
 @Composable
 private fun TransportHero(transport: FamilyTransportAssignment) {
     WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF)),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Route, contentDescription = null, tint = FamilyIndigo)
-                Text("YOUR DAILY JOURNEY", Modifier.padding(start = 8.dp), color = FamilyIndigo, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Outlined.Route, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("YOUR DAILY JOURNEY", Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
-            Text(transport.routeName, Modifier.padding(top = 12.dp), color = Color(0xFF0F172A), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(transport.routeName, Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 listOf(
                     transport.routeCode,
@@ -2462,19 +2489,20 @@ private fun TransportHero(transport: FamilyTransportAssignment) {
                         else -> "Transport assigned"
                     },
                 ).filter(String::isNotBlank).joinToString(" · "),
-                Modifier.padding(top = 6.dp),
-                color = Color(0xFF64748B),
-                fontSize = 12.sp,
+                Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
             )
             WorkspacePanel(
-                Modifier.fillMaxWidth().padding(top = 18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .12f)),
+                Modifier.fillMaxWidth().padding(top = 14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = FamilyIndigo)
+                    Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.padding(start = 10.dp)) {
-                        Text("Boarding stop", color = Color(0xFF64748B), fontSize = 11.sp)
-                        Text(transport.stop.name, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                        Text("Boarding stop", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Text(transport.stop.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -929,7 +929,7 @@ private fun PremiumAdminNavigation(
         }
     }
     WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, if (it.key == "Home") homeBadge else 0) },
+        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, 0) },
         selected = selectedTab, onSelect = onSelect,
     )
 }
@@ -1090,45 +1090,26 @@ private fun ReportsTab(
         return
     }
 
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                shadowElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(
                     Modifier.fillMaxWidth().background(
                         Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)),
                     ),
                 ) {
-                    Row(
-                        Modifier.padding(18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AdminHeading(
-                            report.academicYear,
-                            "${report.from} to ${report.to} · All classes",
-                            Modifier.weight(1f),
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onRetry()
-                            },
-                            enabled = !state.reportLoading,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, AdminWebBorder),
-                        ) {
-                            Icon(Lucide.RefreshCw, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Refresh", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                    AdminHeading(
+                        report.academicYear,
+                        "${report.from} to ${report.to} · All classes",
+                        Modifier.fillMaxWidth().padding(16.dp),
+                    )
                 }
             }
         }
@@ -1194,10 +1175,10 @@ private fun ReportsTab(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, if (decisionExpanded) AdminWebIndigo else AdminWebBorder),
+                    border = BorderStroke(1.dp, if (decisionExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (decisionExpanded) Color(0xFFEEF2FF) else Color.White,
-                        contentColor = AdminWebIndigo,
+                        containerColor = if (decisionExpanded) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
                     ),
                 ) {
                     Text(
@@ -1219,15 +1200,15 @@ private fun ReportsTab(
                 if (report.multiYearTitle.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFEEF2FF),
-                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Text(
                             report.multiYearTitle,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = AdminWebIndigo,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -1326,7 +1307,6 @@ private fun ReportsTab(
             AdminMetric("Overdue library", report.overdueLoans, Modifier.weight(1f))
             AdminMetric("Transport assigned", report.transportAssignments, Modifier.weight(1f))
         } }
-        if (state.reportLoading) item { CircularProgressIndicator() }
         state.reportError?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
     }
 }
@@ -1460,51 +1440,66 @@ private fun MoreTab(
         AdminTool("Queries", "SUPPORT", "Review parent and school support requests", Lucide.MessageSquareText, "queries", listOf(AdminWebTint, AdminWebIndigo)),
     )
     val enabledTools = tools.filter { adminToolAllowed(it.destination, school.staffModules, true) }
-    val navigationGroups = listOf(
-        "Reports & insights" to listOf("command-centre"),
-        "People" to listOf("students", "teachers", "birthdays"),
-        "Admissions" to listOf("admissions"),
-        "Attendance" to listOf("attendance", "leave"),
-        "Fees" to listOf("fees", "fee-collection"),
-        "Timetable" to listOf("timetable"),
-        "Academic setup" to listOf("classes"),
-        "Learning" to listOf("homework", "exams"),
-        "School operations" to listOf("staff", "workflows", "library", "transport", "inventory",
-            "visitors", "health", "pickup", "maintenance"),
-        "Communication" to listOf("announcements", "calendar", "queries"),
+    val coreGroups = listOf(
+        "Academics" to listOf("attendance", "leave", "timetable", "classes", "homework", "exams"),
+        "People & growth" to listOf("students", "teachers", "admissions", "birthdays"),
+        "Finance & insights" to listOf("fees", "fee-collection", "command-centre", "workflows"),
+    )
+    val operationsDestinations = listOf(
+        "announcements", "calendar", "queries", "staff", "library", "transport",
+        "inventory", "visitors", "health", "pickup", "maintenance",
     )
     var search by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     val filteredTools = enabledTools.filter { search.isBlank() || it.label.contains(search.trim(), true) || it.description.contains(search.trim(), true) }
+    fun openDestination(destination: String) {
+        when (destination) {
+            "homework" -> onHomework()
+            "announcements" -> onAnnouncement()
+            else -> onSection(destination)
+        }
+    }
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             OutlinedTextField(
                 value = search, onValueChange = { search = it.take(100) }, modifier = Modifier.fillMaxWidth(),
-                singleLine = true, shape = RoundedCornerShape(16.dp),
+                singleLine = true, shape = RoundedCornerShape(14.dp),
                 placeholder = { Text("Search school tools") },
-                leadingIcon = { Icon(Lucide.Search, contentDescription = null, tint = AdminWebSlate) },
+                leadingIcon = { Icon(Lucide.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 trailingIcon = if (search.isNotEmpty()) {
                     { IconButton(onClick = { search = "" }) { Icon(Lucide.X, contentDescription = "Clear search", modifier = Modifier.size(18.dp)) } }
                 } else null,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedBorderColor = AdminWebIndigo,
-                    unfocusedBorderColor = AdminWebBorder,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
             )
         }
-        navigationGroups.forEach { (group, destinations) ->
+        coreGroups.forEach { (group, destinations) ->
             val entries = destinations.mapNotNull { destination -> filteredTools.firstOrNull { it.destination == destination } }
             if (entries.isNotEmpty()) item(key = group) {
-                AdminToolGroup(group, entries) { destination ->
-                    when (destination) {
-                        "homework" -> onHomework()
-                        "announcements" -> onAnnouncement()
-                        else -> onSection(destination)
+                AdminToolGroup(group, entries, ::openDestination)
+            }
+        }
+        val operationEntries = operationsDestinations.mapNotNull { destination -> filteredTools.firstOrNull { it.destination == destination } }
+        if (operationEntries.isNotEmpty()) item(key = "operations-list") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AdminHeading("Operations & front office", modifier = Modifier.padding(start = 2.dp, top = 8.dp))
+                AdminCard(Modifier.fillMaxWidth()) {
+                    operationEntries.forEachIndexed { index, tool ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        AdminActionRow(
+                            icon = tool.icon,
+                            title = tool.label,
+                            description = tool.description,
+                            accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary,
+                            onClick = { openDestination(tool.destination) },
+                        )
                     }
                 }
             }
@@ -1616,16 +1611,12 @@ private fun AdminAccountActions(
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = if (darkTheme) Color(0xFF121B2A) else Color.White,
-        border = BorderStroke(
-            1.dp,
-            if (darkTheme) Color.White.copy(alpha = .10f) else Color(0xFFD7DFEC),
-        ),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
