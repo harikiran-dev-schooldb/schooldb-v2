@@ -36,6 +36,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +49,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,8 +78,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.ArrowRight
@@ -86,6 +93,13 @@ import com.composables.icons.lucide.X
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -171,8 +185,24 @@ internal data class AdminStudentSection(
 internal data class AdminSectionYear(val id: String, val name: String, val active: Boolean)
 internal data class AdminSectionMetric(val label: String, val value: String)
 
+internal data class AdminAttendanceCalendarDay(
+    val date: String,
+    val status: String,
+    val markedSections: Int,
+    val sessionsCount: Int,
+    val holidayTitle: String? = null,
+    val eventTitle: String? = null,
+)
+
+internal data class AdminAttendanceCalendar(
+    val month: String,
+    val today: String,
+    val totalSections: Int,
+    val days: List<AdminAttendanceCalendarDay>,
+)
+
 private val sectionFilters = mapOf(
-    "attendance" to listOf("ALL" to "All sessions", "TODAY" to "Today", "UNMARKED" to "Unmarked today", "LOCKED" to "Locked", "OPEN" to "Open"),
+    "attendance" to listOf("TODAY" to "Today", "UNMARKED" to "Unmarked", "LOCKED" to "Locked", "OPEN" to "Open"),
     "leave" to listOf("ALL" to "All requests", "PENDING" to "Pending", "APPROVED" to "Approved", "REJECTED" to "Rejected", "CANCELLED" to "Cancelled"),
     "fees" to listOf("ALL" to "All payments", "TODAY" to "Today"),
     "fee-collection" to listOf("ALL" to "All outstanding", "OVERDUE" to "Overdue"),
@@ -195,6 +225,7 @@ internal data class AdminSectionState(
     val actionMessage: String? = null,
     val studentClasses: List<AdminStudentClass> = emptyList(),
     val studentSections: List<AdminStudentSection> = emptyList(),
+    val attendanceCalendar: AdminAttendanceCalendar? = null,
 )
 
 internal class AdminSectionViewModel : ViewModel() {
@@ -214,6 +245,9 @@ internal class AdminSectionViewModel : ViewModel() {
         isRte: String = "",
         status: String = "ALL",
         academicYearId: String = "",
+        fromDate: String = "",
+        toDate: String = "",
+        calendarMonth: String = "",
         forceRefresh: Boolean = false,
     ) {
         loadJob?.cancel()
@@ -221,11 +255,15 @@ internal class AdminSectionViewModel : ViewModel() {
         loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val data = withContext(Dispatchers.IO) {
-                    val parameters = mapOf(
+                    val paramMap = linkedMapOf(
                         "section" to section, "page" to page.toString(), "q" to query.trim(), "period" to period,
                         "classId" to classId, "sectionId" to sectionId, "gender" to gender, "isRte" to isRte,
                         "status" to status, "academicYearId" to academicYearId,
-                    ).entries.joinToString("&") { (key, value) ->
+                    )
+                    if (fromDate.isNotBlank()) paramMap["fromDate"] = fromDate
+                    if (toDate.isNotBlank()) paramMap["toDate"] = toDate
+                    if (calendarMonth.isNotBlank()) paramMap["calendarMonth"] = calendarMonth
+                    val parameters = paramMap.entries.joinToString("&") { (key, value) ->
                         "$key=${URLEncoder.encode(value, StandardCharsets.UTF_8.toString())}"
                     }
                     api.get("api/v1/mobile/admin/sections?$parameters",
@@ -234,6 +272,25 @@ internal class AdminSectionViewModel : ViewModel() {
                 val items = data.getJSONArray("rows")
                 val classes = data.optJSONArray("classes")
                 val sections = data.optJSONArray("sections")
+                val parsedCalendar = data.optJSONObject("calendar")?.let { cal ->
+                    val calDays = cal.optJSONArray("days")
+                    AdminAttendanceCalendar(
+                        month = cal.optString("month"),
+                        today = cal.optString("today"),
+                        totalSections = cal.optInt("totalSections"),
+                        days = if (calDays == null) emptyList() else (0 until calDays.length()).map { idx ->
+                            val d = calDays.getJSONObject(idx)
+                            AdminAttendanceCalendarDay(
+                                date = d.optString("date"),
+                                status = d.optString("status"),
+                                markedSections = d.optInt("markedSections"),
+                                sessionsCount = d.optInt("sessionsCount"),
+                                holidayTitle = d.optString("holidayTitle").takeUnless { d.isNull("holidayTitle") || it.isBlank() },
+                                eventTitle = d.optString("eventTitle").takeUnless { d.isNull("eventTitle") || it.isBlank() },
+                            )
+                        },
+                    )
+                }
                 mutableState.update { current -> current.copy(
                     rows = (0 until items.length()).map { index ->
                         val item = items.getJSONObject(index)
@@ -279,6 +336,7 @@ internal class AdminSectionViewModel : ViewModel() {
                                 item.optString("classId"),
                             )
                         },
+                    attendanceCalendar = parsedCalendar ?: current.attendanceCalendar,
                 ) }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -405,7 +463,17 @@ internal fun AdminSectionScreen(
     var studentSectionId by rememberSaveable(section) { mutableStateOf("") }
     var studentGender by rememberSaveable(section) { mutableStateOf("") }
     var studentRte by rememberSaveable(section) { mutableStateOf("") }
-    var statusFilter by rememberSaveable(section) { mutableStateOf(initialStatus.ifBlank { if (section == "calendar") "UPCOMING" else "ALL" }) }
+    val defaultStatus = when (section) {
+        "calendar" -> "UPCOMING"
+        "attendance" -> "TODAY"
+        else -> "ALL"
+    }
+    val todayIso = LocalDate.now().toString()
+    var statusFilter by rememberSaveable(section) { mutableStateOf(initialStatus.ifBlank { defaultStatus }) }
+    var fromDate by rememberSaveable(section) { mutableStateOf(todayIso) }
+    var toDate by rememberSaveable(section) { mutableStateOf(todayIso) }
+    var calendarMonth by rememberSaveable(section) { mutableStateOf(YearMonth.now().toString()) }
+    var activeDatePicker by rememberSaveable(section) { mutableStateOf<String?>(null) }
     var academicYearId by rememberSaveable(section) { mutableStateOf("") }
     var requestedPage by rememberSaveable(section) { mutableStateOf(1) }
     var birthdayPeriod by rememberSaveable(section) { mutableStateOf("TODAY") }
@@ -419,13 +487,58 @@ internal fun AdminSectionScreen(
     val period = if (section == "birthdays") birthdayPeriod else ""
     fun load(force: Boolean = false) = viewModel.load(
         section, requestedPage, query, period, studentClassId, studentSectionId, studentGender, studentRte,
-        status = statusFilter, academicYearId = academicYearId, forceRefresh = force,
+        status = statusFilter,
+        academicYearId = academicYearId,
+        fromDate = if (section == "attendance") fromDate else "",
+        toDate = if (section == "attendance") toDate else "",
+        calendarMonth = if (section == "attendance") calendarMonth else "",
+        forceRefresh = force,
     )
     BackHandler(enabled = !embedded, onBack = onBack)
     LaunchedEffect(section, query, period, studentClassId, studentSectionId, studentGender, studentRte,
-        statusFilter, academicYearId, requestedPage) {
+        statusFilter, academicYearId, fromDate, toDate, calendarMonth, requestedPage) {
         if (query.isNotBlank()) delay(300)
         load()
+    }
+
+    if (section == "attendance" && activeDatePicker != null) {
+        val pickingFrom = activeDatePicker == "FROM"
+        val initialMillis = runCatching {
+            LocalDate.parse(if (pickingFrom) fromDate else toDate)
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }.getOrNull()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { activeDatePicker = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        val pickedIso = picked.toString()
+                        if (pickingFrom) {
+                            fromDate = pickedIso
+                            if (toDate < pickedIso) toDate = pickedIso
+                        } else {
+                            toDate = pickedIso
+                            if (fromDate > pickedIso) fromDate = pickedIso
+                        }
+                        calendarMonth = YearMonth.from(picked).toString()
+                        statusFilter = if (fromDate == todayIso && toDate == todayIso && statusFilter == "RANGE") {
+                            "TODAY"
+                        } else if ((fromDate != todayIso || toDate != todayIso) && statusFilter == "TODAY") {
+                            "RANGE"
+                        } else statusFilter
+                        requestedPage = 1
+                    }
+                    activeDatePicker = null
+                }) { Text("Apply") }
+            },
+            dismissButton = {
+                TextButton(onClick = { activeDatePicker = null }) { Text("Cancel") }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 
     var createExam by rememberSaveable(section) { mutableStateOf(false) }
@@ -663,11 +776,58 @@ internal fun AdminSectionScreen(
                         statuses.forEach { (status, label) ->
                             WorkspaceFilterChip(
                                 selected = statusFilter == status,
-                                onClick = { statusFilter = status; requestedPage = 1 },
+                                onClick = {
+                                    statusFilter = status
+                                    if (section == "attendance" && status == "TODAY") {
+                                        fromDate = todayIso
+                                        toDate = todayIso
+                                        calendarMonth = YearMonth.now().toString()
+                                    }
+                                    requestedPage = 1
+                                },
                                 label = { Text(label) },
                             )
                         }
                     }
+                }
+                if (section == "attendance") item {
+                    AttendanceDateRangeBar(
+                        fromDate = fromDate,
+                        toDate = toDate,
+                        todayIso = todayIso,
+                        onPickFrom = { activeDatePicker = "FROM" },
+                        onPickTo = { activeDatePicker = "TO" },
+                        onResetToday = {
+                            fromDate = todayIso
+                            toDate = todayIso
+                            calendarMonth = YearMonth.now().toString()
+                            statusFilter = "TODAY"
+                            requestedPage = 1
+                        },
+                    )
+                }
+                if (section == "attendance") item {
+                    AdminAttendanceCalendarCard(
+                        calendar = state.attendanceCalendar,
+                        monthIso = calendarMonth,
+                        fromDate = fromDate,
+                        toDate = toDate,
+                        todayIso = todayIso,
+                        onPreviousMonth = {
+                            runCatching { YearMonth.parse(calendarMonth).minusMonths(1).toString() }
+                                .onSuccess { calendarMonth = it }
+                        },
+                        onNextMonth = {
+                            runCatching { YearMonth.parse(calendarMonth).plusMonths(1).toString() }
+                                .onSuccess { calendarMonth = it }
+                        },
+                        onSelectDate = { dateIso ->
+                            fromDate = dateIso
+                            toDate = dateIso
+                            statusFilter = if (dateIso == todayIso) "TODAY" else "RANGE"
+                            requestedPage = 1
+                        },
+                    )
                 }
                 if (state.years.isNotEmpty()) item {
                     val defaultsToCurrent = section in setOf("fees", "fee-collection", "timetable")
@@ -1094,6 +1254,266 @@ private fun StudentFilterDropdown(
         label = label, value = selected, options = options, modifier = modifier,
         onSelect = onSelect, placeholder = options.firstOrNull()?.second ?: "Not available",
     )
+}
+
+@Composable
+private fun AttendanceDateRangeBar(
+    fromDate: String,
+    toDate: String,
+    todayIso: String,
+    onPickFrom: () -> Unit,
+    onPickTo: () -> Unit,
+    onResetToday: () -> Unit,
+) {
+    val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
+    fun display(iso: String): String = runCatching { LocalDate.parse(iso).format(formatter) }.getOrDefault(iso)
+    AdminCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Date range",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (fromDate != todayIso || toDate != todayIso) {
+                    TextButton(
+                        onClick = onResetToday,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Text("Reset to Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AttendanceDateField(
+                    label = "From",
+                    value = display(fromDate),
+                    onClick = onPickFrom,
+                    modifier = Modifier.weight(1f),
+                )
+                AttendanceDateField(
+                    label = "To",
+                    value = display(toDate),
+                    onClick = onPickTo,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttendanceDateField(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, AdminWebBorder),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(16.dp), tint = AdminWebIndigo)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminAttendanceCalendarCard(
+    calendar: AdminAttendanceCalendar?,
+    monthIso: String,
+    fromDate: String,
+    toDate: String,
+    todayIso: String,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onSelectDate: (String) -> Unit,
+) {
+    val yearMonth = runCatching { YearMonth.parse(monthIso) }.getOrElse { YearMonth.now() }
+    val monthTitle = "${yearMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${yearMonth.year}"
+    val daysByDate = calendar?.days?.associateBy { it.date }.orEmpty()
+    val firstDay = yearMonth.atDay(1)
+    val leadingBlanks = firstDay.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
+    val totalDays = yearMonth.lengthOfMonth()
+    val totalCells = ((leadingBlanks + totalDays + 6) / 7) * 7
+    val selectedSingle = fromDate == toDate
+    val selectedDayInfo = if (selectedSingle) daysByDate[fromDate] else null
+    val effectiveToday = calendar?.today?.takeIf { it.isNotBlank() } ?: todayIso
+
+    AdminCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        monthTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Tap a day to check marked, unmarked or holiday status",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AdminWebSlate,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
+                        Icon(Lucide.ChevronLeft, contentDescription = "Previous month", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = onNextMonth, modifier = Modifier.size(34.dp)) {
+                        Icon(Lucide.ChevronRight, contentDescription = "Next month", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { idx, label ->
+                    Text(
+                        label,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (idx == 0) Color(0xFFDC2626) else AdminWebSlate,
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (rowStart in 0 until totalCells step 7) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (offset in 0 until 7) {
+                            val cellIndex = rowStart + offset
+                            val dayNumber = cellIndex - leadingBlanks + 1
+                            if (dayNumber < 1 || dayNumber > totalDays) {
+                                Spacer(Modifier.weight(1f).height(42.dp))
+                            } else {
+                                val dateIso = yearMonth.atDay(dayNumber).toString()
+                                val info = daysByDate[dateIso]
+                                val status = info?.status ?: if (offset == 0) "WEEKEND" else if (dateIso > effectiveToday) "UPCOMING" else ""
+                                val inRange = dateIso >= fromDate && dateIso <= toDate
+                                val isEndpoint = dateIso == fromDate || dateIso == toDate
+                                val isToday = dateIso == effectiveToday
+                                val (bgColor, textColor, dotColor) = when (status) {
+                                    "MARKED" -> Triple(Color(0xFFECFDF5), Color(0xFF047857), Color(0xFF10B981))
+                                    "PARTIAL" -> Triple(Color(0xFFFFFBEB), Color(0xFFB45309), Color(0xFFF59E0B))
+                                    "UNMARKED" -> Triple(Color(0xFFFEF2F2), Color(0xFFB91C1C), Color(0xFFEF4444))
+                                    "HOLIDAY" -> Triple(Color(0xFFEEF2FF), Color(0xFF4338CA), Color(0xFF6366F1))
+                                    "WEEKEND" -> Triple(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color.Transparent)
+                                    else -> Triple(Color(0xFFF8FAFC), Color(0xFF64748B), Color.Transparent)
+                                }
+                                Surface(
+                                    onClick = { onSelectDate(dateIso) },
+                                    modifier = Modifier.weight(1f).height(42.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isEndpoint) AdminWebIndigo.copy(alpha = 0.14f) else if (inRange) AdminWebIndigo.copy(alpha = 0.08f) else bgColor,
+                                    border = when {
+                                        isEndpoint -> BorderStroke(1.5.dp, AdminWebIndigo)
+                                        isToday -> BorderStroke(1.dp, AdminWebIndigo.copy(alpha = 0.45f))
+                                        else -> BorderStroke(0.5.dp, AdminWebBorder.copy(alpha = 0.55f))
+                                    },
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxSize(),
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Text(
+                                            dayNumber.toString(),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (isEndpoint || isToday) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isEndpoint) AdminWebIndigo else textColor,
+                                        )
+                                        if (dotColor != Color.Transparent) {
+                                            Box(
+                                                Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(dotColor),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CalendarLegendDot("Marked", Color(0xFF10B981))
+                CalendarLegendDot("Partial", Color(0xFFF59E0B))
+                CalendarLegendDot("Unmarked", Color(0xFFEF4444))
+                CalendarLegendDot("Holiday", Color(0xFF6366F1))
+            }
+
+            val summaryText = if (!selectedSingle) {
+                "Showing attendance from ${shortDate(fromDate)} to ${shortDate(toDate)}"
+            } else if (selectedDayInfo != null) {
+                val totalSec = calendar?.totalSections ?: 0
+                when (selectedDayInfo.status) {
+                    "HOLIDAY" -> "${shortDate(fromDate)} · Holiday${selectedDayInfo.holidayTitle?.let { " — $it" } ?: ""}"
+                    "MARKED" -> "${shortDate(fromDate)} · Attendance marked (${selectedDayInfo.markedSections}/${totalSec.coerceAtLeast(selectedDayInfo.markedSections)} sections)"
+                    "PARTIAL" -> "${shortDate(fromDate)} · Partially marked (${selectedDayInfo.markedSections}/$totalSec sections)"
+                    "UNMARKED" -> "${shortDate(fromDate)} · Not marked yet"
+                    "WEEKEND" -> "${shortDate(fromDate)} · Sunday (Weekly off)"
+                    "UPCOMING" -> "${shortDate(fromDate)} · Upcoming date"
+                    else -> shortDate(fromDate)
+                }
+            } else {
+                "Selected: ${shortDate(fromDate)}"
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, AdminWebBorder),
+            ) {
+                Text(
+                    summaryText,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarLegendDot(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate)
+    }
 }
 
 @Composable

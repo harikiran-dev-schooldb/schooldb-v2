@@ -68,6 +68,30 @@ function schoolDate() {
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
 }
 
+function parseIsoDate(value: string | null): Date | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function parseIsoMonth(value: string | null, fallback: Date): { year: number; month: number } {
+  if (value && /^\d{4}-\d{2}$/.test(value)) {
+    const [year, month] = value.split("-").map(Number);
+    if (year >= 2000 && year <= 2100 && month >= 1 && month <= 12) {
+      return { year, month };
+    }
+  }
+  return { year: fallback.getUTCFullYear(), month: fallback.getUTCMonth() + 1 };
+}
+
 export async function GET(request: Request) {
   return apiHandler(async () => {
     const membership = await requireRole([
@@ -342,31 +366,143 @@ export async function GET(request: Request) {
     }
 
     if (section === "attendance") {
+      const parsedFrom = parseIsoDate(searchParams.get("fromDate"));
+      const parsedTo = parseIsoDate(searchParams.get("toDate"));
+      let rangeStart = parsedFrom ?? parsedTo ?? today;
+      let rangeEnd = parsedTo ?? parsedFrom ?? today;
+      if (rangeStart > rangeEnd) {
+        [rangeStart, rangeEnd] = [rangeEnd, rangeStart];
+      }
+      const dateFilter: Prisma.DateTimeFilter =
+        rangeStart.getTime() === rangeEnd.getTime()
+          ? { equals: rangeStart }
+          : { gte: rangeStart, lte: rangeEnd };
       const where: Prisma.AttendanceSessionWhereInput = {
         schoolId,
+        attendanceDate: dateFilter,
         ...(yearId ? { academicYearId: yearId } : {}),
-        ...(status === "TODAY" ? { attendanceDate: today } : {}),
-        ...(status === "UNMARKED" ? { attendanceDate: today, locked: false, records: { none: {} } } : {}),
+        ...(status === "UNMARKED" ? { locked: false, records: { none: {} } } : {}),
         ...(status === "LOCKED" ? { locked: true } : {}),
         ...(status === "OPEN" ? { locked: false } : {}),
         ...(text ? { OR: [
         { class: { name: text } }, { section: { name: text } },
       ] } : {}) };
-      const [total, sessions] = await Promise.all([
+
+      const { year: calYear, month: calMonth } = parseIsoMonth(
+        searchParams.get("calendarMonth"),
+        rangeStart,
+      );
+      const monthStart = new Date(Date.UTC(calYear, calMonth - 1, 1));
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
+      const monthEnd = new Date(Date.UTC(calYear, calMonth - 1, daysInMonth));
+
+      const [total, sessions, totalSections, monthSessions, monthEvents] = await Promise.all([
         prisma.attendanceSession.count({ where }),
         prisma.attendanceSession.findMany({ where,
           orderBy: [{ attendanceDate: "desc" }, { createdAt: "desc" }], skip, take: PAGE_SIZE,
           select: { id: true, attendanceDate: true, sessionType: true, locked: true,
             class: { select: { name: true } }, section: { select: { name: true } },
             _count: { select: { records: true } } } }),
+        prisma.section.count({ where: { active: true, class: { schoolId, active: true } } }),
+        prisma.attendanceSession.findMany({
+          where: {
+            schoolId,
+            ...(yearId ? { academicYearId: yearId } : {}),
+            attendanceDate: { gte: monthStart, lte: monthEnd },
+          },
+          select: {
+            attendanceDate: true,
+            sectionId: true,
+            _count: { select: { records: true } },
+          },
+        }),
+        prisma.schoolCalendarEvent.findMany({
+          where: {
+            schoolId,
+            archived: false,
+            startDate: { lte: monthEnd },
+            endDate: { gte: monthStart },
+          },
+          select: { title: true, category: true, startDate: true, endDate: true },
+        }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
+
+      const markedSectionsByDay = new Map<string, Set<string>>();
+      const sessionsCountByDay = new Map<string, number>();
+      for (const s of monthSessions) {
+        const key = s.attendanceDate.toISOString().slice(0, 10);
+        sessionsCountByDay.set(key, (sessionsCountByDay.get(key) ?? 0) + 1);
+        if (s._count.records > 0) {
+          let set = markedSectionsByDay.get(key);
+          if (!set) {
+            set = new Set<string>();
+            markedSectionsByDay.set(key, set);
+          }
+          set.add(s.sectionId);
+        }
+      }
+
+      const calendarDays = [];
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const current = new Date(Date.UTC(calYear, calMonth - 1, day));
+        const key = current.toISOString().slice(0, 10);
+        const dayOfWeek = current.getUTCDay();
+        const holidayEvent = monthEvents.find(
+          (ev) =>
+            ev.category.toUpperCase().includes("HOLIDAY") &&
+            ev.startDate <= current &&
+            ev.endDate >= current,
+        );
+        const otherEvent = !holidayEvent
+          ? monthEvents.find((ev) => ev.startDate <= current && ev.endDate >= current)
+          : undefined;
+        const markedCount = markedSectionsByDay.get(key)?.size ?? 0;
+        const sessionsCount = sessionsCountByDay.get(key) ?? 0;
+        let dayStatus: "MARKED" | "PARTIAL" | "UNMARKED" | "HOLIDAY" | "WEEKEND" | "UPCOMING";
+        if (holidayEvent) {
+          dayStatus = "HOLIDAY";
+        } else if (markedCount > 0 && (totalSections === 0 || markedCount >= totalSections)) {
+          dayStatus = "MARKED";
+        } else if (markedCount > 0) {
+          dayStatus = "PARTIAL";
+        } else if (dayOfWeek === 0) {
+          dayStatus = "WEEKEND";
+        } else if (current > today) {
+          dayStatus = "UPCOMING";
+        } else {
+          dayStatus = "UNMARKED";
+        }
+        calendarDays.push({
+          date: key,
+          status: dayStatus,
+          markedSections: markedCount,
+          sessionsCount,
+          holidayTitle: holidayEvent?.title ?? null,
+          eventTitle: otherEvent?.title ?? null,
+        });
+      }
+
+      return ApiResponse.success({
+        section,
+        total,
+        page,
+        pageSize: PAGE_SIZE,
+        years,
+        fromDate: rangeStart.toISOString().slice(0, 10),
+        toDate: rangeEnd.toISOString().slice(0, 10),
+        calendar: {
+          month: `${calYear}-${String(calMonth).padStart(2, "0")}`,
+          today: today.toISOString().slice(0, 10),
+          totalSections,
+          days: calendarDays,
+        },
         rows: sessions.map((session) => ({ id: session.id,
           title: `${session.class.name} · ${session.section.name}`,
           subtitle: session.attendanceDate.toISOString().slice(0, 10),
           detail: `${session.sessionType || "DAILY"} · ${session._count.records} attendance records`,
           status: session.locked ? "LOCKED" : "OPEN",
-          locked: session.locked })) });
+          locked: session.locked })),
+      });
     }
 
     if (section === "fees") {
