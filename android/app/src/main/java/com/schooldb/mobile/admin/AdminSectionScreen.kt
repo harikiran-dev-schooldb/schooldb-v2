@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +79,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.BookOpenCheck
+import com.composables.icons.lucide.Cake
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
@@ -90,6 +93,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.X
+import kotlin.math.abs
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -833,24 +837,42 @@ internal fun AdminSectionScreen(
                 if (state.years.isNotEmpty()) item {
                     val defaultsToCurrent = section in setOf("fees", "fee-collection", "timetable")
                     val options = state.years.map { it.id to (it.name + if (it.active) " · Active" else "") }
-                    StudentFilterDropdown(
-                        "Academic year",
-                        if (defaultsToCurrent) options else listOf("" to "All academic years") + options,
-                        academicYearId.ifBlank { state.selectedYearId },
-                        onSelect = { academicYearId = it; requestedPage = 1 },
-                    )
-                }
-                if (section == "exams" && canManageExams && state.years.isNotEmpty()) item {
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            createExam = true
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Create exam")
+                    val allOptions = if (defaultsToCurrent) options else listOf("" to "All academic years") + options
+                    val selectedId = academicYearId.ifBlank { state.selectedYearId }
+                    if (section == "leave" || section == "exams") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CompactSectionYearPill(
+                                options = allOptions,
+                                selected = selectedId,
+                                onSelect = { academicYearId = it; requestedPage = 1 },
+                            )
+                            if (section == "exams" && canManageExams) {
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        createExam = true
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AdminWebIndigo, contentColor = Color.White),
+                                ) {
+                                    Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Create exam", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    } else {
+                        StudentFilterDropdown(
+                            "Academic year",
+                            allOptions,
+                            selectedId,
+                            onSelect = { academicYearId = it; requestedPage = 1 },
+                        )
                     }
                 }
                 if (state.metrics.isNotEmpty()) item {
@@ -951,187 +973,419 @@ internal fun AdminSectionScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             openRecord()
                         })
+                    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
                     AdminCard(rowModifier.fillMaxWidth()) {
-                        if (section == "students" || section == "teachers") {
-                            val initials = row.title.trim().split(Regex("\\s+"))
-                                .filter { it.isNotEmpty() }.take(2)
-                                .joinToString("") { it.first().uppercaseChar().toString() }
-                                .ifBlank { "S" }
-                            val meta = if (section == "students") listOf(
-                                row.subtitle.removePrefix("Admission ").trim(), row.detail.trim(),
-                            ).filter { it.isNotBlank() }.joinToString(" · ") else listOf(
-                                row.subtitle.trim(), row.detail.trim(),
-                            ).filter { it.isNotBlank() }.joinToString(" · ")
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color(0xFFEEF2FF),
-                                    border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
-                                    modifier = Modifier.size(44.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            initials,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = AdminWebIndigo,
-                                        )
-                                    }
+                        when (section) {
+                            "students", "teachers" -> {
+                                val initials = row.title.trim().split(Regex("\\s+"))
+                                    .filter { it.isNotEmpty() }.take(2)
+                                    .joinToString("") { it.first().uppercaseChar().toString() }
+                                    .ifBlank { "S" }
+                                val avatarAccent = sectionAccentColor(row.title)
+                                val isActiveStatus = row.status.equals("ACTIVE", ignoreCase = true)
+                                val pillText = if (section == "students") row.detail.trim() else row.subtitle.trim()
+                                val idText = if (section == "students") {
+                                    row.subtitle.removePrefix("Admission ").trim()
+                                } else {
+                                    row.detail.removePrefix("Employee ").trim()
                                 }
-                                Column(
-                                    Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            row.title,
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (row.status.isNotBlank()) {
-                                            AdminBadge(
-                                                row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
-                                                isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
-                                            )
-                                        }
-                                    }
-                                    if (meta.isNotBlank()) {
-                                        Text(
-                                            meta,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                if (openRecord != null) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color(0xFFEEF2FF),
-                                        modifier = Modifier.size(32.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                Lucide.ArrowRight,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(15.dp),
-                                                tint = AdminWebIndigo,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (openRecord != null) {
-                                    Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                            if (row.subtitle.isNotBlank()) Text(row.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (row.detail.isNotBlank()) {
-                                Text(row.detail, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3, overflow = TextOverflow.Ellipsis)
-                            }
-                                if (row.status.isNotBlank()) {
-                                    AdminBadge(
-                                        row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
-                                        isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
-                                    )
-                                }
-                            if (section == "attendance") {
-                                Spacer(Modifier.height(14.dp))
                                 Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            if (row.locked) "Attendance locked" else "Open for correction",
-                                            fontWeight = FontWeight.SemiBold,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        Text(
-                                            when {
-                                                !row.locked -> "This session can be edited."
-                                                canUnlockAttendance -> "Switch off to reopen this session."
-                                                else -> "Only a Super Admin or Principal can unlock it."
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AdminWebSlate,
-                                        )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = avatarAccent.copy(alpha = if (isLightSurface) 0.12f else 0.24f),
+                                        modifier = Modifier.size(42.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                initials,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = avatarAccent,
+                                            )
+                                        }
                                     }
-                                    Switch(
-                                        checked = row.locked,
-                                        onCheckedChange = { checked ->
-                                            if (!checked && row.locked && canUnlockAttendance) {
-                                                unlockRequestId = row.id
+                                    Column(
+                                        Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                row.title,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (row.status.isNotBlank() && !isActiveStatus) {
+                                                val stColor = if (row.status in setOf("CANCELLED", "REJECTED", "ABSENT", "SUSPENDED", "INACTIVE")) {
+                                                    Color(0xFFE11D48)
+                                                } else Color(0xFFD97706)
+                                                SectionTagPill(
+                                                    text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                    accent = stColor,
+                                                    isLight = isLightSurface,
+                                                )
                                             }
-                                        },
-                                        enabled = row.locked && canUnlockAttendance && state.savingId == null,
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (pillText.isNotBlank()) {
+                                                SectionTagPill(text = pillText, accent = avatarAccent, isLight = isLightSurface)
+                                            }
+                                            if (idText.isNotBlank()) {
+                                                Text(
+                                                    idText,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (openRecord != null) {
+                                        Icon(
+                                            Lucide.ChevronRight,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = AdminWebSlate,
+                                        )
+                                    }
+                                }
+                            }
+
+                            "leave" -> {
+                                val statusColor = when (row.status.uppercase()) {
+                                    "PENDING" -> Color(0xFFD97706)
+                                    "APPROVED" -> Color(0xFF059669)
+                                    "REJECTED", "CANCELLED" -> Color(0xFFE11D48)
+                                    else -> AdminWebSlate
+                                }
+                                val avatarAccent = sectionAccentColor(row.title)
+                                val initials = row.title.trim().split(Regex("\\s+"))
+                                    .filter { it.isNotEmpty() }.take(2)
+                                    .joinToString("") { it.first().uppercaseChar().toString() }
+                                    .ifBlank { "L" }
+                                val subParts = row.subtitle.split(" · ").map { it.trim() }.filter { it.isNotBlank() }
+                                val datePart = subParts.lastOrNull { it.contains("-") } ?: ""
+                                val classPart = subParts.filter { it != datePart }.joinToString(" · ")
+                                val formattedDates = formatSectionDateRange(datePart)
+
+                                Row(Modifier.fillMaxWidth()) {
+                                    Box(
+                                        Modifier
+                                            .width(4.dp)
+                                            .heightIn(min = 84.dp)
+                                            .background(statusColor),
                                     )
+                                    Column(
+                                        Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = avatarAccent.copy(alpha = if (isLightSurface) 0.12f else 0.24f),
+                                                modifier = Modifier.size(36.dp),
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Text(initials, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = avatarAccent)
+                                                }
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    row.title,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    if (classPart.isNotBlank()) {
+                                                        SectionTagPill(text = classPart, accent = avatarAccent, isLight = isLightSurface)
+                                                    }
+                                                    if (formattedDates.isNotBlank()) {
+                                                        Text(
+                                                            formattedDates,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            if (row.status.isNotBlank()) {
+                                                SectionTagPill(
+                                                    text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                    accent = statusColor,
+                                                    isLight = isLightSurface,
+                                                )
+                                            }
+                                        }
+                                        if (row.detail.isNotBlank()) {
+                                            Text(
+                                                row.detail,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (canDecideLeave && row.status == "PENDING") {
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(top = 2.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        decisionRequest = row.id
+                                                        decisionType = "REJECTED"
+                                                        decisionNote = ""
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = state.savingId == null,
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    border = BorderStroke(1.dp, Color(0xFFE11D48).copy(alpha = 0.45f)),
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE11D48)),
+                                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                                ) {
+                                                    Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                    Spacer(Modifier.width(5.dp))
+                                                    Text("Reject", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        decisionRequest = row.id
+                                                        decisionType = "APPROVED"
+                                                        decisionNote = ""
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = state.savingId == null,
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669), contentColor = Color.White),
+                                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                                ) {
+                                                    Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                    Spacer(Modifier.width(5.dp))
+                                                    Text("Approve", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                            if (section == "leave" && canDecideLeave && row.status == "PENDING") {
-                                Spacer(Modifier.height(14.dp))
+
+                            "exams" -> {
+                                val statusColor = when (row.status.uppercase()) {
+                                    "COMPLETED" -> Color(0xFF059669)
+                                    "PUBLISHED", "SCHEDULED" -> AdminWebIndigo
+                                    "DRAFT" -> Color(0xFFD97706)
+                                    "CANCELLED" -> Color(0xFFE11D48)
+                                    else -> AdminWebSlate
+                                }
+                                val dateRange = formatSectionDateRange(row.subtitle)
                                 Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            decisionRequest = row.id
-                                            decisionType = "REJECTED"
-                                            decisionNote = ""
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        enabled = state.savingId == null,
-                                        shape = RoundedCornerShape(14.dp),
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = statusColor.copy(alpha = if (isLightSurface) 0.11f else 0.22f),
+                                        modifier = Modifier.size(40.dp),
                                     ) {
-                                        Icon(Lucide.X, contentDescription = null)
-                                        Spacer(Modifier.width(7.dp))
-                                        Text("Reject")
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Lucide.BookOpenCheck, null, modifier = Modifier.size(19.dp), tint = statusColor)
+                                        }
                                     }
-                                    Button(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            decisionRequest = row.id
-                                            decisionType = "APPROVED"
-                                            decisionNote = ""
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        enabled = state.savingId == null,
-                                        shape = RoundedCornerShape(14.dp),
-                                    ) {
-                                        Icon(Lucide.Check, contentDescription = null)
-                                        Spacer(Modifier.width(7.dp))
-                                        Text("Approve")
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                row.title,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (row.status.isNotBlank()) {
+                                                SectionTagPill(
+                                                    text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                    accent = statusColor,
+                                                    isLight = isLightSurface,
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (dateRange.isNotBlank()) {
+                                                Text(
+                                                    dateRange,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            if (row.detail.isNotBlank()) {
+                                                SectionTagPill(
+                                                    text = row.detail.replace(" exam schedules", " schedules"),
+                                                    accent = AdminWebIndigo,
+                                                    isLight = isLightSurface,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (openRecord != null) {
+                                        Icon(Lucide.ChevronRight, null, modifier = Modifier.size(18.dp), tint = AdminWebSlate)
                                     }
                                 }
                             }
-                        }
+
+                            "birthdays" -> {
+                                val badgeColor = when {
+                                    row.status.equals("TODAY", ignoreCase = true) -> Color(0xFFE11D48)
+                                    row.status.equals("TOMORROW", ignoreCase = true) -> Color(0xFFD97706)
+                                    else -> Color(0xFF7C3AED)
+                                }
+                                val datePretty = formatSectionDateRange(row.detail)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = badgeColor.copy(alpha = if (isLightSurface) 0.11f else 0.22f),
+                                        modifier = Modifier.size(42.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Lucide.Cake, null, modifier = Modifier.size(20.dp), tint = badgeColor)
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            row.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (row.subtitle.isNotBlank()) {
+                                                SectionTagPill(text = row.subtitle, accent = AdminWebIndigo, isLight = isLightSurface)
+                                            }
+                                            if (datePretty.isNotBlank()) {
+                                                Text(
+                                                    datePretty,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (row.status.isNotBlank()) {
+                                        SectionTagPill(
+                                            text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                            accent = badgeColor,
+                                            isLight = isLightSurface,
+                                        )
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        if (openRecord != null) {
+                                            Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                    if (row.subtitle.isNotBlank()) Text(row.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (row.detail.isNotBlank()) {
+                                        Text(row.detail, style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (row.status.isNotBlank()) {
+                                        AdminBadge(
+                                            row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                            isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
+                                        )
+                                    }
+                                    if (section == "attendance") {
+                                        Spacer(Modifier.height(14.dp))
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    if (row.locked) "Attendance locked" else "Open for correction",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                )
+                                                Text(
+                                                    when {
+                                                        !row.locked -> "This session can be edited."
+                                                        canUnlockAttendance -> "Switch off to reopen this session."
+                                                        else -> "Only a Super Admin or Principal can unlock it."
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = AdminWebSlate,
+                                                )
+                                            }
+                                            Switch(
+                                                checked = row.locked,
+                                                onCheckedChange = { checked ->
+                                                    if (!checked && row.locked && canUnlockAttendance) {
+                                                        unlockRequestId = row.id
+                                                    }
+                                                },
+                                                enabled = row.locked && canUnlockAttendance && state.savingId == null,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1514,6 +1768,109 @@ private fun CalendarLegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(color))
         Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate)
+    }
+}
+
+private val SectionAvatarPalette = listOf(
+    Color(0xFF4F46E5),
+    Color(0xFF0284C7),
+    Color(0xFF059669),
+    Color(0xFF7C3AED),
+    Color(0xFFD97706),
+    Color(0xFFE11D48),
+)
+
+private fun sectionAccentColor(seed: String): Color =
+    SectionAvatarPalette[abs(seed.hashCode()) % SectionAvatarPalette.size]
+
+private fun formatSectionDateRange(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isBlank()) return ""
+    val fmtDayMonth = DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH)
+    val fmtFull = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
+    if (trimmed.contains(" to ")) {
+        val parts = trimmed.split(" to ", limit = 2)
+        val start = runCatching { LocalDate.parse(parts[0].trim().take(10)) }.getOrNull()
+        val end = runCatching { LocalDate.parse(parts[1].trim().take(10)) }.getOrNull()
+        if (start != null && end != null) {
+            return when {
+                start == end -> start.format(fmtFull)
+                start.year == end.year -> "${start.format(fmtDayMonth)} – ${end.format(fmtFull)}"
+                else -> "${start.format(fmtFull)} – ${end.format(fmtFull)}"
+            }
+        }
+    }
+    val single = runCatching { LocalDate.parse(trimmed.take(10)) }.getOrNull()
+    return single?.format(fmtFull) ?: trimmed
+}
+
+@Composable
+private fun SectionTagPill(text: String, accent: Color, isLight: Boolean) {
+    Surface(
+        shape = RoundedCornerShape(7.dp),
+        color = accent.copy(alpha = if (isLight) 0.10f else 0.22f),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CompactSectionYearPill(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val currentLabel = options.firstOrNull { it.first == selected }?.second
+        ?: options.firstOrNull()?.second
+        ?: "Academic year"
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, AdminWebBorder),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Calendar, null, modifier = Modifier.size(14.dp), tint = AdminWebIndigo)
+                Text(
+                    text = currentLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Icon(Lucide.ChevronDown, null, modifier = Modifier.size(14.dp), tint = AdminWebSlate)
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (id, label) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            label,
+                            fontWeight = if (id == selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (id == selected) AdminWebIndigo else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = {
+                        onSelect(id)
+                        expanded = false
+                    },
+                )
+            }
+        }
     }
 }
 

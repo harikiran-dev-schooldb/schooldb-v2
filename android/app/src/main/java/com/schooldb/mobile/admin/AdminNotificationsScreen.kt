@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,70 +19,65 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.schooldb.mobile.network.ApiException
-import com.schooldb.mobile.network.AuthenticatedApiClient
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.X
+import com.schooldb.mobile.network.ApiException
+import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.schooldb.mobile.ui.notifications.NotificationDayHeading
 import com.schooldb.mobile.ui.notifications.NotificationFilter
 import com.schooldb.mobile.ui.notifications.PremiumNotificationCard
 import com.schooldb.mobile.ui.notifications.PremiumNotificationData
 import com.schooldb.mobile.ui.notifications.PremiumNotificationEmpty
-import com.schooldb.mobile.ui.notifications.PremiumNotificationFilters
 import com.schooldb.mobile.ui.notifications.matches
 import com.schooldb.mobile.ui.notifications.notificationDay
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -183,13 +177,26 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     var filter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val visibleItems = state.items.filter { item ->
-        PremiumNotificationData(
-            item.id, item.title, item.body, item.category, item.priority,
-            item.target, item.publishedAt, item.read,
-        ).matches(filter)
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+
+    val unreadCount = state.items.count { !it.read }
+    val visibleItems = remember(state.items, filter, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        state.items.filter { item ->
+            val matchesFilter = PremiumNotificationData(
+                item.id, item.title, item.body, item.category, item.priority,
+                item.target, item.publishedAt, item.read,
+            ).matches(filter)
+            val matchesSearch = q.isEmpty() ||
+                q in item.title.lowercase() ||
+                q in item.body.lowercase() ||
+                q in item.target.lowercase()
+            matchesFilter && matchesSearch
+        }
     }
+
     AdminLightStatusBarEffect()
     BackHandler(onBack = onBack)
     LaunchedEffect(Unit) { viewModel.load() }
@@ -199,7 +206,7 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
         topBar = {
             AdminPremiumPageHeader(
                 title = "Announcements",
-                subtitle = "${state.items.count { !it.read }} unread",
+                subtitle = if (unreadCount > 0) "$unreadCount unread · ${state.items.size} total" else "${state.items.size} announcements",
                 onBack = onBack,
                 actionIcon = Lucide.RefreshCw,
                 actionDescription = "Refresh announcements",
@@ -213,65 +220,147 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
             onRefresh = { viewModel.load(forceRefresh = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-        if (state.loading && state.items.isEmpty()) {
-            AdminNotificationsSkeleton()
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (onCreate != null) item {
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onCreate()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Icon(Lucide.Megaphone, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Create announcement")
+            if (state.loading && state.items.isEmpty()) {
+                AdminNotificationsSkeleton()
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // Compact segmented filter + New announcement action
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.35f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    listOf(
+                                        NotificationFilter.ALL to "All",
+                                        NotificationFilter.UNREAD to if (unreadCount > 0) "Unread ($unreadCount)" else "Unread",
+                                        NotificationFilter.IMPORTANT to "Important",
+                                    ).forEach { (option, label) ->
+                                        val selected = filter == option
+                                        Surface(
+                                            onClick = {
+                                                if (!selected) {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    filter = option
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(11.dp),
+                                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                            shadowElevation = if (selected) 1.dp else 0.dp,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.padding(vertical = 8.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (selected) AdminWebIndigo else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (onCreate != null) {
+                                Button(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onCreate()
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AdminWebIndigo,
+                                        contentColor = Color.White,
+                                    ),
+                                ) {
+                                    Icon(Lucide.Megaphone, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Post", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                }
+                            }
+                        }
                     }
-                }
-                item {
-                    PremiumNotificationFilters(
-                        selected = filter,
-                        unreadCount = state.items.count { !it.read },
-                        onSelect = { filter = it },
-                    )
-                }
-                if (visibleItems.isEmpty()) item {
-                    PremiumNotificationEmpty(filter)
-                }
-                var previousDay: String? = null
-                visibleItems.forEach { notification ->
-                    val day = notificationDay(notification.publishedAt)
-                    if (day != previousDay) {
-                        item(key = "day-$day") { NotificationDayHeading(day) }
-                        previousDay = day
+
+                    // Quick search bar
+                    if (state.items.size > 3) {
+                        item {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it.take(80) },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Search announcements") },
+                                leadingIcon = { Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp), tint = AdminWebSlate) },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Lucide.X, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = AdminWebIndigo,
+                                    unfocusedBorderColor = AdminWebBorder,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                ),
+                            )
+                        }
                     }
-                    item(key = notification.id) {
-                        PremiumNotificationCard(
-                            item = PremiumNotificationData(
-                                notification.id, notification.title, notification.body, notification.category, notification.priority,
-                                notification.target, notification.publishedAt, notification.read,
-                            ),
-                            expanded = expandedId == notification.id,
-                            onClick = {
-                                expandedId = if (expandedId == notification.id) null else notification.id
-                                viewModel.markRead(notification)
-                            },
-                        )
+
+                    if (visibleItems.isEmpty()) item {
+                        PremiumNotificationEmpty(filter)
                     }
+
+                    var previousDay: String? = null
+                    visibleItems.forEach { notification ->
+                        val day = notificationDay(notification.publishedAt)
+                        if (day != previousDay) {
+                            item(key = "day-$day") { NotificationDayHeading(day) }
+                            previousDay = day
+                        }
+                        item(key = notification.id) {
+                            PremiumNotificationCard(
+                                item = PremiumNotificationData(
+                                    notification.id, notification.title, notification.body, notification.category, notification.priority,
+                                    notification.target, notification.publishedAt, notification.read,
+                                ),
+                                expanded = expandedId == notification.id,
+                                onClick = {
+                                    expandedId = if (expandedId == notification.id) null else notification.id
+                                    viewModel.markRead(notification)
+                                },
+                            )
+                        }
+                    }
+
+                    if (state.loading) item { CircularProgressIndicator() }
+                    state.error?.let { message -> item {
+                        Text(message, color = MaterialTheme.colorScheme.error)
+                    } }
                 }
-                if (state.loading) item { CircularProgressIndicator() }
-                state.error?.let { message -> item {
-                    Text(message, color = MaterialTheme.colorScheme.error)
-                } }
             }
-        }
         }
     }
 }
@@ -286,16 +375,16 @@ private fun AdminNotificationsSkeleton(modifier: Modifier = Modifier) {
         label = "notifications-skeleton-pulse",
     )
     val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(2) { Box(Modifier.size(width = 82.dp, height = 34.dp)
-                    .clip(RoundedCornerShape(17.dp)).background(fill)) }
+                repeat(3) { Box(Modifier.size(width = 88.dp, height = 34.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(fill)) }
             }
         }
         items(5) {
-            Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(20.dp)).background(fill))
+            Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp)).background(fill))
         }
     }
 }
