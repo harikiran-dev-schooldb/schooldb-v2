@@ -1004,7 +1004,7 @@ private fun ReportYearDropdownPill(
 }
 
 @Composable
-internal fun AdminReportSkeleton(modifier: Modifier = Modifier) {
+private fun AdminReportSkeleton(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "report-skeleton")
     val pulse by transition.animateFloat(
         initialValue = 0.42f,
