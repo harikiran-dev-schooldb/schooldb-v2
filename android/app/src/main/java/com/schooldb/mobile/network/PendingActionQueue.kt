@@ -79,6 +79,7 @@ object PendingActionQueue {
         write(context, actions)
     }
 
+    @ConsistentCopyVisibility
     data class ReviewItem internal constructor(
         val id: String, val operation: String, val createdAt: Long, val reason: String,
         internal val userId: String, internal val schoolSlug: String,

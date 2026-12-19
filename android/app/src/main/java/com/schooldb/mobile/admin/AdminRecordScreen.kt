@@ -1006,7 +1006,7 @@ private fun attendanceTone(status: String): Color = when (status.lowercase()) {
 @Composable
 private fun RecordStudent(name: String, summary: String, id: String, onStudent: ((String) -> Unit)?) {
     val canOpen = onStudent != null && id.isNotBlank()
-    AdminCard(Modifier.fillMaxWidth().then(if (canOpen) Modifier.clickable { onStudent?.invoke(id) } else Modifier)) {
+    AdminCard(Modifier.fillMaxWidth().then(if (canOpen) Modifier.clickable { onStudent.invoke(id) } else Modifier)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(12.dp), color = attendanceTone(summary).copy(alpha = .10f)) {

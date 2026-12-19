@@ -505,7 +505,6 @@ fun FamilyDashboardScreen(
                                         StudentHomeDestination.LIBRARY -> "LIBRARY"
                                         StudentHomeDestination.DOCUMENTS -> "DOCUMENTS"
                                         StudentHomeDestination.NOTIFICATIONS -> "NOTIFICATIONS"
-                                        else -> "MENU"
                                     }
                                 }
                             }

@@ -1,5 +1,6 @@
 package com.schooldb.mobile.ui
 
+import android.app.Activity
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -56,7 +57,7 @@ class SchoolDbUpdateController(
 
     private val updateLauncher: ActivityResultLauncher<IntentSenderRequest> =
         activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            if (result.resultCode != ComponentActivity.RESULT_OK) {
+            if (result.resultCode != Activity.RESULT_OK) {
                 Log.d(TAG, "In-app update flow ended with resultCode=${result.resultCode}")
             }
         }

@@ -176,7 +176,7 @@ internal fun AdminHomeTab(
                                 label = "Attendance today",
                                 value = pct?.let(::formatPercent) ?: "Not marked",
                                 detail = when {
-                                    pct != null -> dashboard.attendance?.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" }
+                                    pct != null -> dashboard.attendance.takeIf { it.target.isFinite() }?.let { "${formatPercent(it.target)} target" }
                                     dashboard.unmarkedAttendanceToday > 0 -> "${dashboard.unmarkedAttendanceToday} open registers"
                                     else -> "No sessions yet"
                                 },
@@ -228,7 +228,7 @@ internal fun AdminHomeTab(
                 val attendance = dashboard.attendance
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LinearProgressIndicator(
-                        progress = { ((attendance.percentage ?: 0.0) / 100).toFloat().coerceIn(0f, 1f) },
+                        progress = { (attendance.percentage / 100).toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
                     )
                     Text(attendance.countingRule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

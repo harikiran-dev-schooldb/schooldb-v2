@@ -49,7 +49,7 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -660,7 +660,7 @@ private fun SignInSchoolChoice(selected: Boolean, name: String, enabled: Boolean
                 Text(if (selected) "Change school" else "Search by school name",
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-            Icon(Icons.Default.KeyboardArrowRight, null, tint = colors.primary)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.primary)
         }
     }
 }
