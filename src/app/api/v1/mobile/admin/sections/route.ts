@@ -645,22 +645,104 @@ export async function GET(request: Request) {
     }
 
     if (section === "calendar") {
-      const where = { schoolId, archived: false,
-        ...(status === "UPCOMING" ? { endDate: { gte: today } } : {}),
-        ...(status === "PAST" ? { endDate: { lt: today } } : {}), ...(text ? { OR: [
-        { title: text }, { description: text }, { targetLabel: text },
-      ] } : {}) };
-      const [total, events] = await Promise.all([
+      const parsedFrom = parseIsoDate(searchParams.get("fromDate"));
+      const parsedTo = parseIsoDate(searchParams.get("toDate"));
+      const dateRangeWhere: Prisma.SchoolCalendarEventWhereInput =
+        parsedFrom && parsedTo
+          ? { startDate: { lte: parsedTo }, endDate: { gte: parsedFrom } }
+          : parsedFrom
+            ? { startDate: { lte: parsedFrom }, endDate: { gte: parsedFrom } }
+            : status === "UPCOMING"
+              ? { endDate: { gte: today } }
+              : status === "PAST"
+                ? { endDate: { lt: today } }
+                : {};
+      const where: Prisma.SchoolCalendarEventWhereInput = {
+        schoolId,
+        archived: false,
+        ...dateRangeWhere,
+        ...(text ? { OR: [
+          { title: text }, { description: text }, { targetLabel: text },
+        ] } : {}),
+      };
+      const { year: calYear, month: calMonth } = parseIsoMonth(
+        searchParams.get("calendarMonth"),
+        parsedFrom ?? today,
+      );
+      const monthStart = new Date(Date.UTC(calYear, calMonth - 1, 1));
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
+      const monthEnd = new Date(Date.UTC(calYear, calMonth - 1, daysInMonth));
+
+      const [total, events, monthEvents] = await Promise.all([
         prisma.schoolCalendarEvent.count({ where }),
         prisma.schoolCalendarEvent.findMany({ where, orderBy: [{ startDate: status === "UPCOMING" ? "asc" : "desc" }, { title: "asc" }],
           skip, take: PAGE_SIZE,
           select: { id: true, title: true, description: true, category: true,
             startDate: true, endDate: true, targetLabel: true } }),
+        prisma.schoolCalendarEvent.findMany({
+          where: {
+            schoolId,
+            archived: false,
+            startDate: { lte: monthEnd },
+            endDate: { gte: monthStart },
+          },
+          orderBy: [{ startDate: "asc" }, { title: "asc" }],
+          select: { title: true, category: true, startDate: true, endDate: true },
+        }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
+
+      const calendarDays = [];
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const current = new Date(Date.UTC(calYear, calMonth - 1, day));
+        const key = current.toISOString().slice(0, 10);
+        const dayOfWeek = current.getUTCDay();
+        const dayEvents = monthEvents.filter(
+          (ev) => ev.startDate <= current && ev.endDate >= current,
+        );
+        const holidayEvent = dayEvents.find((ev) => ev.category.toUpperCase().includes("HOLIDAY"));
+        const examEvent = !holidayEvent
+          ? dayEvents.find((ev) => ev.category.toUpperCase().includes("EXAM"))
+          : undefined;
+        const otherEvent = !holidayEvent && !examEvent ? dayEvents[0] : undefined;
+        let dayStatus: "HOLIDAY" | "EXAM" | "EVENT" | "WEEKEND" | "UPCOMING" | "";
+        if (holidayEvent) {
+          dayStatus = "HOLIDAY";
+        } else if (examEvent) {
+          dayStatus = "EXAM";
+        } else if (otherEvent) {
+          dayStatus = "EVENT";
+        } else if (dayOfWeek === 0) {
+          dayStatus = "WEEKEND";
+        } else if (current > today) {
+          dayStatus = "UPCOMING";
+        } else {
+          dayStatus = "";
+        }
+        calendarDays.push({
+          date: key,
+          status: dayStatus,
+          markedSections: 0,
+          sessionsCount: dayEvents.length,
+          holidayTitle: holidayEvent?.title ?? null,
+          eventTitle: (examEvent ?? otherEvent)?.title ?? null,
+        });
+      }
+
+      return ApiResponse.success({
+        section,
+        total,
+        page,
+        pageSize: PAGE_SIZE,
+        calendar: {
+          month: `${calYear}-${String(calMonth).padStart(2, "0")}`,
+          today: today.toISOString().slice(0, 10),
+          totalSections: 0,
+          days: calendarDays,
+        },
         rows: events.map((item) => ({ id: item.id, title: item.title,
           subtitle: `${item.startDate.toISOString().slice(0, 10)}${item.endDate > item.startDate ? ` to ${item.endDate.toISOString().slice(0, 10)}` : ""} · ${item.targetLabel}`,
-          detail: item.description || "School calendar event", status: item.category })) });
+          detail: item.description || "School calendar event", status: item.category })),
+      });
     }
 
     if (section === "fee-collection") {

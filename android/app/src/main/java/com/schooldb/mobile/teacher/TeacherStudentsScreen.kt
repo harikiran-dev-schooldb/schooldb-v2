@@ -1,14 +1,8 @@
 package com.schooldb.mobile.teacher
 
-import com.schooldb.mobile.ui.WorkspacePanel
-import com.schooldb.mobile.privacy.ProtectedContactPanel
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-
 import androidx.activity.compose.BackHandler
-
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,24 +17,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,26 +43,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ShieldCheck
+import com.composables.icons.lucide.Users
+import com.schooldb.mobile.privacy.ProtectedContactPanel
+import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.StudentAvatar
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspacePageHeader
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val StudentsIndigo: Color
     @Composable get() = MaterialTheme.colorScheme.primary
-private val StudentsIndigoSoft: Color
-    @Composable get() = MaterialTheme.colorScheme.primaryContainer
 private val StudentsSlate900: Color
     @Composable get() = MaterialTheme.colorScheme.onSurface
 private val StudentsSlate600: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val StudentsSlate500: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
-private val StudentsSlate300: Color
-    @Composable get() = MaterialTheme.colorScheme.outline
 private val StudentsSlate200: Color
     @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
@@ -128,33 +126,24 @@ fun TeacherStudentsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
+                navigationIcon = {
+                    SchoolDbHeaderAction(onClick = onBack) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                    }
+                },
                 title = {
                     Column {
+                        Text("My Students", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            text = "My Students",
-                            fontWeight = FontWeight.Bold,
-                            color = StudentsSlate900,
-                        )
-                        Text(
-                            text = dashboard.schoolName,
-                            style = MaterialTheme.typography.labelMedium,
+                            dashboard.schoolName,
+                            style = MaterialTheme.typography.bodySmall,
                             color = StudentsSlate500,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = StudentsSlate900,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
             )
         },
     ) { padding ->
@@ -163,7 +152,7 @@ fun TeacherStudentsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(18.dp),
+                    .padding(16.dp),
             ) {
                 EmptyStudentsCard(
                     title = "No assigned classes",
@@ -181,19 +170,14 @@ fun TeacherStudentsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 18.dp,
-                        end = 18.dp,
-                        top = 12.dp,
-                        bottom = 10.dp,
-                    ),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = "ASSIGNED CLASSES",
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.3.sp,
+                    letterSpacing = 1.2.sp,
                     color = StudentsIndigo,
                 )
 
@@ -211,55 +195,36 @@ fun TeacherStudentsScreen(
                                 group.sectionId == it.sectionId
                         } ?: false
 
-                        WorkspacePanel(
+                        Surface(
                             onClick = {
                                 selectedKey = "${group.classId}:${group.sectionId}"
                                 query = ""
                             },
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (active) {
-                                    StudentsIndigoSoft
-                                } else {
-                                    Color.White
-                                },
-                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) StudentsIndigo.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (active) {
-                                    StudentsIndigo
-                                } else {
-                                    StudentsSlate200
-                                },
+                                color = if (active) StudentsIndigo else StudentsSlate200,
                             ),
+                            shadowElevation = 0.dp,
+                            tonalElevation = 0.dp,
                         ) {
                             Row(
-                                modifier = Modifier.padding(
-                                    horizontal = 14.dp,
-                                    vertical = 11.dp,
-                                ),
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.People,
+                                    imageVector = Lucide.Users,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (active) {
-                                        StudentsIndigo
-                                    } else {
-                                        StudentsSlate500
-                                    },
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (active) StudentsIndigo else StudentsSlate500,
                                 )
                                 Text(
                                     text = "${group.className} · ${group.sectionName}",
-                                    modifier = Modifier.padding(start = 7.dp),
-                                    fontSize = 13.sp,
-                                    fontWeight = if (active) {
-                                        FontWeight.SemiBold
-                                    } else {
-                                        FontWeight.Medium
-                                    },
-                                    color = StudentsSlate900,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) StudentsIndigo else StudentsSlate900,
                                 )
                             }
                         }
@@ -267,39 +232,37 @@ fun TeacherStudentsScreen(
                 }
 
                 selected?.let { group ->
-                    WorkspacePanel(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = StudentsIndigoSoft,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = StudentsIndigo.copy(alpha = 0.25f),
-                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        color = StudentsIndigo.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = 0.22f)),
+                        shadowElevation = 0.dp,
+                        tonalElevation = 0.dp,
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.People,
-                                contentDescription = null,
-                                tint = StudentsIndigo,
-                            )
-                            Column(
-                                modifier = Modifier.padding(start = 10.dp),
+                            Surface(
+                                modifier = Modifier.size(40.dp),
+                                shape = RoundedCornerShape(11.dp),
+                                color = StudentsIndigo.copy(alpha = 0.14f),
                             ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Lucide.Users, contentDescription = null, tint = StudentsIndigo, modifier = Modifier.size(19.dp))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(
                                     text = "${group.className} · Section ${group.sectionName}",
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = StudentsSlate900,
                                 )
                                 Text(
-                                    text = "${students.size} student${if (students.size == 1) "" else "s"}",
-                                    fontSize = 12.sp,
+                                    text = "${students.size} active student${if (students.size == 1) "" else "s"}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                     color = StudentsSlate500,
                                 )
                             }
@@ -321,7 +284,7 @@ fun TeacherStudentsScreen(
                     placeholder = {
                         Text("Search student, parent, admission or mobile")
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                 )
             }
 
@@ -330,14 +293,10 @@ fun TeacherStudentsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 16.dp),
                 ) {
                     EmptyStudentsCard(
-                        title = if (query.isBlank()) {
-                            "No students"
-                        } else {
-                            "No matching students"
-                        },
+                        title = if (query.isBlank()) "No students" else "No matching students",
                         message = if (query.isBlank()) {
                             "There are no active students in this class and section."
                         } else {
@@ -350,12 +309,7 @@ fun TeacherStudentsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(
-                        start = 18.dp,
-                        end = 18.dp,
-                        top = 2.dp,
-                        bottom = 88.dp,
-                    ),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(
@@ -383,59 +337,60 @@ private fun StudentRow(
     student: TeacherStudent,
     onClick: () -> Unit,
 ) {
-    WorkspacePanel(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = StudentsSlate200,
-        ),
+    WorkspaceCard(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(15.dp),
+                .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StudentAvatar(
                 name = student.fullName,
                 imageUrl = student.imageUrl,
-                size = 46.dp,
+                size = 44.dp,
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 13.dp),
+                    .padding(horizontal = 12.dp),
             ) {
                 Text(
                     text = student.fullName,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = StudentsSlate900,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(
-                    modifier = Modifier.height(3.dp),
-                )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Admission No. ${student.admissionNo}",
-                    fontSize = 12.sp,
+                    text = "Adm. ${student.admissionNo}",
+                    style = MaterialTheme.typography.bodySmall,
                     color = StudentsSlate500,
                 )
             }
 
-            Text(
-                text = student.rollNo?.let {
-                    "Roll $it"
-                } ?: "No roll no.",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = StudentsSlate600,
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Text(
+                    text = student.rollNo?.let { "Roll $it" } ?: "—",
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudentsSlate600,
+                )
+            }
+            Spacer(Modifier.size(6.dp))
+            Icon(
+                imageVector = Lucide.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = StudentsSlate500,
             )
         }
     }
@@ -451,80 +406,95 @@ private fun StudentDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 22.dp, end = 22.dp, bottom = 32.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StudentAvatar(
                     name = student.fullName,
                     imageUrl = student.imageUrl,
-                    size = 68.dp,
+                    size = 64.dp,
                 )
-                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
                     Text(
                         text = student.fullName,
                         color = StudentsSlate900,
-                        fontSize = 22.sp,
-                        lineHeight = 27.sp,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = group?.let { "${it.className} · Section ${it.sectionName}" }
                             ?: "Current class unavailable",
                         color = StudentsSlate500,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = StudentsIndigoSoft,
+                    shape = CircleShape,
+                    color = StudentsIndigo.copy(alpha = 0.12f),
                 ) {
                     Text(
                         text = student.status.replace('_', ' '),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         color = StudentsIndigo,
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
-            HorizontalDivider(color = StudentsSlate200)
-            Spacer(Modifier.height(8.dp))
-            StudentDetailRow("Admission number", student.admissionNo.ifBlank { "Not available" })
-            HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            StudentDetailRow("Roll number", student.rollNo?.toString() ?: "Not assigned")
-            HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            StudentDetailRow("Date of birth", student.dateOfBirth?.let(::formatBirthDate) ?: "Not available")
-            HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            if (student.contactPrivacyPreview) ProtectedContactPanel(student.studentId, compact = true)
-            else StudentDetailRow("Mobile number", student.mobileNumber ?: "Not available")
-            HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            StudentDetailRow("Parent / guardian", student.parentName ?: "Not available")
-            HorizontalDivider(color = StudentsSlate200.copy(alpha = .7f))
-            StudentDetailRow(
-                "Class & section",
-                group?.let { "${it.className} · ${it.sectionName}" } ?: "Not available",
-            )
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    StudentDetailRow("Admission number", student.admissionNo.ifBlank { "Not available" })
+                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    StudentDetailRow("Roll number", student.rollNo?.toString() ?: "Not assigned")
+                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    StudentDetailRow("Date of birth", student.dateOfBirth?.let(::formatBirthDate) ?: "Not available")
+                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    if (student.contactPrivacyPreview) {
+                        Box(Modifier.padding(vertical = 8.dp)) {
+                            ProtectedContactPanel(student.studentId, compact = true)
+                        }
+                    } else {
+                        StudentDetailRow("Mobile number", student.mobileNumber ?: "Not available")
+                    }
+                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    StudentDetailRow("Parent / guardian", student.parentName ?: "Not available")
+                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    StudentDetailRow(
+                        "Class & section",
+                        group?.let { "${it.className} · ${it.sectionName}" } ?: "Not available",
+                    )
+                }
+            }
 
-            Spacer(Modifier.height(18.dp))
-            WorkspacePanel(
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = StudentsIndigoSoft),
-                border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = .18f)),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = StudentsIndigo.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, StudentsIndigo.copy(alpha = 0.20f)),
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
             ) {
-                Text(
-                    text = "Only school-approved student information is shown here.",
-                    modifier = Modifier.fillMaxWidth().padding(15.dp),
-                    color = StudentsSlate600,
-                    fontSize = 12.sp,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Lucide.ShieldCheck, null, Modifier.size(18.dp), tint = StudentsIndigo)
+                    Text(
+                        text = "Only school-approved student information is shown here.",
+                        color = StudentsSlate600,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
@@ -536,8 +506,8 @@ private fun StudentDetailRow(label: String, value: String) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f), color = StudentsSlate500, fontSize = 12.sp)
-        Text(value, color = StudentsSlate900, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(label, Modifier.weight(1f), color = StudentsSlate500, style = MaterialTheme.typography.bodySmall)
+        Text(value, color = StudentsSlate900, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -552,44 +522,40 @@ private fun EmptyStudentsCard(
     title: String,
     message: String,
 ) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = StudentsSlate200,
-        ),
-    ) {
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.People,
-                contentDescription = null,
-                tint = StudentsSlate300,
-                modifier = Modifier.size(36.dp),
-            )
-            Spacer(
-                modifier = Modifier.height(10.dp),
-            )
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = StudentsIndigo.copy(alpha = 0.11f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.People,
+                        contentDescription = null,
+                        tint = StudentsIndigo,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = title,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
                 color = StudentsSlate900,
             )
-            Spacer(
-                modifier = Modifier.height(4.dp),
-            )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = StudentsSlate500,
+                textAlign = TextAlign.Center,
             )
         }
     }

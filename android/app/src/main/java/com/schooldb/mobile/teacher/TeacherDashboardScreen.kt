@@ -9,6 +9,7 @@ import com.schooldb.mobile.ui.WorkspaceHeading
 import com.schooldb.mobile.ui.WorkspaceMetric
 import com.schooldb.mobile.ui.WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
+import com.schooldb.mobile.ui.WorkspacePageHeader
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,16 +66,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpenCheck
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ClipboardCheck
+import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
+import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Users
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -97,6 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -562,25 +572,14 @@ private fun TeacherMoreScreen(
     Scaffold(
         containerColor = SchoolDbBackground,
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
                 title = {
                     Column {
-                        Text(
-                            text = "More",
-                            fontWeight = FontWeight.Bold,
-                            color = SchoolDbSlate900,
-                        )
-
-                        Text(
-                            text = "Teaching tools & account",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SchoolDbSlate400,
-                        )
+                        Text("More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
+                        Text("Teaching tools & account", style = MaterialTheme.typography.labelMedium, color = SchoolDbSlate500)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SchoolDbBackground,
-                ),
+                navigationIcon = {},
             )
         },
     ) { padding ->
@@ -590,10 +589,10 @@ private fun TeacherMoreScreen(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(
-                horizontal = 18.dp,
+                horizontal = 16.dp,
                 vertical = 12.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
 
             item {
@@ -697,163 +696,160 @@ private fun TeacherTimetableScreen(
     dashboard: TeacherDashboard,
     onBack: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SchoolDbBackground)
-            .padding(18.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    val indigo = Color(0xFF4F46E5)
+    Scaffold(
+        containerColor = SchoolDbBackground,
+        topBar = {
+            WorkspacePageHeader(
+                title = {
+                    Column {
+                        Text("My Timetable", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
+                        Text(dashboard.schoolName, style = MaterialTheme.typography.labelMedium, color = SchoolDbSlate500, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
+                navigationIcon = {
+                    SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", tint = SchoolDbSlate900, modifier = Modifier.size(20.dp))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconButton(
-                onClick = onBack,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = SchoolDbSlate900,
-                )
-            }
-
-            Column {
-                Text(
-                    text = "My Timetable",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SchoolDbSlate900,
-                )
-
-                Text(
-                    text = dashboard.schoolName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SchoolDbSlate500,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "TODAY",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = SchoolDbIndigo,
-            letterSpacing = 1.sp,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "${dashboard.day} · ${dashboard.date}",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = SchoolDbSlate900,
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        if (dashboard.periods.isEmpty()) {
-            WorkspacePanel(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            ) {
-                Text(
-                    text = "No classes assigned for today.",
-                    modifier = Modifier.padding(20.dp),
-                    color = SchoolDbSlate500,
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(
-                    items = dashboard.periods,
-                    key = { it.timetableId },
-                ) { period ->
-
-                    WorkspacePanel(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = SchoolDbSlate200,
-                        ),
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = indigo.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, indigo.copy(alpha = 0.22f)),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = indigo.copy(alpha = 0.14f),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(
-                                        SchoolDbIndigoSoft,
-                                        RoundedCornerShape(12.dp),
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Schedule,
-                                    contentDescription = null,
-                                    tint = SchoolDbIndigo,
-                                )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Lucide.Clock, contentDescription = null, tint = indigo, modifier = Modifier.size(20.dp))
                             }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = SchoolDbSlate900,
+                            )
+                            Text(
+                                text = "${dashboard.periods.size} ${if (dashboard.periods.size == 1) "class" else "classes"} scheduled",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SchoolDbSlate500,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = indigo.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                text = "TODAY",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = indigo,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+                }
+            }
 
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 14.dp),
+            if (dashboard.periods.isEmpty()) {
+                item {
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = indigo.copy(alpha = 0.10f),
                             ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Lucide.CalendarClock, contentDescription = null, tint = indigo, modifier = Modifier.size(22.dp))
+                                }
+                            }
+                            Text("No classes assigned for today", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
+                            Text("Your assigned teaching periods will appear here.", style = MaterialTheme.typography.bodySmall, color = SchoolDbSlate500, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            } else {
+                items(items = dashboard.periods, key = { it.timetableId }) { period ->
+                    WorkspaceCard(Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Surface(
+                                modifier = Modifier.width(82.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = indigo.copy(alpha = 0.10f),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = period.periodName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = indigo,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = period.startTime,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        color = SchoolDbSlate500,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = period.subjectName,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = SchoolDbSlate900,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-
-                                Spacer(modifier = Modifier.height(3.dp))
-
                                 Text(
-                                    text = "${period.className} · ${period.sectionName}",
+                                    text = "${period.className} · Section ${period.sectionName}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = SchoolDbSlate500,
                                 )
-
-                                Spacer(modifier = Modifier.height(3.dp))
-
                                 Text(
-                                    text = "${period.startTime} - ${period.endTime}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SchoolDbSlate500,
+                                    text = "Until ${period.endTime}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = SchoolDbSlate400,
                                 )
                             }
-
-                            Text(
-                                text = period.periodName,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = SchoolDbIndigo,
-                                modifier = Modifier
-                                    .background(
-                                        SchoolDbIndigoSoft,
-                                        RoundedCornerShape(8.dp),
-                                    )
-                                    .padding(
-                                        horizontal = 8.dp,
-                                        vertical = 5.dp,
-                                    ),
-                            )
                         }
                     }
                 }
@@ -896,30 +892,25 @@ private fun AttendanceHub(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
                 title = {
                     Column {
+                        Text("Attendance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
                         Text(
-                            text = "Attendance",
-                            fontWeight = FontWeight.Bold,
-                        )
-
-                        Text(
-                            text =
-                                "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
+                            "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = SchoolDbSlate500,
                         )
                     }
                 },
+                navigationIcon = {},
                 actions = {
-                    IconButton(
-                        onClick = onRefresh,
-                        enabled = !loading,
-                    ) {
+                    SchoolDbHeaderAction(onClick = onRefresh, enabled = !loading, modifier = Modifier.size(40.dp)) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            Lucide.RefreshCw,
                             contentDescription = "Refresh",
+                            tint = if (loading) SchoolDbSlate400 else SchoolDbSlate900,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
@@ -931,8 +922,8 @@ private fun AttendanceHub(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (dashboard.attendanceMode) {
 
@@ -1043,18 +1034,29 @@ private fun AttendanceHub(
 private fun AttendanceInfoCard(
     message: String,
 ) {
-    WorkspacePanel(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
-        Text(
-            text = message,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val indigo = Color(0xFF4F46E5)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = indigo.copy(alpha = 0.10f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Lucide.CalendarCheck, contentDescription = null, tint = indigo, modifier = Modifier.size(20.dp))
+                }
+            }
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -1334,20 +1336,68 @@ private fun DashboardContent(
     ) {
 
         item {
-            WorkspaceHeading(dashboard.teacherName, "Today’s workspace", divider = true)
+            val indigo = Color(0xFF4F46E5)
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    StudentAvatar(
+                        name = dashboard.teacherName,
+                        imageUrl = null,
+                        size = 48.dp,
+                        backgroundColor = indigo.copy(alpha = 0.12f),
+                        contentColor = indigo,
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = dashboard.teacherName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = SchoolDbSlate900,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SchoolDbSlate500,
+                        )
+                        dashboard.academicYearName?.takeIf { it.isNotBlank() }?.let { year ->
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = indigo.copy(alpha = 0.10f),
+                                modifier = Modifier.padding(top = 2.dp),
+                            ) {
+                                Text(
+                                    text = year,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = indigo,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 val classLabel = when {
                     dashboard.attendanceMode == "MORNING_AFTERNOON" -> "Registers"
                     dashboard.periods.isEmpty() && assignedClassCount > 0 -> "Assigned classes"
                     else -> "Classes"
                 }
-                WorkspaceMetric(classLabel, itemCount.toString(), Modifier.weight(1f), icon = Lucide.CalendarClock)
+                WorkspaceMetric(classLabel, itemCount.toString(), Modifier.weight(1f).fillMaxHeight(), icon = Lucide.CalendarClock)
                 if (attendanceEnabled) {
-                    WorkspaceMetric("Marked today", "$completed/$totalRegisters", Modifier.weight(1f), icon = Lucide.CalendarCheck)
+                    WorkspaceMetric("Marked today", "$completed/$totalRegisters", Modifier.weight(1f).fillMaxHeight(), icon = Lucide.CalendarCheck)
                 } else {
-                    WorkspaceMetric("Academic year", dashboard.academicYearName ?: "—", Modifier.weight(1f), icon = Lucide.GraduationCap)
+                    WorkspaceMetric("Academic year", dashboard.academicYearName ?: "—", Modifier.weight(1f).fillMaxHeight(), icon = Lucide.GraduationCap)
                 }
             }
         }
@@ -1355,20 +1405,31 @@ private fun DashboardContent(
             item {
                 val progress = (completed.toFloat() / totalRegisters.toFloat()).coerceIn(0f, 1f)
                 val remaining = (totalRegisters - completed).coerceAtLeast(0)
+                val progressColor = if (remaining == 0) Color(0xFF059669) else Color(0xFF4F46E5)
                 WorkspaceCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Today’s attendance progress", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (remaining == 0) "All done" else "$remaining pending",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (remaining == 0) Color(0xFF059669) else MaterialTheme.colorScheme.primary,
-                            )
+                            Text("Today’s attendance progress", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = SchoolDbSlate900)
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = progressColor.copy(alpha = 0.12f),
+                            ) {
+                                Text(
+                                    if (remaining == 0) "All done" else "$remaining pending",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = progressColor,
+                                )
+                            }
                         }
                         LinearProgressIndicator(
                             progress = { progress },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
+                            modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
+                            color = progressColor,
+                            trackColor = progressColor.copy(alpha = 0.14f),
+                            strokeCap = StrokeCap.Round,
+                            drawStopIndicator = {},
                         )
                     }
                 }
@@ -1379,19 +1440,19 @@ private fun DashboardContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Quick actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 quickActions.chunked(2).forEach { actions ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         actions.forEach { (label, action) ->
-                            val tileIcon = when {
-                                label.contains("attendance", true) -> Lucide.CalendarCheck
-                                label.contains("homework", true) -> Lucide.ClipboardCheck
-                                label.contains("timetable", true) -> Lucide.CalendarClock
-                                label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck
-                                label.contains("student", true) -> Lucide.Users
-                                else -> Lucide.Bell
+                            val (tileIcon, tileAccent) = when {
+                                label.contains("attendance", true) -> Lucide.CalendarCheck to Color(0xFF059669)
+                                label.contains("homework", true) -> Lucide.ClipboardCheck to Color(0xFF7C3AED)
+                                label.contains("timetable", true) -> Lucide.CalendarClock to Color(0xFF2563EB)
+                                label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck to Color(0xFFD97706)
+                                label.contains("student", true) -> Lucide.Users to Color(0xFF4F46E5)
+                                else -> Lucide.Bell to Color(0xFFDC2626)
                             }
                             Surface(
                                 onClick = action,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -1401,8 +1462,8 @@ private fun DashboardContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                        Icon(tileIcon, null, Modifier.padding(7.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Surface(shape = RoundedCornerShape(9.dp), color = tileAccent.copy(alpha = 0.12f)) {
+                                        Icon(tileIcon, null, Modifier.padding(7.dp).size(16.dp), tint = tileAccent)
                                     }
                                     Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -1556,26 +1617,19 @@ private fun DashboardContent(
                 )
             }
         } ?: item {
-            WorkspacePanel(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            ) {
+            WorkspaceCard(Modifier.fillMaxWidth()) {
                 Text(
-                    text =
-                        "No upcoming classes are assigned to your timetable.",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
+                    text = "No upcoming classes are assigned to your timetable.",
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
 
         item {
-            Spacer(
-                modifier = Modifier.height(12.dp),
-            )
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -1586,44 +1640,36 @@ private fun StudentDirectoryCard(
     studentCount: Int,
     onClick: () -> Unit,
 ) {
-    WorkspacePanel(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, SchoolDbIndigo.copy(alpha = .18f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    WorkspaceCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier.size(46.dp).background(
-                    color = SchoolDbIndigoSoft,
-                    shape = RoundedCornerShape(14.dp),
-                ),
-                contentAlignment = Alignment.Center,
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = indigo.copy(alpha = 0.10f),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Groups,
-                    contentDescription = null,
-                    tint = SchoolDbIndigo,
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Lucide.Users, contentDescription = null, tint = indigo, modifier = Modifier.size(20.dp))
+                }
             }
-            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "My Students",
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = SchoolDbSlate900,
                 )
                 Text(
                     text = "$studentCount students across $classCount assigned class${if (classCount == 1) "" else "es"}",
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = SchoolDbSlate500,
                 )
             }
-            Text(text = "›", fontSize = 26.sp, color = SchoolDbSlate300)
+            Icon(Lucide.ChevronRight, contentDescription = null, tint = SchoolDbSlate400, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -1637,75 +1683,103 @@ private fun DailyAttendanceCard(
     target: DailyAttendanceTarget,
     onOpenAttendance: (DailyAttendanceTarget) -> Unit,
 ) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    val green = Color(0xFF059669)
+    val amber = Color(0xFFD97706)
+    val (statusLabel, statusTone) = when {
+        target.attendanceLocked -> "Locked" to green
+        target.attendanceCount > 0 -> "Marked" to green
+        else -> "Pending" to amber
+    }
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-
-            Text(
-                text = when (target.sessionType) {
-                    "MORNING" -> "Morning register"
-                    "AFTERNOON" -> "Afternoon register"
-                    else -> "Daily register"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-
-            Spacer(
-                modifier = Modifier.height(4.dp),
-            )
-
-            Text(
-                text =
-                    "${target.className} · Section ${target.sectionName}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = indigo.copy(alpha = 0.10f),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Lucide.CalendarCheck, contentDescription = null, tint = indigo, modifier = Modifier.size(19.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = when (target.sessionType) {
+                            "MORNING" -> "Morning register"
+                            "AFTERNOON" -> "Afternoon register"
+                            else -> "Daily register"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = indigo,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "${target.className} · Section ${target.sectionName}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = SchoolDbSlate900,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = statusTone.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = statusLabel,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = statusTone,
+                    )
+                }
+            }
 
             if (target.attendanceLocked) {
-                Text(
-                    text = "Attendance locked",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = green.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, green.copy(alpha = 0.22f)),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Lucide.Lock, contentDescription = null, tint = green, modifier = Modifier.size(15.dp))
+                        Text(
+                            text = "Attendance locked for today",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = green,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             } else {
                 Button(
-                    onClick = {
-                        onOpenAttendance(target)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpenAttendance(target) },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Groups,
-                        contentDescription = null,
-                        modifier = Modifier.size(19.dp),
-                    )
-
-                    Spacer(
-                        modifier = Modifier.width(8.dp),
-                    )
-
+                    Icon(Lucide.Users, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text =
-                            if (target.attendanceCount > 0) {
-                                "Edit ${target.sessionType.lowercase()} attendance"
-                            } else {
-                                "Take ${target.sessionType.lowercase()} attendance"
-                            },
+                        text = if (target.attendanceCount > 0) {
+                            "Edit ${target.sessionType.lowercase()} attendance"
+                        } else {
+                            "Take ${target.sessionType.lowercase()} attendance"
+                        },
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -1721,57 +1795,60 @@ private fun DailyAttendanceCard(
 private fun UpcomingPeriodCard(
     period: TeachingPeriod,
 ) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-
-            Column(
-                modifier = Modifier.weight(1f),
+            Surface(
+                modifier = Modifier.width(78.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = indigo.copy(alpha = 0.10f),
             ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = period.periodName,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = indigo,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = period.startTime,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = SchoolDbSlate500,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = period.subjectName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    color = SchoolDbSlate900,
                 )
-
                 Text(
-                    text =
-                        "${period.className} · Section ${period.sectionName}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(
-                    modifier = Modifier.height(5.dp),
-                )
-
-                Text(
-                    text =
-                        "${period.startTime} – ${period.endTime}",
+                    text = "${period.className} · Section ${period.sectionName}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = SchoolDbSlate500,
+                )
+                Text(
+                    text = "${period.startTime} – ${period.endTime}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = SchoolDbSlate400,
                 )
             }
-
-            Text(
-                text = period.periodName,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge,
-            )
         }
     }
 }
-
 
 @Composable
 private fun PeriodCard(
@@ -1779,96 +1856,104 @@ private fun PeriodCard(
     attendanceEnabled: Boolean,
     onOpenAttendance: (TeachingPeriod) -> Unit,
 ) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    val green = Color(0xFF059669)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
             ) {
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = period.subjectName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = SchoolDbSlate900,
                     )
-
                     Text(
-                        text =
-                            "${period.className} · Section ${period.sectionName}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "${period.className} · Section ${period.sectionName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SchoolDbSlate500,
+                    )
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Lucide.Clock, contentDescription = null, tint = SchoolDbSlate400, modifier = Modifier.size(13.dp))
+                        Text(
+                            text = "${period.startTime} – ${period.endTime}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = SchoolDbSlate500,
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = indigo.copy(alpha = 0.10f),
+                ) {
+                    Text(
+                        text = period.periodName,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = indigo,
                     )
                 }
-
-                Text(
-                    text = period.periodName,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge,
-                )
             }
 
-            Spacer(
-                modifier = Modifier.height(10.dp),
-            )
-
-            Text(
-                text =
-                    "${period.startTime} – ${period.endTime}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(
-                modifier = Modifier.height(14.dp),
-            )
-
             if (!attendanceEnabled) {
-                Text(
-                    text = "Scheduled class",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = indigo.copy(alpha = 0.10f),
+                ) {
+                    Text(
+                        text = "Scheduled class",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = indigo,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             } else if (period.attendanceLocked) {
-                Text(
-                    text = "Attendance locked",
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = green.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, green.copy(alpha = 0.22f)),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Lucide.Lock, contentDescription = null, tint = green, modifier = Modifier.size(15.dp))
+                        Text(
+                            text = "Attendance locked",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = green,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             } else {
                 Button(
-                    onClick = {
-                        onOpenAttendance(period)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpenAttendance(period) },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Groups,
-                        contentDescription = null,
-                        modifier = Modifier.size(19.dp),
-                    )
-
-                    Spacer(
-                        modifier = Modifier.width(8.dp),
-                    )
-
+                    Icon(Lucide.Users, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text =
-                            if (period.attendanceCount > 0) {
-                                "Edit attendance"
-                            } else {
-                                "Take attendance"
-                            },
+                        text = if (period.attendanceCount > 0) "Edit attendance" else "Take attendance",
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -1946,79 +2031,74 @@ private fun AttendanceScreen(
             )
         },
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
                 title = {
                     Column {
                         Text(
-                            text = sheet.title,
+                            sheet.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = SchoolDbSlate900,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-
                         Text(
-                            text = sheet.subtitle,
+                            sheet.subtitle,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = SchoolDbSlate500,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = requestBack,
-                        enabled = !saving,
-                    ) {
+                    SchoolDbHeaderAction(onClick = requestBack, enabled = !saving, modifier = Modifier.size(40.dp)) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            Lucide.ArrowLeft,
                             contentDescription = "Back",
+                            tint = if (saving) SchoolDbSlate400 else SchoolDbSlate900,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 },
             )
         },
         bottomBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.surface,
-                    )
-                    .padding(16.dp),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 4.dp,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    TextButton(
-                        onClick = onSave,
-                        enabled = !saving && sheet.students.isNotEmpty(),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
+                Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            text = "Save",
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                        OutlinedButton(
+                            onClick = onSave,
+                            enabled = !saving && sheet.students.isNotEmpty(),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(text = "Save", fontWeight = FontWeight.SemiBold)
+                        }
 
-                    Button(
-                        onClick = { confirmLock = true },
-                        enabled = !saving && sheet.students.isNotEmpty(),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                    ) {
-                        if (saving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text(
-                                text = "Save & lock",
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                        Button(
+                            onClick = { confirmLock = true },
+                            enabled = !saving && sheet.students.isNotEmpty(),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            if (saving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Text(text = "Save & lock", fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -2051,20 +2131,46 @@ private fun AttendanceScreen(
             }
 
             item {
-                OutlinedTextField(search, { search = it.take(100) }, label = { Text("Search name, roll or admission no.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
-                        WorkspaceFilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) })
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it.take(100) },
+                        placeholder = { Text("Search name, roll or admission no.") },
+                        leadingIcon = { Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
+                            WorkspaceFilterChip(
+                                selected = filter == value,
+                                onClick = { filter = value },
+                                label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) },
+                            )
+                        }
+                    }
+                    Text(
+                        "Showing ${visible.size} of ${sheet.students.size} students",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (visible.isEmpty()) {
+                        WorkspaceCard(Modifier.fillMaxWidth()) {
+                            Text(
+                                "No matching students. Clear search or filters.",
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
-                Text("Showing ${visible.size} of ${sheet.students.size} students", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (visible.isEmpty()) Text("No matching students. Clear search or filters.")
             }
             items(
                 items = visible,
-                key = {
-                    it.studentId
-                },
+                key = { it.studentId },
             ) { student ->
                 StudentAttendanceCard(
                     student = student,
@@ -2087,28 +2193,32 @@ private fun AttendanceSummary(
     val present = students.count { it.status == AttendanceStatus.PRESENT }
     val absent = students.count { it.status == AttendanceStatus.ABSENT }
     val other = (students.size - present - absent).coerceAtLeast(0)
+    val indigo = Color(0xFF4F46E5)
 
-    WorkspacePanel(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = indigo.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, indigo.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceAround,
             ) {
-                CountLabel(count = students.size, label = "Total")
-                CountLabel(count = present, label = "Present")
-                CountLabel(count = absent, label = "Absent")
-                if (other > 0) CountLabel(count = other, label = "Late/Leave")
+                CountLabel(count = students.size, label = "Total", color = SchoolDbSlate900)
+                CountLabel(count = present, label = "Present", color = Color(0xFF059669))
+                CountLabel(count = absent, label = "Absent", color = Color(0xFFDC2626))
+                if (other > 0) CountLabel(count = other, label = "Late/Leave", color = Color(0xFFD97706))
             }
             if (onMarkAllPresent != null) {
                 OutlinedButton(
                     onClick = onMarkAllPresent,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    border = BorderStroke(1.dp, indigo.copy(alpha = 0.35f)),
                 ) {
                     Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
@@ -2123,6 +2233,7 @@ private fun AttendanceSummary(
 private fun CountLabel(
     count: Int,
     label: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2131,10 +2242,12 @@ private fun CountLabel(
             text = "$count",
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Bold,
+            color = color,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -2149,11 +2262,8 @@ private fun StudentAttendanceCard(
     onStatusChange: (String, AttendanceStatus) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    WorkspacePanel(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2163,14 +2273,14 @@ private fun StudentAttendanceCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        .size(36.dp)
+                        .background(indigo.copy(alpha = 0.12f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = if (student.rollNo > 0) student.rollNo.toString() else student.fullName.take(1),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.labelLarge,
+                        color = indigo,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -2241,37 +2351,42 @@ private val AttendanceStatus.label: String
 
 @Composable
 private fun EmptySchedule() {
-    WorkspacePanel(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
+    val indigo = Color(0xFF4F46E5)
+    WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Default.School,
-                contentDescription = null,
-                modifier = Modifier.size(42.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp),
-            )
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = indigo.copy(alpha = 0.10f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Lucide.CalendarClock,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = indigo,
+                    )
+                }
+            }
 
             Text(
                 text = "No classes today",
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
+                color = SchoolDbSlate900,
             )
 
             Text(
-                text =
-                    "Your assigned timetable periods will appear here.",
+                text = "Your assigned timetable periods will appear here.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }

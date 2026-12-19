@@ -1,9 +1,6 @@
 package com.schooldb.mobile.teacher
 
-import com.schooldb.mobile.ui.WorkspaceFilterChip
-import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.activity.compose.BackHandler
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,26 +22,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,24 +47,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.BookOpenCheck
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
+import com.schooldb.mobile.ui.SchoolDbHeaderAction
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspacePageHeader
 
 private val ResultsIndigo: Color
     @Composable get() = MaterialTheme.colorScheme.primary
-private val ResultsIndigoSoft: Color
-    @Composable get() = MaterialTheme.colorScheme.primaryContainer
 private val ResultsSlate900: Color
     @Composable get() = MaterialTheme.colorScheme.onSurface
 private val ResultsSlate600: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val ResultsSlate500: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
-private val ResultsSlate200: Color
-    @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
 @Composable
 fun ResultsScreen(
@@ -129,28 +126,27 @@ private fun ResultsScheduleList(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
+                navigationIcon = {
+                    SchoolDbHeaderAction(onClick = onBack) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                    }
+                },
                 title = {
                     Column {
-                        Text("Results & Marks", fontWeight = FontWeight.Bold)
+                        Text("Results & Marks", style = MaterialTheme.typography.headlineSmall)
                         Text(
                             "Choose an exam schedule",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = ResultsSlate500,
                         )
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
                 actions = {
-                    IconButton(onClick = onRefresh, enabled = !state.loading) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    SchoolDbHeaderAction(onClick = onRefresh, enabled = !state.loading) {
+                        Icon(Lucide.RefreshCw, contentDescription = "Refresh", modifier = Modifier.size(20.dp))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -168,18 +164,19 @@ private fun ResultsScheduleList(
 
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
+                contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (state.loading) {
                     item { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
                 }
                 if (state.error != null) {
-                    item { ResultsInfoCard(state.error) }
+                    item { ResultsInfoCard("Update failed", state.error) }
                 }
                 if (state.schedules.isEmpty()) {
                     item {
                         ResultsInfoCard(
+                            "No exam schedules",
                             "No exam schedules are available for your assigned classes and subjects.",
                         )
                     }
@@ -187,7 +184,7 @@ private fun ResultsScheduleList(
                     item {
                         Text(
                             "EXAM SCHEDULES",
-                            fontSize = 10.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp,
                             color = ResultsIndigo,
@@ -207,53 +204,69 @@ private fun ResultsScheduleList(
 
 @Composable
 private fun ScheduleCard(schedule: ResultSchedule, onClick: () -> Unit) {
-    WorkspacePanel(
+    val badgeTint = if (schedule.editable) Color(0xFF059669) else ResultsSlate500
+    WorkspaceCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(42.dp).background(ResultsIndigoSoft, CircleShape),
-                    contentAlignment = Alignment.Center,
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = ResultsIndigo.copy(alpha = 0.11f),
                 ) {
-                    Icon(Icons.Outlined.Assessment, contentDescription = null, tint = ResultsIndigo)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Assessment, contentDescription = null, tint = ResultsIndigo, modifier = Modifier.size(20.dp))
+                    }
                 }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
                         schedule.examName,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = ResultsSlate900,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         schedule.subjectName,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = ResultsSlate600,
                     )
                 }
-                Text(
-                    if (schedule.editable) "ENTRY OPEN" else "VIEW ONLY",
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ResultsIndigo,
-                    modifier = Modifier.background(ResultsIndigoSoft, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = badgeTint.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        if (schedule.editable) "ENTRY OPEN" else "VIEW ONLY",
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeTint,
+                    )
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 ResultMeta(Icons.Outlined.Groups, schedule.classLabel)
                 ResultMeta(Icons.Outlined.CalendarMonth, schedule.examDate)
-                Text(
-                    "Max ${schedule.maxMarks.displayNumber()}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ResultsSlate600,
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Text(
+                        "Max ${schedule.maxMarks.displayNumber()}",
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = ResultsSlate600,
+                    )
+                }
             }
         }
     }
@@ -264,7 +277,7 @@ private fun ResultMeta(icon: androidx.compose.ui.graphics.vector.ImageVector, te
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp), tint = ResultsSlate500)
         Spacer(Modifier.width(5.dp))
-        Text(text, fontSize = 12.sp, color = ResultsSlate500)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = ResultsSlate500)
     }
 }
 
@@ -284,22 +297,28 @@ private fun MarksEntryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            WorkspacePageHeader(
+                navigationIcon = {
+                    SchoolDbHeaderAction(onClick = onBack, enabled = !state.saving) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                    }
+                },
                 title = {
                     Column {
-                        Text(sheet.schedule.examName, fontWeight = FontWeight.Bold)
+                        Text(
+                            sheet.schedule.examName,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             "${sheet.schedule.classLabel} · ${sheet.schedule.subjectName}",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = ResultsSlate500,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !state.saving) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -309,7 +328,6 @@ private fun MarksEntryScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -322,18 +340,28 @@ private fun MarksEntryScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { MarksSummaryCard(sheet) }
             if (sheet.schedule.editable && !canEnterMarks) {
-                item { ResultsInfoCard("Marks entry is disabled for your teacher account. Results are read-only.") }
+                item {
+                    ResultsInfoCard(
+                        "Read-only access",
+                        "Marks entry is disabled for your teacher account. Results are read-only.",
+                    )
+                }
             }
             if (state.error != null) {
-                item { ResultsInfoCard(state.error) }
+                item { ResultsInfoCard("Couldn’t save marks", state.error) }
             }
             if (sheet.students.isEmpty()) {
-                item { ResultsInfoCard("There are no active students in this class and section.") }
+                item {
+                    ResultsInfoCard(
+                        "No students",
+                        "There are no active students in this class and section.",
+                    )
+                }
             } else {
                 items(sheet.students, key = { it.enrollmentId }) { student ->
                     MarkStudentCard(
@@ -346,10 +374,12 @@ private fun MarksEntryScreen(
                 }
                 if (sheet.schedule.editable && canEnterMarks) {
                     item {
+                        Spacer(Modifier.height(4.dp))
                         Button(
                             onClick = onSave,
                             enabled = !state.saving,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
                         ) {
                             if (state.saving) {
                                 CircularProgressIndicator(
@@ -359,7 +389,7 @@ private fun MarksEntryScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }
-                            Text(if (state.saving) "Saving marks…" else "Save all marks")
+                            Text(if (state.saving) "Saving marks…" else "Save all marks", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -370,27 +400,50 @@ private fun MarksEntryScreen(
 
 @Composable
 private fun MarksSummaryCard(sheet: ResultSheet) {
-    WorkspacePanel(
+    val accent = ResultsIndigo
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ResultsIndigoSoft),
-        border = BorderStroke(1.dp, ResultsIndigo.copy(alpha = 0.25f)),
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(16.dp),
+        color = accent.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth().padding(15.dp)) {
-            Text(
-                "${sheet.students.size} students · Maximum ${sheet.schedule.maxMarks.displayNumber()}",
-                fontWeight = FontWeight.Bold,
-                color = ResultsSlate900,
-            )
-            Text(
-                sheet.schedule.passMarks?.let { "Pass mark ${it.displayNumber()}" }
-                    ?: "No pass mark configured",
-                fontSize = 12.sp,
-                color = ResultsSlate500,
-            )
-            if (!sheet.schedule.editable) {
-                Spacer(Modifier.height(6.dp))
-                Text("This exam is complete. Marks are view-only.", fontSize = 12.sp, color = ResultsIndigo)
+        Row(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(11.dp),
+                color = accent.copy(alpha = 0.14f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Lucide.BookOpenCheck, null, Modifier.size(19.dp), tint = accent)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "${sheet.students.size} students · Maximum ${sheet.schedule.maxMarks.displayNumber()}",
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = ResultsSlate900,
+                )
+                Text(
+                    sheet.schedule.passMarks?.let { "Pass mark ${it.displayNumber()}" }
+                        ?: "No pass mark configured",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = ResultsSlate500,
+                )
+                if (!sheet.schedule.editable) {
+                    Text(
+                        "This exam is complete. Marks are view-only.",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                }
             }
         }
     }
@@ -404,16 +457,11 @@ private fun MarkStudentCard(
     onMarksChange: (String) -> Unit,
     onStatusChange: (String) -> Unit,
 ) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(40.dp).background(ResultsIndigoSoft, CircleShape),
+                    modifier = Modifier.size(38.dp).background(ResultsIndigo.copy(alpha = 0.11f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -425,6 +473,7 @@ private fun MarkStudentCard(
                 Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
                     Text(
                         student.fullName,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = ResultsSlate900,
                         maxLines = 1,
@@ -432,16 +481,17 @@ private fun MarkStudentCard(
                     )
                     Text(
                         "${student.rollNo?.let { "Roll $it · " }.orEmpty()}Adm. ${student.admissionNo}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = ResultsSlate500,
                     )
                 }
                 OutlinedTextField(
                     value = student.marks,
                     onValueChange = onMarksChange,
-                    modifier = Modifier.width(94.dp),
+                    modifier = Modifier.width(96.dp),
                     enabled = editable && student.status == "PRESENT",
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     label = { Text("/${maxMarks.displayNumber()}") },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
@@ -449,7 +499,6 @@ private fun MarkStudentCard(
                     ),
                 )
             }
-            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WorkspaceFilterChip(
                     selected = student.status == "PRESENT",
@@ -475,28 +524,57 @@ private fun MarkStudentCard(
 }
 
 @Composable
-private fun ResultsInfoCard(message: String) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Text(message, modifier = Modifier.padding(22.dp), color = ResultsSlate600)
+private fun ResultsInfoCard(title: String, message: String) {
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = ResultsIndigo.copy(alpha = 0.11f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Lucide.BookOpenCheck, null, Modifier.size(21.dp), tint = ResultsIndigo)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = ResultsSlate600, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 private fun ResultsError(message: String, modifier: Modifier, onRetry: () -> Unit) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Couldn’t load results", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(message, color = ResultsSlate500)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text("Try again") }
+    Box(modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+        WorkspaceCard(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.11f),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Lucide.BookOpenCheck, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("Couldn’t load results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(message, style = MaterialTheme.typography.bodySmall, color = ResultsSlate500, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onRetry,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(46.dp),
+                ) { Text("Try again", fontWeight = FontWeight.SemiBold) }
+            }
+        }
     }
 }

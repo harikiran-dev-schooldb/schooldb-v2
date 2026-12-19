@@ -1,29 +1,26 @@
 package com.schooldb.mobile.teacher
 
-import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.activity.compose.BackHandler
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Bloodtype
 import androidx.compose.material.icons.outlined.BusinessCenter
@@ -35,34 +32,38 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.User
+import com.schooldb.mobile.ui.SchoolDbHeaderAction
+import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspacePageHeader
 
 private val ProfileIndigo: Color
     @Composable get() = MaterialTheme.colorScheme.primary
-private val ProfileIndigoSoft: Color
-    @Composable get() = MaterialTheme.colorScheme.primaryContainer
 private val ProfileSlate900: Color
     @Composable get() = MaterialTheme.colorScheme.onSurface
 private val ProfileSlate600: Color
@@ -86,19 +87,27 @@ fun ProfileScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("My Profile", fontWeight = FontWeight.Bold) },
+            WorkspacePageHeader(
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    SchoolDbHeaderAction(onClick = onBack) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                    }
+                },
+                title = {
+                    Column {
+                        Text("My Profile", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Personal & teaching details",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ProfileSlate500,
+                        )
                     }
                 },
                 actions = {
-                    IconButton(onClick = viewModel::refresh, enabled = !state.loading) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    SchoolDbHeaderAction(onClick = viewModel::refresh, enabled = !state.loading) {
+                        Icon(Lucide.RefreshCw, contentDescription = "Refresh", modifier = Modifier.size(20.dp))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
@@ -125,27 +134,29 @@ fun ProfileScreen(
 private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { ProfileHero(profile) }
 
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ProfileStat(
                     value = profile.classCount.toString(),
                     label = "Classes",
                     icon = Icons.Outlined.Groups,
-                    modifier = Modifier.weight(1f),
+                    accent = Color(0xFF4F46E5),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 ProfileStat(
                     value = profile.subjectCount.toString(),
                     label = "Subjects",
                     icon = Icons.Outlined.School,
-                    modifier = Modifier.weight(1f),
+                    accent = Color(0xFF059669),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -205,70 +216,106 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 
 @Composable
 private fun ProfileHero(profile: TeacherProfile) {
-    WorkspacePanel(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = ProfileIndigo),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF4F46E5), Color(0xFF3730A3)),
+                    ),
+                )
+                .padding(20.dp),
         ) {
-            Box(
-                modifier = Modifier.size(72.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    profile.fullName.initials(),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-            }
-            Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Text(
-                    profile.fullName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    profile.designation ?: "Teacher",
-                    color = Color.White.copy(alpha = 0.85f),
-                )
-                Text(
-                    profile.schoolName,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Surface(
+                    modifier = Modifier.size(68.dp),
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.16f),
+                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.35f)),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            profile.fullName.initials(),
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        profile.fullName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.18f),
+                    ) {
+                        Text(
+                            profile.designation ?: "Teacher",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                    }
+                    Text(
+                        profile.schoolName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ProfileStat(value: String, label: String, icon: ImageVector, modifier: Modifier) {
-    WorkspacePanel(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, ProfileSlate200),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(40.dp).background(ProfileIndigoSoft, CircleShape),
-                contentAlignment = Alignment.Center,
+private fun ProfileStat(
+    value: String,
+    label: String,
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier,
+) {
+    WorkspaceCard(modifier = modifier) {
+        Row(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(11.dp),
+                color = accent.copy(alpha = 0.11f),
             ) {
-                Icon(icon, contentDescription = null, tint = ProfileIndigo, modifier = Modifier.size(21.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                }
             }
-            Column(Modifier.padding(start = 11.dp)) {
-                Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ProfileSlate900)
-                Text(label, fontSize = 11.sp, color = ProfileSlate500)
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(
+                    value,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = ProfileSlate900,
+                )
+                Text(label, style = MaterialTheme.typography.labelSmall, color = ProfileSlate500)
             }
         }
     }
@@ -278,30 +325,33 @@ private data class ProfileDetail(val icon: ImageVector, val label: String, val v
 
 @Composable
 private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, ProfileSlate200),
-    ) {
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, row ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(row.icon, contentDescription = null, tint = ProfileIndigo, modifier = Modifier.size(20.dp))
-                Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                    Text(row.label, fontSize = 11.sp, color = ProfileSlate500)
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = ProfileIndigo.copy(alpha = 0.10f),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(row.icon, contentDescription = null, tint = ProfileIndigo, modifier = Modifier.size(18.dp))
+                    }
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(row.label, style = MaterialTheme.typography.labelSmall, color = ProfileSlate500)
                     Text(
                         row.value?.takeIf(String::isNotBlank) ?: "Not provided",
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = if (row.value.isNullOrBlank()) ProfileSlate300 else ProfileSlate900,
                     )
                 }
             }
             if (index < rows.lastIndex) {
-                HorizontalDivider(modifier = Modifier.padding(start = 49.dp), color = ProfileSlate200)
+                HorizontalDivider(modifier = Modifier.padding(start = 64.dp), color = ProfileSlate200.copy(alpha = 0.7f))
             }
         }
     }
@@ -309,28 +359,28 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
 
 @Composable
 private fun AllocationCard(allocation: ProfileAllocation) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, ProfileSlate200),
-    ) {
+    val accent = Color(0xFF2563EB)
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(40.dp).background(ProfileIndigoSoft, CircleShape),
-                contentAlignment = Alignment.Center,
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(11.dp),
+                color = accent.copy(alpha = 0.11f),
             ) {
-                Icon(Icons.Outlined.School, contentDescription = null, tint = ProfileIndigo)
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.School, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                }
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
                     allocation.subjectName,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = ProfileSlate900,
                 )
                 Text(
                     "${allocation.className} · Section ${allocation.sectionName}",
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = ProfileSlate500,
                 )
             }
@@ -342,7 +392,7 @@ private fun AllocationCard(allocation: ProfileAllocation) {
 private fun ProfileSectionTitle(text: String) {
     Text(
         text,
-        fontSize = 10.sp,
+        style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
         color = ProfileIndigo,
@@ -352,28 +402,57 @@ private fun ProfileSectionTitle(text: String) {
 
 @Composable
 private fun ProfileEmptyCard(message: String) {
-    WorkspacePanel(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, ProfileSlate200),
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Text(message, modifier = Modifier.padding(22.dp), color = ProfileSlate600)
+    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = ProfileIndigo.copy(alpha = 0.11f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.School, null, Modifier.size(21.dp), tint = ProfileIndigo)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("No active allocations", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = ProfileSlate600, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 private fun ProfileError(message: String, modifier: Modifier, onRetry: () -> Unit) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Couldn’t load profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(message, color = ProfileSlate500)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text("Try again") }
+    Box(modifier.padding(16.dp), contentAlignment = Alignment.Center) {
+        WorkspaceCard(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.11f),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Lucide.User, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("Couldn’t load profile", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(message, style = MaterialTheme.typography.bodySmall, color = ProfileSlate500, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onRetry,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(46.dp),
+                ) { Text("Try again", fontWeight = FontWeight.SemiBold) }
+            }
+        }
     }
 }
 
