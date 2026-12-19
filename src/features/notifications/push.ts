@@ -273,6 +273,11 @@ export async function sendAnnouncementPush(announcement: PushAnnouncement) {
       const results = /^EXAM:[^:]+:RESULTS:(CLASS|SECTION):/.test(announcement.dedupeKey ?? "");
       data.destination = `${results ? "RESULTS" : "EXAM"}|${announcement.sourceId}`;
     }
+    if (announcement.category === "LEAVE_REQUEST") {
+      data.destination = announcement.sourceId
+        ? `LEAVE_REQUEST|${announcement.sourceId}`
+        : "LEAVE_REQUEST";
+    }
 
     if (announcement.category === "SUPPORT" && announcement.sourceType === "SUPPORT_TICKET" && announcement.targetId) {
       data.ticketId = announcement.targetId;

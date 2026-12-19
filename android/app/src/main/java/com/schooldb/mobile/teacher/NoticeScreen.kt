@@ -18,8 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +51,7 @@ import com.schooldb.mobile.ui.notifications.PremiumNotificationFilters
 import com.schooldb.mobile.ui.notifications.matches
 import com.schooldb.mobile.ui.notifications.notificationDay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
     BackHandler(enabled = state.selected != null) { viewModel.close() }
@@ -126,8 +129,13 @@ fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
                 }
             }
 
-            else -> LazyColumn(
+            else -> PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -154,6 +162,7 @@ fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
                     }
                 }
                 if (state.loading) item { CircularProgressIndicator(Modifier.size(24.dp)) }
+            }
             }
         }
     }

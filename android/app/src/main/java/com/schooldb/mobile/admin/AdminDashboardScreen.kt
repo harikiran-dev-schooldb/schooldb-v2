@@ -541,9 +541,20 @@ fun AdminDashboardScreen(
     refreshKey: Int,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
+    openNotificationId: String? = null,
+    openNotificationDestination: String? = null,
+    onNotificationOpened: () -> Unit = {},
 ) {
     AdminWorkspaceTheme {
-        AdminWorkspaceContent(school, refreshKey, onSwitchAccount, onSignOut)
+        AdminWorkspaceContent(
+            school = school,
+            refreshKey = refreshKey,
+            onSwitchAccount = onSwitchAccount,
+            onSignOut = onSignOut,
+            openNotificationId = openNotificationId,
+            openNotificationDestination = openNotificationDestination,
+            onNotificationOpened = onNotificationOpened,
+        )
     }
 }
 
@@ -554,6 +565,9 @@ private fun AdminWorkspaceContent(
     refreshKey: Int,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
+    openNotificationId: String? = null,
+    openNotificationDestination: String? = null,
+    onNotificationOpened: () -> Unit = {},
 ) {
     val supportContext = androidx.compose.ui.platform.LocalContext.current
     val viewModel: AdminDashboardViewModel = viewModel(key = "admin-dashboard-${school.schoolSlug}")
@@ -585,6 +599,21 @@ private fun AdminWorkspaceContent(
     }
     LaunchedEffect(selectedTab) {
         if (selectedTab == "Students" || selectedTab == "Queries") selectedTab = "More"
+    }
+    LaunchedEffect(openNotificationId, openNotificationDestination) {
+        if (!openNotificationId.isNullOrBlank()) {
+            val destination = openNotificationDestination.orEmpty().substringBefore('|').uppercase()
+            when (destination) {
+                "LEAVE_REQUEST" -> if (adminToolAllowed("leave", school.staffModules, isAdministrator)) openModule("leave") else showAnnouncements = true
+                "ATTENDANCE", "ATTENDANCE_SUMMARY" -> if (adminToolAllowed("attendance", school.staffModules, isAdministrator)) openModule("attendance") else showAnnouncements = true
+                "FEES", "PAYMENT" -> if (adminToolAllowed("fees", school.staffModules, isAdministrator)) openModule("fees") else showAnnouncements = true
+                "HOMEWORK" -> if (adminToolAllowed("homework", school.staffModules, isAdministrator)) openModule("homework") else showAnnouncements = true
+                "EXAM", "RESULTS" -> if (adminToolAllowed("exams", school.staffModules, isAdministrator)) openModule("exams") else showAnnouncements = true
+                else -> showAnnouncements = true
+            }
+            if (hasDashboard) viewModel.refresh(forceRefresh = true)
+            onNotificationOpened()
+        }
     }
     BackHandler(enabled = selectedTab != "Home" || selectedSection != null || selectedTicket != null || selectedStudent != null || recordId != null || showAnnouncements || showAnnouncementComposer || showHomeworkComposer) {
         when {

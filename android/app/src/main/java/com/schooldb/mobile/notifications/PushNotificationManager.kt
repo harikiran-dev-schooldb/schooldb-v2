@@ -45,7 +45,7 @@ object PushNotificationManager {
     const val ATTENDANCE_CHANNEL_ID = "school_attendance_v2"
     const val FEES_CHANNEL_ID = "school_fees_v2"
     const val ACADEMICS_CHANNEL_ID = "school_academics_v2"
-    const val LEAVE_CHANNEL_ID = "school_leave_v2"
+    const val LEAVE_CHANNEL_ID = "school_leave_v3"
     private const val PREFERENCES = "schooldb_push"
     private const val PERMISSION_ASKED = "permission_asked"
     internal const val INSTALLATION_ID = "installation_id"
@@ -105,7 +105,7 @@ object PushNotificationManager {
                 setShowBadge(true)
             },
             NotificationChannel(
-                LEAVE_CHANNEL_ID, "Leave requests", NotificationManager.IMPORTANCE_DEFAULT,
+                LEAVE_CHANNEL_ID, "Leave requests", NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "Leave submissions and approval decisions"
                 enableVibration(true)
@@ -337,7 +337,7 @@ class SchoolDbMessagingService : FirebaseMessagingService() {
             .setShowWhen(true)
             .setContentIntent(pendingIntent)
             .addAction(0, actionLabel, pendingIntent)
-            .setPriority(if (urgent || categoryKey == "ATTENDANCE") NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(if (urgent || categoryKey == "ATTENDANCE" || categoryKey == "ATTENDANCE_SUMMARY" || categoryKey == "LEAVE_REQUEST") NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .build()
         if (
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

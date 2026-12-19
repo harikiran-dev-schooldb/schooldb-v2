@@ -24,12 +24,16 @@ export function schoolDbFirebaseMessage(
     };
   }
 
-  const urgent = data.priority === "URGENT";
+  const highPriority =
+    data.priority === "URGENT" ||
+    data.category === "LEAVE_REQUEST" ||
+    data.category === "ATTENDANCE" ||
+    data.category === "ATTENDANCE_SUMMARY";
   return {
     fid: device.installationId,
     data: scopedData,
     android: {
-      priority: urgent ? "high" : "normal",
+      priority: highPriority ? "high" : "normal",
       collapseKey: `announcement-${data.announcementId}`,
     },
   };

@@ -85,6 +85,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Users
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -257,6 +258,9 @@ fun TeacherDashboardScreen(
             refreshKey = refreshKey,
             onSwitchAccount = onSwitchAccount ?: viewModel::signOut,
             onSignOut = onSignOut ?: viewModel::signOut,
+            openNotificationId = openNotificationId.takeUnless { supportNotification },
+            openNotificationDestination = openNotificationDestination.takeUnless { supportNotification },
+            onNotificationOpened = onNotificationOpened,
         )
         return
     }
@@ -918,11 +922,15 @@ private fun AttendanceHub(
             )
         },
     ) { padding ->
-
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = loading,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+        ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -1027,6 +1035,7 @@ private fun AttendanceHub(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -1150,17 +1159,25 @@ private fun TeacherHome(
             }
 
             else -> {
-                DashboardContent(
-                    dashboard = state.dashboard,
-                    attendanceEnabled = state.context?.teacherAccess?.attendance == true,
-                    studentsEnabled = studentsEnabled,
-                    loading = state.loading,
-                    onOpenAttendance = onOpenAttendance,
-                    onOpenDailyAttendance = onOpenDailyAttendance,
-                    onOpenStudents = onOpenStudents,
-                    quickActions = quickActions,
-                    modifier = Modifier.padding(padding),
-                )
+                PullToRefreshBox(
+                    isRefreshing = state.loading,
+                    onRefresh = onRefresh,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    DashboardContent(
+                        dashboard = state.dashboard,
+                        attendanceEnabled = state.context?.teacherAccess?.attendance == true,
+                        studentsEnabled = studentsEnabled,
+                        loading = state.loading,
+                        onOpenAttendance = onOpenAttendance,
+                        onOpenDailyAttendance = onOpenDailyAttendance,
+                        onOpenStudents = onOpenStudents,
+                        quickActions = quickActions,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }

@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -175,8 +176,13 @@ private fun HomeworkListScreen(
                 }
             }
 
-            else -> LazyColumn(
+            else -> PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -220,6 +226,7 @@ private fun HomeworkListScreen(
                 } else {
                     items(state.items, key = { it.id }) { HomeworkCard(it, onEdit) }
                 }
+            }
             }
         }
     }

@@ -183,6 +183,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.clerk:clerk-android-api:1.2.1")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

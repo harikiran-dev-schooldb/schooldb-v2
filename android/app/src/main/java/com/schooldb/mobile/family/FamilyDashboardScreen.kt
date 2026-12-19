@@ -64,6 +64,7 @@ import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -739,6 +740,7 @@ private fun FamilyHome(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StudentHome(
     dashboard: FamilyDashboard,
@@ -769,8 +771,13 @@ private fun StudentHome(
     val isParent = dashboard.role == "PARENT"
     val firstName = (if (isParent) dashboard.userName else student.fullName).trim().substringBefore(' ').ifBlank { if (isParent) "Parent" else "Student" }
 
-    LazyColumn(
+    PullToRefreshBox(
+        isRefreshing = state.loading && state.dashboard != null,
+        onRefresh = onRefresh,
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+    ) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -926,6 +933,7 @@ private fun StudentHome(
         item { SectionHeader("Recent homework", onRefresh) }
         if (student.recentHomework.isEmpty()) item { StudentEmptyState(Icons.AutoMirrored.Outlined.Assignment, "No recent homework", "Open Homework to review assignments.") }
         else items(student.recentHomework, key = { it.id }) { HomeworkSummaryCard(it) }
+    }
     }
 }
 
@@ -1607,6 +1615,7 @@ private fun FeesTab(
 ) {
     var selectedIds by rememberSaveable(student.id, state.attendanceAcademicYearId) { mutableStateOf<List<String>>(emptyList()) }
     var launchedOrderId by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
+    var showCancelPaymentDialog by rememberSaveable(student.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activeOrder = state.paymentOrder
@@ -1786,6 +1795,13 @@ private fun FeesTab(
                                     Text("Open checkout", fontWeight = FontWeight.SemiBold)
                                 }
                             }
+                            TextButton(
+                                onClick = { showCancelPaymentDialog = true },
+                                enabled = !state.paymentLoading,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Cancel payment", color = FamilyRed, fontWeight = FontWeight.SemiBold)
+                            }
                         } else {
                             Button(
                                 onClick = {
@@ -1853,6 +1869,29 @@ private fun FeesTab(
             }
         }
     }
+    }
+    if (showCancelPaymentDialog && activeOrder != null && activeOrder.status != "PAID") {
+        SchoolDbPremiumDialog(
+            onDismissRequest = { showCancelPaymentDialog = false },
+            title = { Text("Cancel this payment?") },
+            text = {
+                Text("If you already paid in Cashfree, tap Check status first so your receipt is recorded. Cancelling clears this checkout session so you can select installments again.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelPaymentDialog = false
+                        launchedOrderId = null
+                        selectedIds = emptyList()
+                        onClearPayment()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FamilyRed, contentColor = Color.White),
+                ) { Text("Cancel payment") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelPaymentDialog = false }) { Text("Keep active") }
+            },
+        )
     }
 }
 
@@ -2281,6 +2320,7 @@ private fun StudentMoreGroupRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NotificationsTab(
     state: FamilyUiState,
@@ -2299,8 +2339,13 @@ private fun NotificationsTab(
             notification.priority, notification.targetLabel, notification.publishedAt, notification.read,
         ).matches(filter)
     }
-    LazyColumn(
+    PullToRefreshBox(
+        isRefreshing = state.notificationsLoading && state.notifications.isNotEmpty(),
+        onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
+    ) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 34.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -2369,6 +2414,7 @@ private fun NotificationsTab(
                 OutlinedButton(onClick = { onPage(state.notificationPage + 1) }, enabled = state.notificationsHasNext && !state.notificationsLoading) { Text("Next") }
             }
         }
+    }
     }
 }
 
@@ -3104,6 +3150,7 @@ private fun TransportStopCard(stop: FamilyTransportStop, selected: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailList(
     modifier: Modifier,
@@ -3117,7 +3164,12 @@ private fun DetailList(
     showWorkspaceControls: Boolean = true,
     content: LazyListScope.(FamilyStudentDetails) -> Unit,
 ) {
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 34.dp)) {
+    PullToRefreshBox(
+        isRefreshing = state.detailsLoading && state.details != null,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize(),
+    ) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 34.dp)) {
         item {
             FamilyPageIntro(dashboard, student, title, onSelect, onBack, action = {
                 SchoolDbHeaderAction(onClick = onRefresh, enabled = !state.detailsLoading) {
@@ -3139,6 +3191,7 @@ private fun DetailList(
                 details.workspace?.let { meta -> item { FamilyWorkspacePagination(meta) } }
             }
         }
+    }
     }
 }
 

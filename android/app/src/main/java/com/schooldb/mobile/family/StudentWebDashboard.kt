@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,7 @@ private data class StudentTool(
     val destination: StudentHomeDestination,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StudentWebDashboard(
     student: FamilyStudent,
@@ -122,8 +124,13 @@ internal fun StudentWebDashboard(
         StudentTool("Notifications", "School updates", Icons.Outlined.Notifications, colors.primary, StudentHomeDestination.NOTIFICATIONS),
     )
 
+    PullToRefreshBox(
+        isRefreshing = (state.loading || state.detailsLoading) && state.dashboard != null,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize().background(colors.background),
+    ) {
     LazyColumn(
-        modifier.fillMaxSize().background(colors.background),
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -315,6 +322,7 @@ internal fun StudentWebDashboard(
                 }
             }
         }
+    }
     }
 }
 

@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -162,8 +163,13 @@ private fun ResultsScheduleList(
                 onRetry = onRefresh,
             )
 
-            else -> LazyColumn(
+            else -> PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -197,6 +203,7 @@ private fun ResultsScheduleList(
                         ScheduleCard(schedule = schedule, onClick = { onOpen(schedule) })
                     }
                 }
+            }
             }
         }
     }
