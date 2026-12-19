@@ -357,7 +357,7 @@ fun SchoolDbApp(
     }
 
     if (showNotificationSettings) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { showNotificationSettings = false },
             title = { Text("Notifications are disabled") },
             text = { Text("Enable notifications in Android settings to receive attendance, homework, result and announcement alerts.") },

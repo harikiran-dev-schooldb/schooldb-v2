@@ -1,4 +1,5 @@
 package com.schooldb.mobile.family
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
 
 import com.schooldb.mobile.ui.WorkspaceFilterChip
@@ -669,6 +670,8 @@ fun FamilyDashboardScreen(
                         onOpenFees = { moreScreen = "FEES" },
                         onSwitchAccount = onSwitchAccount,
                         onSignOut = { showSignOutConfirmation = true },
+                        themeMode = preferences.themeMode,
+                        onThemeModeChange = AppPreferences::setThemeMode,
                         secureReentry = preferences.secureReentry,
                         onSecureReentryChange = AppPreferences::setSecureReentry,
                         modifier = Modifier.padding(padding),
@@ -681,7 +684,7 @@ fun FamilyDashboardScreen(
 
     }
     if (showSignOutConfirmation) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { showSignOutConfirmation = false },
             title = { Text("Sign out of SchoolDB?") },
             text = { Text("You will need to authenticate again to sign back in.") },
@@ -786,25 +789,69 @@ private fun StudentHome(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (dashboard.students.size > 1) 0.dp else 12.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Hello, $firstName · ${today.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    StudentAvatar(
+                        name = student.fullName,
+                        imageUrl = student.imageUrl,
+                        size = 52.dp,
+                        backgroundColor = FamilyIndigo,
+                        contentColor = Color.White,
                     )
-                    Text(student.fullName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Sec $it" }, student.rollNo?.let { "Roll $it" }, student.admissionNo.takeIf(String::isNotBlank)?.let { "Adm $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                "Hello, $firstName · ${today.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ) {
+                                Text(
+                                    if (isParent) "Parent" else "Student",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                        Text(student.fullName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOfNotNull(student.className?.let { "Class $it" }, student.sectionName?.let { "Sec $it" }, student.rollNo?.let { "Roll $it" }, student.admissionNo.takeIf(String::isNotBlank)?.let { "Adm $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
+        }
+        item {
+            StudentQuickActions(
+                onAttendance = onOpenAttendance,
+                onHomework = onOpenHomework,
+                onResults = onOpenResults,
+                onFees = onOpenFees,
+                onTimetable = onOpenTimetable,
+                onNotifications = onOpenNotifications,
+                isParent = isParent,
+            )
         }
         item {
             FamilyTodayPanel(student, state, today, isParent, onOpen = { destination ->
@@ -1598,8 +1645,22 @@ private fun FeesTab(
         val outstanding = details.fees.installments.filter { it.outstanding > 0 }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard("Paid", currency(details.fees.paid), "of ${currency(details.fees.payable)}", Modifier.weight(1f))
-                MetricCard("Outstanding", currency(details.fees.outstanding), "remaining balance", Modifier.weight(1f))
+                StudentMetricCard(
+                    label = "Paid",
+                    value = currency(details.fees.paid),
+                    detail = "of ${currency(details.fees.payable)}",
+                    icon = Icons.Default.CheckCircle,
+                    accent = FamilyGreen,
+                    modifier = Modifier.weight(1f),
+                )
+                StudentMetricCard(
+                    label = "Outstanding",
+                    value = currency(details.fees.outstanding),
+                    detail = if (details.fees.outstanding > 0) "remaining balance" else "all cleared",
+                    icon = Icons.Outlined.Payments,
+                    accent = if (details.fees.outstanding > 0) FamilyRed else FamilyGreen,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         item { Subheading("Installments") }
@@ -1629,36 +1690,114 @@ private fun FeesTab(
         }
         activeOrder?.let { order ->
             item {
-                WorkspacePanel(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (order.status == "PAID") FamilyGreen.copy(alpha = .10f) else FamilyIndigo.copy(alpha = .08f),
-                    ),
+                val isPaid = order.status == "PAID"
+                val accent = if (isPaid) FamilyGreen else FamilyIndigo
+                val statusLabel = order.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, accent.copy(alpha = 0.35f)),
+                    shadowElevation = 0.dp,
+                    tonalElevation = 0.dp,
                 ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            if (order.status == "PAID") "Payment confirmed" else "Cashfree payment ${order.status.lowercase().replace('_', ' ')}",
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text("${currency(order.amount)} · ${order.orderId}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        state.paymentMessage?.let { Text(it, fontSize = 12.sp) }
-                        if (order.status != "PAID") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onVerifyPayment, enabled = !state.paymentLoading) {
-                                    Text(if (state.paymentLoading) "Checking…" else "Check status")
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.12f)) {
+                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isPaid) Icons.Default.CheckCircle else Icons.Outlined.Payments,
+                                        contentDescription = null,
+                                        tint = accent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                 }
-                                TextButton(onClick = {
-                                    launchedOrderId = null
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, order.publicUrl.toUri())) }
-                                    launchedOrderId = order.orderId
-                                }) { Text("Open checkout") }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    if (isPaid) "Payment confirmed" else "Cashfree payment",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    order.orderId,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Surface(shape = CircleShape, color = accent.copy(alpha = 0.12f)) {
+                                Text(
+                                    text = statusLabel,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent,
+                                )
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = accent.copy(alpha = 0.06f),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    currency(order.amount),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = accent,
+                                )
+                                state.paymentMessage?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        if (!isPaid) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(
+                                    onClick = onVerifyPayment,
+                                    enabled = !state.paymentLoading,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text(if (state.paymentLoading) "Checking…" else "Check status", fontWeight = FontWeight.SemiBold)
+                                }
+                                Button(
+                                    onClick = {
+                                        launchedOrderId = null
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, order.publicUrl.toUri())) }
+                                        launchedOrderId = order.orderId
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = FamilyIndigo, contentColor = Color.White),
+                                ) {
+                                    Text("Open checkout", fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         } else {
-                            TextButton(onClick = {
-                                selectedIds = emptyList()
-                                onClearPayment()
-                            }) { Text("Done") }
+                            Button(
+                                onClick = {
+                                    selectedIds = emptyList()
+                                    onClearPayment()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = FamilyGreen, contentColor = Color.White),
+                            ) {
+                                Text("Done", fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -1736,6 +1875,8 @@ private fun MoreTab(
     onOpenFees: () -> Unit,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
+    themeMode: com.schooldb.mobile.preferences.ThemeModePreference,
+    onThemeModeChange: (com.schooldb.mobile.preferences.ThemeModePreference) -> Unit,
     secureReentry: Boolean,
     onSecureReentryChange: (Boolean) -> Unit,
     modifier: Modifier,
@@ -1757,6 +1898,8 @@ private fun MoreTab(
         onOpenFees = onOpenFees,
         onSwitchAccount = onSwitchAccount,
         onSignOut = onSignOut,
+        themeMode = themeMode,
+        onThemeModeChange = onThemeModeChange,
         secureReentry = secureReentry,
         onSecureReentryChange = onSecureReentryChange,
         modifier = modifier,
@@ -1920,6 +2063,8 @@ private fun StudentMoreTab(
     onOpenFees: () -> Unit,
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
+    themeMode: com.schooldb.mobile.preferences.ThemeModePreference,
+    onThemeModeChange: (com.schooldb.mobile.preferences.ThemeModePreference) -> Unit,
     secureReentry: Boolean,
     onSecureReentryChange: (Boolean) -> Unit,
     modifier: Modifier,
@@ -1981,6 +2126,15 @@ private fun StudentMoreTab(
                         StudentMoreGroupRow(Icons.AutoMirrored.Outlined.EventNote, "Leave requests", "Request leave and track status", FamilyAmber, onClick = onOpenLeave)
                     }
                 }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WorkspaceHeading("Appearance", "Theme & display")
+                com.schooldb.mobile.ui.ThemeModeSelectorCard(
+                    selected = themeMode,
+                    onSelect = onThemeModeChange,
+                )
             }
         }
         item {
@@ -3183,26 +3337,70 @@ private fun InstallmentCard(
         daysUntilDue <= 7 -> "Due in $daysUntilDue day${if (daysUntilDue == 1L) "" else "s"}"
         else -> "Upcoming"
     }
+    val reminderTint = when {
+        item.outstanding <= 0 -> FamilyGreen
+        daysUntilDue != null && daysUntilDue < 0 -> FamilyRed
+        daysUntilDue != null && daysUntilDue <= 7 -> FamilyAmber
+        else -> FamilyIndigo
+    }
     val progress = if (item.payableAmount > 0) (item.paidAmount / item.payableAmount).toFloat().coerceIn(0f, 1f) else 0f
-    ColumnCard {
-        Row(Modifier.fillMaxWidth()) {
-            if (onSelectionChange != null) {
-                Checkbox(
-                    checked = selected,
-                    onCheckedChange = onSelectionChange,
-                    modifier = Modifier.padding(end = 8.dp),
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (onSelectionChange != null) {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = onSelectionChange,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        listOf(item.planName, item.categoryName).filter(String::isNotBlank).joinToString(" · "),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    currency(item.outstanding),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    color = if (item.outstanding > 0) FamilyRed else FamilyGreen,
+                    fontWeight = FontWeight.ExtraBold,
                 )
             }
-            Column(Modifier.weight(1f)) {
-                Text(item.name, fontWeight = FontWeight.Bold)
-                Text(listOf(item.planName, item.categoryName).filter(String::isNotBlank).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(6.dp).clip(CircleShape),
+                color = if (item.outstanding > 0) FamilyIndigo else FamilyGreen,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Due ${date(item.dueDate)} · Paid ${currency(item.paidAmount)} of ${currency(item.payableAmount)}",
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Surface(shape = CircleShape, color = reminderTint.copy(alpha = 0.12f)) {
+                    Text(
+                        text = reminder,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        color = reminderTint,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
-            Text(currency(item.outstanding), color = if (item.outstanding > 0) FamilyRed else FamilyGreen, fontWeight = FontWeight.Bold)
-        }
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(CircleShape))
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Due ${date(item.dueDate)} · Paid ${currency(item.paidAmount)} of ${currency(item.payableAmount)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            Text(reminder, color = if ((daysUntilDue ?: 1) <= 0 && item.outstanding > 0) FamilyRed else FamilyAmber, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
         }
     }
 }
@@ -3219,27 +3417,71 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
             Toast.makeText(context, if (saved) "Receipt saved" else "Could not save receipt", Toast.LENGTH_SHORT).show()
         }
     }
-    WorkspacePanel(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f)),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(item.receiptNo ?: "Payment", fontWeight = FontWeight.Bold)
-            Text("${date(item.paymentDate)} · ${item.paymentMode.replace('_', ' ')}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-        }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(currency(item.amount), color = FamilyGreen, fontWeight = FontWeight.Bold)
-                Row {
-                    TextButton(onClick = { saveReceipt.launch(filename) }) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Text("Save", Modifier.padding(start = 4.dp), fontSize = 11.sp)
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(shape = RoundedCornerShape(12.dp), color = FamilyGreen.copy(alpha = 0.11f)) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = FamilyGreen, modifier = Modifier.size(20.dp))
                     }
-                    TextButton(onClick = { shareReceipt(context, schoolName, studentName, item) }) {
-                        Text("Share", fontSize = 11.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        item.receiptNo ?: "Payment",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            date(item.paymentDate),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        Surface(shape = RoundedCornerShape(6.dp), color = FamilyIndigo.copy(alpha = 0.10f)) {
+                            Text(
+                                text = item.paymentMode.replace('_', ' '),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FamilyIndigo,
+                            )
+                        }
                     }
+                }
+                Text(
+                    currency(item.amount),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    color = FamilyGreen,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { saveReceipt.launch(filename) },
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Save PDF", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = { shareReceipt(context, schoolName, studentName, item) },
+                    modifier = Modifier.weight(1f).height(38.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                ) {
+                    Text("Share", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

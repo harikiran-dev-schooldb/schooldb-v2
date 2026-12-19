@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -376,7 +377,7 @@ private fun AdminExamRecord(
     publishStatus?.let { target ->
         val publishingResults = target == "COMPLETED"
         val action = if (publishingResults) "Publish results" else "Publish timetable"
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { if (!saving) publishStatus = null },
             title = { Text("$action?") },
             text = {

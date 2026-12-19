@@ -13,9 +13,16 @@ enum class StartTabPreference {
     ATTENDANCE,
 }
 
+enum class ThemeModePreference {
+    SYSTEM,
+    LIGHT,
+    DARK,
+}
+
 data class AppPreferenceState(
     val showNoticeBadges: Boolean = true,
     val startTab: StartTabPreference = StartTabPreference.HOME,
+    val themeMode: ThemeModePreference = ThemeModePreference.SYSTEM,
     val secureReentry: Boolean = false,
     val lastSchoolCode: String = "",
     val lastSchoolName: String = "",
@@ -25,6 +32,7 @@ object AppPreferences {
     private const val FILE_NAME = "schooldb_preferences"
     private const val KEY_NOTICE_BADGES = "show_notice_badges"
     private const val KEY_START_TAB = "start_tab"
+    private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_SECURE_REENTRY = "secure_reentry"
     private const val KEY_LAST_SCHOOL_CODE = "last_school_code"
     private const val KEY_LAST_SCHOOL_NAME = "last_school_name"
@@ -65,6 +73,11 @@ object AppPreferences {
         mutableState.value = mutableState.value.copy(startTab = value)
     }
 
+    fun setThemeMode(value: ThemeModePreference) {
+        preferences().edit { putString(KEY_THEME_MODE, value.name) }
+        mutableState.value = mutableState.value.copy(themeMode = value)
+    }
+
     fun setSecureReentry(value: Boolean) {
         preferences().edit { putBoolean(KEY_SECURE_REENTRY, value) }
         mutableState.value = mutableState.value.copy(secureReentry = value)
@@ -87,6 +100,7 @@ object AppPreferences {
         preferences().edit {
             remove(KEY_NOTICE_BADGES)
             remove(KEY_START_TAB)
+            remove(KEY_THEME_MODE)
             remove(KEY_SECURE_REENTRY)
         }
         mutableState.update { AppPreferenceState(lastSchoolCode = it.lastSchoolCode, lastSchoolName = it.lastSchoolName) }
@@ -99,6 +113,9 @@ object AppPreferences {
             startTab = values.getString(KEY_START_TAB, null)
                 ?.let { runCatching { StartTabPreference.valueOf(it) }.getOrNull() }
                 ?: StartTabPreference.HOME,
+            themeMode = values.getString(KEY_THEME_MODE, null)
+                ?.let { runCatching { ThemeModePreference.valueOf(it) }.getOrNull() }
+                ?: ThemeModePreference.SYSTEM,
             secureReentry = values.getBoolean(KEY_SECURE_REENTRY, false),
             lastSchoolCode = values.getString(KEY_LAST_SCHOOL_CODE, "").orEmpty(),
             lastSchoolName = values.getString(KEY_LAST_SCHOOL_NAME, "").orEmpty(),

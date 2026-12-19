@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import com.schooldb.mobile.ui.WorkspacePanel
 import com.schooldb.mobile.ui.WorkspaceFilterChip
@@ -952,7 +953,7 @@ private fun AdminWorkspaceContent(
         }
     }
     if (showSignOutConfirmation) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { showSignOutConfirmation = false },
             title = { Text("Sign out of SchoolDB?") },
             text = { Text("You will need to verify your mobile number again to sign back in.") },
@@ -1858,64 +1859,71 @@ private fun AdminAccountActions(
     onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
 ) {
+    val prefs by com.schooldb.mobile.preferences.AppPreferences.state.collectAsStateWithLifecycle()
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StudentAvatar(
-                    name = school.userName,
-                    imageUrl = null,
-                    size = 40.dp,
-                    backgroundColor = Color(0xFF4F46E5),
-                    contentColor = Color.White,
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        school.userName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.schooldb.mobile.ui.ThemeModeSelectorCard(
+            selected = prefs.themeMode,
+            onSelect = com.schooldb.mobile.preferences.AppPreferences::setThemeMode,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StudentAvatar(
+                        name = school.userName,
+                        imageUrl = null,
+                        size = 40.dp,
+                        backgroundColor = Color(0xFF4F46E5),
+                        contentColor = Color.White,
                     )
-                    Surface(
-                        shape = RoundedCornerShape(7.dp),
-                        color = Color(0xFF4F46E5).copy(alpha = if (isLight) 0.10f else 0.22f),
-                    ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            school.role.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF4F46E5),
+                            school.userName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = Color(0xFF4F46E5).copy(alpha = if (isLight) 0.10f else 0.22f),
+                        ) {
+                            Text(
+                                school.role.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF4F46E5),
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                AdminAccountAction(
+                    icon = Icons.Default.SwapHoriz,
+                    title = "Switch account or role",
+                    subtitle = "Choose another linked profile",
+                    tint = Color(0xFF3154D9),
+                    onClick = onSwitchAccount,
+                )
+                AdminAccountAction(
+                    icon = Icons.AutoMirrored.Filled.Logout,
+                    title = "Sign out",
+                    subtitle = "Sign out completely on this device",
+                    tint = Color(0xFFDC2626),
+                    onClick = onSignOut,
+                )
             }
-            HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-            AdminAccountAction(
-                icon = Icons.Default.SwapHoriz,
-                title = "Switch account or role",
-                subtitle = "Choose another linked profile",
-                tint = Color(0xFF3154D9),
-                onClick = onSwitchAccount,
-            )
-            AdminAccountAction(
-                icon = Icons.AutoMirrored.Filled.Logout,
-                title = "Sign out",
-                subtitle = "Sign out completely on this device",
-                tint = Color(0xFFDC2626),
-                onClick = onSignOut,
-            )
         }
     }
 }

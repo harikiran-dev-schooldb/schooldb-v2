@@ -1,4 +1,5 @@
 package com.schooldb.mobile.teacher
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import android.content.Intent
 import android.provider.Settings
@@ -106,14 +107,10 @@ fun SettingsScreen(
         ) {
             item { SettingsSectionTitle("APPEARANCE") }
             item {
-                SettingsCard {
-                    SettingsHeader(
-                        icon = Icons.Outlined.LightMode,
-                        accent = Color(0xFFD97706),
-                        title = "Light mode",
-                        subtitle = "SchoolDB uses the same bright interface as the web app",
-                    )
-                }
+                com.schooldb.mobile.ui.ThemeModeSelectorCard(
+                    selected = preferences.themeMode,
+                    onSelect = AppPreferences::setThemeMode,
+                )
             }
 
             item { SettingsSectionTitle("START SCREEN") }
@@ -237,7 +234,7 @@ fun SettingsScreen(
     }
 
     if (showSignOutConfirmation) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { showSignOutConfirmation = false },
             title = { Text("Sign out of SchoolDB?") },
             text = { Text("You’ll need to sign in again to access your school workspace.") },
@@ -257,7 +254,7 @@ fun SettingsScreen(
     }
 
     if (showResetConfirmation) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { showResetConfirmation = false },
             title = { Text("Reset preferences?") },
             text = { Text("The notice badge and start screen will return to their defaults.") },

@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 
@@ -575,7 +576,7 @@ internal fun AdminSectionScreen(
 
     if (decisionRequest != null) {
         val approving = decisionType == "APPROVED"
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = {
                 if (state.savingId == null) decisionRequest = null
             },
@@ -653,12 +654,11 @@ internal fun AdminSectionScreen(
             },
             shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
         )
     }
 
     unlockRequest?.let { session ->
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = {
                 if (state.savingId == null) unlockRequestId = null
             },
@@ -687,7 +687,6 @@ internal fun AdminSectionScreen(
             },
             shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
         )
     }
 

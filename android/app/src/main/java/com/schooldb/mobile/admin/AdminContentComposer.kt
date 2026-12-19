@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -375,7 +376,7 @@ internal fun AdminAnnouncementComposerScreen(
     }
 
     if (confirm) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Publish this announcement?") },
             text = { Text("It will be sent immediately to ${audienceLabel(audience, targetId, state.syllabi)}.") },
@@ -482,7 +483,7 @@ internal fun AdminHomeworkComposerScreen(
     }
 
     if (confirm) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Publish this homework?") },
             text = { Text("It will be visible to ${selectedClass?.name ?: "the selected class"}${selectedSection?.let { " · ${it.name}" } ?: " · all sections"}.") },

@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -216,7 +217,7 @@ private fun AdminExamForm(
     val api = remember { AuthenticatedApiClient() }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    SchoolDbPremiumDialog(
         onDismissRequest = { if (!saving) onClose() },
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
@@ -247,6 +248,5 @@ private fun AdminExamForm(
         dismissButton = { TextButton(enabled = !saving, onClick = onClose) { Text("Cancel") } },
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp,
     )
 }

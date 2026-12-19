@@ -1,4 +1,5 @@
 package com.schooldb.mobile.teacher
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 import com.schooldb.mobile.ui.WorkspacePanel
@@ -1985,14 +1986,14 @@ private fun AttendanceScreen(
     val requestBack: () -> Unit = { if (!saving) { if (edited) confirmDiscard = true else onBack() } }
     BackHandler(enabled = true, onBack = requestBack)
     if (confirmDiscard) {
-        AlertDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("Leave without saving?") },
+        SchoolDbPremiumDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("Leave without saving?") },
             text = { Text("Your unsaved attendance changes will be lost.") },
             confirmButton = { TextButton(onClick = { confirmDiscard = false; onBack() }) { Text("Discard changes") } },
             dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } })
     }
 
     if (confirmLock) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { if (!saving) confirmLock = false },
             title = { Text("Lock attendance?") },
             text = {

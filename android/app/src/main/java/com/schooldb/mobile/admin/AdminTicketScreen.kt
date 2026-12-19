@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -183,7 +184,7 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     var note by rememberSaveable(id) { mutableStateOf("") }
     var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
     val haptic = LocalHapticFeedback.current
-    pendingStatus?.let { next -> AlertDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
+    pendingStatus?.let { next -> SchoolDbPremiumDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
     val requestBack = rememberFormBackAction(note.isNotBlank(), state.saving, onBack)
     LaunchedEffect(id) { viewModel.load(id) }
 

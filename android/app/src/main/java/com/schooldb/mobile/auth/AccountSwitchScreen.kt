@@ -1,8 +1,7 @@
 package com.schooldb.mobile.auth
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-
-import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,9 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,9 +35,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Briefcase
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.GraduationCap
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Users
+import com.schooldb.mobile.ui.WorkspacePanel
+import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,13 +64,15 @@ fun AccountSwitchScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(enabled = state.switchingId == null, onBack = onBack)
     LaunchedEffect(Unit) { viewModel.refresh() }
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Switch account or role", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
                     }
                 },
             )
@@ -78,28 +86,57 @@ fun AccountSwitchScreen(
                 Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                    Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = viewModel::refresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Try again")
+                WorkspacePanel(Modifier.padding(24.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(24.dp),
+                    ) {
+                        Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = viewModel::refresh) {
+                            Icon(Lucide.RefreshCw, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Try again")
+                        }
                     }
                 }
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    Text(
-                        "Choose another linked profile. No new Google sign-in or OTP is needed while switching access is valid.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "Linked school profiles",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                "Switch instantly between your linked profiles — no new Google sign-in or OTP needed.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                            )
+                        }
+                    }
                 }
                 items(state.accounts, key = { it.id }) { account ->
+                    val roleUpper = account.role.uppercase()
+                    val (roleIcon, roleTint) = when {
+                        roleUpper.contains("ADMIN") || roleUpper.contains("PRINCIPAL") -> Lucide.Shield to MaterialTheme.colorScheme.primary
+                        roleUpper.contains("TEACHER") || roleUpper.contains("STAFF") -> Lucide.Briefcase to Color(0xFF059669)
+                        roleUpper.contains("PARENT") -> Lucide.Users to Color(0xFFD97706)
+                        else -> Lucide.GraduationCap to Color(0xFF7C3AED)
+                    }
+                    val roleLabel = account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
                     WorkspacePanel(
                         onClick = {
                             onSwitchStarted()
@@ -107,42 +144,100 @@ fun AccountSwitchScreen(
                         },
                         enabled = !account.current && state.switchingId == null,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(
+                            width = if (account.current) 1.5.dp else 1.dp,
+                            color = if (account.current) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            else MaterialTheme.colorScheme.outlineVariant,
+                        ),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            disabledContainerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            containerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.surface,
+                            disabledContainerColor = if (account.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.surface,
                             disabledContentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            WorkspacePanel(shape = CircleShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                                Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(9.dp).size(20.dp))
+                            Surface(
+                                modifier = Modifier.size(46.dp),
+                                shape = CircleShape,
+                                color = roleTint.copy(alpha = 0.14f),
+                                contentColor = roleTint,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(roleIcon, contentDescription = null, modifier = Modifier.size(21.dp))
+                                }
                             }
-                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                                Text(account.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        account.name,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    if (account.current) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        ) {
+                                            Text(
+                                                "Active",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
-                                    account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    roleLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = roleTint,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
-                                if (account.current) Text("Current account", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 if (account.detail.isNotBlank()) {
-                                    Text(account.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        account.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                             when {
                                 state.switchingId == account.id -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                                account.current -> Icon(Icons.Default.CheckCircle, contentDescription = "Current account", tint = MaterialTheme.colorScheme.primary)
-                                else -> Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Switch")
+                                account.current -> Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = "Current account",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                else -> Icon(
+                                    Lucide.ChevronRight,
+                                    contentDescription = "Switch",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
                     }
                 }
                 state.error?.let { message ->
-                    item { Text(message, color = MaterialTheme.colorScheme.error) }
+                    item {
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 item { Spacer(Modifier.height(16.dp)) }
             }

@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -636,7 +637,7 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     // 5. Tap-any-cell detail & quick-jump dialog
     inspectedEntry?.let { entry ->
         val palette = subjectPaletteFor(entry.subjectName)
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { inspectedEntry = null },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

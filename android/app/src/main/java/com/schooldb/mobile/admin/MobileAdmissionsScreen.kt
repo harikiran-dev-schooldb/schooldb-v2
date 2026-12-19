@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -868,7 +869,7 @@ private fun AdmissionActionDialog(
         "followup" -> scheduled != null && member.isNotBlank() && note.isNotBlank()
         else -> true
     }
-    AlertDialog(
+    SchoolDbPremiumDialog(
         onDismissRequest = onDismiss,
         title = { Text(label(action)) },
         text = {

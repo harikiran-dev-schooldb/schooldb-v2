@@ -9,11 +9,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.schooldb.mobile.auth.AuthViewModel
+import com.schooldb.mobile.preferences.AppPreferences
+import com.schooldb.mobile.preferences.ThemeModePreference
 import com.schooldb.mobile.ui.ObserveConnectivity
 import com.schooldb.mobile.ui.SchoolDbApp
 import com.schooldb.mobile.ui.theme.SchoolDbTheme
-import com.schooldb.mobile.auth.AuthViewModel
 
 class MainActivity : ComponentActivity() {
     private val authViewModel: AuthViewModel by viewModels()
@@ -30,11 +36,26 @@ class MainActivity : ComponentActivity() {
             intent.data = null
         }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         setContent {
-            SchoolDbTheme {
+            val prefs by AppPreferences.state.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (prefs.themeMode) {
+                ThemeModePreference.SYSTEM -> systemDark
+                ThemeModePreference.LIGHT -> false
+                ThemeModePreference.DARK -> true
+            }
+            LaunchedEffect(darkTheme) {
+                val style = if (darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            SchoolDbTheme(darkTheme = darkTheme) {
                 ObserveConnectivity {
                     SchoolDbApp(
                         authViewModel = authViewModel,

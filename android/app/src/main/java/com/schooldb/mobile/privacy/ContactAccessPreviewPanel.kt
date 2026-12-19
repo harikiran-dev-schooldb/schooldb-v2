@@ -1,4 +1,5 @@
 package com.schooldb.mobile.privacy
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import com.schooldb.mobile.ui.WorkspacePanel
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ internal fun ContactAccessPreviewPanel(compact: Boolean = false) {
     val pageInfo = current.optJSONObject("staffPage")
     val staffReady = if (pageInfo == null) staffPage == 0 && staffFilter.isBlank() else pageInfo.optInt("page") == staffPage && pageInfo.optString("search") == staffFilter
     var confirmDisable by remember(school, userId) { mutableStateOf<JSONObject?>(null) }
-    confirmDisable?.let { staff -> AlertDialog(onDismissRequest={confirmDisable=null},title={Text("Turn off contact access?")},text={Text("Current grants will be revoked and pending requests rejected.")},confirmButton={TextButton(enabled=!busy,onClick={confirmDisable=null;action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",false)))}){Text("Turn off")}},dismissButton={TextButton(onClick={confirmDisable=null}){Text("Cancel")}}) }
+    confirmDisable?.let { staff -> SchoolDbPremiumDialog(onDismissRequest={confirmDisable=null},title={Text("Turn off contact access?")},text={Text("Current grants will be revoked and pending requests rejected.")},confirmButton={TextButton(enabled=!busy,onClick={confirmDisable=null;action(JSONObject().put("action","staff-access").put("input",JSONObject().put("membershipId",staff.optString("id")).put("enabled",false)))}){Text("Turn off")}},dismissButton={TextButton(onClick={confirmDisable=null}){Text("Cancel")}}) }
     WorkspacePanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Contact privacy centre", style = MaterialTheme.typography.titleMedium)

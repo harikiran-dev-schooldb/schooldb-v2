@@ -1,4 +1,5 @@
 package com.schooldb.mobile.admin
+import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
@@ -21,7 +22,7 @@ internal fun rememberFormBackAction(dirty: Boolean, saving: Boolean, onBack: () 
     }
     BackHandler(onBack = requestBack)
     if (confirming) {
-        AlertDialog(
+        SchoolDbPremiumDialog(
             onDismissRequest = { confirming = false },
             title = { Text("Discard unsaved changes?") },
             text = { Text("Your changes have not been saved.") },

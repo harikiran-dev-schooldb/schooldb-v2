@@ -61,6 +61,6 @@ internal fun rememberProtectedFormBack(dirty:Boolean,busy:Boolean,onBack:()->Uni
     var confirm by remember{mutableStateOf(false)}
     val request:()->Unit={if(!busy){if(dirty)confirm=true else onBack()}}
     BackHandler(onBack=request)
-    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Discard unsaved changes?")},text={Text("Your changes have not been saved.")},confirmButton={TextButton(onClick={confirm=false;onBack()}){Text("Discard")}},dismissButton={TextButton(onClick={confirm=false}){Text("Keep editing")}})
+    if(confirm)SchoolDbPremiumDialog(onDismissRequest={confirm=false},title={Text("Discard unsaved changes?")},text={Text("Your changes have not been saved.")},confirmButton={TextButton(onClick={confirm=false;onBack()}){Text("Discard")}},dismissButton={TextButton(onClick={confirm=false}){Text("Keep editing")}})
     return request
 }
