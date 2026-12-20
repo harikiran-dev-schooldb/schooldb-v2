@@ -36,6 +36,7 @@ import {
   InteractiveMobileShowcase,
   ScrollSpyHeader,
 } from "@/components/public-site/BrandShowcase";
+import { InteractiveScopeConfigurator } from "@/components/public-site/BrandUpgrades";
 import { DemoEnquiry } from "./MarketingActions";
 
 export const metadata: Metadata = {
@@ -210,7 +211,6 @@ const faqs = [
 ] as const;
 
 const demoMailto = `mailto:${publicBusiness.email}?subject=SchoolDB%20demo%20request`;
-const quoteMailto = `mailto:${publicBusiness.email}?subject=SchoolDB%20subscription%20quotation`;
 const whatsappDemo = `https://wa.me/${publicBusiness.phoneHref.replace(/\D/g, "")}?text=${encodeURIComponent("Hello SchoolDB, I would like a personalised demo for my school. Please share the available modules and onboarding details.")}`;
 
 const solutions = [
@@ -523,42 +523,38 @@ export default function MarketingPage() {
         id="pricing"
         className="scroll-mt-24 border-y border-slate-200/70 bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
-          <SectionHeading
-            icon={<ReceiptText className="size-4" />}
-            eyebrow="Clear subscription scope"
-            title="A written INR quotation for your school."
-            text="Choose the operational areas and onboarding support your school needs. The exact scope is documented before subscription payment."
-          />
-          <Reveal delay={80}>
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-6 shadow-[0_12px_38px_rgba(79,70,229,0.08)] sm:p-8">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                Custom annual subscription
-              </p>
-              <h3 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">
-                Pay for the scope your school agrees to.
-              </h3>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                Your quotation considers student count, selected modules,
-                onboarding needs and subscription term. It clearly lists included
-                services, taxes and the payment schedule.
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a
-                  href={quoteMailto}
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
-                >
-                  Request a quotation{" "}
-                  <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </a>
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
-                >
-                  Contact SchoolDB
-                </Link>
-              </div>
+        <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[.82fr_1.18fr] lg:items-start">
+          <div className="lg:sticky lg:top-28">
+            <SectionHeading
+              icon={<ReceiptText className="size-4" />}
+              eyebrow="Clear subscription scope"
+              title="A written INR quotation for your school."
+              text="Select your student strength, required modules and onboarding style to send a pre-filled quotation scope—every included service, tax and payment schedule is documented before payment."
+            />
+            <div className="mt-6 space-y-2.5">
+              {[
+                "Written INR quotation with clear module scope",
+                "No surprise per-message or hidden add-on charges",
+                "Direct onboarding & support path after go-live",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+                  {item}
+                </div>
+              ))}
             </div>
+            <Link
+              href="/contact"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
+            >
+              Talk to SchoolDB directly <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <Reveal delay={80}>
+            <InteractiveScopeConfigurator
+              email={publicBusiness.email}
+              phoneHref={publicBusiness.phoneHref}
+            />
           </Reveal>
         </div>
       </section>

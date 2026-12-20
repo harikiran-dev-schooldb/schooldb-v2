@@ -20,6 +20,8 @@ import {
   Layers3,
   Library,
   MessageSquareText,
+  Palette,
+  RotateCcw,
   Sparkles,
   UploadCloud,
   UserRoundCheck,
@@ -276,15 +278,98 @@ function MetricIcon({ kind }: { kind: "users" | "calendar" | "rupee" | "book" | 
   return <GraduationCap className="size-4" />;
 }
 
+const schoolBrandThemes = [
+  {
+    id: "indigo",
+    label: "Indigo",
+    swatch: "#4338ca",
+    badgeBg: "linear-gradient(135deg, #4338ca, #6d28d9)",
+    panelBg: "linear-gradient(135deg, #ffffff, #eef2ff 55%, #f5f3ff)",
+    border: "#e0e7ff",
+    softBg: "#eef2ff",
+    text: "#4338ca",
+    ping: "#818cf8",
+  },
+  {
+    id: "emerald",
+    label: "Emerald",
+    swatch: "#047857",
+    badgeBg: "linear-gradient(135deg, #047857, #0d9488)",
+    panelBg: "linear-gradient(135deg, #ffffff, #ecfdf5 55%, #f0fdfa)",
+    border: "#d1fae5",
+    softBg: "#ecfdf5",
+    text: "#047857",
+    ping: "#34d399",
+  },
+  {
+    id: "royal",
+    label: "Royal Blue",
+    swatch: "#1d4ed8",
+    badgeBg: "linear-gradient(135deg, #1d4ed8, #0284c7)",
+    panelBg: "linear-gradient(135deg, #ffffff, #eff6ff 55%, #f0f9ff)",
+    border: "#dbeafe",
+    softBg: "#eff6ff",
+    text: "#1d4ed8",
+    ping: "#60a5fa",
+  },
+  {
+    id: "crimson",
+    label: "Crimson",
+    swatch: "#be123c",
+    badgeBg: "linear-gradient(135deg, #be123c, #e11d48)",
+    panelBg: "linear-gradient(135deg, #ffffff, #fff1f2 55%, #fdf2f8)",
+    border: "#ffe4e6",
+    softBg: "#fff1f2",
+    text: "#be123c",
+    ping: "#fb7185",
+  },
+  {
+    id: "amber",
+    label: "Saffron",
+    swatch: "#b45309",
+    badgeBg: "linear-gradient(135deg, #b45309, #d97706)",
+    panelBg: "linear-gradient(135deg, #ffffff, #fffbeb 55%, #fef3c7)",
+    border: "#fde68a",
+    softBg: "#fffbeb",
+    text: "#b45309",
+    ping: "#fbbf24",
+  },
+] as const;
+
+function getSchoolInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "SD";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
 export function InteractiveHeroPreview() {
   const [role, setRole] = useState<HeroRoleKey>("leadership");
+  const [schoolName, setSchoolName] = useState("");
+  const [themeId, setThemeId] = useState<(typeof schoolBrandThemes)[number]["id"]>("indigo");
+
   const current = heroRoles[role];
   const roleKeys: HeroRoleKey[] = ["leadership", "teacher", "family"];
   const activeIndex = roleKeys.indexOf(role);
+  const theme = schoolBrandThemes.find((t) => t.id === themeId) ?? schoolBrandThemes[0];
+  const trimmedSchool = schoolName.trim();
+  const isCustomized = trimmedSchool.length > 0 || themeId !== "indigo";
+
+  const headerTitle = trimmedSchool
+    ? role === "leadership"
+      ? trimmedSchool
+      : `${trimmedSchool} · ${current.tabLabel}`
+    : current.title;
+
+  const panelHeading = trimmedSchool
+    ? role === "leadership"
+      ? `${trimmedSchool} dashboard`
+      : current.panelHeading
+    : current.panelHeading;
 
   return (
     <div className="relative mx-auto w-full">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
           Preview by role
         </span>
@@ -305,10 +390,9 @@ export function InteractiveHeroPreview() {
               role="tab"
               aria-selected={role === key}
               onClick={() => setRole(key)}
+              style={role === key ? { color: theme.text } : undefined}
               className={`relative z-10 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${
-                role === key
-                  ? "text-indigo-700"
-                  : "text-slate-500 hover:text-slate-800"
+                role === key ? "" : "text-slate-500 hover:text-slate-800"
               }`}
             >
               {heroRoles[key].tabLabel}
@@ -318,52 +402,80 @@ export function InteractiveHeroPreview() {
       </div>
 
       <div className="relative overflow-hidden rounded-[1.65rem] border border-slate-200/90 bg-[#f8f9fd] shadow-[0_30px_90px_rgba(15,23,42,0.14)] transition-shadow duration-300 hover:shadow-[0_36px_100px_rgba(79,70,229,0.16)]">
-        <div className="flex items-center justify-between border-b border-slate-200/70 bg-white px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
-              <Activity className="size-4" />
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 bg-white px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              style={{ background: theme.badgeBg }}
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-black tracking-tight text-white shadow-sm transition-all duration-300"
+            >
+              {trimmedSchool ? getSchoolInitials(trimmedSchool) : <Activity className="size-4" />}
             </div>
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-indigo-600">
-                {current.eyebrow}
+            <div className="min-w-0">
+              <p
+                style={{ color: theme.text }}
+                className="truncate text-[9px] font-bold uppercase tracking-[0.17em] transition-colors duration-300"
+              >
+                {trimmedSchool ? "Your school workspace" : current.eyebrow}
               </p>
-              <p className="mt-0.5 text-sm font-bold text-slate-950">
-                {current.title}
+              <p className="mt-0.5 truncate text-sm font-bold text-slate-950">
+                {headerTitle}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700">
+          <span
+            style={{ backgroundColor: theme.softBg, color: theme.text }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-bold transition-colors duration-300"
+          >
             <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-indigo-600" />
+              <span
+                style={{ backgroundColor: theme.ping }}
+                className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+              />
+              <span
+                style={{ backgroundColor: theme.text }}
+                className="relative inline-flex size-2 rounded-full"
+              />
             </span>
-            Illustrative data
+            {trimmedSchool ? "Live preview" : "Illustrative data"}
           </span>
         </div>
 
         <div key={role} className="schooldb-page-enter p-4 sm:p-5">
-          <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 p-4 shadow-[0_12px_32px_rgba(79,70,229,0.07)] sm:p-5">
+          <div
+            style={{ background: theme.panelBg, borderColor: theme.border }}
+            className="rounded-2xl border p-4 shadow-[0_12px_32px_rgba(79,70,229,0.07)] transition-all duration-300 sm:p-5"
+          >
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-indigo-600">
+              <div className="min-w-0">
+                <p
+                  style={{ color: theme.text }}
+                  className="text-[9px] font-bold uppercase tracking-[0.17em] transition-colors duration-300"
+                >
                   {current.panelEyebrow}
                 </p>
-                <h2 className="mt-1.5 text-lg font-bold tracking-tight sm:text-xl">
-                  {current.panelHeading}
+                <h2 className="mt-1.5 truncate text-lg font-bold tracking-tight sm:text-xl">
+                  {panelHeading}
                 </h2>
                 <p className="mt-1 text-[11px] text-slate-500">
                   {current.panelSub}
                 </p>
               </div>
-              <Sparkles className="size-5 shrink-0 text-violet-500" />
+              <Sparkles
+                style={{ color: theme.text }}
+                className="size-5 shrink-0 opacity-80 transition-colors duration-300"
+              />
             </div>
             <div className="mt-5 grid gap-2 sm:grid-cols-3">
               {current.metrics.map((metric) => (
                 <div
                   key={metric.label}
-                  className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-white/95 p-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200"
+                  style={{ borderColor: theme.border }}
+                  className="flex items-center gap-3 rounded-xl border bg-white/95 p-3 shadow-sm transition duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div
+                    style={{ backgroundColor: theme.softBg, color: theme.text }}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-300"
+                  >
                     <MetricIcon kind={metric.icon} />
                   </div>
                   <div className="min-w-0">
@@ -386,12 +498,18 @@ export function InteractiveHeroPreview() {
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-indigo-600">
+                  <p
+                    style={{ color: theme.text }}
+                    className="text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300"
+                  >
                     {current.chartEyebrow}
                   </p>
                   <p className="mt-1 text-sm font-bold">{current.chartTitle}</p>
                 </div>
-                <CalendarCheck2 className="size-4 text-indigo-500" />
+                <CalendarCheck2
+                  style={{ color: theme.text }}
+                  className="size-4 transition-colors duration-300"
+                />
               </div>
               <AnimatedBarChart key={role} heights={current.heights} />
             </div>
@@ -404,15 +522,20 @@ export function InteractiveHeroPreview() {
                 {current.attentionItems.map((item) => (
                   <div
                     key={item.text}
-                    className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 transition hover:bg-indigo-50/50"
+                    className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 transition hover:bg-slate-100/80"
                   >
                     <span
+                      style={
+                        item.tone === "indigo"
+                          ? { backgroundColor: theme.text }
+                          : undefined
+                      }
                       className={`size-2 shrink-0 rounded-full ${
                         item.tone === "amber"
                           ? "bg-amber-400"
                           : item.tone === "emerald"
                             ? "bg-emerald-500"
-                            : "bg-indigo-400"
+                            : ""
                       }`}
                     />
                     <span className="truncate text-[10px] font-semibold text-slate-600">
@@ -422,6 +545,58 @@ export function InteractiveHeroPreview() {
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Live School Brand Customizer Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-white/95 px-4 py-3 sm:px-5">
+          <div className="flex min-w-[190px] flex-1 items-center gap-2">
+            <Palette className="size-4 shrink-0 text-slate-400" />
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value.slice(0, 40))}
+              placeholder="Type your school name to preview..."
+              aria-label="Type your school name to preview your branded workspace"
+              className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5" role="group" aria-label="School brand colour">
+              {schoolBrandThemes.map((t) => {
+                const selected = t.id === themeId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setThemeId(t.id)}
+                    title={t.label}
+                    aria-label={`Use ${t.label} brand colour`}
+                    aria-pressed={selected}
+                    style={{ backgroundColor: t.swatch }}
+                    className={`size-5 rounded-full transition-transform duration-200 ${
+                      selected
+                        ? "scale-110 ring-2 ring-slate-900/25 ring-offset-2"
+                        : "opacity-75 hover:scale-105 hover:opacity-100"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+            {isCustomized && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSchoolName("");
+                  setThemeId("indigo");
+                }}
+                aria-label="Reset school preview"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-500 transition hover:border-slate-300 hover:text-slate-800"
+              >
+                <RotateCcw className="size-3" />
+                Reset
+              </button>
+            )}
           </div>
         </div>
       </div>
