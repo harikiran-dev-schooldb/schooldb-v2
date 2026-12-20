@@ -27,9 +27,9 @@ import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
 // One selection treatment for all workspace navigation, including standalone links.
-const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground";
-const ACTIVE_NAV_ICON_CLASS = "text-sidebar-primary";
-const ACTIVE_NAV_INDICATOR_CLASS = "bg-sidebar-primary";
+const ACTIVE_NAV_CLASS = "bg-indigo-50/90 text-indigo-700 font-semibold shadow-[inset_0_0_0_1px_rgba(99,102,241,0.16)] dark:bg-indigo-500/15 dark:text-indigo-200 dark:shadow-[inset_0_0_0_1px_rgba(129,140,248,0.22)]";
+const ACTIVE_NAV_ICON_CLASS = "text-indigo-600 dark:text-indigo-300";
+const ACTIVE_NAV_INDICATOR_CLASS = "bg-indigo-600 dark:bg-indigo-400";
 
 /* ==========================================================================
    SIDEBAR PERSISTENCE
@@ -279,35 +279,35 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/40 transition-colors hover:bg-sidebar-accent",
-              collapsed ? "justify-center p-2" : "gap-3 p-3",
+              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/40 transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
+              collapsed ? "justify-center p-2" : "gap-2.5 p-2.5",
             )}
           >
             <SchoolLogo
               src={schoolLogo}
               schoolName={school.name}
               priority
-              sizes="44px"
-              className="size-11 rounded-xl shadow-[0_7px_18px_rgba(79,70,229,.14)] transition group-hover:scale-[1.03]"
+              sizes="40px"
+              className="size-10 shrink-0 rounded-xl shadow-[0_7px_18px_rgba(79,70,229,.14)] transition group-hover:scale-[1.03]"
             />
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p
                   title={school.name}
-                  className="line-clamp-2 break-words text-[14px] font-extrabold leading-[1.15] tracking-[-0.02em] text-slate-900 dark:text-slate-100"
+                  className="line-clamp-2 break-words text-[13.5px] font-extrabold leading-[1.15] tracking-[-0.02em] text-slate-900 dark:text-slate-100"
                 >
                   {school.name}
                 </p>
-                <div className="mt-2 flex min-w-0 items-center gap-1.5">
+                <div className="mt-1.5 flex min-w-0 items-center gap-1">
                   <Image
                     src="/schooldb-app-logo.png"
                     alt=""
-                    width={14}
-                    height={14}
-                    className="size-3.5 shrink-0 rounded-[4px] object-cover opacity-75"
+                    width={13}
+                    height={13}
+                    className="size-3 shrink-0 rounded-[3px] object-cover opacity-80"
                   />
-                  <span className="truncate text-[8px] font-semibold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-400">
-                    Powered by <span className="font-extrabold text-slate-600 dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
+                  <span className="whitespace-nowrap text-[9px] font-medium tracking-[0.02em] text-slate-400 dark:text-slate-400">
+                    Powered by <span className="font-bold text-slate-600 dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
                   </span>
                 </div>
               </div>
@@ -539,7 +539,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   className={cn(
                                     "group relative flex items-center gap-2.5",
                                     "rounded-lg px-3 py-2",
-                                    "text-[12px] font-medium",
+                                    "text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
                                     "transition-all duration-200",
                                     active
                                       ? ACTIVE_NAV_CLASS
@@ -551,7 +551,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   )}
                                 >
                                   {active && (
-                                    <span className="absolute -left-[16px] top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-indigo-500" />
+                                    <span className="absolute -left-[13px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
                                   )}
 
                                   <span

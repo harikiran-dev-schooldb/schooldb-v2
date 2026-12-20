@@ -34,6 +34,7 @@ import { requireRole } from "@/lib/auth";
 import { OperationalIntelligencePanel } from "@/features/reports/OperationalIntelligencePanel";
 import { MultiYearPanel } from "@/features/reports/MultiYearPanel";
 import { DecisionIntelligencePanel } from "@/features/reports/DecisionIntelligencePanel";
+import { AnalyticsTabsShell } from "@/features/reports/AnalyticsTabsShell";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
@@ -201,476 +202,506 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         }}
       />
 
-      {canReadBrief && <MultiYearPanel schoolId={membership.schoolId} schoolSlug={schoolSlug} academicYearId={report.scope.academicYearId} classId={report.scope.classId} sectionId={report.scope.sectionId} from={report.scope.from} to={report.scope.to} permissions={{students:canRead("students","STUDENTS"),attendance:canRead("attendance/reports/low","ATTENDANCE"),academics:canRead("exams","LEARNING"),finance:canRead("fees/outstanding","FEES")}} />}
-      {canReadBrief && <OperationalIntelligencePanel schoolId={membership.schoolId} schoolSlug={schoolSlug}
-        academicYearId={report.scope.academicYearId} classId={report.scope.classId} sectionId={report.scope.sectionId}
-        from={report.scope.from} to={report.scope.to}
-        permissions={{ finance:canRead("fees/outstanding","FEES"), admissions:canRead("admissions/reviews","ADMISSIONS") && canRead("admissions","ADMISSIONS"), staff:canRead("timetable/teacher","TIMETABLE") && canRead("teacher-allocations","ACADEMICS"), daily:canRead("student-follow-ups","LEARNING") }} />}
-      {assistantTopics.includes("academics") && canUseAssistant && (
-        <DecisionIntelligencePanel schoolId={membership.schoolId} schoolSlug={schoolSlug}
-          academicYearId={report.scope.academicYearId} classId={report.scope.classId}
-          sectionId={report.scope.sectionId} from={report.scope.from} to={report.scope.to}
-          canReviewFollowUps={isRouteAllowed(membership.school, "student-follow-ups") && isMemberRouteAllowed(membership, "student-follow-ups")} />
-      )}
-      <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden"><div><h2 className="text-lg font-black">Management action centre</h2><p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Low attendance",value:report.attendance.lowCount,route:"attendance/reports/low"},{label:"Overdue fee installments",value:report.fees.overdueAlert.count,route:"fees/outstanding"},{label:"Admissions under review",value:report.admissions.underReview,route:"admissions/reviews"},{label:"Overdue library loans",value:report.operations.overdueLoans,route:"library"}].filter(item=>isRouteAllowed(membership.school,item.route)&&isMemberRouteAllowed(membership,item.route)).map(item=><Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50"><p className="text-2xl font-black tabular-nums">{item.value}</p><p className="text-sm font-semibold">{item.label}</p><p className="mt-2 text-xs text-primary">Open workspace</p></Link>)}</div></section>
-      <section className="mt-4 rounded-2xl border bg-card p-5 print:hidden">
-        <h2 className="text-lg font-bold">Principal review workspace</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {[
-            { route: "strategic-workflows", title: "Student support & interventions", detail: "Review observed exam and attendance signals and assign follow-ups." },
-            { route: "compliance", title: "Compliance & identity", detail: "Review identity readiness, consent, deadlines and attendance notices." },
-            { route: "timetable", title: "Timetable & staffing", detail: "Review class schedules and teacher allocation conflicts." },
-          ].filter(({ route }) => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route)).map(({ route, title, detail }) => (
-            <Link key={route} href={`/${schoolSlug}/${route}`} className="rounded-xl border p-4 transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">
-              <h3 className="font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
-              <p className="mt-3 text-xs font-medium text-primary">Open workspace</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <div className="mt-4">
-        <AnalyticsSettingsPanel initial={report.settings} />
-      </div>
-
-      {canUseAssistant && <SchoolAssistantPanel schoolSlug={schoolSlug} availableTopics={["overview", ...assistantTopics]} aiAvailable={assistantAiAvailable} />}
-
-      <section className="relative mt-6 overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/70 p-6 shadow-[0_18px_50px_rgba(15,23,42,0.07)] print:bg-white print:shadow-none sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
-        <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-indigo-600">
-              Reporting scope
-            </p>
-            <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
-              {report.scope.className}
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
-              {shortDate(report.scope.from)} – {shortDate(report.scope.to)}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <HeroMetric
-              label="Students"
-              value={report.students.total.toLocaleString("en-IN")}
-            />
-            <HeroMetric
-              label="Attendance"
-              value={`${report.attendance.percentage}%`}
-            />
-            <HeroMetric
-              label="Collected"
-              value={currency(report.fees.collected)}
-            />
-            <HeroMetric
-              label="Exam average"
-              value={`${report.academics.averagePercentage}%`}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          icon={UsersRound}
-          label="Student strength"
-          value={report.students.total.toLocaleString("en-IN")}
-          detail={`${report.students.classes.length} class${report.students.classes.length === 1 ? "" : "es"} in scope`}
-          tone="indigo"
-          href={`/${schoolSlug}/students`}
-        />
-        <MetricCard
-          icon={CalendarCheck2}
-          label="Attendance"
-          value={`${report.attendance.percentage}%`}
-          detail={`${report.attendance.percentagePointChange >= 0 ? "+" : ""}${report.attendance.percentagePointChange} pts vs previous period`}
-          tone="emerald"
-          href={`/${schoolSlug}/attendance/dashboard`}
-        />
-        <MetricCard
-          icon={IndianRupee}
-          label="Fees collected"
-          value={currency(report.fees.collected)}
-          detail={report.fees.collectionChangePercentage === null ? `${report.fees.payments} payments · selected period` : `${report.fees.collectionChangePercentage >= 0 ? "+" : ""}${report.fees.collectionChangePercentage}% vs previous period`}
-          tone="blue"
-          href={`/${schoolSlug}/fees/payments`}
-        />
-        <MetricCard
-          icon={WalletCards}
-          label="Outstanding fees"
-          value={currency(report.fees.outstanding)}
-          detail={`${report.fees.collectionEfficiency}% · academic-year ledger`}
-          tone={report.fees.outstanding > 0 ? "amber" : "emerald"}
-          href={`/${schoolSlug}/fees/outstanding?academicYearId=${encodeURIComponent(report.scope.academicYearId)}`}
-        />
-      </section>
-
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <TargetCard
-          icon={CalendarCheck2}
-          label="Attendance goal"
-          value={report.attendance.percentage}
-          target={report.settings.attendanceTarget}
-          suffix="%"
-          higherIsBetter
-        />
-        <TargetCard
-          icon={CircleDollarSign}
-          label="Collection goal"
-          value={report.fees.collected}
-          target={collectionTarget}
-          formatter={currency}
-          higherIsBetter
-          disabled={report.settings.monthlyCollectionTarget === 0}
-        />
-        <TargetCard
-          icon={WalletCards}
-          label="Expense budget"
-          value={report.finance.expenses}
-          target={expenseBudget}
-          formatter={currency}
-          higherIsBetter={false}
-          disabled={report.settings.monthlyExpenseBudget === 0}
-        />
-        <TargetCard
-          icon={UsersRound}
-          label="Admissions goal"
-          value={report.admissions.converted}
-          target={admissionsTarget}
-          higherIsBetter
-          disabled={report.settings.monthlyAdmissionsTarget === 0}
-        />
-        <TargetCard
-          icon={Goal}
-          label="Academic goal"
-          value={report.academics.passPercentage}
-          target={report.settings.academicPassTarget}
-          suffix="%"
-          higherIsBetter
-        />
-      </section>
-      <p className="mt-2 text-right text-[11px] text-muted-foreground">
-        Monthly financial and admissions goals are prorated to this {periodDays}-day reporting period.
-      </p>
-
-      {portfolio.length > 1 && (
-        <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-inside-avoid print:shadow-none">
-          <div className="flex flex-col gap-3 border-b bg-gradient-to-r from-white via-indigo-50/40 to-violet-50/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-                <Building2 className="size-5" />
+      <AnalyticsTabsShell
+        hasAssistant={canUseAssistant}
+        overview={
+          <>
+            <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/70 p-6 shadow-[0_18px_50px_rgba(15,23,42,0.07)] print:bg-white print:shadow-none sm:p-8">
+              <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
+              <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-indigo-600">
+                    Reporting scope
+                  </p>
+                  <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                    {report.scope.className}
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-500">
+                    {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
+                    {shortDate(report.scope.from)} – {shortDate(report.scope.to)}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <HeroMetric
+                    label="Students"
+                    value={report.students.total.toLocaleString("en-IN")}
+                  />
+                  <HeroMetric
+                    label="Attendance"
+                    value={`${report.attendance.percentage}%`}
+                  />
+                  <HeroMetric
+                    label="Collected"
+                    value={currency(report.fees.collected)}
+                  />
+                  <HeroMetric
+                    label="Exam average"
+                    value={`${report.academics.averagePercentage}%`}
+                  />
+                </div>
               </div>
+            </section>
+
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard
+                icon={UsersRound}
+                label="Student strength"
+                value={report.students.total.toLocaleString("en-IN")}
+                detail={`${report.students.classes.length} class${report.students.classes.length === 1 ? "" : "es"} in scope`}
+                tone="indigo"
+                href={`/${schoolSlug}/students`}
+              />
+              <MetricCard
+                icon={CalendarCheck2}
+                label="Attendance"
+                value={`${report.attendance.percentage}%`}
+                detail={`${report.attendance.percentagePointChange >= 0 ? "+" : ""}${report.attendance.percentagePointChange} pts vs previous period`}
+                tone="emerald"
+                href={`/${schoolSlug}/attendance/dashboard`}
+              />
+              <MetricCard
+                icon={IndianRupee}
+                label="Fees collected"
+                value={currency(report.fees.collected)}
+                detail={report.fees.collectionChangePercentage === null ? `${report.fees.payments} payments · selected period` : `${report.fees.collectionChangePercentage >= 0 ? "+" : ""}${report.fees.collectionChangePercentage}% vs previous period`}
+                tone="blue"
+                href={`/${schoolSlug}/fees/payments`}
+              />
+              <MetricCard
+                icon={WalletCards}
+                label="Outstanding fees"
+                value={currency(report.fees.outstanding)}
+                detail={`${report.fees.collectionEfficiency}% · academic-year ledger`}
+                tone={report.fees.outstanding > 0 ? "amber" : "emerald"}
+                href={`/${schoolSlug}/fees/outstanding?academicYearId=${encodeURIComponent(report.scope.academicYearId)}`}
+              />
+            </section>
+
+            <div>
+              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                <TargetCard
+                  icon={CalendarCheck2}
+                  label="Attendance goal"
+                  value={report.attendance.percentage}
+                  target={report.settings.attendanceTarget}
+                  suffix="%"
+                  higherIsBetter
+                />
+                <TargetCard
+                  icon={CircleDollarSign}
+                  label="Collection goal"
+                  value={report.fees.collected}
+                  target={collectionTarget}
+                  formatter={currency}
+                  higherIsBetter
+                  disabled={report.settings.monthlyCollectionTarget === 0}
+                />
+                <TargetCard
+                  icon={WalletCards}
+                  label="Expense budget"
+                  value={report.finance.expenses}
+                  target={expenseBudget}
+                  formatter={currency}
+                  higherIsBetter={false}
+                  disabled={report.settings.monthlyExpenseBudget === 0}
+                />
+                <TargetCard
+                  icon={UsersRound}
+                  label="Admissions goal"
+                  value={report.admissions.converted}
+                  target={admissionsTarget}
+                  higherIsBetter
+                  disabled={report.settings.monthlyAdmissionsTarget === 0}
+                />
+                <TargetCard
+                  icon={Goal}
+                  label="Academic goal"
+                  value={report.academics.passPercentage}
+                  target={report.settings.academicPassTarget}
+                  suffix="%"
+                  higherIsBetter
+                />
+              </section>
+              <p className="mt-2 text-right text-[11px] text-muted-foreground">
+                Monthly financial and admissions goals are prorated to this {periodDays}-day reporting period.
+              </p>
+            </div>
+
+            <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden">
               <div>
-                <h2 className="font-bold">Multi-school portfolio</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Compare your authorized schools over the same reporting dates.
-                </p>
+                <h2 className="text-lg font-black">Management action centre</h2>
+                <p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p>
               </div>
-            </div>
-            <Badge variant="outline">{portfolio.length} schools</Badge>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
-                <tr>
-                  <th className="px-5 py-3">School</th>
-                  <th className="px-5 py-3 text-right">Students</th>
-                  <th className="px-5 py-3 text-right">Attendance</th>
-                  <th className="px-5 py-3 text-right">Collected</th>
-                  <th className="px-5 py-3 text-right">Outstanding</th>
-                  <th className="px-5 py-3 text-right">Efficiency</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {portfolio.map((item) => (
-                  <tr key={item.id} className={item.slug === schoolSlug ? "bg-indigo-50/35" : "hover:bg-slate-50/70"}>
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/${item.slug}/management-analytics?from=${encodeURIComponent(report.scope.from)}&to=${encodeURIComponent(report.scope.to)}`}
-                        className="font-bold text-slate-900 hover:text-indigo-700"
-                      >
-                        {item.name}
-                      </Link>
-                      {item.slug === schoolSlug && <Badge className="ml-2" variant="secondary">Current</Badge>}
-                    </td>
-                    <td className="px-5 py-4 text-right font-semibold">{item.students.toLocaleString("en-IN")}</td>
-                    <td className="px-5 py-4 text-right font-semibold">{item.attendancePercentage}%</td>
-                    <td className="px-5 py-4 text-right font-semibold">{currency(item.collected)}</td>
-                    <td className="px-5 py-4 text-right font-semibold text-amber-700">{currency(item.outstanding)}</td>
-                    <td className="px-5 py-4 text-right font-semibold">{item.collectionEfficiency}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  { label: "Low attendance", value: report.attendance.lowCount, route: "attendance/reports/low" },
+                  { label: "Overdue fee installments", value: report.fees.overdueAlert.count, route: "fees/outstanding" },
+                  { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews" },
+                  { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library" },
+                ]
+                  .filter((item) => isRouteAllowed(membership.school, item.route) && isMemberRouteAllowed(membership, item.route))
+                  .map((item) => (
+                    <Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50">
+                      <p className="text-2xl font-black tabular-nums">{item.value}</p>
+                      <p className="text-sm font-semibold">{item.label}</p>
+                      <p className="mt-2 text-xs text-primary">Open workspace</p>
+                    </Link>
+                  ))}
+              </div>
+            </section>
 
-      <section className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <ReportCard
-          accent
-          title="Absentees trend"
-          description={
-            hasCustomAttendanceRange
-              ? "Daily absent student count for the selected period"
-              : "Daily absent student count for the last 30 days"
-          }
-          badge={`${attendanceTrendAbsences.toLocaleString("en-IN")} absences`}
-        >
-          <AbsenteesChart data={attendanceTrend} />
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            <MiniMetric
-              label="Latest absentees"
-              value={attendanceTrend.at(-1)?.absent ?? 0}
-              className="text-rose-700"
-            />
-            <MiniMetric
-              label="Daily average"
-              value={attendanceTrendAverage}
-            />
-            <MiniMetric
-              label="Highest absences"
-              value={attendanceTrendHighest}
-              className="text-amber-700"
-            />
-          </div>
-        </ReportCard>
+            <section className="rounded-2xl border bg-card p-5 print:hidden">
+              <h2 className="text-lg font-bold">Principal review workspace</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  { route: "strategic-workflows", title: "Student support & interventions", detail: "Review observed exam and attendance signals and assign follow-ups." },
+                  { route: "compliance", title: "Compliance & identity", detail: "Review identity readiness, consent, deadlines and attendance notices." },
+                  { route: "timetable", title: "Timetable & staffing", detail: "Review class schedules and teacher allocation conflicts." },
+                ]
+                  .filter(({ route }) => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route))
+                  .map(({ route, title, detail }) => (
+                    <Link key={route} href={`/${schoolSlug}/${route}`} className="rounded-xl border p-4 transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">
+                      <h3 className="font-semibold">{title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+                      <p className="mt-3 text-xs font-medium text-primary">Open workspace</p>
+                    </Link>
+                  ))}
+              </div>
+            </section>
 
-        <ReportCard
-          title="Student distribution"
-          description="Current enrollment strength by class"
-          badge={`${report.students.total} students`}
-        >
-          <BarList
-            rows={report.students.classes.map((item) => ({
-              label: item.name,
-              value: item.count,
-            }))}
-            empty="No enrolled students in this scope."
-          />
-          {report.students.gender.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
-              {report.students.gender.map((item) => (
-                <Badge key={item.label} variant="outline">
-                  {item.label
-                    .toLowerCase()
-                    .replace(/^./, (letter) => letter.toUpperCase())}
-                  : {item.count}
+            {portfolio.length > 1 && (
+              <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-inside-avoid print:shadow-none">
+                <div className="flex flex-col gap-3 border-b bg-gradient-to-r from-white via-indigo-50/40 to-violet-50/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                      <Building2 className="size-5" />
+                    </div>
+                    <div>
+                      <h2 className="font-bold">Multi-school portfolio</h2>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Compare your authorized schools over the same reporting dates.
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant="outline">{portfolio.length} schools</Badge>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left text-sm">
+                    <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-3">School</th>
+                        <th className="px-5 py-3 text-right">Students</th>
+                        <th className="px-5 py-3 text-right">Attendance</th>
+                        <th className="px-5 py-3 text-right">Collected</th>
+                        <th className="px-5 py-3 text-right">Outstanding</th>
+                        <th className="px-5 py-3 text-right">Efficiency</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {portfolio.map((item) => (
+                        <tr key={item.id} className={item.slug === schoolSlug ? "bg-indigo-50/35" : "hover:bg-slate-50/70"}>
+                          <td className="px-5 py-4">
+                            <Link
+                              href={`/${item.slug}/management-analytics?from=${encodeURIComponent(report.scope.from)}&to=${encodeURIComponent(report.scope.to)}`}
+                              className="font-bold text-slate-900 hover:text-indigo-700"
+                            >
+                              {item.name}
+                            </Link>
+                            {item.slug === schoolSlug && <Badge className="ml-2" variant="secondary">Current</Badge>}
+                          </td>
+                          <td className="px-5 py-4 text-right font-semibold">{item.students.toLocaleString("en-IN")}</td>
+                          <td className="px-5 py-4 text-right font-semibold">{item.attendancePercentage}%</td>
+                          <td className="px-5 py-4 text-right font-semibold">{currency(item.collected)}</td>
+                          <td className="px-5 py-4 text-right font-semibold text-amber-700">{currency(item.outstanding)}</td>
+                          <td className="px-5 py-4 text-right font-semibold">{item.collectionEfficiency}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </>
+        }
+        academics={
+          <>
+            {assistantTopics.includes("academics") && canUseAssistant && (
+              <DecisionIntelligencePanel
+                schoolId={membership.schoolId}
+                schoolSlug={schoolSlug}
+                academicYearId={report.scope.academicYearId}
+                classId={report.scope.classId}
+                sectionId={report.scope.sectionId}
+                from={report.scope.from}
+                to={report.scope.to}
+                canReviewFollowUps={isRouteAllowed(membership.school, "student-follow-ups") && isMemberRouteAllowed(membership, "student-follow-ups")}
+              />
+            )}
+            <ReportCard
+              title="Academic performance"
+              description="Exam performance within the selected dates"
+              badge={`${report.academics.marks} marks`}
+            >
+              <div className="mb-5 grid grid-cols-3 gap-3">
+                <MiniMetric label="Average" value={`${report.academics.averagePercentage}%`} />
+                <MiniMetric label="Pass rate" value={`${report.academics.passPercentage}%`} />
+                <MiniMetric label="Homework" value={report.academics.homework} />
+              </div>
+              <BarList
+                rows={report.academics.subjects.map((item) => ({
+                  label: item.name,
+                  value: item.averagePercentage,
+                  suffix: "%",
+                }))}
+                maximum={100}
+                empty="No exam marks recorded for this period."
+              />
+            </ReportCard>
+            {canReadBrief && (
+              <MultiYearPanel
+                schoolId={membership.schoolId}
+                schoolSlug={schoolSlug}
+                academicYearId={report.scope.academicYearId}
+                classId={report.scope.classId}
+                sectionId={report.scope.sectionId}
+                from={report.scope.from}
+                to={report.scope.to}
+                permissions={{
+                  students: canRead("students", "STUDENTS"),
+                  attendance: canRead("attendance/reports/low", "ATTENDANCE"),
+                  academics: canRead("exams", "LEARNING"),
+                  finance: canRead("fees/outstanding", "FEES"),
+                }}
+              />
+            )}
+          </>
+        }
+        finance={
+          <>
+            <section className="grid gap-6 xl:grid-cols-2">
+              <ReportCard
+                title="Fee position"
+                description="Academic-year assigned ledger compared with all successful payments"
+                badge={`${report.fees.payments} payments`}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <MoneyBlock label="Total payable" value={report.fees.payable} />
+                  <MoneyBlock label="Total paid" value={report.fees.paid} />
+                  <MoneyBlock label="Concessions" value={report.fees.concession} />
+                  <MoneyBlock label="Outstanding" value={report.fees.outstanding} alert={report.fees.outstanding > 0} />
+                </div>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
+                    style={{
+                      width: `${Math.min(100, report.fees.payable > 0 ? (report.fees.paid / report.fees.payable) * 100 : 0)}%`,
+                    }}
+                  />
+                </div>
+                <p className="mt-2 text-right text-xs font-semibold text-muted-foreground">
+                  {report.fees.payable > 0 ? ((report.fees.paid / report.fees.payable) * 100).toFixed(1) : "0.0"}% collected against assigned fees
+                </p>
+              </ReportCard>
+
+              <ReportCard
+                title="Income versus expenses"
+                description="Selected-period fee collections compared with selected-period posted expenses"
+                badge={`${report.finance.expenseCount} expenses`}
+              >
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <MoneyBlock label="Fee income" value={report.finance.income} />
+                  <MoneyBlock label="Expenses" value={report.finance.expenses} alert={report.finance.expenses > report.finance.income} />
+                  <MoneyBlock label="Net cash flow" value={report.finance.netCashFlow} alert={report.finance.netCashFlow < 0} />
+                </div>
+              </ReportCard>
+            </section>
+
+            <ReportCard
+              title="Outstanding fee ageing"
+              description="Active-student balances grouped by how long they have been overdue"
+              badge={`${report.fees.collectionEfficiency}% collected`}
+            >
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <MoneyBlock label={`1–30 days · ${report.fees.ageing.days1To30.count}`} value={report.fees.ageing.days1To30.amount} />
+                <MoneyBlock label={`31–60 days · ${report.fees.ageing.days31To60.count}`} value={report.fees.ageing.days31To60.amount} />
+                <MoneyBlock label={`61–90 days · ${report.fees.ageing.days61To90.count}`} value={report.fees.ageing.days61To90.amount} alert={report.fees.ageing.days61To90.amount > 0} />
+                <MoneyBlock label={`Over 90 days · ${report.fees.ageing.over90.count}`} value={report.fees.ageing.over90.amount} alert={report.fees.ageing.over90.amount > 0} />
+              </div>
+              <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${report.fees.overdueAlert.count ? "border-amber-200 bg-amber-50/70 text-amber-900" : "border-emerald-200 bg-emerald-50/70 text-emerald-900"}`}>
+                <span className="font-bold">
+                  {report.fees.overdueAlert.count
+                    ? `${report.fees.overdueAlert.count} installments · ${currency(report.fees.overdueAlert.amount)}`
+                    : "No balances"}
+                </span>{" "}
+                {report.fees.overdueAlert.count ? "have" : "have not"} crossed the configured {report.settings.feeOverdueAlertDays}-day alert threshold.
+              </div>
+            </ReportCard>
+
+            {canReadBrief && (
+              <OperationalIntelligencePanel
+                schoolId={membership.schoolId}
+                schoolSlug={schoolSlug}
+                academicYearId={report.scope.academicYearId}
+                classId={report.scope.classId}
+                sectionId={report.scope.sectionId}
+                from={report.scope.from}
+                to={report.scope.to}
+                permissions={{
+                  finance: canRead("fees/outstanding", "FEES"),
+                  admissions: canRead("admissions/reviews", "ADMISSIONS") && canRead("admissions", "ADMISSIONS"),
+                  staff: canRead("timetable/teacher", "TIMETABLE") && canRead("teacher-allocations", "ACADEMICS"),
+                  daily: canRead("student-follow-ups", "LEARNING"),
+                }}
+              />
+            )}
+          </>
+        }
+        operations={
+          <>
+            <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+              <ReportCard
+                accent
+                title="Absentees trend"
+                description={
+                  hasCustomAttendanceRange
+                    ? "Daily absent student count for the selected period"
+                    : "Daily absent student count for the last 30 days"
+                }
+                badge={`${attendanceTrendAbsences.toLocaleString("en-IN")} absences`}
+              >
+                <AbsenteesChart data={attendanceTrend} />
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  <MiniMetric label="Latest absentees" value={attendanceTrend.at(-1)?.absent ?? 0} className="text-rose-700" />
+                  <MiniMetric label="Daily average" value={attendanceTrendAverage} />
+                  <MiniMetric label="Highest absences" value={attendanceTrendHighest} className="text-amber-700" />
+                </div>
+              </ReportCard>
+
+              <ReportCard
+                title="Student distribution"
+                description="Current enrollment strength by class"
+                badge={`${report.students.total} students`}
+              >
+                <BarList
+                  rows={report.students.classes.map((item) => ({
+                    label: item.name,
+                    value: item.count,
+                  }))}
+                  empty="No enrolled students in this scope."
+                />
+                {report.students.gender.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
+                    {report.students.gender.map((item) => (
+                      <Badge key={item.label} variant="outline">
+                        {item.label.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())}: {item.count}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </ReportCard>
+            </section>
+
+            <ReportCard
+              title="Admissions funnel"
+              description="Applications submitted during the selected reporting period"
+              badge={`${report.admissions.total} applications`}
+            >
+              <BarList
+                rows={[
+                  { label: "Submitted", value: report.admissions.submitted },
+                  { label: "Under review", value: report.admissions.underReview },
+                  { label: "Approved", value: report.admissions.approved },
+                  { label: "Waitlisted", value: report.admissions.waitlisted },
+                  { label: "Converted", value: report.admissions.converted },
+                  { label: "Rejected", value: report.admissions.rejected },
+                ]}
+                empty="No admission applications in this period."
+              />
+            </ReportCard>
+
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <OperationCard icon={BookOpenCheck} label="Homework published" value={report.academics.homework} detail="Within the selected period" />
+              <OperationCard
+                icon={LibraryBig}
+                label="Overdue library loans"
+                value={report.operations.overdueLoans}
+                detail={report.operations.overdueLoans ? "Requires follow-up" : "No overdue loans"}
+                alert={report.operations.overdueLoans > 0}
+              />
+              <OperationCard icon={BusFront} label="Transport assignments" value={report.operations.transportAssignments} detail="Active students in scope" />
+              <OperationCard
+                icon={UsersRound}
+                label="Data quality issues"
+                value={report.dataQuality.totalIssues}
+                detail={`${report.dataQuality.studentsMissingContacts} student contacts · ${report.dataQuality.enrollmentsMissingRollNumbers} roll numbers · ${report.dataQuality.teachersMissingContacts} staff contacts`}
+                alert={report.dataQuality.totalIssues > 0}
+              />
+            </section>
+
+            <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-before-page print:shadow-none">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-white via-slate-50/50 to-amber-50/30 px-5 py-4">
+                <div>
+                  <h2 className="font-bold">Low attendance attention list</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Students below {report.settings.lowAttendanceThreshold}% during the selected reporting period. Showing the 8 lowest records.
+                  </p>
+                </div>
+                <Badge variant={report.attendance.lowCount ? "warning" : "success"}>
+                  {report.attendance.lowCount} students
                 </Badge>
-              ))}
-            </div>
-          )}
-        </ReportCard>
-      </section>
-
-      <section className="mt-6 grid gap-6 xl:grid-cols-2">
-        <ReportCard
-          title="Academic performance"
-          description="Exam performance within the selected dates"
-          badge={`${report.academics.marks} marks`}
-        >
-          <div className="mb-5 grid grid-cols-3 gap-3">
-            <MiniMetric
-              label="Average"
-              value={`${report.academics.averagePercentage}%`}
-            />
-            <MiniMetric
-              label="Pass rate"
-              value={`${report.academics.passPercentage}%`}
-            />
-            <MiniMetric label="Homework" value={report.academics.homework} />
-          </div>
-          <BarList
-            rows={report.academics.subjects.map((item) => ({
-              label: item.name,
-              value: item.averagePercentage,
-              suffix: "%",
-            }))}
-            maximum={100}
-            empty="No exam marks recorded for this period."
-          />
-        </ReportCard>
-
-        <ReportCard
-          title="Fee position"
-          description="Academic-year assigned ledger compared with all successful payments"
-          badge={`${report.fees.payments} payments`}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <MoneyBlock label="Total payable" value={report.fees.payable} />
-            <MoneyBlock label="Total paid" value={report.fees.paid} />
-            <MoneyBlock label="Concessions" value={report.fees.concession} />
-            <MoneyBlock
-              label="Outstanding"
-              value={report.fees.outstanding}
-              alert={report.fees.outstanding > 0}
-            />
-          </div>
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
-              style={{
-                width: `${Math.min(100, report.fees.payable > 0 ? (report.fees.paid / report.fees.payable) * 100 : 0)}%`,
-              }}
-            />
-          </div>
-          <p className="mt-2 text-right text-xs font-semibold text-muted-foreground">
-            {report.fees.payable > 0
-              ? ((report.fees.paid / report.fees.payable) * 100).toFixed(1)
-              : "0.0"}
-            % collected against assigned fees
-          </p>
-        </ReportCard>
-      </section>
-
-      <section className="mt-6 grid gap-6 xl:grid-cols-2">
-        <ReportCard
-          title="Admissions funnel"
-          description="Applications submitted during the selected reporting period"
-          badge={`${report.admissions.total} applications`}
-        >
-          <BarList
-            rows={[
-              { label: "Submitted", value: report.admissions.submitted },
-              { label: "Under review", value: report.admissions.underReview },
-              { label: "Approved", value: report.admissions.approved },
-              { label: "Waitlisted", value: report.admissions.waitlisted },
-              { label: "Converted", value: report.admissions.converted },
-              { label: "Rejected", value: report.admissions.rejected },
-            ]}
-            empty="No admission applications in this period."
-          />
-        </ReportCard>
-
-        <ReportCard
-          title="Income versus expenses"
-          description="Selected-period fee collections compared with selected-period posted expenses"
-          badge={`${report.finance.expenseCount} expenses`}
-        >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <MoneyBlock label="Fee income" value={report.finance.income} />
-            <MoneyBlock label="Expenses" value={report.finance.expenses} alert={report.finance.expenses > report.finance.income} />
-            <MoneyBlock label="Net cash flow" value={report.finance.netCashFlow} alert={report.finance.netCashFlow < 0} />
-          </div>
-        </ReportCard>
-      </section>
-
-      <div className="mt-6">
-        <ReportCard
-          title="Outstanding fee ageing"
-          description="Active-student balances grouped by how long they have been overdue"
-          badge={`${report.fees.collectionEfficiency}% collected`}
-        >
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MoneyBlock label={`1–30 days · ${report.fees.ageing.days1To30.count}`} value={report.fees.ageing.days1To30.amount} />
-            <MoneyBlock label={`31–60 days · ${report.fees.ageing.days31To60.count}`} value={report.fees.ageing.days31To60.amount} />
-            <MoneyBlock label={`61–90 days · ${report.fees.ageing.days61To90.count}`} value={report.fees.ageing.days61To90.amount} alert={report.fees.ageing.days61To90.amount > 0} />
-            <MoneyBlock label={`Over 90 days · ${report.fees.ageing.over90.count}`} value={report.fees.ageing.over90.amount} alert={report.fees.ageing.over90.amount > 0} />
-          </div>
-          <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${report.fees.overdueAlert.count ? "border-amber-200 bg-amber-50/70 text-amber-900" : "border-emerald-200 bg-emerald-50/70 text-emerald-900"}`}>
-            <span className="font-bold">
-              {report.fees.overdueAlert.count
-                ? `${report.fees.overdueAlert.count} installments · ${currency(report.fees.overdueAlert.amount)}`
-                : "No balances"}
-            </span>{" "}
-            {report.fees.overdueAlert.count ? "have" : "have not"} crossed the configured {report.settings.feeOverdueAlertDays}-day alert threshold.
-          </div>
-        </ReportCard>
-      </div>
-
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <OperationCard
-          icon={BookOpenCheck}
-          label="Homework published"
-          value={report.academics.homework}
-          detail="Within the selected period"
-        />
-        <OperationCard
-          icon={LibraryBig}
-          label="Overdue library loans"
-          value={report.operations.overdueLoans}
-          detail={
-            report.operations.overdueLoans
-              ? "Requires follow-up"
-              : "No overdue loans"
-          }
-          alert={report.operations.overdueLoans > 0}
-        />
-        <OperationCard
-          icon={BusFront}
-          label="Transport assignments"
-          value={report.operations.transportAssignments}
-          detail="Active students in scope"
-        />
-        <OperationCard
-          icon={UsersRound}
-          label="Data quality issues"
-          value={report.dataQuality.totalIssues}
-          detail={`${report.dataQuality.studentsMissingContacts} student contacts · ${report.dataQuality.enrollmentsMissingRollNumbers} roll numbers · ${report.dataQuality.teachersMissingContacts} staff contacts`}
-          alert={report.dataQuality.totalIssues > 0}
-        />
-      </section>
-
-      <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-before-page print:shadow-none">
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-white via-slate-50/50 to-amber-50/30 px-5 py-4">
-          <div>
-            <h2 className="font-bold">Low attendance attention list</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Students below {report.settings.lowAttendanceThreshold}% during the selected reporting period. Showing the 8 lowest records.
-            </p>
-          </div>
-          <Badge variant={report.attendance.lowCount ? "warning" : "success"}>
-            {report.attendance.lowCount} students
-          </Badge>
-        </div>
-        {report.attendance.low.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
-                <tr>
-                  <th className="px-5 py-3">Student</th>
-                  <th className="px-5 py-3">Admission no.</th>
-                  <th className="px-5 py-3">Class</th>
-                  <th className="px-5 py-3">Present</th>
-                  <th className="px-5 py-3 text-right">Attendance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {report.attendance.low.map((student) => (
-                  <tr key={student.studentId} className="transition-colors hover:bg-indigo-50/25">
-                    <td className="px-5 py-4 font-semibold">
-                      {student.fullName}
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground">
-                      {student.admissionNo}
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground">
-                      {student.className} - {student.sectionName}
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground">
-                      {student.present} / {student.total}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <Badge variant="warning">{student.percentage}%</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="flex min-h-44 flex-col items-center justify-center text-center">
-            <TrendingUp className="size-8 text-emerald-600" />
-            <p className="mt-3 font-bold">No low-attendance students</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              There is nothing requiring attention in this scope.
-            </p>
-          </div>
-        )}
-      </section>
+              </div>
+              {report.attendance.low.length ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                      <tr>
+                        <th className="px-5 py-3">Student</th>
+                        <th className="px-5 py-3">Admission no.</th>
+                        <th className="px-5 py-3">Class</th>
+                        <th className="px-5 py-3">Present</th>
+                        <th className="px-5 py-3 text-right">Attendance</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {report.attendance.low.map((student) => (
+                        <tr key={student.studentId} className="transition-colors hover:bg-indigo-50/25">
+                          <td className="px-5 py-4 font-semibold">{student.fullName}</td>
+                          <td className="px-5 py-4 text-muted-foreground">{student.admissionNo}</td>
+                          <td className="px-5 py-4 text-muted-foreground">{student.className} - {student.sectionName}</td>
+                          <td className="px-5 py-4 text-muted-foreground">{student.present} / {student.total}</td>
+                          <td className="px-5 py-4 text-right">
+                            <Badge variant="warning">{student.percentage}%</Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="flex min-h-44 flex-col items-center justify-center text-center">
+                  <TrendingUp className="size-8 text-emerald-600" />
+                  <p className="mt-3 font-bold">No low-attendance students</p>
+                  <p className="mt-1 text-sm text-muted-foreground">There is nothing requiring attention in this scope.</p>
+                </div>
+              )}
+            </section>
+          </>
+        }
+        assistant={
+          <>
+            {canUseAssistant && (
+              <SchoolAssistantPanel
+                schoolSlug={schoolSlug}
+                availableTopics={["overview", ...assistantTopics]}
+                aiAvailable={assistantAiAvailable}
+              />
+            )}
+            <AnalyticsSettingsPanel initial={report.settings} />
+          </>
+        }
+      />
 
       <footer className="mt-8 hidden border-t pt-3 text-xs text-muted-foreground print:flex print:justify-between">
         <span>Generated from SchoolDB Analytics</span>

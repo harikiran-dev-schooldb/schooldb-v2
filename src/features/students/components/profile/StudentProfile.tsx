@@ -226,15 +226,27 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
     ? initialTab
     : "overview";
 
+  const headerActions = canExportCompleteReport ? (
+    <>
+      <StudentOverallReport studentId={studentId} compact />
+      {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && (
+        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg px-3 text-xs">
+          <Link href={`/${school.slug}/compliance?studentId=${encodeURIComponent(studentId)}`}>APAAR &amp; compliance</Link>
+        </Button>
+      )}
+      {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && (
+        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg px-3 text-xs">
+          <Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link>
+        </Button>
+      )}
+    </>
+  ) : null;
+
   return (
     <div className="space-y-3 sm:space-y-4">
       <Button asChild variant="ghost" size="sm"><Link href={`/${school.slug}/students`}><ArrowLeft className="size-4" /> Student directory</Link></Button>
-      <StudentProfileHeader student={student} />
+      <StudentProfileHeader student={student} actions={headerActions} />
       {student.contactPrivacyPreview && <ProtectedStudentContacts studentId={studentId} />}
-      {canExportCompleteReport ? <div className="flex flex-wrap items-center gap-2"><StudentOverallReport studentId={studentId} />
-        {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/compliance?studentId=${encodeURIComponent(studentId)}`}>APAAR & compliance</Link></Button>}
-        {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && <Button asChild variant="outline" size="sm"><Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link></Button>}
-      </div> : null}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
         <div className="sticky top-0 z-10 -mx-1 bg-background px-1 pb-2">
           <div className="overflow-x-auto">

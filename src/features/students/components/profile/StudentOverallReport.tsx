@@ -130,11 +130,38 @@ function PremiumExportPanel({
   studentId,
   pdfReady,
   status,
+  compact = false,
 }: {
   studentId: string;
   pdfReady: boolean;
   status?: string | null;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <Button asChild size="sm" className="h-8 rounded-lg px-3 text-xs">
+          <a href={`/api/v1/students/${studentId}/comprehensive-report?format=xlsx`}>
+            <FileSpreadsheet className="size-3.5" />
+            Excel
+          </a>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 rounded-lg px-3 text-xs"
+          disabled={!pdfReady}
+          title={status ?? "Save complete student report as PDF"}
+          onClick={() => window.print()}
+        >
+          {pdfReady ? <FileText className="size-3.5" /> : <Loader2 className="size-3.5 animate-spin" />}
+          PDF
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-sm print:hidden">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -152,7 +179,7 @@ function PremiumExportPanel({
   );
 }
 
-export function StudentOverallReport({ studentId }: { studentId: string }) {
+export function StudentOverallReport({ studentId, compact = false }: { studentId: string; compact?: boolean }) {
   const [report, setReport] = useState<ComprehensiveReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -206,12 +233,12 @@ export function StudentOverallReport({ studentId }: { studentId: string }) {
     };
   }, [report]);
 
-  if (loading) return <PremiumExportPanel studentId={studentId} pdfReady={false} status="Preparing the PDF report…" />;
-  if (error || !report) return <PremiumExportPanel studentId={studentId} pdfReady={false} status={error || "PDF report is unavailable."} />;
+  if (loading) return <PremiumExportPanel studentId={studentId} pdfReady={false} compact={compact} status="Preparing the PDF report…" />;
+  if (error || !report) return <PremiumExportPanel studentId={studentId} pdfReady={false} compact={compact} status={error || "PDF report is unavailable."} />;
 
   return (
     <>
-      <PremiumExportPanel studentId={studentId} pdfReady />
+      <PremiumExportPanel studentId={studentId} pdfReady compact={compact} />
       <section className="student-overall-report-print hidden space-y-5 print:block print:space-y-4">
       <div className="student-report-cover">
         <div className="student-report-cover-accent" />

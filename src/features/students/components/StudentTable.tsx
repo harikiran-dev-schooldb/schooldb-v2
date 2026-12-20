@@ -80,18 +80,74 @@ export function StudentTable() {
     } catch { setFilterMessage("Unable to restore filters."); }
   }
 
+  const activeFilterCount = [
+    Boolean(search),
+    Boolean(syllabusId),
+    Boolean(branchId),
+    Boolean(classId),
+    Boolean(sectionId),
+    gender !== "ALL",
+    rteFilter !== "ALL",
+    status !== StudentStatus.ACTIVE,
+  ].filter(Boolean).length;
+  const pageStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const pageEnd = Math.min(total, page * pageSize);
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <p className="text-sm font-semibold text-foreground">
-          {total.toLocaleString("en-IN")} {statusLabel} students
-        </p>
-        <p className="hidden text-xs text-muted-foreground sm:block">
-          Count updates with search and filters
-        </p>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="rounded-xl border bg-card px-3.5 py-2.5 shadow-xs">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Matching Students
+          </p>
+          <p className="mt-1 text-xl font-black tabular-nums tracking-tight text-foreground">
+            {total.toLocaleString("en-IN")}
+          </p>
+        </div>
+        <div className="rounded-xl border bg-card px-3.5 py-2.5 shadow-xs">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Directory View
+          </p>
+          <p className="mt-1 text-sm font-bold capitalize text-indigo-700 dark:text-indigo-300">
+            {statusLabel} records
+          </p>
+        </div>
+        <div className="rounded-xl border bg-card px-3.5 py-2.5 shadow-xs">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Showing Page
+          </p>
+          <p className="mt-1 text-sm font-bold tabular-nums text-foreground">
+            {pageStart}–{pageEnd} <span className="font-normal text-muted-foreground">of {total.toLocaleString("en-IN")}</span>
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 shadow-xs">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Active Filters
+            </p>
+            <p className="mt-1 text-sm font-bold tabular-nums text-foreground">
+              {activeFilterCount === 0 ? "Default view" : `${activeFilterCount} applied`}
+            </p>
+          </div>
+          {hasActiveFilters && (
+            <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs text-indigo-600 hover:text-indigo-700" onClick={clearFilters}>
+              Reset
+            </Button>
+          )}
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={saveFilters}>Save filters</Button><Button type="button" size="sm" variant="outline" onClick={restoreFilters}>Restore filters</Button><Button type="button" size="sm" variant="ghost" onClick={() => { try { window.localStorage.removeItem(filterKey); setFilterMessage("Saved filters cleared."); } catch { setFilterMessage("Browser storage unavailable."); } }}>Forget saved filters</Button>{filterMessage && <span role="status" className="text-xs text-muted-foreground">{filterMessage}</span>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button type="button" size="sm" variant="outline" className="h-7 rounded-lg px-2.5 text-xs" onClick={saveFilters}>Save filters</Button>
+          <Button type="button" size="sm" variant="outline" className="h-7 rounded-lg px-2.5 text-xs" onClick={restoreFilters}>Restore filters</Button>
+          <Button type="button" size="sm" variant="ghost" className="h-7 rounded-lg px-2.5 text-xs text-muted-foreground" onClick={() => { try { window.localStorage.removeItem(filterKey); setFilterMessage("Saved filters cleared."); } catch { setFilterMessage("Browser storage unavailable."); } }}>Forget saved</Button>
+          {filterMessage && <span role="status" className="text-xs text-muted-foreground">{filterMessage}</span>}
+        </div>
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Count updates live with search &amp; filters
+        </p>
+      </div>
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span>{error}</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={reload}>Retry</Button></div>}
       <DataGrid
         key={`${school.slug}:${membership.id}`}

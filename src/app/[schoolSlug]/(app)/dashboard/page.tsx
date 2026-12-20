@@ -12,6 +12,7 @@ import {
   GraduationCap,
   IndianRupee,
   RefreshCw,
+  ShieldAlert,
   WalletCards,
   Sparkles,
   Activity,
@@ -623,31 +624,48 @@ export default function DashboardPage() {
     0;
   const totalOutstanding = data.outstandingAmount;
 
+  const canOpenConfidentialCare =
+    canReviewStudentConcern(membership) &&
+    isMemberSchoolPathAllowed(school, membership, `/${school.slug}/students`, school.slug);
+
   return (
     <div className="space-y-4 pb-8 sm:space-y-5 sm:pb-10">
       <PageHeader
         title="School Command Center"
         description={`${school.name ?? "School"} · ${data.academicYear?.name ?? "No active academic year"}${data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : ""}`}
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void loadDashboard()}
-            disabled={loading || refreshing}
-            className="h-9 rounded-xl border-border bg-card px-3 shadow-sm hover:bg-muted"
-          >
-            <RefreshCw
-              className={refreshing ? "size-4 animate-spin" : "size-4"}
-            />
-            Refresh
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canOpenConfidentialCare && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-9 rounded-xl border-border bg-card px-3 shadow-sm hover:bg-muted print:hidden"
+              >
+                <Link prefetch={false} href={`/${school.slug}/students/care`}>
+                  <ShieldAlert className="size-4 text-indigo-600 dark:text-indigo-400" />
+                  Confidential care
+                </Link>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadDashboard()}
+              disabled={loading || refreshing}
+              className="h-9 rounded-xl border-border bg-card px-3 shadow-sm hover:bg-muted"
+            >
+              <RefreshCw
+                className={refreshing ? "size-4 animate-spin" : "size-4"}
+              />
+              Refresh
+            </Button>
+          </div>
         }
       />
 
       <PersonalWorkspaceShortcuts />
       <ContactAccessWorkspace key={dashboardCacheKey} />
-      {canReviewStudentConcern(membership) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/students`, school.slug) && <section className="premium-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 print:hidden"><div><h2 className="font-semibold">Confidential Student Care</h2><p className="text-xs text-muted-foreground">Private concerns and follow-up queue.</p></div><Button asChild variant="outline"><Link prefetch={false} href={`/${school.slug}/students/care`}>Review confidential care</Link></Button></section>}
-      {role !== "TEACHER" && <UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
           <CardContent className="flex items-center justify-between gap-4 p-4">
@@ -817,6 +835,7 @@ export default function DashboardPage() {
             ))}
           </CardContent>
         </Card>)},
+...(role !== "TEACHER" ? [{id:"priority-ops",title:"Priority operations review",wide:true,content:<UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}] : []),
 {id:"operations",title:"Quick operations",wide:true,content:(<section className="premium-card overflow-hidden rounded-2xl bg-card">
         <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between md:px-6">
           <div>
