@@ -73,6 +73,39 @@ export default function SecurityPage() {
       eyebrow="Data security & trust"
       title="Clear boundaries around school data."
       intro="SchoolDB uses layered application controls to authenticate users, resolve their school and role, restrict records, protect uploaded files and preserve operational accountability."
+      aside={
+        <div className="rounded-2xl border border-indigo-100 bg-white/95 p-5 shadow-[0_16px_45px_rgba(79,70,229,0.08)] sm:p-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#4338ca] text-white shadow-sm">
+              <ShieldCheck className="size-4" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                Request verification pipeline
+              </p>
+              <p className="text-sm font-bold text-slate-900">
+                4 checks on every protected request
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {[
+              ["01", "Authenticated session"],
+              ["02", "Active school scope"],
+              ["03", "Role & permission"],
+              ["04", "Private file & audit"],
+            ].map(([num, label]) => (
+              <div
+                key={num}
+                className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <span className="text-[10px] font-black text-indigo-600">{num}</span>
+                <span className="truncate">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      }
     >
       <section className="overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 p-6 shadow-[0_12px_38px_rgba(79,70,229,0.08)] sm:p-8">
         <div className="flex items-start gap-4">

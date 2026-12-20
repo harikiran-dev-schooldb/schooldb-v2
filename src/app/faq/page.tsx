@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MessageSquareText } from "lucide-react";
+import { ArrowRight, CheckCircle2, HelpCircle, MessageSquareText } from "lucide-react";
 
-import { SmoothFaqList } from "@/components/public-site/BrandMotion";
+import {
+  InteractiveFaqExplorer,
+  type FaqGroupItem,
+} from "@/components/public-site/InteractiveFaqExplorer";
 import { PublicPage } from "@/components/public-site/PublicSiteShell";
 import { publicBusiness } from "@/lib/public-business";
 
@@ -12,8 +15,10 @@ export const metadata: Metadata = {
     "Answers about SchoolDB features, onboarding, mobile access, pricing, support, privacy and data security.",
 };
 
-const faqGroups = [
+const faqGroups: readonly FaqGroupItem[] = [
   {
+    id: "platform",
+    shortLabel: "Platform",
     title: "Platform and everyday use",
     intro: "How SchoolDB fits the people and workflows across a school.",
     questions: [
@@ -36,6 +41,8 @@ const faqGroups = [
     ],
   },
   {
+    id: "onboarding",
+    shortLabel: "Onboarding",
     title: "Onboarding and school data",
     intro: "What happens between a demonstration and go-live.",
     questions: [
@@ -58,6 +65,8 @@ const faqGroups = [
     ],
   },
   {
+    id: "security",
+    shortLabel: "Security",
     title: "Security and privacy",
     intro: "How access boundaries and sensitive information are handled.",
     questions: [
@@ -80,6 +89,8 @@ const faqGroups = [
     ],
   },
   {
+    id: "pricing",
+    shortLabel: "Pricing & Support",
     title: "Pricing, payments and support",
     intro: "Commercial scope and what schools can expect after launch.",
     questions: [
@@ -101,7 +112,7 @@ const faqGroups = [
       ],
     ],
   },
-] as const;
+];
 
 export default function FrequentlyAskedQuestionsPage() {
   return (
@@ -109,25 +120,50 @@ export default function FrequentlyAskedQuestionsPage() {
       eyebrow="SchoolDB help centre"
       title="Frequently asked questions"
       intro="Clear answers for school leaders, administrators, teachers and families evaluating or using SchoolDB."
-    >
-      <div className="grid gap-5">
-        {faqGroups.map((group) => (
-          <section
-            key={group.title}
-            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-7"
-          >
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              {group.title}
-            </p>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              {group.intro}
-            </p>
-            <div className="mt-5">
-              <SmoothFaqList items={group.questions} variant="subtle" />
+      aside={
+        <div className="rounded-2xl border border-indigo-100 bg-white/95 p-5 shadow-[0_16px_45px_rgba(79,70,229,0.08)] sm:p-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <HelpCircle className="size-4" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                16 verified answers · 4 topics
+              </p>
+              <p className="text-sm font-bold text-slate-900">
+                Need an answer for your school?
+              </p>
             </div>
-          </section>
-        ))}
-      </div>
+          </div>
+          <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600">
+            {[
+              "Filter by topic or search any keyword below",
+              "Direct walkthroughs tailored to your school structure",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+            <Link
+              href="/#pricing"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4338ca] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-indigo-700"
+            >
+              Configure school scope <ArrowRight className="size-3.5" />
+            </Link>
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
+            >
+              Contact team
+            </Link>
+          </div>
+        </div>
+      }
+    >
+      <InteractiveFaqExplorer groups={faqGroups} email={publicBusiness.email} />
 
       <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-[0_18px_45px_rgba(15,23,42,0.15)] sm:p-8">
         <MessageSquareText className="size-6 text-indigo-300" />
@@ -141,13 +177,13 @@ export default function FrequentlyAskedQuestionsPage() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <a
             href={`mailto:${publicBusiness.email}?subject=SchoolDB%20question`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-400"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
           >
             Ask SchoolDB <ArrowRight className="size-4" />
           </a>
           <Link
             href="/security"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/15"
+            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
           >
             Review data security
           </Link>

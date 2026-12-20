@@ -592,22 +592,64 @@ export default function MarketingPage() {
         <Reveal>
           <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
             <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
-            <div className="relative grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-indigo-600">
-                  See SchoolDB with your workflow
-                </p>
-                <h2 className="mt-3 max-w-3xl text-3xl font-bold tracking-[-0.035em] text-slate-950 sm:text-4xl">
-                  Give your team one clearer way to run the school day.
-                </h2>
-                <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                  Tell us how your school works today. We will show the relevant
-                  SchoolDB workflows and discuss a practical path to launch.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold">
-                  <a href={demoMailto} className="text-indigo-700 hover:underline">Email us</a>
-                  <span className="text-slate-400">·</span>
-                  <a href={`tel:${publicBusiness.phoneHref}`} className="text-indigo-700 hover:underline">Call {publicBusiness.phone}</a>
+            <div className="relative grid gap-10 lg:grid-cols-[.92fr_1.08fr] lg:items-start">
+              <div className="flex flex-col justify-between space-y-6">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-indigo-600">
+                    See SchoolDB with your workflow
+                  </p>
+                  <h2 className="mt-3 max-w-xl text-3xl font-bold tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                    Give your team one clearer way to run the school day.
+                  </h2>
+                  <p className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                    Tell us how your school works today. We will show the relevant
+                    SchoolDB workflows and discuss a practical path to launch.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-indigo-100/90 bg-indigo-50/45 p-5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-700">
+                    What happens in your 20-minute walkthrough
+                  </p>
+                  <ol className="mt-3.5 space-y-3 text-sm text-slate-700">
+                    {[
+                      ["01", "Map your classes, sections, fee structure and priority modules"],
+                      ["02", "Walk through live web + unified Android screens for your team"],
+                      ["03", "Receive a written INR quotation and realistic rollout timeline"],
+                    ].map(([step, text]) => (
+                      <li key={step} className="flex items-start gap-3">
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#4338ca] text-[10px] font-black text-white">
+                          {step}
+                        </span>
+                        <span className="leading-5">{text}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <a
+                    href={demoMailto}
+                    className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-indigo-200 hover:bg-white"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                      Email SchoolDB
+                    </p>
+                    <p className="mt-1 truncate text-sm font-bold text-indigo-700">
+                      {publicBusiness.email}
+                    </p>
+                  </a>
+                  <a
+                    href={`tel:${publicBusiness.phoneHref}`}
+                    className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-indigo-200 hover:bg-white"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                      Call directly
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-indigo-700">
+                      {publicBusiness.phone}
+                    </p>
+                  </a>
                 </div>
               </div>
               <DemoEnquiry email={publicBusiness.email} phone={publicBusiness.phoneHref} />
