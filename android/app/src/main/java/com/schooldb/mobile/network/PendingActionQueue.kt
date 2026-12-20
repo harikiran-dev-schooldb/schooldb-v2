@@ -22,6 +22,7 @@ import org.json.JSONObject
 object PendingActionQueue {
     private const val PREFERENCES = "schooldb_pending_actions"
     private const val ACTIONS = "actions"
+    private const val CIPHER_SCOPE = "schooldb_pending_actions_v1"
     private const val WORK_NAME = "schooldb-pending-actions-v1"
     private val lock = Any()
     private var applicationContext: Context? = null
@@ -34,7 +35,7 @@ object PendingActionQueue {
     internal fun enqueue(method: String, path: String, body: JSONObject, userId: String, schoolSlug: String): Boolean {
         val context = applicationContext ?: return false
         if (Clerk.activeUser?.id != userId || runCatching { SchoolContext.schoolSlug() }.getOrNull() != schoolSlug) return false
-        synchronized(lock) {
+        val persisted = synchronized(lock) {
             val actions = read(context)
             actions.put(
                 JSONObject()
@@ -48,6 +49,7 @@ object PendingActionQueue {
             )
             write(context, actions)
         }
+        if (!persisted) return false
         enqueueSync()
         return true
     }
@@ -152,21 +154,40 @@ object PendingActionQueue {
         }
     }
 
-    fun retryNow() = enqueueSync()
+    fun retryNow() = enqueueSync(replace = true)
 
     private fun read(context: Context): JSONArray {
         val raw = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getString(ACTIONS, "[]") ?: "[]"
-        return runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
-    }
-
-    private fun write(context: Context, actions: JSONArray) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit {
-            putString(ACTIONS, actions.toString())
+            .getString(ACTIONS, null)
+            ?.trim()
+            ?: return JSONArray()
+        if (raw.isEmpty() || raw == "[]") return JSONArray()
+        val decrypted = runCatching { CacheCipher.decrypt(raw, CIPHER_SCOPE) }.getOrNull()
+        if (decrypted != null) {
+            return runCatching { JSONArray(decrypted) }.getOrDefault(JSONArray())
         }
+        // One-time migration from legacy plaintext queue entries.
+        if (raw.startsWith("[")) {
+            val legacy = runCatching { JSONArray(raw) }.getOrNull() ?: return JSONArray()
+            write(context, legacy)
+            return legacy
+        }
+        return JSONArray()
     }
 
-    private fun enqueueSync() {
+    private fun write(context: Context, actions: JSONArray): Boolean {
+        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        if (actions.length() == 0) {
+            prefs.edit { remove(ACTIONS) }
+            return true
+        }
+        val encrypted = runCatching { CacheCipher.encrypt(actions.toString(), CIPHER_SCOPE) }.getOrNull()
+            ?: return false
+        prefs.edit { putString(ACTIONS, encrypted) }
+        return true
+    }
+
+    private fun enqueueSync(replace: Boolean = false) {
         val context = applicationContext ?: return
         val request = OneTimeWorkRequestBuilder<PendingActionWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -174,7 +195,7 @@ object PendingActionQueue {
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request,
         )
     }

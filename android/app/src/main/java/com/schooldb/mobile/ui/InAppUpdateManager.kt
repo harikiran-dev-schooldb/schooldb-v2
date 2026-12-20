@@ -89,11 +89,15 @@ class SchoolDbUpdateController(
                     return@addOnSuccessListener
                 }
                 if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
-                    appUpdateManager.startUpdateFlowForResult(
-                        info,
-                        updateLauncher,
-                        AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(),
-                    )
+                    runCatching {
+                        appUpdateManager.startUpdateFlowForResult(
+                            info,
+                            updateLauncher,
+                            AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(),
+                        )
+                    }.onFailure { error ->
+                        Log.d(TAG, "Could not resume update flow: ${error.message}")
+                    }
                 }
             }
         }.onFailure { error ->

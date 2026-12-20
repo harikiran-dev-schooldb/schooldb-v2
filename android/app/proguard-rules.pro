@@ -9,6 +9,9 @@
 -keep class com.schooldb.mobile.notifications.PushRegistrationCleanup {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+-keep class com.schooldb.mobile.network.PendingActionWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
 
 # Embedded support reply worker is instantiated by WorkManager.
 -keep class com.schooldb.support.tickets.SupportReplySync {

@@ -6,10 +6,6 @@ import com.schooldb.mobile.ui.WorkspaceFilterChip
 import com.schooldb.mobile.ui.WorkspacePanel
 import android.content.Intent
 import android.content.Context
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.ui.WorkspaceCard
@@ -917,7 +913,7 @@ private fun StudentHome(
         }
         state.details?.results?.firstOrNull()?.let { latest ->
             item { StudentSectionHeading("Latest result", if (isParent) "Your child’s most recently published performance" else "Your most recently published performance") }
-            item { ResultCard(latest, student.fullName) }
+            item { ResultCard(latest, student.fullName, dashboard.schoolName, student) }
         }
         state.details?.fees?.installments?.filter { it.outstanding > 0 }?.minByOrNull { it.dueDate }?.let { due ->
             item { StudentSectionHeading("Next fee due", "Stay ahead of upcoming payments") }
@@ -1256,61 +1252,62 @@ private fun ResultsTab(
             if (resultId != null) {
                 val result = details.results.firstOrNull { it.id == resultId }
                 if (result == null) item { EmptyMessage("This result is no longer available.") }
-                else item { ResultCard(result, student.fullName) }
+                else item { ResultCard(result, student.fullName, dashboard.schoolName, student) }
             } else {
                 if (onOpenReport != null) item {
-                    OutlinedButton(
-                        onClick = onOpenReport,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Year report card")
+                    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        StudentMoreGroupRow(
+                            icon = Icons.Outlined.Description,
+                            title = "Year report card",
+                            subtitle = "Annual performance and PDF summary",
+                            accent = FamilyGreen,
+                            onClick = onOpenReport,
+                        )
                     }
                 }
                 if (details.results.isEmpty()) {
                     item { StudentEmptyState(Icons.Default.EmojiEvents, "Results are on the way", "Completed examination results will appear here.") }
                 } else {
                     if (details.results.size > 1) item { StudentResultsSummary(details.results) }
-                    items(details.results, key = { it.id }) { result ->
-                        val grades = result.subjects.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
-                        val summary = when {
-                            result.maximum > 0 -> "${number(result.obtained)} / ${number(result.maximum)} marks"
-                            grades.isNotEmpty() -> "Grades · ${grades.joinToString(", ")}"
-                            else -> "Subject results"
-                        }
-                        val accent = statusColor(result.status)
-                        WorkspaceCard(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
-                                .clickable { resultId = result.id },
+                    item {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Surface(shape = RoundedCornerShape(11.dp), color = accent.copy(alpha = 0.11f)) {
-                                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                            WorkspaceHeading("Exam results", "Tap any exam for subject-wise marks")
+                            WorkspaceCard(Modifier.fillMaxWidth()) {
+                                Column {
+                                    details.results.forEachIndexed { index, result ->
+                                        if (index > 0) {
+                                            HorizontalDivider(
+                                                Modifier.padding(horizontal = 14.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                            )
+                                        }
+                                        val grades = result.subjects.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
+                                        val summary = when {
+                                            result.maximum > 0 -> "${number(result.obtained)} / ${number(result.maximum)} marks"
+                                            grades.isNotEmpty() -> "Grades · ${grades.joinToString(", ")}"
+                                            else -> "Subject results"
+                                        }
+                                        val accent = statusColor(result.status)
+                                        val statusLabel = result.status.takeIf(String::isNotBlank)?.let(::familyReadable)
+                                        val badgeText = listOfNotNull(
+                                            if (result.maximum > 0) "${number(result.percentage)}%" else null,
+                                            statusLabel,
+                                        ).joinToString(" · ").takeIf(String::isNotBlank)
+                                        StudentMoreGroupRow(
+                                            icon = Icons.Default.EmojiEvents,
+                                            title = result.name,
+                                            subtitle = summary,
+                                            accent = accent,
+                                            badge = badgeText,
+                                            badgeError = result.status == "FAIL",
+                                            titleColor = MaterialTheme.colorScheme.onSurface,
+                                            onClick = { resultId = result.id },
+                                        )
                                     }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(result.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (result.status.isNotBlank()) {
-                                        WorkspaceBadge(familyReadable(result.status), isError = result.status == "FAIL")
-                                    }
-                                }
-                                if (result.maximum > 0) {
-                                    Text(
-                                        "${number(result.percentage)}%",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = accent,
-                                    )
-                                }
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -1348,7 +1345,7 @@ private fun AcademicWorkspaceTab(
                 val performance = details.yearlyPerformance
                 if (performance == null) item { StudentEmptyState(Icons.Outlined.Description, "No annual report yet", "Your annual report card will appear here once published.") }
                 else {
-                    item { YearlyPerformanceCard(performance, student.fullName) }
+                    item { YearlyPerformanceCard(performance, student.fullName, dashboard.schoolName, student.admissionNo) }
                     if (performance.subjects.isNotEmpty()) {
                         val examNames = performance.exams.associate { it.id to it.name }
                         item { Subheading("Subject results") }
@@ -1436,13 +1433,18 @@ private fun AcademicWorkspaceTab(
 }
 
 @Composable
-private fun YearlyPerformanceCard(item: FamilyYearlyPerformance, studentName: String) {
+private fun YearlyPerformanceCard(
+    item: FamilyYearlyPerformance,
+    studentName: String,
+    schoolName: String = "SchoolDB",
+    admissionNo: String? = null,
+) {
     val context = LocalContext.current
     val saveReport = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null) {
-            val saved = writeYearlyPerformancePdf(context, uri, studentName, item)
+            val saved = writeYearlyPerformancePdf(context, uri, schoolName, studentName, admissionNo, item)
             Toast.makeText(context, if (saved) "Year report saved" else "Could not save year report", Toast.LENGTH_SHORT).show()
         }
     }
@@ -1591,7 +1593,7 @@ private fun StudentResultsSummary(results: List<FamilyResult>) {
     val average = scored.map { it.percentage }.average()
     val best = scored.maxBy { it.percentage }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         StudentMetricCard("Average", "${number(average)}%", "across ${scored.size} scored exams", Icons.Default.EmojiEvents, FamilyIndigo, Modifier.weight(1f))
@@ -2286,6 +2288,7 @@ private fun StudentMoreGroupRow(
     accent: Color,
     badge: String? = null,
     badgeError: Boolean = false,
+    titleColor: Color = if (accent == FamilyRed) FamilyRed else MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
     Row(
@@ -2300,7 +2303,7 @@ private fun StudentMoreGroupRow(
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, color = if (accent == FamilyRed) FamilyRed else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, color = titleColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (badge != null) {
@@ -3540,51 +3543,6 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
     }
 }
 
-private fun writeReceiptPdf(
-    context: Context,
-    uri: Uri,
-    schoolName: String,
-    studentName: String,
-    payment: FamilyFeePayment,
-): Boolean = runCatching {
-    val document = PdfDocument()
-    val page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-    val canvas = page.canvas
-    val heading = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 24f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(100, 116, 139)
-        textSize = 12f
-    }
-    val value = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 15f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    canvas.drawText(schoolName, 48f, 70f, heading)
-    canvas.drawText("PAYMENT RECEIPT", 48f, 103f, label)
-    canvas.drawLine(48f, 124f, 547f, 124f, label)
-    val rows = listOf(
-        "Receipt number" to (payment.receiptNo ?: payment.id),
-        "Student" to studentName,
-        "Payment date" to date(payment.paymentDate),
-        "Payment mode" to payment.paymentMode.replace('_', ' '),
-        "Amount received" to currency(payment.amount),
-    )
-    rows.forEachIndexed { index, row ->
-        val y = 175f + index * 58f
-        canvas.drawText(row.first, 48f, y, label)
-        canvas.drawText(row.second, 48f, y + 23f, value)
-    }
-    canvas.drawText("Computer-generated SchoolDB receipt", 48f, 790f, label)
-    document.finishPage(page)
-    context.contentResolver.openOutputStream(uri)?.use(document::writeTo)
-        ?: error("Unable to open receipt destination")
-    document.close()
-}.isSuccess
 
 private fun shareReceipt(context: Context, schoolName: String, studentName: String, payment: FamilyFeePayment) {
     runCatching {
@@ -3604,53 +3562,162 @@ private fun shareReceipt(context: Context, schoolName: String, studentName: Stri
 }
 
 @Composable
-private fun ResultCard(item: FamilyResult, studentName: String? = null) {
+private fun ResultCard(
+    item: FamilyResult,
+    studentName: String? = null,
+    schoolName: String = "SchoolDB",
+    student: FamilyStudent? = null,
+) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    val accent = statusColor(item.status)
     val saveReport = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null && studentName != null) {
-            val saved = writeResultPdf(context, uri, studentName, item)
+            val saved = writeResultPdf(context, uri, schoolName, student, studentName, item)
             Toast.makeText(context, if (saved) "Report card saved" else "Could not save report card", Toast.LENGTH_SHORT).show()
         }
     }
-    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Column(Modifier.fillMaxWidth().padding(17.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(13.dp), color = FamilyIndigo.copy(alpha = .10f)) {
-                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = FamilyIndigo,
-                        modifier = Modifier.padding(10.dp).size(20.dp))
-                }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(item.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("${date(item.startDate)} – ${date(item.endDate)}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("${number(item.percentage)}%", style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
-                    if (item.status.isNotBlank()) WorkspaceBadge(familyReadable(item.status), isError = item.status == "FAIL")
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(accent, accent.copy(alpha = 0.45f)),
+                            ),
+                        ),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    accent.copy(alpha = if (isLight) 0.055f else 0.14f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        )
+                        .padding(16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(accent.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                item.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${date(item.startDate)} – ${date(item.endDate)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                "${number(item.percentage)}%",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = accent,
+                            )
+                            if (item.status.isNotBlank()) {
+                                Surface(shape = CircleShape, color = accent.copy(alpha = 0.12f)) {
+                                    Text(
+                                        text = familyReadable(item.status),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        color = accent,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    LinearProgressIndicator(
+                        progress = { (item.percentage / 100.0).coerceIn(0.0, 1.0).toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        color = accent,
+                        trackColor = colors.surfaceVariant,
+                        drawStopIndicator = {},
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${number(item.obtained)} of ${number(item.maximum)} marks",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = colors.onSurfaceVariant,
+                        )
+                        if (item.subjects.isNotEmpty()) {
+                            Text(
+                                "${item.subjects.size} ${if (item.subjects.size == 1) "subject" else "subjects"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            LinearProgressIndicator(
-                progress = { (item.percentage / 100.0).coerceIn(0.0, 1.0).toFloat() },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                color = statusColor(item.status),
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                drawStopIndicator = {},
-            )
-            Text("${number(item.obtained)} of ${number(item.maximum)} marks",
-                Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            if (item.subjects.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-                ) {
+        }
+
+        if (item.subjects.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WorkspaceHeading(
+                    "Subject marks",
+                    "${item.subjects.size} ${if (item.subjects.size == 1) "subject" else "subjects"} · marks and performance",
+                )
+                WorkspaceCard(Modifier.fillMaxWidth()) {
                     Column {
-                        SubjectMarksHeading("Marks / grade")
-                        item.subjects.forEach { subject ->
+                        item.subjects.forEachIndexed { index, subject ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    Modifier.padding(horizontal = 14.dp),
+                                    color = colors.outlineVariant.copy(alpha = 0.7f),
+                                )
+                            }
                             val scoreLabel = when {
                                 subject.assessmentType == "GRADE" -> subject.grade ?: familyReadable(subject.status)
                                 subject.marksObtained == null -> subject.status.lowercase().replaceFirstChar(Char::uppercase)
@@ -3664,18 +3731,62 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                                 pct != null -> FamilyAmber
                                 else -> FamilyIndigo
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                            val monogram = subject.subjectName
+                                .trim()
+                                .split(Regex("\\s+"))
+                                .filter(String::isNotBlank)
+                                .take(2)
+                                .joinToString("") { it.first().uppercase() }
+                                .ifBlank { "S" }
+                            val subtitleText = listOfNotNull(
+                                pct?.let { "${number(it)}%" },
+                                subject.status.takeIf(String::isNotBlank)?.let(::familyReadable),
+                            ).joinToString(" · ").ifBlank {
+                                if (subject.assessmentType == "GRADE") "Grade assessment" else "Marks recorded"
+                            }
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Text(subject.subjectName, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Surface(shape = RoundedCornerShape(8.dp), color = pillTint.copy(alpha = 0.11f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(pillTint.copy(alpha = 0.11f), RoundedCornerShape(10.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = monogram,
+                                        color = pillTint,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        subject.subjectName,
+                                        color = colors.onSurface,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        subtitleText,
+                                        color = colors.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(shape = CircleShape, color = pillTint.copy(alpha = 0.12f)) {
                                     Text(
                                         text = scoreLabel,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.Bold,
                                         color = pillTint,
                                     )
@@ -3685,30 +3796,18 @@ private fun ResultCard(item: FamilyResult, studentName: String? = null) {
                     }
                 }
             }
-            if (studentName != null) {
-                OutlinedButton(
-                    onClick = { saveReport.launch("${item.name.replace(' ', '-')}-report-card.pdf") },
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Save report card", fontWeight = FontWeight.SemiBold)
-                }
-            }
         }
-    }
-}
 
-@Composable
-private fun SubjectMarksHeading(valueLabel: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Subject", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-            Text(valueLabel, style = MaterialTheme.typography.labelMedium)
+        if (studentName != null) {
+            WorkspaceCard(Modifier.fillMaxWidth()) {
+                StudentMoreGroupRow(
+                    icon = Icons.Default.Download,
+                    title = "Save report card",
+                    subtitle = "Download PDF copy to your device",
+                    accent = FamilyIndigo,
+                    onClick = { saveReport.launch("${item.name.replace(' ', '-')}-report-card.pdf") },
+                )
+            }
         }
     }
 }
@@ -3719,100 +3818,6 @@ private fun annualCalculationLabel(method: String?) = when (method) {
     else -> "Annual average"
 }
 
-private fun writeYearlyPerformancePdf(
-    context: Context,
-    uri: Uri,
-    studentName: String,
-    report: FamilyYearlyPerformance,
-): Boolean = runCatching {
-    val document = PdfDocument()
-    val page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-    val canvas = page.canvas
-    val heading = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 22f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(100, 116, 139)
-        textSize = 10f
-    }
-    val value = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 12f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    canvas.drawText("YEARLY ACADEMIC PERFORMANCE", 42f, 52f, heading)
-    canvas.drawText(report.academicYearName, 42f, 76f, label)
-    canvas.drawText(studentName, 42f, 105f, value)
-    canvas.drawText("${report.className} ${report.sectionName}  ·  Roll ${report.rollNo ?: "—"}", 42f, 124f, label)
-    val average = report.percentage?.let { "${number(it)}%" } ?: "—"
-    canvas.drawText("${annualCalculationLabel(report.calculationMethod)} $average  ·  Grade ${report.grade}  ·  ${report.status}", 42f, 154f, value)
-    canvas.drawText("Attendance ${report.attendancePercentage?.let { "${number(it)}%" } ?: "—"}", 42f, 174f, label)
-    canvas.drawLine(42f, 193f, 553f, 193f, label)
-    canvas.drawText("SUBJECT", 42f, 216f, label)
-    canvas.drawText("YEAR AVG.", 390f, 216f, label)
-    canvas.drawText("RESULT", 485f, 216f, label)
-    report.subjects.take(15).forEachIndexed { index, subject ->
-        val y = 247f + index * 32f
-        canvas.drawText(subject.name.take(43), 42f, y, value)
-        canvas.drawText(subject.percentage?.let { "${number(it)}%" } ?: subject.grade, 390f, y, value)
-        canvas.drawText(subject.status, 485f, y, label)
-    }
-    val observationY = (255f + report.subjects.take(15).size * 32f).coerceAtMost(748f)
-    canvas.drawLine(42f, observationY, 553f, observationY, label)
-    canvas.drawText("ACADEMIC OBSERVATION", 42f, observationY + 22f, label)
-    canvas.drawText(report.observation.take(82), 42f, observationY + 43f, value)
-    canvas.drawText("Generated securely by SchoolDB", 42f, 807f, label)
-    document.finishPage(page)
-    context.contentResolver.openOutputStream(uri)?.use(document::writeTo)
-        ?: error("Unable to open report destination")
-    document.close()
-}.isSuccess
-
-private fun writeResultPdf(
-    context: Context,
-    uri: Uri,
-    studentName: String,
-    result: FamilyResult,
-): Boolean = runCatching {
-    val document = PdfDocument()
-    val page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-    val canvas = page.canvas
-    val heading = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 23f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(100, 116, 139)
-        textSize = 11f
-    }
-    val value = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(15, 23, 42)
-        textSize = 13f
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    canvas.drawText("SchoolDB Report Card", 44f, 58f, heading)
-    canvas.drawText(studentName, 44f, 91f, value)
-    canvas.drawText(result.name, 44f, 113f, label)
-    canvas.drawText("Overall ${number(result.percentage)}%  ·  ${number(result.obtained)} / ${number(result.maximum)}", 44f, 146f, value)
-    canvas.drawLine(44f, 166f, 551f, 166f, label)
-    canvas.drawText("SUBJECT", 44f, 193f, label)
-    canvas.drawText("MARKS", 390f, 193f, label)
-    canvas.drawText("STATUS", 480f, 193f, label)
-    result.subjects.take(20).forEachIndexed { index, subject ->
-        val y = 226f + index * 28f
-        canvas.drawText(subject.subjectName.take(42), 44f, y, value)
-        canvas.drawText(if (subject.assessmentType == "GRADE") subject.grade ?: "—" else subject.marksObtained?.let { "${number(it)} / ${number(subject.maxMarks)}" } ?: "—", 390f, y, value)
-        canvas.drawText(subject.status, 480f, y, label)
-    }
-    canvas.drawText("Generated securely by SchoolDB", 44f, 800f, label)
-    document.finishPage(page)
-    context.contentResolver.openOutputStream(uri)?.use(document::writeTo)
-        ?: error("Unable to open report destination")
-    document.close()
-}.isSuccess
 
 @Composable
 private fun HomeworkSummaryCard(item: FamilyHomework) = ColumnCard {

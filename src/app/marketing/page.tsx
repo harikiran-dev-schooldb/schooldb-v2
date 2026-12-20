@@ -195,24 +195,44 @@ const trustProof = [
 const studentMobileScreens = [
   {
     src: "/product-screenshots/student-overview.png",
-    alt: "SchoolDB Android student dashboard showing profile, attendance, homework, results and fees",
+    alt: "SchoolDB Android student dashboard showing profile, attendance, homework, fee balance and notifications",
     eyebrow: "A clear daily view",
     title: "Student overview",
-    text: "One place for the learner’s profile and the school information families check most often.",
+    text: "Profile, attendance, homework, fee balance and school updates in one calm home screen.",
   },
   {
     src: "/product-screenshots/student-attendance.png",
-    alt: "SchoolDB Android attendance history with present and absent records",
+    alt: "SchoolDB Android attendance screen with KPI cards and interactive monthly calendar",
     eyebrow: "Easy to understand",
-    title: "Attendance history",
-    text: "Families can see the overall position and the status of each recorded school day.",
+    title: "Attendance calendar",
+    text: "Year-to-date attendance summary alongside a day-by-day monthly calendar and session status.",
+  },
+  {
+    src: "/product-screenshots/student-results.png",
+    alt: "SchoolDB Android results screen with average score, best exam and grouped exam results",
+    eyebrow: "Progress & report cards",
+    title: "Results & PDF reports",
+    text: "Track exam averages, subject-wise marks and download branded report cards directly on mobile.",
   },
   {
     src: "/product-screenshots/student-homework.png",
-    alt: "SchoolDB Android homework screen showing an assignment and due date",
+    alt: "SchoolDB Android homework screen showing assignments, subjects and due dates",
     eyebrow: "Work stays visible",
-    title: "Homework and deadlines",
-    text: "Assignments, descriptions and due dates are presented in a focused student workspace.",
+    title: "Homework & deadlines",
+    text: "Assignments, full instructions and due dates stay organised in a focused student workspace.",
+  },
+] as const;
+
+const adminMobileScreens = [
+  {
+    src: "/product-screenshots/admin-command-center.png",
+    alt: "SchoolDB Android admin command centre showing active students, attendance, collections and quick actions",
+    label: "Command centre",
+  },
+  {
+    src: "/product-screenshots/admin-payments.png",
+    alt: "SchoolDB Android admin payment history with receipt lookup and fee collection records",
+    label: "Payment history",
   },
 ] as const;
 
@@ -238,8 +258,8 @@ const faqs = [
     "SchoolDB combines authenticated accounts, active school membership, role and permission checks, school-scoped records, private file delivery and operational audit records.",
   ],
   [
-    "Can families use SchoolDB on Android?",
-    "Yes. The Android experience gives students and families focused access to information such as attendance, homework, fees, results and school notices.",
+    "Can families and school teams use SchoolDB on Android?",
+    "Yes. The unified SchoolDB Android app adapts to each signed-in role—giving students and families attendance, homework, fees and results, while giving administrators and support teams command-centre and ticket workflows.",
   ],
 ] as const;
 
@@ -258,16 +278,16 @@ export default function MarketingPage() {
     <main className="min-h-screen bg-[#f5f7fa] text-slate-950">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-indigo-700">Skip to content</a>
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-8">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Brand />
-          <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-500 xl:flex">
+          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-500 xl:flex">
             <a href="#solutions" className="transition hover:text-indigo-600">Solutions</a>
             <a href="#platform" className="transition hover:text-indigo-600">Platform</a>
             <a href="#roles" className="transition hover:text-indigo-600">
               For your team
             </a>
             <a href="#mobile" className="transition hover:text-indigo-600">
-              Mobile apps
+              Mobile app
             </a>
             <a href="#onboarding" className="transition hover:text-indigo-600">
               Onboarding
@@ -298,7 +318,7 @@ export default function MarketingPage() {
       </header>
 
       <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-white">
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-8 lg:py-20">
           <div>
             <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
               <Sparkles className="size-3.5" /> Built for Indian schools
@@ -329,7 +349,7 @@ export default function MarketingPage() {
             </div>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-500">
               {[
-                "Web and separate Android apps",
+                "Web and unified Android app",
                 "Role-aware workspaces",
                 "Flexible module selection",
               ].map((item) => (
@@ -344,8 +364,8 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section className="px-5 py-7 sm:px-8">
-        <div className="mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)] md:grid-cols-3">
+      <section className="px-4 py-7 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)] md:grid-cols-3">
           {[
             ["One system", "From admission to everyday operations"],
             ["Every role", "Leadership, staff, teachers and families"],
@@ -364,10 +384,10 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section id="solutions" className="scroll-mt-24 bg-white px-5 py-16 sm:px-8 lg:py-20">
-        <div className="mx-auto max-w-7xl">
+      <section id="solutions" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="mx-auto max-w-[1440px]">
           <SectionHeading icon={<Layers3 className="size-4" />} eyebrow="Solutions that fit your school" title="Start with what you need. Expand as you grow." text="Select the operational modules that match your school’s priorities. Admissions and Support can be configured together or alongside the full ERP." />
-          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          <div className="mt-8 grid gap-5 lg:grid-cols-3">
             {solutions.map(({ icon: Icon, name, description, detail, modules }) => (
               <article key={name} className="flex flex-col rounded-2xl border border-slate-200 bg-[#f8f9fd] p-6">
                 <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon className="size-6" /></div>
@@ -387,16 +407,16 @@ export default function MarketingPage() {
 
       <section
         id="platform"
-        className="scroll-mt-24 px-5 py-20 sm:px-8 lg:py-24"
+        className="scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-[1440px]">
           <SectionHeading
             icon={<Layers3 className="size-4" />}
             eyebrow="Connected school operations"
             title="One school structure. Every essential workflow."
             text="SchoolDB keeps people, academic context and operational records connected, so your team does not have to rebuild the same information across separate tools."
           />
-          <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {capabilities.map(([Icon, title, text]) => (
               <article
                 key={title}
@@ -417,20 +437,20 @@ export default function MarketingPage() {
 
       <section
         id="roles"
-        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-5 py-20 sm:px-8 lg:py-24"
+        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-[1440px]">
           <SectionHeading
             icon={<Users className="size-4" />}
             eyebrow="One school, focused experiences"
             title="The right workspace for each person."
             text="People work from the same school data while seeing the information and actions appropriate to their role."
           />
-          <div className="mt-10 grid gap-4 lg:grid-cols-4">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {audiences.map(([Icon, label, title, text], index) => (
               <article
                 key={label}
-                className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5"
+                className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/60 p-6"
               >
                 <span className="absolute right-4 top-4 text-5xl font-black tracking-[-0.08em] text-indigo-100/80">
                   0{index + 1}
@@ -455,15 +475,15 @@ export default function MarketingPage() {
 
       <section
         id="mobile"
-        className="scroll-mt-24 overflow-hidden px-5 py-20 sm:px-8 lg:py-24"
+        className="scroll-mt-24 overflow-hidden px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-[1440px]">
           <div className="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-end">
             <SectionHeading
               icon={<MonitorSmartphone className="size-4" />}
               eyebrow="A real look at SchoolDB Mobile"
               title="The school day in every family’s reach."
-              text="SchoolDB gives students and families a calm, focused Android experience for the information they need—without exposing the complexity of the administrative workspace."
+              text="SchoolDB gives students, families and school teams one unified Android app—delivering a calm, role-aware experience for daily school work."
             />
             <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white p-5 shadow-[0_18px_50px_rgba(79,70,229,0.08)] sm:p-6">
               <div className="flex items-center gap-3">
@@ -476,23 +496,23 @@ export default function MarketingPage() {
                 />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    SchoolDB Android · student and family workspace
+                    Unified SchoolDB Android app · ERP + Support
                   </p>
                   <p className="mt-1 font-bold text-slate-900">
-                    Built for students, families and school teams
+                    Built for students, families, teachers and leadership
                   </p>
                 </div>
               </div>
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
                 {[
-                  "Live student information",
-                  "Attendance by school day",
-                  "Homework and due dates",
-                  "Fees, results and notices",
+                  "Live student dashboard & KPIs",
+                  "Attendance calendar & history",
+                  "Results, marks & PDF report cards",
+                  "Homework, fees, notices & support",
                 ].map((item) => (
                   <div
                     key={item}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/80 px-3.5 py-3 text-xs font-semibold text-slate-700 shadow-sm"
+                    className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3 text-xs font-semibold text-slate-700"
                   >
                     <Check className="size-4 shrink-0 text-indigo-600" />
                     {item}
@@ -502,20 +522,20 @@ export default function MarketingPage() {
             </div>
           </div>
 
-          <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
+          <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
             {studentMobileScreens.map((screen) => (
               <article
                 key={screen.title}
-                className="min-w-[78vw] snap-center overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.09)] sm:min-w-[390px] lg:min-w-0"
+                className="min-w-[78vw] snap-center overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.09)] sm:min-w-[340px] lg:min-w-0"
               >
-                <div className="overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-indigo-50/80 to-slate-50">
+                <div className="overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-indigo-50/80 to-slate-50 p-2">
                   <Image
                     src={screen.src}
                     alt={screen.alt}
                     width={1187}
                     height={2513}
-                    sizes="(max-width: 640px) 82vw, (max-width: 1024px) 390px, 30vw"
-                    className="mx-auto h-auto max-h-[560px] w-full object-contain"
+                    sizes="(max-width: 640px) 82vw, (max-width: 1024px) 340px, 24vw"
+                    className="mx-auto h-auto max-h-[520px] w-full object-contain"
                   />
                 </div>
                 <div className="px-3 pb-4 pt-5 sm:px-4">
@@ -535,21 +555,79 @@ export default function MarketingPage() {
           <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">
             Swipe to explore the SchoolDB mobile experience
           </p>
-          <article className="mt-8 grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+
+          <article className="mt-10 grid gap-8 rounded-[1.75rem] border border-slate-200/80 bg-white p-6 shadow-[0_16px_48px_rgba(15,23,42,0.06)] sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
             <div>
-              <div className="mb-4 flex items-center gap-3"><div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Headphones className="size-6" /></div><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Separate Android app</p><h3 className="text-xl font-bold">SchoolDB Support</h3></div></div>
-              <p className="max-w-2xl text-sm leading-6 text-slate-600">A focused workspace for school support teams: manage assigned tickets, reply to conversations, track follow-ups and review workload. The Support app remains separate from the main SchoolDB Android app.</p>
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                  <Building2 className="size-6" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                    Included in the same Android app
+                  </p>
+                  <h3 className="text-2xl font-bold tracking-tight text-slate-950">
+                    Admin Command Centre & Support
+                  </h3>
+                </div>
+              </div>
+              <p className="max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                School leaders, administrators and support staff sign into the same SchoolDB Android app to monitor daily attendance, review fee collections and payment history, manage student records and respond to parent queries on the move.
+              </p>
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {[
+                  "Live school command centre",
+                  "Fee collection & payment history",
+                  "Role-based admin & teacher tools",
+                  "Built-in support & ticket inbox",
+                ].map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-center gap-2 text-sm font-medium text-slate-700"
+                  >
+                    <Check className="size-4 shrink-0 text-indigo-600" />
+                    {item}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
+                >
+                  Ask about app access <ArrowRight className="size-4" />
+                </Link>
+              </div>
             </div>
-            <Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">Ask about app access <ArrowRight className="size-4" /></Link>
+            <div className="grid grid-cols-2 gap-4">
+              {adminMobileScreens.map((screen) => (
+                <div
+                  key={screen.label}
+                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-indigo-50/70 to-slate-50 p-2.5"
+                >
+                  <Image
+                    src={screen.src}
+                    alt={screen.alt}
+                    width={1187}
+                    height={2513}
+                    sizes="(max-width: 1024px) 44vw, 24vw"
+                    className="mx-auto h-auto max-h-[460px] w-full object-contain"
+                  />
+                  <p className="mt-2.5 text-center text-xs font-bold text-slate-700">
+                    {screen.label}
+                  </p>
+                </div>
+              ))}
+            </div>
           </article>
         </div>
       </section>
 
       <section
         id="onboarding"
-        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-5 py-20 sm:px-8 lg:py-24"
+        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
+        <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
           <SectionHeading
             icon={<Activity className="size-4" />}
             eyebrow="A practical path to launch"
@@ -582,9 +660,9 @@ export default function MarketingPage() {
 
       <section
         id="trust"
-        className="scroll-mt-24 px-5 py-16 sm:px-8 lg:py-20"
+        className="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
       >
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-6 py-10 shadow-[0_18px_55px_rgba(79,70,229,0.09)] sm:px-10 lg:px-14 lg:py-14">
+        <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-6 py-10 shadow-[0_18px_55px_rgba(79,70,229,0.09)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-indigo-200/35 blur-3xl" />
           <div className="grid gap-10 lg:grid-cols-[.78fr_1.22fr] lg:items-center">
             <div className="relative">
@@ -645,9 +723,9 @@ export default function MarketingPage() {
 
       <section
         id="pricing"
-        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-5 py-20 sm:px-8 lg:py-24"
+        className="scroll-mt-24 border-y border-slate-200/70 bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
       >
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
+        <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
           <SectionHeading
             icon={<ReceiptText className="size-4" />}
             eyebrow="Clear subscription scope"
@@ -684,15 +762,15 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section className="px-5 py-20 sm:px-8 lg:py-24">
-        <div className="mx-auto max-w-5xl">
+      <section className="px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto max-w-[1440px]">
           <SectionHeading
             icon={<MessageSquareText className="size-4" />}
             eyebrow="Questions schools ask"
             title="Know what the next step looks like."
             text="A personalised demonstration is the best place to confirm fit, scope and rollout expectations for your school."
           />
-          <div className="mt-10 space-y-3">
+          <div className="mt-10 grid gap-3 md:grid-cols-2 md:items-start">
             {faqs.map(([question, answer]) => (
               <details
                 key={question}
@@ -704,7 +782,7 @@ export default function MarketingPage() {
                     +
                   </span>
                 </summary>
-                <p className="mt-4 max-w-3xl border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600">
+                <p className="mt-4 border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600">
                   {answer}
                 </p>
               </details>
@@ -727,8 +805,8 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      <section id="demo" className="scroll-mt-24 px-5 pb-16 sm:px-8 lg:pb-20">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
+      <section id="demo" className="scroll-mt-24 px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-[1.8rem] border border-indigo-100 bg-white px-7 py-12 shadow-[0_18px_55px_rgba(79,70,229,0.10)] sm:px-10 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -bottom-28 -right-20 size-72 rounded-full bg-violet-200/35 blur-3xl" />
           <div className="relative grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
             <div>
@@ -818,8 +896,7 @@ function ProductPreview() {
   ] as const;
 
   return (
-    <div className="relative mx-auto w-full max-w-2xl">
-
+    <div className="relative mx-auto w-full">
       <div className="relative overflow-hidden rounded-[1.65rem] border border-slate-200/90 bg-[#f8f9fd] shadow-[0_30px_90px_rgba(15,23,42,0.15)]">
         <div className="flex items-center justify-between border-b border-slate-200/70 bg-white px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">
@@ -931,8 +1008,8 @@ function ProductPreview() {
 
 function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white px-5 py-10 sm:px-8">
-      <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.2fr_1fr_1fr]">
+    <footer className="border-t border-slate-200 bg-white px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[1.2fr_1fr_1fr]">
         <div>
           <Brand />
           <p className="mt-4 max-w-md text-xs leading-5 text-slate-500">

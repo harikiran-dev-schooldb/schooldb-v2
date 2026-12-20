@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
         updateController.start()
         openNotificationId.value = intent.getStringExtra("announcementId")
         openNotificationDestination.value = intent.getStringExtra("destination")
+        intent.removeExtra("announcementId")
+        intent.removeExtra("destination")
         if (intent.action == Intent.ACTION_VIEW) {
             authViewModel.completeGoogleSignIn(intent.data)
             intent.data = null
@@ -112,5 +114,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         openNotificationId.value = intent.getStringExtra("announcementId")
         openNotificationDestination.value = intent.getStringExtra("destination")
+        intent.removeExtra("announcementId")
+        intent.removeExtra("destination")
     }
 }

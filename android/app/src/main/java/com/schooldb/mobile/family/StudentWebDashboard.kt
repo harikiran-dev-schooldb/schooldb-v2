@@ -418,27 +418,86 @@ private fun StudentIconTile(icon: ImageVector, tint: Color) {
 private fun StudentSummaryTile(label: String, value: String, note: String, icon: ImageVector, tint: Color,
     modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 120.dp).padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(3.5.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(tint))
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                Surface(shape = RoundedCornerShape(9.dp), color = tint.copy(alpha = 0.11f)) {
-                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                        Icon(icon, null, Modifier.size(16.dp), tint = tint)
+    val isLight = colors.surface.luminance() > 0.5f
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, tint.copy(alpha = if (isLight) 0.22f else 0.34f)),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            tint.copy(alpha = if (isLight) 0.055f else 0.14f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(tint.copy(alpha = 0.85f), tint.copy(alpha = 0.28f)),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 112.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier.size(30.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        color = tint.copy(alpha = if (isLight) 0.12f else 0.22f),
+                        contentColor = tint,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, Modifier.size(16.dp))
+                        }
                     }
+                    Text(
+                        text = label,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.ExtraBold, color = colors.onSurface, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
