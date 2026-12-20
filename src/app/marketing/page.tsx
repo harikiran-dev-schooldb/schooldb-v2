@@ -31,6 +31,13 @@ import {
 } from "lucide-react";
 
 import { publicBusiness } from "@/lib/public-business";
+import {
+  AnimatedBarChart,
+  FloatingWhatsApp,
+  Reveal,
+  ScreenshotGallery,
+  SmoothFaqList,
+} from "@/components/public-site/BrandMotion";
 import { MarketingMobileMenu, DemoEnquiry } from "./MarketingActions";
 
 export const metadata: Metadata = {
@@ -227,12 +234,14 @@ const adminMobileScreens = [
   {
     src: "/product-screenshots/admin-command-center.png",
     alt: "SchoolDB Android admin command centre showing active students, attendance, collections and quick actions",
-    label: "Command centre",
+    title: "Command centre",
+    text: "Live school metrics, daily attendance and collections at a glance.",
   },
   {
     src: "/product-screenshots/admin-payments.png",
     alt: "SchoolDB Android admin payment history with receipt lookup and fee collection records",
-    label: "Payment history",
+    title: "Payment history",
+    text: "Search fee payments, verify receipts and track recent collections.",
   },
 ] as const;
 
@@ -388,17 +397,19 @@ export default function MarketingPage() {
         <div className="mx-auto max-w-[1440px]">
           <SectionHeading icon={<Layers3 className="size-4" />} eyebrow="Solutions that fit your school" title="Start with what you need. Expand as you grow." text="Select the operational modules that match your school’s priorities. Admissions and Support can be configured together or alongside the full ERP." />
           <div className="mt-8 grid gap-5 lg:grid-cols-3">
-            {solutions.map(({ icon: Icon, name, description, detail, modules }) => (
-              <article key={name} className="flex flex-col rounded-2xl border border-slate-200 bg-[#f8f9fd] p-6">
-                <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon className="size-6" /></div>
-                <h3 className="mt-5 text-xl font-bold tracking-tight">{name}</h3>
-                <p className="mt-2 font-semibold text-slate-800">{description}</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p>
-                <ul className="my-5 space-y-2 border-t border-slate-200 pt-5">
-                  {modules.map(module => <li key={module} className="flex items-center gap-2 text-sm text-slate-700"><Check className="size-4 shrink-0 text-indigo-600" />{module}</li>)}
-                </ul>
-                <a href={`mailto:${publicBusiness.email}?subject=${encodeURIComponent("SchoolDB demo — " + name)}`} className="mt-auto inline-flex items-center justify-between rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-bold text-indigo-700 hover:bg-indigo-50">Discuss {name}<ArrowRight className="size-4" /></a>
-              </article>
+            {solutions.map(({ icon: Icon, name, description, detail, modules }, index) => (
+              <Reveal key={name} delay={index * 70}>
+                <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-[#f8f9fd] p-6 transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:bg-white hover:shadow-[0_18px_42px_rgba(79,70,229,0.09)]">
+                  <div className="flex size-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700"><Icon className="size-6" /></div>
+                  <h3 className="mt-5 text-xl font-bold tracking-tight">{name}</h3>
+                  <p className="mt-2 font-semibold text-slate-800">{description}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p>
+                  <ul className="my-5 space-y-2 border-t border-slate-200 pt-5">
+                    {modules.map(module => <li key={module} className="flex items-center gap-2 text-sm text-slate-700"><Check className="size-4 shrink-0 text-indigo-600" />{module}</li>)}
+                  </ul>
+                  <a href={`mailto:${publicBusiness.email}?subject=${encodeURIComponent("SchoolDB demo — " + name)}`} className="mt-auto inline-flex items-center justify-between rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50">Discuss {name}<ArrowRight className="size-4" /></a>
+                </article>
+              </Reveal>
             ))}
           </div>
           <p className="mt-5 text-sm text-slate-600">Module availability and onboarding scope are confirmed in your personalised demo and written quotation.</p>
@@ -522,36 +533,7 @@ export default function MarketingPage() {
             </div>
           </div>
 
-          <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
-            {studentMobileScreens.map((screen) => (
-              <article
-                key={screen.title}
-                className="min-w-[78vw] snap-center overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.09)] sm:min-w-[340px] lg:min-w-0"
-              >
-                <div className="overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-indigo-50/80 to-slate-50 p-2">
-                  <Image
-                    src={screen.src}
-                    alt={screen.alt}
-                    width={1187}
-                    height={2513}
-                    sizes="(max-width: 640px) 82vw, (max-width: 1024px) 340px, 24vw"
-                    className="mx-auto h-auto max-h-[520px] w-full object-contain"
-                  />
-                </div>
-                <div className="px-3 pb-4 pt-5 sm:px-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    {screen.eyebrow}
-                  </p>
-                  <h3 className="mt-2 text-lg font-bold tracking-tight text-slate-950">
-                    {screen.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
-                    {screen.text}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+          <ScreenshotGallery screens={studentMobileScreens} layout="student" />
           <p className="mt-2 text-center text-xs text-slate-400 lg:hidden">
             Swipe to explore the SchoolDB mobile experience
           </p>
@@ -599,26 +581,7 @@ export default function MarketingPage() {
                 </Link>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {adminMobileScreens.map((screen) => (
-                <div
-                  key={screen.label}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-indigo-50/70 to-slate-50 p-2.5"
-                >
-                  <Image
-                    src={screen.src}
-                    alt={screen.alt}
-                    width={1187}
-                    height={2513}
-                    sizes="(max-width: 1024px) 44vw, 24vw"
-                    className="mx-auto h-auto max-h-[460px] w-full object-contain"
-                  />
-                  <p className="mt-2.5 text-center text-xs font-bold text-slate-700">
-                    {screen.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <ScreenshotGallery screens={adminMobileScreens} layout="admin" />
           </article>
         </div>
       </section>
@@ -770,23 +733,8 @@ export default function MarketingPage() {
             title="Know what the next step looks like."
             text="A personalised demonstration is the best place to confirm fit, scope and rollout expectations for your school."
           />
-          <div className="mt-10 grid gap-3 md:grid-cols-2 md:items-start">
-            {faqs.map(([question, answer]) => (
-              <details
-                key={question}
-                className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] open:border-indigo-200"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900 marker:content-none">
-                  {question}
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-lg font-medium text-indigo-600 group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-4 border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600">
-                  {answer}
-                </p>
-              </details>
-            ))}
+          <div className="mt-10">
+            <SmoothFaqList items={faqs} />
           </div>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -827,6 +775,7 @@ export default function MarketingPage() {
         </div>
       </section>
 
+      <FloatingWhatsApp href={whatsappDemo} />
       <Footer />
     </main>
   );
@@ -910,7 +859,11 @@ function ProductPreview() {
               <p className="mt-0.5 text-sm font-bold">School Command Center</p>
             </div>
           </div>
-          <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-indigo-600" />
+            </span>
             Illustrative data
           </span>
         </div>
@@ -965,17 +918,7 @@ function ProductPreview() {
                 </div>
                 <CalendarCheck2 className="size-4 text-indigo-500" />
               </div>
-              <div className="mt-5 flex h-24 items-end gap-1.5">
-                {[42, 58, 50, 72, 66, 82, 76, 91, 80, 95, 86, 93].map(
-                  (height, index) => (
-                    <div
-                      key={index}
-                      className="flex-1 rounded-t bg-gradient-to-t from-indigo-600 to-violet-500"
-                      style={{ height: `${height}%` }}
-                    />
-                  ),
-                )}
-              </div>
+              <AnimatedBarChart heights={[42, 58, 50, 72, 66, 82, 76, 91, 80, 95, 86, 93]} />
             </div>
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
               <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-amber-600">

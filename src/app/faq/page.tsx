@@ -122,7 +122,6 @@ export default function FrequentlyAskedQuestionsPage() {
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {group.intro}
             </p>
-                    </span>
             <div className="mt-5">
               <SmoothFaqList items={group.questions} variant="subtle" />
             </div>
