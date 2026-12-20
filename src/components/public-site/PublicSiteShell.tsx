@@ -1,9 +1,19 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 import { publicBusiness } from "@/lib/public-business";
+
+const headerLinks = [
+  ["Solutions", "/#solutions"],
+  ["Platform", "/#platform"],
+  ["Mobile app", "/#mobile"],
+  ["Security", "/security"],
+  ["FAQ", "/faq"],
+  ["About", "/about"],
+  ["Contact", "/contact"],
+] as const;
 
 const policyLinks = [
   ["About", "/about"],
@@ -18,38 +28,55 @@ const policyLinks = [
 
 export function PublicSiteShell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-[#f7f8fc] text-slate-950">
-      <header className="border-b border-slate-200/70 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
+    <main className="min-h-screen bg-[#f5f7fa] text-slate-950">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 sm:gap-3" aria-label="SchoolDB home">
             <Image
               src="/schooldb-app-logo.png"
               alt=""
               width={42}
               height={42}
-              className="size-10 rounded-xl object-cover shadow-[0_8px_22px_rgba(30,64,175,0.20)]"
+              priority
+              className="size-9 rounded-xl object-cover shadow-[0_8px_22px_rgba(30,64,175,0.20)] sm:size-10"
             />
             <span>
-              <span className="block text-[17px] font-bold tracking-tight">
+              <span className="block text-[17px] font-black tracking-tight text-slate-950">
                 SchoolDB
               </span>
-              <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+              <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
                 School Operations
               </span>
             </span>
           </Link>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-6 text-sm font-semibold text-slate-500 xl:flex"
+          >
+            {headerLinks.map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                className="transition hover:text-indigo-600"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+
           <div className="flex items-center gap-2">
             <Link
-              href="/contact"
-              className="hidden rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 sm:block"
+              href="/login"
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600"
             >
-              Contact
+              Login
             </Link>
             <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] hover:bg-indigo-700"
+              href="/#demo"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700"
             >
-              Login <ArrowRight className="size-4" />
+              Book a demo <ArrowRight className="size-4" />
             </Link>
           </div>
         </div>
@@ -57,14 +84,28 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
 
       {children}
 
-      <footer className="border-t border-slate-200 bg-white px-5 py-10 sm:px-8">
-        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+      <footer className="border-t border-slate-200 bg-white px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[1.2fr_1fr_1fr]">
           <div>
-            <div className="text-sm font-bold text-slate-800">
-              {publicBusiness.brandName}
-            </div>
-            <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
-              A school operations platform provided by{" "}
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <Image
+                src="/schooldb-app-logo.png"
+                alt=""
+                width={36}
+                height={36}
+                className="size-9 rounded-xl object-cover shadow-[0_6px_16px_rgba(30,64,175,0.18)]"
+              />
+              <span>
+                <span className="block text-base font-black tracking-tight text-slate-950">
+                  {publicBusiness.brandName}
+                </span>
+                <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+                  School Operations
+                </span>
+              </span>
+            </Link>
+            <p className="mt-4 max-w-md text-xs leading-5 text-slate-500">
+              A connected school operations platform provided by{" "}
               {publicBusiness.legalName}.
             </p>
             <p className="mt-2 text-xs text-slate-400">
@@ -76,15 +117,20 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
             className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs font-semibold text-slate-600"
           >
             {policyLinks.map(([label, href]) => (
-              <Link key={href} href={href} className="hover:text-indigo-600">
+              <Link
+                key={href}
+                href={href}
+                className="transition hover:text-indigo-600"
+              >
                 {label}
               </Link>
             ))}
           </nav>
           <div className="text-xs leading-5 text-slate-500">
+            <p className="font-bold text-slate-700">Talk to SchoolDB</p>
             <a
               href={`mailto:${publicBusiness.email}`}
-              className="block hover:text-indigo-600"
+              className="mt-2 block hover:text-indigo-600"
             >
               {publicBusiness.email}
             </a>
@@ -94,6 +140,12 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
             >
               {publicBusiness.phone}
             </a>
+            <Link
+              href="/login"
+              className="mt-4 inline-flex items-center gap-1 font-bold text-indigo-600"
+            >
+              School login <ArrowRight className="size-3.5" />
+            </Link>
           </div>
         </div>
       </footer>
@@ -114,21 +166,22 @@ export function PublicPage({
 }) {
   return (
     <PublicSiteShell>
-      <section className="border-b border-slate-200/70 bg-white px-5 py-14 sm:px-8 sm:py-18">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-            {eyebrow}
-          </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-[-0.035em] sm:text-5xl">
+      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-indigo-100/70 blur-3xl" />
+        <div className="relative mx-auto max-w-[1440px]">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
+            <Sparkles className="size-3.5" /> {eyebrow}
+          </div>
+          <h1 className="mt-5 max-w-4xl text-4xl font-bold tracking-[-0.035em] text-slate-950 sm:text-5xl">
             {title}
           </h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-slate-600">
+          <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
             {intro}
           </p>
         </div>
       </section>
-      <section className="px-5 py-12 sm:px-8 sm:py-16">
-        <div className="mx-auto max-w-4xl space-y-5">{children}</div>
+      <section className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <div className="mx-auto max-w-[1440px] space-y-6">{children}</div>
       </section>
     </PublicSiteShell>
   );

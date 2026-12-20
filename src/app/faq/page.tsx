@@ -26,7 +26,7 @@ const faqGroups = [
       ],
       [
         "Is SchoolDB available on mobile?",
-        "Yes. The web application supports detailed school administration, while the Android experience provides focused workflows for school teams, students and families.",
+        "Yes. Alongside the web workspace, SchoolDB offers one unified Android app (ERP + Support) that adapts to each signed-in role—students, families, teachers, administrators and support teams.",
       ],
       [
         "Can our school start with only selected modules?",
@@ -121,7 +121,7 @@ export default function FrequentlyAskedQuestionsPage() {
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {group.intro}
             </p>
-            <div className="mt-5 space-y-3">
+            <div className="mt-5 grid gap-3 md:grid-cols-2 md:items-start">
               {group.questions.map(([question, answer]) => (
                 <details
                   key={question}

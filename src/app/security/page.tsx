@@ -95,7 +95,7 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {controls.map(([Icon, title, text]) => (
           <article
             key={title}
@@ -111,7 +111,7 @@ export default function SecurityPage() {
       </div>
 
       <ContentCard title="How a protected request is evaluated">
-        <ol className="grid gap-3 sm:grid-cols-2">
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["01", "Authenticate", "Confirm that a valid user session is present."],
             ["02", "Resolve school", "Require an active membership for the requested school."],
@@ -182,7 +182,7 @@ export default function SecurityPage() {
           resolves the selected school, active membership, assigned role and
           any individual permissions before protected data is returned.
         </p>
-        <div className="grid gap-3 pt-2 sm:grid-cols-2">
+        <div className="grid gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-3">
           {roleBoundaries.map(([role, boundary]) => (
             <div
               key={role}
