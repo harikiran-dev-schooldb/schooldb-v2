@@ -22,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { brandCloudImages } from "@/lib/brand-media";
 import { publicBusiness } from "@/lib/public-business";
 import {
   FloatingWhatsApp,
@@ -139,24 +140,28 @@ const studentMobileScreens = [
     eyebrow: "A clear daily view",
     title: "Student overview",
     text: "Profile, attendance, homework, fee balance and school updates in one calm home screen.",
+    imageUrl: brandCloudImages["student-overview"],
   },
   {
     id: "student-attendance",
     eyebrow: "Easy to understand",
     title: "Attendance calendar",
     text: "Year-to-date attendance summary alongside an interactive monthly calendar and session status.",
+    imageUrl: brandCloudImages["student-attendance"],
   },
   {
     id: "student-results",
     eyebrow: "Progress & report cards",
     title: "Results & PDF reports",
     text: "Track exam averages, subject-wise marks and download branded report cards directly on mobile.",
+    imageUrl: brandCloudImages["student-results"],
   },
   {
     id: "student-homework",
     eyebrow: "Work stays visible",
     title: "Homework & deadlines",
     text: "Assignments, full instructions and due dates stay organised in a focused student workspace.",
+    imageUrl: brandCloudImages["student-homework"],
   },
 ] as const;
 
@@ -166,12 +171,14 @@ const adminMobileScreens = [
     eyebrow: "Live school oversight",
     title: "Command centre",
     text: "Active student count, today's attendance, fee collections and quick school actions in one screen.",
+    imageUrl: brandCloudImages["admin-command"],
   },
   {
     id: "admin-payments",
     eyebrow: "Finance on the move",
     title: "Payment history",
     text: "Search recent fee payments, verify INR receipts and review collection records instantly.",
+    imageUrl: brandCloudImages["admin-payments"],
   },
 ] as const;
 

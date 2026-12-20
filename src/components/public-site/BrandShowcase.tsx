@@ -634,7 +634,7 @@ export function FilterablePlatformGrid() {
 }
 
 /* --------------------------------------------------------------------------
- * 4. INTERACTIVE LIVE VECTOR MOBILE SHOWCASE (ZERO STATIC JPG/PNG UPLOADS)
+ * 4. INTERACTIVE MOBILE SHOWCASE
  * -------------------------------------------------------------------------- */
 
 export interface LiveShowcaseItem {
@@ -642,6 +642,7 @@ export interface LiveShowcaseItem {
   readonly eyebrow: string;
   readonly title: string;
   readonly text: string;
+  readonly imageUrl?: string | null;
 }
 
 export function InteractiveMobileShowcase({
@@ -657,10 +658,6 @@ export function InteractiveMobileShowcase({
 
   const screens = mode === "student" ? studentScreens : adminScreens;
   const activeScreen = screens[selectedIndex] ?? screens[0];
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [mode]);
 
   const handleStageMove = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -687,7 +684,10 @@ export function InteractiveMobileShowcase({
             type="button"
             role="tab"
             aria-selected={mode === "student"}
-            onClick={() => setMode("student")}
+            onClick={() => {
+              setMode("student");
+              setSelectedIndex(0);
+            }}
             className={`relative z-10 rounded-xl px-5 py-2.5 text-xs font-bold transition-colors duration-200 sm:text-sm ${
               mode === "student" ? "text-white" : "text-slate-600 hover:text-slate-900"
             }`}
@@ -698,7 +698,10 @@ export function InteractiveMobileShowcase({
             type="button"
             role="tab"
             aria-selected={mode === "admin"}
-            onClick={() => setMode("admin")}
+            onClick={() => {
+              setMode("admin");
+              setSelectedIndex(0);
+            }}
             className={`relative z-10 rounded-xl px-5 py-2.5 text-xs font-bold transition-colors duration-200 sm:text-sm ${
               mode === "admin" ? "text-white" : "text-slate-600 hover:text-slate-900"
             }`}
@@ -708,7 +711,7 @@ export function InteractiveMobileShowcase({
         </div>
 
         <p className="text-xs font-medium text-slate-500">
-          Live interactive UI · tap dates in Attendance or exams in Results
+          Real Android app screens · choose a view to explore
         </p>
       </div>
 
@@ -806,7 +809,20 @@ export function InteractiveMobileShowcase({
             }}
             className="schooldb-page-enter relative z-10 w-full transition-transform duration-200 ease-out"
           >
-            <LivePhoneScreen screenId={activeScreen.id} />
+            {activeScreen.imageUrl ? (
+              <div className="mx-auto w-full max-w-[332px] overflow-hidden rounded-[2rem] border border-white/80 bg-white/70 p-2 shadow-[0_28px_70px_rgba(15,23,42,0.18)] backdrop-blur">
+                <Image
+                  src={activeScreen.imageUrl}
+                  alt={`${activeScreen.title} — SchoolDB Android`}
+                  width={1187}
+                  height={2513}
+                  sizes="(max-width: 1024px) 78vw, 332px"
+                  className="mx-auto h-auto max-h-[580px] w-full rounded-[1.5rem] object-contain"
+                />
+              </div>
+            ) : (
+              <LivePhoneScreen screenId={activeScreen.id} />
+            )}
           </div>
 
           <div className="relative z-10 mt-5 flex items-center gap-3">
