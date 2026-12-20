@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 
+import { FloatingWhatsApp } from "./BrandMotion";
 import { publicBusiness } from "@/lib/public-business";
 
 const headerLinks = [
@@ -83,6 +84,10 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
       </header>
 
       {children}
+
+      <FloatingWhatsApp
+        href={`https://wa.me/${publicBusiness.phoneHref.replace(/\D/g, "")}?text=${encodeURIComponent("Hello SchoolDB, I would like a personalised demo for my school. Please share the available modules and onboarding details.")}`}
+      />
 
       <footer className="border-t border-slate-200 bg-white px-4 py-10 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[1.2fr_1fr_1fr]">

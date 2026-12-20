@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, MessageSquareText } from "lucide-react";
 
+import { SmoothFaqList } from "@/components/public-site/BrandMotion";
 import { PublicPage } from "@/components/public-site/PublicSiteShell";
 import { publicBusiness } from "@/lib/public-business";
 
@@ -121,23 +122,9 @@ export default function FrequentlyAskedQuestionsPage() {
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {group.intro}
             </p>
-            <div className="mt-5 grid gap-3 md:grid-cols-2 md:items-start">
-              {group.questions.map(([question, answer]) => (
-                <details
-                  key={question}
-                  className="group rounded-xl border border-slate-200/80 bg-slate-50/55 p-4 open:border-indigo-200 open:bg-indigo-50/30"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-slate-900 marker:content-none">
-                    {question}
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-lg font-medium text-indigo-600 shadow-sm ring-1 ring-slate-200/70 transition group-open:rotate-45">
-                      +
                     </span>
-                  </summary>
-                  <p className="mt-4 border-t border-slate-200/70 pt-4 text-sm leading-6 text-slate-600">
-                    {answer}
-                  </p>
-                </details>
-              ))}
+            <div className="mt-5">
+              <SmoothFaqList items={group.questions} variant="subtle" />
             </div>
           </section>
         ))}
