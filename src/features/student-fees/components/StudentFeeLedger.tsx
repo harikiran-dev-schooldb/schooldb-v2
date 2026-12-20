@@ -469,19 +469,15 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
   /* ====================================================================== */
 
   return (
-    <div className="space-y-6 p-4 pb-8 sm:p-6">
+    <div className="space-y-4 sm:space-y-5 p-4 pb-8 sm:p-5">
       {/* ================================================================== */}
       {/* STUDENT FINANCIAL HERO                                             */}
       {/* ================================================================== */}
 
-      <Card className="relative overflow-hidden rounded-[2rem] border-slate-200/80 bg-white shadow-sm">
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-indigo-500" />
+      <Card className="relative overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 via-cyan-500 to-indigo-500" />
 
-        <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-teal-100/50 blur-3xl" />
-
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 size-72 rounded-full bg-indigo-100/40 blur-3xl" />
-
-        <CardContent className="relative p-6 md:p-8">
+        <CardContent className="relative p-5 md:p-6">
           <div className="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex min-w-0 items-start gap-5">
               <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-600 text-2xl font-black text-white shadow-lg shadow-teal-500/20 md:size-20 md:text-3xl">

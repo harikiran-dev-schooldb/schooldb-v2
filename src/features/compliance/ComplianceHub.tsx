@@ -317,6 +317,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
   const [focusedStudentId, setFocusedStudentId] = useState(initialStudentId);
   const [stageFilter, setStageFilter] = useState<ApaarStage | "ALL">("ALL");
   const [identityPage, setIdentityPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<"identity" | "deadlines" | "attendance">("identity");
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -596,50 +597,63 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
   const total = overview.summary.students;
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-emerald-500/[0.06] p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex flex-wrap gap-2">
-              <Badge variant={overview.scope.udiseCode ? "success" : "warning"}>
-                {overview.scope.udiseCode ? `UDISE+ ${overview.scope.udiseCode}` : "UDISE+ code required"}
-              </Badge>
-              <Badge variant="info">{overview.scope.academicYear.name}</Badge>
-              <Badge variant="outline">Attendance threshold {overview.scope.threshold}%</Badge>
-            </div>
-            <h2 className="mt-4 text-2xl font-black tracking-tight">Submission readiness and attendance evidence</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              Resolve identity gaps before statutory exports, then preserve a dated record of every low-attendance parent warning and acknowledgement.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => { setUdiseCode(overview.scope.udiseCode); setUdiseOpen(true); }}>
-              <Settings2 className="size-4" /> Configure UDISE+
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/${schoolSlug}/bulk-operations/students`}>
-                <Upload className="size-4" /> Bulk student onboarding
-              </Link>
-            </Button>
-            <Button variant="outline" onClick={() => void load()} disabled={refreshing}>
-              <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
-            </Button>
-            <Button asChild>
-              <Link href="/api/v1/compliance/udise-export" prefetch={false}>
-                <Download className="size-4" /> Export readiness CSV
-              </Link>
-            </Button>
-          </div>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={overview.scope.udiseCode ? "success" : "warning"}>
+            {overview.scope.udiseCode ? `UDISE+ ${overview.scope.udiseCode}` : "UDISE+ code required"}
+          </Badge>
+          <Badge variant="info">{overview.scope.academicYear.name}</Badge>
+          <Badge variant="outline">Attendance threshold {overview.scope.threshold}%</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => { setUdiseCode(overview.scope.udiseCode); setUdiseOpen(true); }}>
+            <Settings2 className="size-3.5" /> Configure UDISE+
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/${schoolSlug}/bulk-operations/students`}>
+              <Upload className="size-3.5" /> Bulk onboarding
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => void load()} disabled={refreshing}>
+            <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/api/v1/compliance/udise-export" prefetch={false}>
+              <Download className="size-3.5" /> Export CSV
+            </Link>
+          </Button>
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Overall readiness" value={`${overview.summary.readinessScore}%`} detail={`${total} active student record${total === 1 ? "" : "s"} reviewed`} icon={ShieldCheck} />
         <MetricCard label="UDISE core ready" value={`${overview.summary.udiseReady}/${total}`} detail={`${percentage(overview.summary.udiseReady, total)}% have complete core identity and contact fields`} icon={ClipboardCheck} tone="success" />
         <MetricCard label="APAAR generated" value={`${overview.summary.apaarReady}/${total}`} detail={`${overview.summary.apaarActionable} ready · ${overview.summary.apaarSubmitted} submitted · ${overview.summary.penReady}/${total} have PEN`} icon={BadgeCheck} tone="success" />
         <MetricCard label="Attendance attention" value={overview.summary.lowAttendance} detail={`${overview.summary.openCases} evidence case${overview.summary.openCases === 1 ? "" : "s"} currently open`} icon={AlertTriangle} tone="warning" />
       </section>
 
-      <Card>
+      <div className="sticky top-0 z-20 -mx-1 bg-background/90 px-1 py-1.5 backdrop-blur-md print:hidden">
+        <div role="tablist" aria-label="Compliance sections" className="inline-flex flex-wrap items-center gap-1 rounded-2xl border bg-card p-1 shadow-xs">
+          {([
+            { id: "identity", label: `Student Identity (${needsReviewCount})` },
+            { id: "deadlines", label: `Statutory Deadlines (${overview.deadlines.length})` },
+            { id: "attendance", label: `Attendance Warnings (${overview.attendanceRows.length})` },
+          ] as const).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${activeTab === tab.id ? "bg-indigo-600 text-white shadow-sm" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Card className={activeTab !== "deadlines" ? "hidden print:block" : ""}>
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -671,7 +685,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className={activeTab !== "identity" ? "hidden print:block" : ""}>
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -722,7 +736,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className={activeTab !== "attendance" ? "hidden print:block" : ""}>
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>

@@ -100,20 +100,17 @@ export default async function QueryDetailPage({
         actions={<Button asChild variant="outline"><Link href={`/${schoolSlug}/queries`}><ArrowLeft className="size-4" />Back to queries</Link></Button>}
       />
 
-      <header className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-        <div className="relative">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <Badge variant="outline" className="border-primary/20 bg-background/70 text-primary">{ticket.ticketNo}</Badge>
-            <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{formatSchoolDateTime(ticket.createdAt)}</span>
-            <Badge variant="secondary">{ticket.source.replaceAll("_", " ")}</Badge>
-          </div>
-          <h1 className="mt-4 max-w-4xl text-2xl font-black tracking-tight sm:text-3xl">{ticket.subject}</h1>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Badge variant="outline">{ticket.type.replaceAll("_", " ")}</Badge>
-            <Badge variant={ticket.priority === "URGENT" ? "destructive" : ticket.priority === "HIGH" ? "warning" : "secondary"}>{ticket.priority}</Badge>
-            <Badge variant={ticket.status === "RESOLVED" || ticket.status === "CLOSED" ? "success" : "secondary"}>{ticket.status.replaceAll("_", " ")}</Badge>
-          </div>
+      <header className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+          <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">{ticket.ticketNo}</Badge>
+          <span className="inline-flex items-center gap-1.5"><Clock3 className="size-3.5" />{formatSchoolDateTime(ticket.createdAt)}</span>
+          <Badge variant="secondary">{ticket.source.replaceAll("_", " ")}</Badge>
+        </div>
+        <h1 className="mt-2.5 max-w-4xl text-xl font-extrabold tracking-[-0.025em] sm:text-2xl">{ticket.subject}</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Badge variant="outline">{ticket.type.replaceAll("_", " ")}</Badge>
+          <Badge variant={ticket.priority === "URGENT" ? "destructive" : ticket.priority === "HIGH" ? "warning" : "secondary"}>{ticket.priority}</Badge>
+          <Badge variant={ticket.status === "RESOLVED" || ticket.status === "CLOSED" ? "success" : "secondary"}>{ticket.status.replaceAll("_", " ")}</Badge>
         </div>
       </header>
 

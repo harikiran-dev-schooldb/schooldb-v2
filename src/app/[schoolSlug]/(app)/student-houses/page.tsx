@@ -264,15 +264,9 @@ export default function StudentHousesPage() {
         title="Student Houses"
         description="Create school houses and allocate students house-wise for each academic year."
       />
-      <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div className="max-w-2xl"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><Sparkles className="size-4"/>Belonging and participation</p><h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">Give every student a visible house community.</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Create a distinct identity for each house, review membership, and make year-specific allocations from one controlled workspace.</p></div>
-          <div className="grid grid-cols-3 gap-2 sm:min-w-96">
-            {[{label:"Houses",value:data.houses.length},{label:"Allocated",value:allocatedCount},{label:"Unallocated",value:Math.max(0,data.enrollments.length-allocatedCount)}].map(item=><div key={item.label} className="rounded-2xl border border-border/70 bg-background/75 p-3 shadow-sm backdrop-blur"><p className="text-2xl font-black tabular-nums">{loading?"—":item.value}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item.label}</p></div>)}
-          </div>
-        </div>
-      </section>
+      <div className="grid grid-cols-3 gap-3">
+        {[{label:"Houses",value:data.houses.length},{label:"Allocated",value:allocatedCount},{label:"Unallocated",value:Math.max(0,data.enrollments.length-allocatedCount)}].map(item=><div key={item.label} className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"><p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{item.label}</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{loading?"—":item.value}</p></div>)}
+      </div>
       <SegmentedSwitch
         value={view}
         onChange={setView}

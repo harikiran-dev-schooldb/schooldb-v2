@@ -152,6 +152,7 @@ try {
 
     for (let offset = 1; offset <= 3; offset += 1) {
       const remarks = `DEMO-SEED attendance ${offset}`;
+      const attendanceDate = utcDate(-offset);
       let session = await tx.attendanceSession.findFirst({
         where: { schoolId: school.id, remarks },
       });
@@ -163,11 +164,16 @@ try {
             teacherId: teacher?.id,
             classId: selectedClass.id,
             sectionId: section.id,
-            attendanceDate: utcDate(-offset),
+            attendanceDate,
             sessionType: "DAILY",
             remarks,
             locked: true,
           },
+        });
+      } else if (session.attendanceDate.getTime() !== attendanceDate.getTime()) {
+        session = await tx.attendanceSession.update({
+          where: { id: session.id },
+          data: { attendanceDate },
         });
       }
       for (const enrollment of enrollments) {
@@ -191,6 +197,8 @@ try {
     const homeworkTitles = ["Demo: Reading practice", "Demo: Mathematics review"];
     for (const [index, title] of homeworkTitles.entries()) {
       const existing = await tx.homework.findFirst({ where: { schoolId: school.id, title } });
+      const assignedDate = utcDate(0);
+      const dueDate = utcDate(index + 3);
       if (!existing) {
         await tx.homework.create({
           data: {
@@ -202,9 +210,18 @@ try {
             sectionId: section.id,
             title,
             description: "Fictional homework created for the SchoolDB demo.",
-            assignedDate: utcDate(0),
-            dueDate: utcDate(index + 3),
+            assignedDate,
+            dueDate,
           },
+        });
+      } else if (
+        existing.assignedDate.getTime() !== assignedDate.getTime() ||
+        existing.dueDate?.getTime() !== dueDate.getTime() ||
+        !existing.active
+      ) {
+        await tx.homework.update({
+          where: { id: existing.id },
+          data: { assignedDate, dueDate, active: true },
         });
       }
     }

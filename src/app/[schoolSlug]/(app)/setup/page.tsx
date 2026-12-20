@@ -180,30 +180,28 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
         ) : undefined}
       />
 
-      <Card className="premium-hero overflow-hidden rounded-3xl border-primary/15 shadow-sm">
-        <CardContent className="relative p-5 sm:p-7">
-          <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-          <div className="relative flex flex-wrap items-end justify-between gap-5">
-          <div className="max-w-xl">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><Sparkles className="size-4"/>Setup readiness</div>
-            <h2 className="mt-2 text-2xl font-black tracking-tight">Build a complete operating foundation.</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      <Card className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 max-w-xl">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400"><Sparkles className="size-3.5"/>Setup readiness · {checks.length ? `${Math.round((completed/checks.length)*100)}%` : "0%"}</div>
+            <p className="mt-1 text-sm text-muted-foreground">
               {checks.length ? `${completed} of ${checks.length} checks are complete for ${year?.name ?? "the selected year"}.` : "No setup checks are available for your school."}
             </p>
-            {checks.length > 0 && <div className="mt-4"><div className="h-2 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${Math.round((completed/checks.length)*100)}%`}} /></div><p className="mt-2 text-xs font-semibold text-muted-foreground">{Math.round((completed/checks.length)*100)}% ready</p></div>}
+            {checks.length > 0 && <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-indigo-600 transition-all" style={{width:`${Math.round((completed/checks.length)*100)}%`}} /></div>}
           </div>
           {years.length > 0 && (
-            <form className="flex flex-wrap items-end gap-2 rounded-2xl border border-border/70 bg-background/75 p-3 shadow-sm backdrop-blur">
-              <label className="grid gap-1 text-sm font-medium">
+            <form className="flex flex-wrap items-end gap-2">
+              <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
                 Academic year
-                <select name="academicYearId" defaultValue={year?.id ?? ""} required className="h-10 min-w-40 rounded-xl border border-border/70 bg-background px-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10">
+                <select name="academicYearId" defaultValue={year?.id ?? ""} required className="h-9 min-w-40 rounded-xl border border-border/70 bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                   <option value="" disabled>Select academic year</option>
                   {years.map((option) => (
                     <option key={option.id} value={option.id}>{option.name}{option.active ? " (active)" : ""}</option>
                   ))}
                 </select>
               </label>
-              <Button type="submit" variant="outline">View year</Button>
+              <Button type="submit" size="sm" variant="outline" className="h-9 rounded-xl">View year</Button>
             </form>
           )}
           </div>

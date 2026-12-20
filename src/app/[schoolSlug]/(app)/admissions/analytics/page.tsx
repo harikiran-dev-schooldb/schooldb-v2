@@ -50,14 +50,17 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sourceTotal = sources.reduce((sum, item) => sum + item._count._all, 0);
 
   return <PageContainer>
-    <PageHeader title="Admissions Analytics" description={`${actor.school.name} · ${year.name} admission performance`} />
-    <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
-      <div className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-primary/10 blur-3xl" />
-      <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl"><div className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><BarChart3 className="size-6" /></div><p className="section-label mt-4">Admissions intelligence</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Turn the funnel into confident decisions</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">See where parent interest becomes applications, which classes convert, and which enquiry sources bring the strongest demand.</p></div>
-        <form className="flex w-full flex-col gap-2 rounded-2xl border border-border/60 bg-background/80 p-3 backdrop-blur-md sm:w-auto sm:min-w-80 sm:flex-row"><div className="min-w-52 flex-1"><AdmissionSelect key={year.id} name="year" label="Academic year" defaultValue={year.id} options={years} /></div><Button type="submit" className="h-11">Apply</Button></form>
-      </div>
-    </section>
+    <PageHeader
+      eyebrow="Admissions intelligence"
+      title="Admissions Analytics"
+      description={`${actor.school.name} · ${year.name} admission funnel, class conversion, and enquiry sources`}
+      actions={
+        <form className="flex flex-wrap items-end gap-2">
+          <div className="min-w-44"><AdmissionSelect key={year.id} name="year" label="Academic year" defaultValue={year.id} options={years} /></div>
+          <Button type="submit" size="sm" className="h-10 rounded-xl">Apply</Button>
+        </form>
+      }
+    />
     <section aria-label="Admissions overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard label="Enquiries" value={accepted} helper="Accepted enquiries, including closed records" icon={Inbox} />
       <StatCard label="Applications" value={total} helper={`${accepted ? Math.round(total / accepted * 100) : 0}% of enquiries applied`} icon={FileCheck2} />

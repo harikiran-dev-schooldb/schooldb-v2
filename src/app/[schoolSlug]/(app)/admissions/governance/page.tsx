@@ -48,21 +48,17 @@ export default async function GovernancePage({ params, searchParams }: {
     {label:"Rejected",value:rejected,detail:"Returned requests",icon:ClipboardCheck,tone:"bg-rose-500/10 text-rose-700 dark:text-rose-300"},
   ];
   return <PageContainer>
-    <PageHeader title={admin?"Principal Governance Centre":"My Approval Requests"} description="Independent admission decisions · School-scoped approval history" />
-    <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-6 sm:p-7">
-      <div className="pointer-events-none absolute -right-14 -top-20 size-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><ShieldCheck className="size-4"/>Maker–checker governance</div>
-          <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">Every admission decision has a clear second set of eyes.</h2>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">When independent approval is enabled, a different authorized administrator reviews each request. Existing admissions and their history remain unchanged.</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+    <PageHeader
+      eyebrow="Maker–checker governance"
+      title={admin?"Principal Governance Centre":"My Approval Requests"}
+      description="Independent admission decisions · School-scoped approval history"
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={policy?.enabled?"success":"outline"}>{policy?.enabled?"Independent approval enabled":"Standard approval workflow"}</Badge>
           <Button asChild variant="outline" size="sm"><Link href={`/${schoolSlug}/admissions`}>Open applications<ArrowRight className="size-4"/></Link></Button>
         </div>
-      </div>
-    </section>
+      }
+    />
     {typeof query.error==="string" && <div role="alert" className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-5 shrink-0"/><p>{query.error.slice(0,500)}</p></div>}
     {typeof query.notice==="string" && <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-700 dark:text-emerald-300"><ShieldCheck className="mt-0.5 size-5 shrink-0"/><p>{query.notice.slice(0,500)}</p></div>}
     <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({label,value,detail,icon:Icon,tone})=><article key={label} className="premium-card rounded-2xl border border-border/60 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><div className={`grid size-10 place-items-center rounded-xl ${tone}`}><Icon className="size-5"/></div><p className="mt-4 text-2xl font-black tracking-tight">{value}</p><p className="mt-1 text-xs font-bold">{label}</p><p className="mt-1 text-[11px] text-muted-foreground">{detail}</p></article>)}</section>

@@ -72,13 +72,12 @@ export function SchoolAdministration({schoolId,schoolSlug}:{schoolId:string;scho
   const alertsDirty=alerts.admissionEventAlertsEnabled!==(data.admissionSettings?.admissionEventAlertsEnabled??false)||alerts.admissionRemindersEnabled!==(data.admissionSettings?.admissionRemindersEnabled??false);
   const target="/"+data.school.slug;
   const link=(label:string,path:string)=><Link key={path} href={target+"/"+path} className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-4 py-3 text-sm font-semibold transition hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span>{label}</span><ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary"/></Link>;
-  return <div className="mx-auto max-w-[1500px] space-y-5 p-4 pb-16 sm:p-6">
+  return <div className="mx-auto max-w-[1500px] space-y-4 p-4 pb-12 sm:p-5">
     <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><Link href={`/${schoolSlug}/schools`} className="hover:text-primary">Schools</Link><ChevronRight className="size-3"/><span className="text-foreground">School settings</span></div>
-    <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 size-80 rounded-full bg-primary/10 blur-3xl"/>
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4"><SchoolLogo src={data.school.logo} schoolName={data.school.name} sizes="80px" className="size-16 rounded-2xl shadow-sm sm:size-20"/><div className="min-w-0"><p className="section-label">Super Admin · School settings</p><h1 className="mt-1 break-words text-2xl font-black tracking-tight sm:text-3xl">{data.school.name}</h1><div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1"><Globe2 className="size-3.5"/>/{data.school.slug}</span><span>Manage this school workspace</span></div></div></div>
-        <Button asChild className="w-full shrink-0 rounded-xl sm:w-auto"><Link href={target}>Open school<ArrowUpRight className="size-4"/></Link></Button>
+    <section className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5"><SchoolLogo src={data.school.logo} schoolName={data.school.name} sizes="64px" className="size-14 rounded-2xl shadow-sm sm:size-16"/><div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">Super Admin · School settings</p><h1 className="mt-0.5 break-words text-xl font-extrabold tracking-[-0.025em] sm:text-2xl">{data.school.name}</h1><div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-0.5"><Globe2 className="size-3.5"/>/{data.school.slug}</span><span>Manage this school workspace</span></div></div></div>
+        <Button asChild size="sm" className="w-full shrink-0 rounded-xl sm:w-auto"><Link href={target}>Open school<ArrowUpRight className="size-4"/></Link></Button>
       </div>
     </section>
     <div className="grid gap-3 sm:grid-cols-3">

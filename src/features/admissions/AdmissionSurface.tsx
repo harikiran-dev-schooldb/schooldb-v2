@@ -4,12 +4,18 @@ import Link from "next/link";
 import { WorkspaceMetricCard } from "@/components/common/WorkspaceMetricCard";
 
 export function AdmissionHero({ eyebrow = "Admissions workspace", title, description, aside, children }: { eyebrow?: string; title: string; description: string; aside?: ReactNode; children?: ReactNode }) {
-  return <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-5 sm:p-7">
-    <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-primary/10 blur-3xl" />
-    <div className="pointer-events-none absolute -bottom-28 left-1/3 size-52 rounded-full bg-violet-500/5 blur-3xl" />
-    <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-      <div className="max-w-3xl"><div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Sparkles className="size-6" /></div><p className="section-label">{eyebrow}</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>{children ? <div className="mt-5 flex flex-wrap gap-2">{children}</div> : null}</div>
-      {aside ? <div className="w-full xl:w-auto">{aside}</div> : null}
+  return <section className="rounded-2xl border border-slate-200/80 bg-white/95 px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95">
+    <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
+      <div className="min-w-0 max-w-3xl">
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">
+          <Sparkles className="size-3.5" />
+          {eyebrow}
+        </p>
+        <h2 className="mt-1 text-xl font-extrabold tracking-[-0.025em] text-slate-950 dark:text-slate-50 sm:text-2xl">{title}</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">{description}</p>
+        {children ? <div className="mt-3 flex flex-wrap gap-2">{children}</div> : null}
+      </div>
+      {aside ? <div className="w-full shrink-0 xl:w-auto">{aside}</div> : null}
     </div>
   </section>;
 }

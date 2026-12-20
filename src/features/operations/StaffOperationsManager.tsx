@@ -167,39 +167,21 @@ export function StaffOperationsManager({ data }: { data: OperationsData }) {
   }
 
   return (
-    <div className="space-y-6 pb-10">
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/70 p-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:p-7">
-        <div className="absolute -right-24 -top-24 size-72 rounded-full bg-indigo-400/10 blur-3xl" />
-        <div className="relative grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">
-              Workforce operations
-            </p>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight">
-              Keep attendance decisions separate from payroll.
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Mark staff cards first, review leave separately, then prepare
-              payroll from the salary structures you have approved. Attendance
-              does not silently change someone’s pay.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <MetricCard
-              label="Active staff"
-              value={teachers.length}
-              icon={UsersRound}
-            />
-            <MetricCard
-              label="Present today"
-              value={presentToday}
-              icon={UserCheck}
-              tone="emerald"
-            />
-          </div>
-        </div>
-      </section>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4 sm:space-y-5 pb-8">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Active staff"
+          value={teachers.length}
+          detail="Directory headcount"
+          icon={UsersRound}
+        />
+        <MetricCard
+          label="Present today"
+          value={presentToday}
+          detail="Marked present for today"
+          icon={UserCheck}
+          tone="emerald"
+        />
         <MetricCard
           label="Pending leave"
           value={pendingLeaves}
@@ -210,7 +192,7 @@ export function StaffOperationsManager({ data }: { data: OperationsData }) {
         <MetricCard
           label="Pay setup ready"
           value={(data.salaries ?? []).length}
-          detail="Used only when you prepare payroll"
+          detail="Used only when preparing payroll"
           icon={IndianRupee}
         />
       </div>

@@ -43,12 +43,13 @@ export default async function StudentCareQueue({ params, searchParams }: { param
     { label: "Resolved concerns", value: data.resolved, detail: "Historical record", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
   ];
   return <PageContainer>
-    <PageHeader eyebrow="Safeguarding workspace" title="Confidential Student Care" description="A private, human-reviewed follow-up queue for the designated Principal and authorized Super Admin." />
-    <div className="space-y-5 print:hidden">
-      <section className="premium-hero relative overflow-hidden rounded-3xl border border-primary/15 p-6 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-4"><div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><ShieldCheck className="size-6" /></div><div><p className="section-label">Restricted review</p><h2 className="mt-1 text-xl font-black tracking-tight">Care decisions stay human and private</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">Review observed facts, record support provided, and schedule accountable follow-up. Nothing here creates a diagnosis or automated risk score.</p></div></div><Badge variant="warning" className="shrink-0">Audit logged</Badge></div>
-      </section>
+    <PageHeader
+      eyebrow="Safeguarding workspace"
+      title="Confidential Student Care"
+      description="Private, human-reviewed follow-up queue for the designated Principal and authorized Super Admin. Observations never create automated risk scores."
+      actions={<Badge variant="warning" className="shrink-0"><ShieldCheck className="mr-1 size-3.5" />Audit logged</Badge>}
+    />
+    <div className="space-y-4 print:hidden">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{metrics.map(({ label, value, detail, icon: Icon, tone }) => <article className="premium-card rounded-2xl border border-border/60 p-4 transition hover:-translate-y-0.5 hover:shadow-md" key={label}><div className={`grid size-10 place-items-center rounded-xl ${tone}`}><Icon className="size-5" /></div><p className="mt-4 text-2xl font-black tracking-tight">{value}</p><p className="mt-1 text-xs font-bold">{label}</p><p className="mt-1 text-[11px] text-muted-foreground">{detail}</p></article>)}</div>
       <section className="premium-card overflow-hidden rounded-3xl border border-border/70">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-gradient-to-r from-primary/[0.05] to-transparent p-5 sm:p-6"><div><p className="section-label">Priority workspace</p><h2 className="mt-1 text-lg font-black tracking-tight">Open care queue</h2><p className="mt-1 text-xs text-muted-foreground">Sorted by follow-up date, then newest observation.</p></div><Badge variant="outline">Page {page}</Badge></div>

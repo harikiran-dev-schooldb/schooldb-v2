@@ -192,39 +192,19 @@ function TransportWorkspace({
   );
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-blue-50/60 p-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-cyan-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-indigo-600">
-              <Navigation className="size-4" />
-              Safe journeys, clearly managed
-            </div>
-            <h2 className="mt-3 max-w-2xl text-3xl font-black tracking-[-0.04em]">
-              Every route, vehicle and student in one transport desk.
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-500">
-              Build stops in travel order, assign responsible staff, and give
-              families the pickup information they need.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <Metric
-              icon={BusFront}
-              value={activeVehicles.length}
-              label="Vehicles"
-            />
-            <Metric icon={Route} value={activeRoutes.length} label="Routes" />
-            <Metric icon={UsersRound} value={occupiedSeats} label="Students" />
-          </div>
-        </div>
-        <div className="relative mt-6 flex flex-wrap items-center gap-2 border-t border-indigo-100 pt-5 text-xs font-medium text-slate-500">
-          <ShieldCheck className="size-4 text-emerald-600" />{" "}
-          {totalSeats
-            ? `${Math.max(totalSeats - occupiedSeats, 0)} of ${totalSeats} seats available`
-            : "Add a vehicle to begin capacity tracking"}
+    <div className="space-y-4 p-4 pb-10 sm:p-6">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric icon={BusFront} value={activeVehicles.length} label="Active vehicles" />
+        <Metric icon={Route} value={activeRoutes.length} label="Active routes" />
+        <Metric icon={UsersRound} value={occupiedSeats} label="Assigned students" />
+        <div className="rounded-2xl border bg-card p-4 shadow-xs">
+          <ShieldCheck className="size-5 text-emerald-600" />
+          <p className="mt-3 text-2xl font-black tabular-nums text-foreground">
+            {totalSeats ? Math.max(totalSeats - occupiedSeats, 0) : 0}
+          </p>
+          <p className="text-xs font-semibold text-muted-foreground">
+            {totalSeats ? `Seats open of ${totalSeats}` : "Add vehicle to track seats"}
+          </p>
         </div>
       </section>
 

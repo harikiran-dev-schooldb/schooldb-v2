@@ -144,33 +144,10 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
         }
       />
 
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 p-5 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:p-6">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="relative grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
-          <div className="flex items-start gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-              <MessageSquareText className="size-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                <Sparkles className="size-3" />
-                Support workspace
-              </div>
-              <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                Every query in one clear queue
-              </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                Track new requests, follow active conversations, and close resolved issues without losing context.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <QueryMetric icon={CircleDot} label="Open" value={open} tone="text-amber-600" />
-            <QueryMetric icon={TimerReset} label="In progress" value={active} tone="text-primary" />
-            <QueryMetric icon={CheckCircle2} label="Resolved" value={resolved} tone="text-emerald-600" />
-          </div>
-        </div>
+      <section className="grid grid-cols-3 gap-3">
+        <QueryMetric icon={CircleDot} label="Open" value={open} tone="text-amber-600" />
+        <QueryMetric icon={TimerReset} label="In progress" value={active} tone="text-indigo-600" />
+        <QueryMetric icon={CheckCircle2} label="Resolved" value={resolved} tone="text-emerald-600" />
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">

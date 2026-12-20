@@ -218,50 +218,15 @@ export default function BirthdaysPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
+    <div className="space-y-4 p-4 pb-10 sm:p-6">
       <PageHeader
         title="Birthdays"
-        description="Today's celebrations and upcoming student birthdays."
+        description={
+          loading
+            ? "Today's celebrations and upcoming student birthdays."
+            : `Today's celebrations and upcoming student birthdays · ${data.total} active students.`
+        }
       />
-
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/60 px-5 py-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] sm:px-6 md:px-8 md:py-7">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[0_10px_25px_rgba(79,70,229,0.20)]">
-              <PartyPopper className="size-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-3 text-indigo-500" />
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">
-                  Student Celebrations
-                </p>
-              </div>
-              <h2 className="mt-2 text-xl font-bold tracking-[-0.025em] text-slate-950 md:text-2xl">
-                Make every birthday feel special
-              </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-                See today&apos;s celebrations, plan upcoming wishes, and keep birthday communication in one polished workspace.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-white/85 px-4 py-3 shadow-[0_10px_30px_rgba(79,70,229,0.06)]">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-              <Cake className="size-4" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Birthday Records</p>
-              <p className="mt-0.5 text-sm font-semibold text-slate-800">
-                {loading ? "Loading..." : `${data.total} students`}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="rounded-2xl border border-violet-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]">

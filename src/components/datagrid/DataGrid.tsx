@@ -99,11 +99,13 @@ export function DataGrid<TData>({
         <div className="border-b border-border/60 bg-card/50">{toolbar}</div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2 sm:px-5 print:hidden">
-        <span className="text-xs text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
-        <div role="group" aria-label="Table display" className="flex flex-wrap items-center gap-1">
-          <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
-          <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3 py-2 sm:px-5 print:hidden">
+        <span className="text-xs font-medium text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
+        <div role="group" aria-label="Table display" className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex items-center rounded-lg border bg-background p-0.5">
+            <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} className="h-7 rounded-md px-2.5 text-xs" aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
+            <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} className="h-7 rounded-md px-2.5 text-xs" aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+          </div>
           {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>saveView(1)}>Save view 1</DropdownMenuItem><DropdownMenuItem onSelect={()=>restoreView(1)}>Restore view 1</DropdownMenuItem>{[2,3].map(slot=><DropdownMenuItem key={"save"+slot} onSelect={()=>saveView(slot)}>Save view {slot}</DropdownMenuItem>)}{[2,3].map(slot=><DropdownMenuItem key={"restore"+slot} onSelect={()=>restoreView(slot)}>Restore view {slot}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => { setCompact(true); setPinFirst(false); setColumnVisibility({}); try { for(const slot of [1,2,3])window.localStorage.removeItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
           {columnControls&&flatHeaders&&<Button type="button" size="sm" variant={pinFirst?"secondary":"outline"} aria-pressed={pinFirst} onClick={()=>setPinFirst(v=>!v)}>Pin first column</Button>}
           {configurableColumns.length > 0 && <DropdownMenu>
@@ -120,7 +122,7 @@ export function DataGrid<TData>({
       {/* Table */}
       <div className="w-full min-w-0" aria-busy={loading}>
         <Table className="min-w-max" containerClassName="max-h-[65dvh] overflow-auto [scrollbar-width:thin] print:max-h-none print:overflow-visible">
-          <TableHeader className="sticky top-0 z-10 bg-card print:static">
+          <TableHeader className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm dark:bg-slate-900/95 print:static">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
@@ -131,7 +133,7 @@ export function DataGrid<TData>({
                     key={header.id}
                     colSpan={header.colSpan}
                     aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
-                    className={`h-11 whitespace-nowrap px-3 text-xs font-semibold text-muted-foreground sm:px-4 md:px-5 ${header.column.id===pinnedId?pinClass+" z-20":""}`}
+                    className={`h-10 whitespace-nowrap px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground sm:px-4 md:px-5 ${header.column.id===pinnedId?pinClass+" z-20":""}`}
                   >
                     {header.isPlaceholder
                       ? null
@@ -166,7 +168,7 @@ export function DataGrid<TData>({
               rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="group border-border/40 transition-colors duration-150 hover:bg-primary/[0.025] data-[state=selected]:bg-primary/[0.05]"
+                  className="group border-border/40 transition-colors duration-150 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 data-[state=selected]:bg-primary/[0.05]"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell

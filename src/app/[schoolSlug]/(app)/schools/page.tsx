@@ -166,26 +166,26 @@ export default function SchoolsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-6 p-4 pb-12 sm:p-6">
-      <div className="premium-hero relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-primary/15 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
-        <PageHeader
-          eyebrow="Super Admin"
-          title="Schools"
-          description="Manage school identities, access and individual workspace configuration."
-        />
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline" className="rounded-xl">
-            <Link href={"/" + schoolSlug + "/schools/route-access"}>
-              <ListChecks className="size-4" />
-              Route Access
-            </Link>
-          </Button>
-          <Button className="rounded-xl" onClick={() => setShowCreate(true)}>
-            <Plus className="size-4" />
-            Add School
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1500px] space-y-4 sm:space-y-5 pb-10">
+      <PageHeader
+        eyebrow="Super Admin"
+        title="Schools"
+        description="Manage school identities, access and individual workspace configuration."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm" className="rounded-xl">
+              <Link href={"/" + schoolSlug + "/schools/route-access"}>
+                <ListChecks className="size-4" />
+                Route Access
+              </Link>
+            </Button>
+            <Button size="sm" className="rounded-xl" onClick={() => setShowCreate(true)}>
+              <Plus className="size-4" />
+              Add School
+            </Button>
+          </div>
+        }
+      />
 
       <section aria-label="School portfolio summary" className="grid gap-3 sm:grid-cols-3">
         {[{label:"School workspaces",value:schools.length,detail:"Managed in this portfolio",icon:Building2},{label:"Branded schools",value:schools.filter(item=>Boolean(item.logo)).length,detail:"Logo and visual identity ready",icon:ImageUp},{label:"Central controls",value:"Protected",detail:"Routes and access managed",icon:ShieldCheck}].map(({label,value,detail,icon:Icon})=><div key={label} className="premium-card flex min-w-0 items-center gap-3 rounded-2xl border border-border/60 p-4 shadow-sm"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/10"><Icon className="size-5"/></span><span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</span><span className="mt-0.5 block truncate text-lg font-black tracking-tight">{loading?"—":value}</span><span className="block truncate text-[11px] text-muted-foreground">{detail}</span></span></div>)}

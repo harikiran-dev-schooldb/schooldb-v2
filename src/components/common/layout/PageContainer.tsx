@@ -7,5 +7,5 @@ type Props = {
 };
 
 export function PageContainer({ children }: Props) {
-  return <div className="min-w-0 space-y-5 sm:space-y-6 lg:space-y-8">{children}</div>;
+  return <div className="min-w-0 space-y-4 sm:space-y-5 pb-8">{children}</div>;
 }

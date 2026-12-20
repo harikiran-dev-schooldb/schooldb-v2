@@ -214,7 +214,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
      ========================================================================== */
 
   return (
-    <div className="schooldb-page-enter w-full space-y-6 pb-10">
+    <div className="schooldb-page-enter w-full space-y-4 sm:space-y-5 pb-8">
       {/* ======================================================================
           PAGE HEADER
           ====================================================================== */}

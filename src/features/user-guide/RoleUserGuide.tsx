@@ -571,7 +571,7 @@ export function RoleUserGuide({
   }
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
         <Button asChild variant="ghost" size="sm">
           <Link href={backHref}><ArrowLeft className="size-4" /> Back</Link>
@@ -579,36 +579,33 @@ export function RoleUserGuide({
         <Badge variant="secondary">Signed in as {currentLabel}</Badge>
       </div>
 
-      <section className="relative overflow-hidden rounded-[36px] border border-indigo-200/70 bg-gradient-to-br from-white via-indigo-50/90 to-violet-100/80 p-6 text-slate-950 shadow-[0_32px_90px_rgba(79,70,229,0.13)] sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-indigo-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 size-72 rounded-full bg-blue-300/20 blur-3xl" />
-        <div className="relative grid gap-8 lg:grid-cols-[1fr_280px] lg:items-end">
+      <section className="rounded-2xl border border-slate-200/80 bg-white/95 p-5 text-slate-950 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-50 sm:p-6">
+        <div className="grid gap-5 lg:grid-cols-[1fr_270px] lg:items-center">
           <div className="max-w-3xl">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_14px_30px_rgba(79,70,229,0.28)]"><BookOpenCheck className="size-6" /></span>
-            <p className="mt-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-indigo-600"><Sparkles className="size-3.5" /> SchoolDB guided help center</p>
-            <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] sm:text-5xl">{guide.label} user guide</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{guide.summary}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild className="rounded-xl shadow-lg shadow-indigo-500/15">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400"><BookOpenCheck className="size-3.5" /> SchoolDB guided help center</p>
+            <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">{guide.label} user guide</h1>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">{guide.summary}</p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Button asChild size="sm" className="rounded-xl">
                 <a href="#first-steps">Start from the beginning <ArrowRight className="size-4" /></a>
               </Button>
-              <Button asChild variant="outline" className="rounded-xl border-indigo-200 bg-white/75">
+              <Button asChild size="sm" variant="outline" className="rounded-xl">
                 <Link href={backHref}>Open my workspace</Link>
               </Button>
             </div>
           </div>
-          <div className="rounded-3xl border border-white/80 bg-white/75 p-5 shadow-xl shadow-indigo-900/5 backdrop-blur">
+          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Guide progress</p>
-                <p className="mt-1 text-3xl font-black tracking-tight text-indigo-700">{progress}%</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Guide progress</p>
+                <p className="mt-1 text-2xl font-black tracking-tight text-indigo-600 dark:text-indigo-400">{progress}%</p>
               </div>
               <p className="text-xs font-semibold text-slate-500">{completedCount} of {totalSteps} steps</p>
             </div>
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-indigo-100">
-              <div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500 transition-all duration-300" style={{ width: `${progress}%` }} />
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
+              <div className="h-full rounded-full bg-indigo-600 transition-all duration-300" style={{ width: `${progress}%` }} />
             </div>
-            <button type="button" onClick={() => setCompletedSteps({})} className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-slate-500 transition hover:text-indigo-700">
+            <button type="button" onClick={() => setCompletedSteps({})} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-indigo-600">
               <RotateCcw className="size-3.5" /> Reset progress
             </button>
           </div>

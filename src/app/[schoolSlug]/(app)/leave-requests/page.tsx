@@ -62,15 +62,29 @@ export default async function LeaveRequestsManagementPage({
   const completed = requests.filter((request) => request.status !== "PENDING");
   return (
     <PageContainer>
-      <PageHeader title="Leave & permissions" description="Review student leave, late arrival, early departure, half-day and short permission requests. Teachers only see assigned classes and sections." />
+      <PageHeader eyebrow="Student care desk" title="Leave & permissions" description="Review student leave, late arrival, early departure, half-day and short permission requests. Teachers only see assigned classes and sections." />
 
-      <div className="premium-hero p-6 sm:p-8">
-        <div className="relative grid gap-7 lg:grid-cols-[1.25fr_1fr] lg:items-end">
-          <div><div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-primary"><Sparkles className="size-3.5" />Student care desk</div><h2 className="mt-3 max-w-lg text-2xl font-bold tracking-[-0.03em] text-foreground sm:text-3xl">Every leave and permission request, in one place.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Review the request type, date, applicable time and reason before recording a decision.</p></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-amber-200/70 bg-white/85 p-4 shadow-sm"><Clock3 className="size-5 text-amber-600" /><p className="mt-3 text-3xl font-black text-foreground">{pending.length}</p><p className="text-xs font-medium text-muted-foreground">Awaiting decision</p></div>
-            <div className="rounded-2xl border border-emerald-200/70 bg-white/85 p-4 shadow-sm"><CircleCheckBig className="size-5 text-emerald-600" /><p className="mt-3 text-3xl font-black text-foreground">{completed.length}</p><p className="text-xs font-medium text-muted-foreground">Decisions recorded</p></div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-2xl border border-amber-200/70 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-amber-900/50 dark:bg-slate-900">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-600">Awaiting decision</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{pending.length}</p>
           </div>
+          <Clock3 className="size-5 text-amber-600" />
+        </div>
+        <div className="flex items-center justify-between rounded-2xl border border-emerald-200/70 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-emerald-900/50 dark:bg-slate-900">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-600">Decisions recorded</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{completed.length}</p>
+          </div>
+          <CircleCheckBig className="size-5 text-emerald-600" />
+        </div>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Total matching</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{requests.length}</p>
+          </div>
+          <Sparkles className="size-5 text-indigo-600" />
         </div>
       </div>
 
