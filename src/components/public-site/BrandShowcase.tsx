@@ -24,12 +24,11 @@ import {
   UploadCloud,
   UserRoundCheck,
   Users,
-  X,
-  ZoomIn,
 } from "lucide-react";
 
 import { MarketingMobileMenu } from "@/app/marketing/MarketingActions";
-import { AnimatedBarChart, type ShowcaseScreen } from "./BrandMotion";
+import { AnimatedBarChart } from "./BrandMotion";
+import { LivePhoneScreen, type LiveScreenId } from "./LivePhoneScreens";
 
 /* --------------------------------------------------------------------------
  * 1. SCROLL-SPY HEADER + READING PROGRESS LINE
@@ -635,19 +634,25 @@ export function FilterablePlatformGrid() {
 }
 
 /* --------------------------------------------------------------------------
- * 4. INTERACTIVE MOBILE SHOWCASE (GUIDED STAGE + 3D TILT + LIGHTBOX)
+ * 4. INTERACTIVE LIVE VECTOR MOBILE SHOWCASE (ZERO STATIC JPG/PNG UPLOADS)
  * -------------------------------------------------------------------------- */
+
+export interface LiveShowcaseItem {
+  readonly id: LiveScreenId;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly text: string;
+}
 
 export function InteractiveMobileShowcase({
   studentScreens,
   adminScreens,
 }: {
-  studentScreens: readonly ShowcaseScreen[];
-  adminScreens: readonly ShowcaseScreen[];
+  studentScreens: readonly LiveShowcaseItem[];
+  adminScreens: readonly LiveShowcaseItem[];
 }) {
   const [mode, setMode] = useState<"student" | "admin">("student");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const screens = mode === "student" ? studentScreens : adminScreens;
@@ -657,31 +662,12 @@ export function InteractiveMobileShowcase({
     setSelectedIndex(0);
   }, [mode]);
 
-  useEffect(() => {
-    if (lightboxIndex === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setLightboxIndex(null);
-      if (event.key === "ArrowRight") {
-        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % screens.length));
-      }
-      if (event.key === "ArrowLeft") {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev - 1 + screens.length) % screens.length,
-        );
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIndex, screens.length]);
-
-  const handleStageMove = (event: MouseEvent<HTMLButtonElement>) => {
+  const handleStageMove = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width - 0.5;
     const py = (event.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -py * 8, ry: px * 10 });
+    setTilt({ rx: -py * 5, ry: px * 6 });
   };
-
-  const lightboxScreen = lightboxIndex !== null ? screens[lightboxIndex] : null;
 
   return (
     <div className="mt-10">
@@ -722,7 +708,7 @@ export function InteractiveMobileShowcase({
         </div>
 
         <p className="text-xs font-medium text-slate-500">
-          Click any screen below to preview · tap the phone to zoom full screen
+          Live interactive UI · tap dates in Attendance or exams in Results
         </p>
       </div>
 
@@ -755,7 +741,7 @@ export function InteractiveMobileShowcase({
             const isSelected = index === selectedIndex;
             return (
               <button
-                key={screen.title}
+                key={screen.id}
                 type="button"
                 onClick={() => setSelectedIndex(index)}
                 className={`group flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
@@ -774,19 +760,15 @@ export function InteractiveMobileShowcase({
                   0{index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  {screen.eyebrow && (
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-                      {screen.eyebrow}
-                    </p>
-                  )}
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                    {screen.eyebrow}
+                  </p>
                   <p className="mt-0.5 text-sm font-bold text-slate-950 sm:text-base">
                     {screen.title}
                   </p>
-                  {screen.text && (
-                    <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
-                      {screen.text}
-                    </p>
-                  )}
+                  <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
+                    {screen.text}
+                  </p>
                 </div>
                 <ArrowRight
                   className={`mt-1 size-4 shrink-0 transition-transform duration-200 ${
@@ -810,119 +792,60 @@ export function InteractiveMobileShowcase({
           </div>
         </div>
 
-        {/* 3D Hover-Tilt Phone Stage */}
-        <div className="relative flex flex-col items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-indigo-50/90 via-slate-50 to-violet-50/80 p-6 sm:p-8">
+        {/* Live Vector Phone Stage with subtle 3D tilt */}
+        <div
+          onMouseMove={handleStageMove}
+          onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+          className="relative flex flex-col items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-indigo-50/90 via-slate-50 to-violet-50/80 p-6 sm:p-8"
+        >
           <div className="pointer-events-none absolute inset-6 rounded-full bg-indigo-200/30 blur-3xl" />
-          <button
-            type="button"
-            onMouseMove={handleStageMove}
-            onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-            onClick={() => setLightboxIndex(selectedIndex)}
-            aria-label={`Zoom ${activeScreen.title} screenshot`}
+          <div
+            key={activeScreen.id}
             style={{
-              transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+              transform: `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
             }}
-            className="group relative z-10 w-full max-w-[330px] transition-transform duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="schooldb-page-enter relative z-10 w-full transition-transform duration-200 ease-out"
           >
-            <div
-              key={`${mode}-${activeScreen.src}`}
-              className="schooldb-page-enter relative overflow-hidden rounded-[2rem] border border-white/80 bg-white/60 p-2 shadow-[0_28px_70px_rgba(15,23,42,0.16)] backdrop-blur"
-            >
-              <Image
-                src={activeScreen.src}
-                alt={activeScreen.alt}
-                width={1187}
-                height={2513}
-                sizes="(max-width: 1024px) 78vw, 330px"
-                className="mx-auto h-auto max-h-[560px] w-full rounded-[1.5rem] object-contain"
-              />
-              <span className="pointer-events-none absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white opacity-0 backdrop-blur transition duration-200 group-hover:opacity-100">
-                <ZoomIn className="size-3.5" /> Zoom
-              </span>
-            </div>
-          </button>
+            <LivePhoneScreen screenId={activeScreen.id} />
+          </div>
 
-          <div className="relative z-10 mt-5 flex items-center gap-2">
-            {screens.map((screen, index) => (
-              <button
-                key={screen.title}
-                type="button"
-                onClick={() => setSelectedIndex(index)}
-                aria-label={`Show ${screen.title}`}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  index === selectedIndex
-                    ? "w-8 bg-[#4338ca]"
-                    : "w-2 bg-indigo-200 hover:bg-indigo-300"
-                }`}
-              />
-            ))}
+          <div className="relative z-10 mt-5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedIndex((selectedIndex - 1 + screens.length) % screens.length)
+              }
+              aria-label="Previous screen"
+              className="flex size-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <div className="flex items-center gap-2">
+              {screens.map((screen, index) => (
+                <button
+                  key={screen.id}
+                  type="button"
+                  onClick={() => setSelectedIndex(index)}
+                  aria-label={`Show ${screen.title}`}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    index === selectedIndex
+                      ? "w-8 bg-[#4338ca]"
+                      : "w-2 bg-indigo-200 hover:bg-indigo-300"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedIndex((selectedIndex + 1) % screens.length)}
+              aria-label="Next screen"
+              className="flex size-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+            >
+              <ChevronRight className="size-4" />
+            </button>
           </div>
         </div>
       </div>
-
-      {/* Fullscreen Lightbox */}
-      {lightboxScreen && lightboxIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxScreen.title}
-          onClick={() => setLightboxIndex(null)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="schooldb-page-enter relative flex max-h-[92vh] w-full max-w-2xl flex-col items-center rounded-3xl border border-white/10 bg-slate-900/95 p-4 text-white shadow-2xl sm:p-6"
-          >
-            <div className="flex w-full items-center justify-between gap-4 pb-3">
-              <div>
-                <p className="text-sm font-bold text-white">{lightboxScreen.title}</p>
-                {lightboxScreen.text && (
-                  <p className="text-xs text-slate-300">{lightboxScreen.text}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(null)}
-                aria-label="Close preview"
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-            <div className="relative flex w-full flex-1 items-center justify-center overflow-hidden">
-              {screens.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightboxIndex((lightboxIndex - 1 + screens.length) % screens.length)
-                  }
-                  aria-label="Previous screenshot"
-                  className="absolute left-1 z-10 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-              )}
-              <Image
-                src={lightboxScreen.src}
-                alt={lightboxScreen.alt}
-                width={1187}
-                height={2513}
-                className="max-h-[76vh] w-auto rounded-2xl object-contain"
-              />
-              {screens.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex((lightboxIndex + 1) % screens.length)}
-                  aria-label="Next screenshot"
-                  className="absolute right-1 z-10 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
-                >
-                  <ChevronRight className="size-5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

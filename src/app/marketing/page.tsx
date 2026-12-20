@@ -135,29 +135,25 @@ const trustProof = [
 
 const studentMobileScreens = [
   {
-    src: "/product-screenshots/student-overview.png",
-    alt: "SchoolDB Android student dashboard showing profile, attendance, homework, fee balance and notifications",
+    id: "student-overview",
     eyebrow: "A clear daily view",
     title: "Student overview",
     text: "Profile, attendance, homework, fee balance and school updates in one calm home screen.",
   },
   {
-    src: "/product-screenshots/student-attendance.png",
-    alt: "SchoolDB Android attendance screen with KPI cards and interactive monthly calendar",
+    id: "student-attendance",
     eyebrow: "Easy to understand",
     title: "Attendance calendar",
-    text: "Year-to-date attendance summary alongside a day-by-day monthly calendar and session status.",
+    text: "Year-to-date attendance summary alongside an interactive monthly calendar and session status.",
   },
   {
-    src: "/product-screenshots/student-results.png",
-    alt: "SchoolDB Android results screen with average score, best exam and grouped exam results",
+    id: "student-results",
     eyebrow: "Progress & report cards",
     title: "Results & PDF reports",
     text: "Track exam averages, subject-wise marks and download branded report cards directly on mobile.",
   },
   {
-    src: "/product-screenshots/student-homework.png",
-    alt: "SchoolDB Android homework screen showing assignments, subjects and due dates",
+    id: "student-homework",
     eyebrow: "Work stays visible",
     title: "Homework & deadlines",
     text: "Assignments, full instructions and due dates stay organised in a focused student workspace.",
@@ -166,15 +162,13 @@ const studentMobileScreens = [
 
 const adminMobileScreens = [
   {
-    src: "/product-screenshots/admin-command-center.png",
-    alt: "SchoolDB Android admin command centre showing active students, attendance, collections and quick actions",
+    id: "admin-command",
     eyebrow: "Live school oversight",
     title: "Command centre",
     text: "Active student count, today's attendance, fee collections and quick school actions in one screen.",
   },
   {
-    src: "/product-screenshots/admin-payments.png",
-    alt: "SchoolDB Android admin payment history with receipt lookup and fee collection records",
+    id: "admin-payments",
     eyebrow: "Finance on the move",
     title: "Payment history",
     text: "Search recent fee payments, verify INR receipts and review collection records instantly.",
