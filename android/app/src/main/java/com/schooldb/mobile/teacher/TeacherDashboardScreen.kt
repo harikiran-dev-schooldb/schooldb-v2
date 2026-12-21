@@ -393,7 +393,7 @@ private fun TeacherShell(
     }
 
     Scaffold(
-        containerColor = SchoolDbBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             SchoolDbBottomBar(
                 selectedTab = tab,
@@ -575,13 +575,15 @@ private fun TeacherMoreScreen(
     onOpenSupport: (() -> Unit)? = null,
 ) {
     Scaffold(
-        containerColor = SchoolDbBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             WorkspacePageHeader(
                 title = {
                     Column {
-                        Text("More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
-                        Text("Teaching tools & account", style = MaterialTheme.typography.labelMedium, color = SchoolDbSlate500)
+                        Text("More", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Text("Teaching tools & account", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 navigationIcon = {},
@@ -647,7 +649,7 @@ private fun TeacherMoreScreen(
                         Text(
                             text = "No additional teaching tools are enabled for this account.",
                             modifier = Modifier.fillMaxWidth().padding(18.dp),
-                            color = SchoolDbSlate500,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
                     }
@@ -877,7 +879,7 @@ private fun MoreMenuItem(icon: ImageVector, title: String, subtitle: String, onC
 @Composable
 private fun SchoolDbMenuDivider() {
     HorizontalDivider(
-        color = SchoolDbSlate100,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
     )
 }
 

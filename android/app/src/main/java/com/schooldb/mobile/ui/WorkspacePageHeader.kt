@@ -16,7 +16,7 @@ internal fun WorkspacePageHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
             Column {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
@@ -29,7 +29,7 @@ internal fun WorkspacePageHeader(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
             }
         }
         OfflineDataBanner()
