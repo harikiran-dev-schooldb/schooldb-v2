@@ -83,8 +83,8 @@ export function PickupManager({ data }: { data: OperationsData }) {
 
   return (
     <div className="pb-10">
-      <Card className="overflow-hidden rounded-[26px] border-slate-200/90 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.065)]">
-        <header className="border-b border-slate-200/80 bg-gradient-to-r from-white via-white to-indigo-50/35 px-5 py-5 sm:px-6">
+      <Card className="premium-card overflow-hidden">
+        <header className="border-b border-border/70 bg-primary/[0.025] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
@@ -95,7 +95,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
                 )}
               </div>
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-950">
+                <h2 className="text-base font-bold tracking-tight text-foreground">
                   {view === "create"
                     ? "Create pickup authorization"
                     : "Update pickup authorization"}
@@ -121,7 +121,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
           </div>
         </header>
 
-        <div className="grid border-b border-slate-200/80 bg-slate-50/55 sm:grid-cols-3">
+        <div className="grid border-b border-border/70 bg-muted/30 sm:grid-cols-3">
           <SummaryItem
             icon={ShieldCheck}
             label="Active passes"

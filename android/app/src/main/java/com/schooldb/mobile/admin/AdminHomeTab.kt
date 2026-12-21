@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.BadgeIndianRupee
@@ -125,30 +126,29 @@ internal fun AdminHomeTab(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item("overview") {
+        item("overview-header") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Surface(
-                            modifier = Modifier.size(42.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(38.dp),
+                            shape = RoundedCornerShape(11.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 0.11f else 0.22f),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                                Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Your school today", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Your school today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             val updated = dashboard.dataAsOf?.let(::dashboardTime)
                             Text(
                                 listOfNotNull(dashboard.academicYear ?: "No active academic year", updated).joinToString(" · "),
@@ -159,8 +159,19 @@ internal fun AdminHomeTab(
                             )
                         }
                     }
-                    if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)))
                     state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
+
+        item("overview-kpis") {
+            if (state.loading && dashboard.students == 0 && dashboard.collections == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AdminMetricSkeletonRow()
+                    if (allowed("fees")) AdminMetricSkeletonRow()
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (allowed("students")) {
                             DashboardValue(
@@ -227,7 +238,7 @@ internal fun AdminHomeTab(
             ) {
                 if (actions.isEmpty()) DashboardNote("All caught up — no items awaiting review.")
                 actions.forEachIndexed { index, action ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (index > 0) AdminInsetDivider()
                     AdminActionRow(action.icon, action.label, action.detail, accent = action.accent, onClick = action.open)
                 }
             }
@@ -306,7 +317,7 @@ internal fun AdminHomeTab(
         if (allowed("calendar") && dashboard.upcomingEvents.isNotEmpty()) item("calendar") {
             DashboardPanel("Coming up", "Calendar", { onSection("calendar") }) {
                 dashboard.upcomingEvents.take(3).forEachIndexed { index, event ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (index > 0) AdminInsetDivider()
                     AdminActionRow(Lucide.CalendarDays, event.title, shortDate(event.startDate)) { onSection("calendar") }
                 }
             }
@@ -314,7 +325,7 @@ internal fun AdminHomeTab(
         if (allowed("announcements") && dashboard.announcements.isNotEmpty()) item("announcements") {
             DashboardPanel("Announcements", "View all", onAnnouncements) {
                 dashboard.announcements.take(3).forEachIndexed { index, announcement ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (index > 0) AdminInsetDivider()
                     AdminActionRow(Lucide.Megaphone, announcement.title,
                         listOfNotNull("Unread".takeUnless { announcement.read }, announcement.target.takeIf { it.isNotBlank() })
                             .joinToString(" · "), onClick = onAnnouncements)
@@ -324,7 +335,7 @@ internal fun AdminHomeTab(
         if (allowed("queries") && dashboard.recentTickets.isNotEmpty()) item("recent-queries") {
             DashboardPanel("Recent queries", "View all", onQueries) {
                 dashboard.recentTickets.take(3).forEachIndexed { index, ticket ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (index > 0) AdminInsetDivider()
                     AdminActionRow(Lucide.MessageSquareText, ticket.subject,
                         "${ticket.number} · ${ticket.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)}") {
                         onTicket(ticket.id)
@@ -432,7 +443,10 @@ private fun DashboardValue(
                 }
                 Text(
                     value,
-                    style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall).copy(fontFeatureSettings = "tnum"),
+                    style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall).copy(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = if (mutedValue) 0.sp else (-0.5).sp,
+                    ),
                     fontWeight = FontWeight.ExtraBold,
                     color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
                     maxLines = 1,

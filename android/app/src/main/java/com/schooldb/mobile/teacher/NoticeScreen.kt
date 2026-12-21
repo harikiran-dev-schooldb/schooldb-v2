@@ -42,6 +42,7 @@ import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceListSkeletonCard
 import com.schooldb.mobile.ui.notifications.NotificationDayHeading
 import com.schooldb.mobile.ui.notifications.NotificationFilter
 import com.schooldb.mobile.ui.notifications.PremiumNotificationCard
@@ -87,10 +88,10 @@ fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
         },
     ) { padding ->
         when {
-            state.loading && state.items.isEmpty() -> Box(
-                Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            state.loading && state.items.isEmpty() -> Column(
+                Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { WorkspaceListSkeletonCard(rows = 5) }
 
             state.error != null && state.items.isEmpty() -> Box(
                 Modifier.fillMaxSize().padding(padding).padding(16.dp),
@@ -161,7 +162,6 @@ fun NoticeScreen(state: NoticeUiState, viewModel: NoticeViewModel) {
                         }
                     }
                 }
-                if (state.loading) item { CircularProgressIndicator(Modifier.size(24.dp)) }
             }
             }
         }

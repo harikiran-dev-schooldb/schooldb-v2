@@ -1,5 +1,11 @@
 package com.schooldb.mobile.admin
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,8 +13,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,6 +28,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
@@ -33,12 +45,101 @@ internal fun AdminCard(modifier: Modifier = Modifier, content: @Composable Colum
     com.schooldb.mobile.ui.WorkspacePanel(modifier = modifier, content = content)
 }
 
+/** Hairline inset divider aligned to text columns inside grouped list cards. */
+@Composable
+internal fun AdminInsetDivider(startIndent: Dp = 66.dp, endIndent: Dp = 16.dp) {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = startIndent, end = endIndent),
+        thickness = 0.75.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+    )
+}
+
+/** Animated shimmer brush for calm skeleton loading placeholders. */
+@Composable
+internal fun rememberAdminShimmerBrush(): Brush {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.45f)
+    val highlight = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.92f else 0.78f)
+    val transition = rememberInfiniteTransition(label = "adminShimmer")
+    val translateX by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1150, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "adminShimmerX",
+    )
+    return Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(translateX - 300f, 0f),
+        end = Offset(translateX, 180f),
+    )
+}
+
+@Composable
+internal fun AdminMetricSkeletonRow(modifier: Modifier = Modifier) {
+    val brush = rememberAdminShimmerBrush()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(2) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(brush))
+                        Box(Modifier.width(72.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+                    }
+                    Box(Modifier.width(96.dp).height(24.dp).clip(RoundedCornerShape(8.dp)).background(brush))
+                    Box(Modifier.width(110.dp).height(11.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AdminListSkeletonCard(rows: Int = 4, modifier: Modifier = Modifier) {
+    val brush = rememberAdminShimmerBrush()
+    AdminCard(modifier.fillMaxWidth()) {
+        repeat(rows) { index ->
+            if (index > 0) AdminInsetDivider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(brush))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(0.62f).height(13.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+                    Box(Modifier.fillMaxWidth(0.42f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                }
+                Box(Modifier.width(56.dp).height(16.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun AdminHeading(title: String, description: String? = null, modifier: Modifier = Modifier, divider: Boolean = false) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        if (!description.isNullOrBlank()) Text(description, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        if (!description.isNullOrBlank()) {
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (divider) Spacer(Modifier.height(4.dp))
     }
 }
@@ -53,7 +154,7 @@ internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: B
         else -> colors.primary
     }
     Surface(modifier, shape = RoundedCornerShape(7.dp), color = tone.copy(alpha = .09f), contentColor = tone) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -79,21 +180,49 @@ internal fun AdminActionRow(
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val containerColor = if (accent == MaterialTheme.colorScheme.primary) MaterialTheme.colorScheme.primaryContainer
-        else accent.copy(alpha = 0.12f)
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        onClick()
-    }.heightIn(min = 72.dp)
-        .padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(12.dp), color = containerColor) {
-            Icon(icon, null, Modifier.padding(11.dp).size(20.dp), tint = accent)
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val containerColor = accent.copy(alpha = if (isLight) 0.11f else 0.22f)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .heightIn(min = 66.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(modifier = Modifier.size(38.dp), shape = RoundedCornerShape(11.dp), color = containerColor) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(18.dp), tint = accent)
+            }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (description.isNotBlank()) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Icon(Lucide.ArrowRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            Lucide.ArrowRight,
+            null,
+            Modifier.size(15.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+        )
     }
 }
 

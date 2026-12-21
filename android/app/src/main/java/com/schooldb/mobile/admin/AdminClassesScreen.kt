@@ -253,7 +253,9 @@ internal fun AdminClassesScreen(
                 }
             }
 
-            if (loading) {
+            if (loading && classes.isEmpty()) {
+                item { AdminListSkeletonCard(rows = 5) }
+            } else if (loading) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
             }
 

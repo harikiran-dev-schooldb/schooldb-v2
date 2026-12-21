@@ -63,6 +63,7 @@ import com.schooldb.mobile.preferences.AppPreferences
 import com.schooldb.mobile.preferences.StartTabPreference
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceInsetDivider
 import com.schooldb.mobile.ui.WorkspacePageHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -282,7 +283,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 private fun SettingsIconTile(icon: ImageVector, accent: Color) {
     Surface(
         modifier = Modifier.size(38.dp),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(11.dp),
         color = accent.copy(alpha = 0.11f),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -341,10 +342,7 @@ private fun ToggleRow(
 
 @Composable
 private fun SettingsDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 65.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-    )
+    WorkspaceInsetDivider(startIndent = 65.dp)
 }
 
 @Composable

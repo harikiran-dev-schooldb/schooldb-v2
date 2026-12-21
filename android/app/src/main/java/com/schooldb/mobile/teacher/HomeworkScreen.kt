@@ -59,6 +59,7 @@ import com.schooldb.mobile.ui.RequiredFieldLabel
 import com.schooldb.mobile.ui.SchoolDateField
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceListSkeletonCard
 import com.schooldb.mobile.ui.WorkspacePageHeader
 import com.schooldb.mobile.ui.rememberProtectedFormBack
 import java.time.LocalDate
@@ -139,10 +140,10 @@ private fun HomeworkListScreen(
         },
     ) { padding ->
         when {
-            state.loading && state.items.isEmpty() -> Box(
-                Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            state.loading && state.items.isEmpty() -> Column(
+                Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { WorkspaceListSkeletonCard(rows = 4) }
 
             state.error != null && state.items.isEmpty() -> Box(
                 Modifier.fillMaxSize().padding(padding).padding(16.dp),
@@ -186,7 +187,6 @@ private fun HomeworkListScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (state.loading) item { CircularProgressIndicator(Modifier.size(24.dp)) }
                 state.error?.let { message -> item { InfoCard("Update failed", message) } }
                 item {
                     Button(

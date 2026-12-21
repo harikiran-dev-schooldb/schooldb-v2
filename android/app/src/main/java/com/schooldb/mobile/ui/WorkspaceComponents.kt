@@ -1,5 +1,11 @@
 package com.schooldb.mobile.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,8 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -34,7 +44,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun WorkspaceCard(
@@ -150,7 +162,10 @@ internal fun WorkspaceMetric(
                 }
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = (-0.5).sp,
+                    ),
                     fontWeight = FontWeight.ExtraBold,
                     color = colors.onSurface,
                     maxLines = 1,
@@ -193,6 +208,83 @@ internal fun WorkspaceActionRow(icon: ImageVector, title: String, description: S
 }
 
 @Composable
+internal fun WorkspaceInsetDivider(startIndent: Dp = 66.dp, endIndent: Dp = 16.dp) {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = startIndent, end = endIndent),
+        thickness = 0.75.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+    )
+}
+
+@Composable
+internal fun rememberWorkspaceShimmerBrush(): Brush {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val base = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.55f else 0.45f)
+    val highlight = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isLight) 0.92f else 0.78f)
+    val transition = rememberInfiniteTransition(label = "workspaceShimmer")
+    val translateX by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1150, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "workspaceShimmerX",
+    )
+    return Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(translateX - 300f, 0f),
+        end = Offset(translateX, 180f),
+    )
+}
+
+@Composable
+internal fun WorkspaceMetricSkeletonRow(modifier: Modifier = Modifier) {
+    val brush = rememberWorkspaceShimmerBrush()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(2) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(brush))
+                        Box(Modifier.width(72.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+                    }
+                    Box(Modifier.width(96.dp).height(24.dp).clip(RoundedCornerShape(8.dp)).background(brush))
+                    Box(Modifier.width(110.dp).height(11.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WorkspaceListSkeletonCard(rows: Int = 4, modifier: Modifier = Modifier) {
+    val brush = rememberWorkspaceShimmerBrush()
+    WorkspacePanel(modifier.fillMaxWidth()) {
+        repeat(rows) { index ->
+            if (index > 0) WorkspaceInsetDivider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(brush))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(0.62f).height(13.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+                    Box(Modifier.fillMaxWidth(0.42f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(brush))
+                }
+                Box(Modifier.width(56.dp).height(16.dp).clip(RoundedCornerShape(6.dp)).background(brush))
+            }
+        }
+    }
+}
+
+@Composable
 private fun WorkspaceIcon(
     icon: ImageVector,
     modifier: Modifier = Modifier,
@@ -200,12 +292,12 @@ private fun WorkspaceIcon(
 ) {
     Surface(
         modifier = modifier.size(38.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(11.dp),
         color = accent.copy(alpha = 0.10f),
         contentColor = accent,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }

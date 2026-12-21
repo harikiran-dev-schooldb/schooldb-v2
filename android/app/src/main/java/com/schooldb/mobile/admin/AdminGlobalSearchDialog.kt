@@ -1,6 +1,7 @@
 package com.schooldb.mobile.admin
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ internal fun AdminGlobalSearchDialog(
     onSelect: (String, String, String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptic = LocalHapticFeedback.current
     var query by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var error by remember { mutableStateOf("") }
@@ -172,7 +175,10 @@ internal fun AdminGlobalSearchDialog(
                     categories.forEach { kind ->
                         WorkspaceFilterChip(
                             selected = category == kind,
-                            onClick = { category = kind },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                category = kind
+                            },
                             label = { Text(kind, style = MaterialTheme.typography.labelMedium) },
                         )
                     }
@@ -182,10 +188,7 @@ internal fun AdminGlobalSearchDialog(
             val visibleItems = items.filter { category == "All" || it.optString("type") == category }
 
             if (busy) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
+                AdminListSkeletonCard(rows = 3)
             }
 
             if (error.isNotBlank()) {
@@ -237,66 +240,66 @@ internal fun AdminGlobalSearchDialog(
                 )
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(visibleItems, key = { it.optString("type") + ":" + it.optString("id") }) { item ->
-                        val type = item.optString("type")
-                        val (badgeIcon, badgeColor) = when (type) {
-                            "Student" -> Lucide.GraduationCap to MaterialTheme.colorScheme.primary
-                            "Admission" -> Lucide.UserPlus to Color(0xFF059669)
-                            else -> Lucide.LifeBuoy to Color(0xFFD97706)
-                        }
-                        Surface(
-                            onClick = {
-                                onSelect(
-                                    type,
-                                    item.optString("id"),
-                                    if (type == "Admission") item.optString("description").substringBefore(" · ")
-                                    else item.optString("title"),
-                                )
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Surface(
-                                    modifier = Modifier.size(40.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = badgeColor.copy(alpha = 0.12f),
-                                    contentColor = badgeColor,
+                    item("search-results") {
+                        AdminCard(Modifier.fillMaxWidth()) {
+                            visibleItems.forEachIndexed { index, item ->
+                                if (index > 0) AdminInsetDivider(startIndent = 64.dp, endIndent = 14.dp)
+                                val type = item.optString("type")
+                                val (badgeIcon, badgeColor) = when (type) {
+                                    "Student" -> Lucide.GraduationCap to MaterialTheme.colorScheme.primary
+                                    "Admission" -> Lucide.UserPlus to Color(0xFF059669)
+                                    else -> Lucide.LifeBuoy to Color(0xFFD97706)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelect(
+                                                type,
+                                                item.optString("id"),
+                                                if (type == "Admission") item.optString("description").substringBefore(" · ")
+                                                else item.optString("title"),
+                                            )
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(badgeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Surface(
+                                        modifier = Modifier.size(38.dp),
+                                        shape = RoundedCornerShape(11.dp),
+                                        color = badgeColor.copy(alpha = 0.12f),
+                                        contentColor = badgeColor,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(badgeIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        }
                                     }
-                                }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        item.optString("title"),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            item.optString("title"),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            "$type · ${item.optString("description")}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Icon(
+                                        Lucide.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                        modifier = Modifier.size(16.dp),
                                     )
-                                    Text(
-                                        "$type · ${item.optString("description")}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
                                 }
-                                Icon(
-                                    Lucide.ChevronRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
                             }
                         }
                     }

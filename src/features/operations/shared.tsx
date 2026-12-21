@@ -373,23 +373,23 @@ export function MetricCard({
     rose: "bg-rose-50 text-rose-700",
   };
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-2 text-2xl font-black tracking-tight">{value}</p>
-        </div>
+    <div className="premium-card min-w-0 px-4 py-3.5">
+      <div className="flex items-center gap-3">
         <div
           className={cn(
-            "flex size-11 items-center justify-center rounded-xl",
+            "flex size-9 shrink-0 items-center justify-center rounded-xl",
             tones[tone],
           )}
         >
-          <Icon className="size-5" />
+          <Icon className="size-4.5" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+          <p className="mt-0.5 break-words text-xl font-bold leading-tight tracking-tight tabular-nums">{value}</p>
         </div>
       </div>
       {detail ? (
-        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+        <p className="mt-2 text-xs leading-4 text-muted-foreground">
           {detail}
         </p>
       ) : null}

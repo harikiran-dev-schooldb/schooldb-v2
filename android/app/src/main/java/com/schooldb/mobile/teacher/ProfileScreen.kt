@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +61,10 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.User
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceInsetDivider
+import com.schooldb.mobile.ui.WorkspaceListSkeletonCard
+import com.schooldb.mobile.ui.WorkspaceMetric
+import com.schooldb.mobile.ui.WorkspaceMetricSkeletonRow
 import com.schooldb.mobile.ui.WorkspacePageHeader
 
 private val ProfileIndigo: Color
@@ -112,10 +117,13 @@ fun ProfileScreen(
         },
     ) { padding ->
         when {
-            state.loading && state.profile == null -> Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            state.loading && state.profile == null -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                WorkspaceMetricSkeletonRow()
+                WorkspaceListSkeletonCard(rows = 5)
+            }
 
             state.error != null && state.profile == null -> ProfileError(
                 message = state.error.orEmpty(),
@@ -141,22 +149,24 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ProfileStat(
-                    value = profile.classCount.toString(),
+                WorkspaceMetric(
                     label = "Classes",
+                    value = profile.classCount.toString(),
+                    description = "Assigned sections",
                     icon = Icons.Outlined.Groups,
                     accent = Color(0xFF4F46E5),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f),
                 )
-                ProfileStat(
-                    value = profile.subjectCount.toString(),
+                WorkspaceMetric(
                     label = "Subjects",
+                    value = profile.subjectCount.toString(),
+                    description = "Active subjects",
                     icon = Icons.Outlined.School,
                     accent = Color(0xFF059669),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -204,11 +214,13 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
         if (profile.allocations.isEmpty()) {
             item { ProfileEmptyCard("No active teaching allocations are linked to this profile.") }
         } else {
-            items(
-                items = profile.allocations,
-                key = { "${it.className}:${it.sectionName}:${it.subjectName}" },
-            ) { allocation ->
-                AllocationCard(allocation)
+            item("allocations-group") {
+                WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
+                    profile.allocations.forEachIndexed { index, allocation ->
+                        if (index > 0) WorkspaceInsetDivider(startIndent = 64.dp, endIndent = 16.dp)
+                        AllocationRow(allocation)
+                    }
+                }
             }
         }
     }
@@ -216,106 +228,87 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
 
 @Composable
 private fun ProfileHero(profile: TeacherProfile) {
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    val accent = colors.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF4F46E5), Color(0xFF3730A3)),
+                    Brush.verticalGradient(
+                        listOf(
+                            accent.copy(alpha = if (isLight) 0.055f else 0.14f),
+                            Color.Transparent,
+                        ),
                     ),
-                )
-                .padding(20.dp),
+                ),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
+                        ),
+                    ),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    modifier = Modifier.size(68.dp),
+                    modifier = Modifier.size(60.dp),
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f),
-                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.35f)),
+                    color = accent.copy(alpha = if (isLight) 0.12f else 0.24f),
+                    border = BorderStroke(1.5.dp, accent.copy(alpha = if (isLight) 0.28f else 0.42f)),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             profile.fullName.initials(),
-                            fontSize = 23.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = accent,
                         )
                     }
                 }
-                Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         profile.fullName,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = colors.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(7.dp),
+                        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
                     ) {
                         Text(
                             profile.designation ?: "Teacher",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            color = accent,
                         )
                     }
                     Text(
                         profile.schoolName,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.78f),
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileStat(
-    value: String,
-    label: String,
-    icon: ImageVector,
-    accent: Color,
-    modifier: Modifier,
-) {
-    WorkspaceCard(modifier = modifier) {
-        Row(
-            Modifier.fillMaxWidth().padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(11.dp),
-                color = accent.copy(alpha = 0.11f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-                }
-            }
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Bold,
-                    color = ProfileSlate900,
-                )
-                Text(label, style = MaterialTheme.typography.labelSmall, color = ProfileSlate500)
             }
         }
     }
@@ -351,39 +344,41 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
                 }
             }
             if (index < rows.lastIndex) {
-                HorizontalDivider(modifier = Modifier.padding(start = 64.dp), color = ProfileSlate200.copy(alpha = 0.7f))
+                WorkspaceInsetDivider(startIndent = 64.dp, endIndent = 16.dp)
             }
         }
     }
 }
 
 @Composable
-private fun AllocationCard(allocation: ProfileAllocation) {
+private fun AllocationRow(allocation: ProfileAllocation) {
     val accent = Color(0xFF2563EB)
-    WorkspaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(11.dp),
-                color = accent.copy(alpha = 0.11f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.School, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-                }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            modifier = Modifier.size(38.dp),
+            shape = RoundedCornerShape(11.dp),
+            color = accent.copy(alpha = 0.11f),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.School, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(
-                    allocation.subjectName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ProfileSlate900,
-                )
-                Text(
-                    "${allocation.className} · Section ${allocation.sectionName}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ProfileSlate500,
-                )
-            }
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                allocation.subjectName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = ProfileSlate900,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${allocation.className} · Section ${allocation.sectionName}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ProfileSlate500,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

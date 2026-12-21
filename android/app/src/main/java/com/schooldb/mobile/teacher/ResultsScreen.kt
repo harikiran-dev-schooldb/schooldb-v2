@@ -61,6 +61,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.WorkspaceCard
 import com.schooldb.mobile.ui.WorkspaceFilterChip
+import com.schooldb.mobile.ui.WorkspaceListSkeletonCard
 import com.schooldb.mobile.ui.WorkspacePageHeader
 
 private val ResultsIndigo: Color
@@ -152,10 +153,10 @@ private fun ResultsScheduleList(
         },
     ) { padding ->
         when {
-            state.loading && state.schedules.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            state.loading && state.schedules.isEmpty() -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) { WorkspaceListSkeletonCard(rows = 4) }
 
             state.error != null && state.schedules.isEmpty() -> ResultsError(
                 message = state.error,
@@ -173,9 +174,6 @@ private fun ResultsScheduleList(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (state.loading) {
-                    item { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
-                }
                 if (state.error != null) {
                     item { ResultsInfoCard("Update failed", state.error) }
                 }
@@ -339,8 +337,11 @@ private fun MarksEntryScreen(
         },
     ) { padding ->
         if (state.loading) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Column(
+                Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                WorkspaceListSkeletonCard(rows = 5)
             }
             return@Scaffold
         }
@@ -392,7 +393,7 @@ private fun MarksEntryScreen(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }

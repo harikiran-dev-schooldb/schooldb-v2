@@ -4,10 +4,10 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -388,7 +388,9 @@ internal fun AdminPaymentHistoryScreen(
                 }
             }
 
-            if (loading) {
+            if (loading && payments.isEmpty()) {
+                item { AdminListSkeletonCard(rows = 5) }
+            } else if (loading) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
             }
 
@@ -464,15 +466,22 @@ internal fun AdminPaymentHistoryScreen(
                 }
             }
 
-            // 6. Receipt Cards
-            items(payments, key = { it.id }) { receipt ->
-                PaymentReceiptCard(
-                    item = receipt,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onReceipt(receipt.id)
-                    },
-                )
+            // 6. Grouped Receipt List
+            if (payments.isNotEmpty()) {
+                item("receipts-list") {
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        payments.forEachIndexed { index, receipt ->
+                            if (index > 0) AdminInsetDivider(startIndent = 64.dp, endIndent = 14.dp)
+                            PaymentReceiptCard(
+                                item = receipt,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onReceipt(receipt.id)
+                                },
+                            )
+                        }
+                    }
+                }
             }
 
             // 7. Pagination Footer
@@ -517,15 +526,13 @@ private fun PaymentReceiptCard(
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val classTag = listOf(item.className, item.sectionName).filter { it.isNotBlank() }.joinToString(" · ")
 
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

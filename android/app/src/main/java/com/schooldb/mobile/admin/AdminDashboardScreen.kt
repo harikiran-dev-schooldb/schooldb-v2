@@ -1061,31 +1061,14 @@ private fun PremiumIconButton(
 
 @Composable
 private fun AdminDashboardSkeleton(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "dashboard-skeleton")
-    val pulse by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.82f,
-        animationSpec = infiniteRepeatable(tween(850), repeatMode = RepeatMode.Reverse),
-        label = "dashboard-skeleton-pulse",
-    )
-    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(20.dp)).background(fill))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(14.dp)).background(fill))
-                    Box(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(14.dp)).background(fill))
-                }
-                Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(fill))
-            }
-        }
-        item { Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
-        item { Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
+        item { AdminMetricSkeletonRow() }
+        item { AdminMetricSkeletonRow() }
+        item { AdminListSkeletonCard(rows = 4) }
     }
 }
 
@@ -1651,7 +1634,7 @@ private fun MoreTab(
                     }
                     AdminCard(Modifier.fillMaxWidth()) {
                         operationEntries.forEachIndexed { index, tool ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                            if (index > 0) AdminInsetDivider(startIndent = 62.dp, endIndent = 14.dp)
                             val accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary
                             val badge = badges[tool.destination]
                             Row(
@@ -1757,10 +1740,7 @@ private fun AdminToolGroup(
         }
         AdminCard(Modifier.fillMaxWidth()) {
             tools.forEachIndexed { index, tool ->
-                if (index > 0) HorizontalDivider(
-                    Modifier.padding(horizontal = 14.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                )
+                if (index > 0) AdminInsetDivider(startIndent = 62.dp, endIndent = 14.dp)
                 val accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary
                 val badge = badges[tool.destination]
                 Row(
@@ -1844,7 +1824,16 @@ private fun StaffToolsTab(
                 "Only tools allowed for this account are shown",
             )
         }
-        items(tools, key = { it.destination }) { tool -> WideAdminTool(tool, onSection) }
+        if (tools.isNotEmpty()) item("staff-tools-list") {
+            AdminCard(Modifier.fillMaxWidth()) {
+                tools.forEachIndexed { index, tool ->
+                    if (index > 0) AdminInsetDivider()
+                    AdminActionRow(tool.icon, tool.label, tool.description, accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary) {
+                        onSection(tool.destination)
+                    }
+                }
+            }
+        }
         if (tools.isEmpty()) item {
             EmptyHomeCard("No mobile modules assigned", "Ask a school administrator to review this account’s module permissions.")
         }

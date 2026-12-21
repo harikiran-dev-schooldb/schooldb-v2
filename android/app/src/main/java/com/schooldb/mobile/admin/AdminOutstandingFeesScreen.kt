@@ -3,10 +3,10 @@ package com.schooldb.mobile.admin
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -447,7 +447,10 @@ internal fun AdminOutstandingFeesScreen(
                 }
             }
 
-            if (loading) {
+            val isEmpty = if (viewMode == "STUDENT") students.isEmpty() else installments.isEmpty()
+            if (loading && isEmpty) {
+                item { AdminListSkeletonCard(rows = 5) }
+            } else if (loading) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
             }
 
@@ -463,7 +466,6 @@ internal fun AdminOutstandingFeesScreen(
             }
 
             // 5. Empty State
-            val isEmpty = if (viewMode == "STUDENT") students.isEmpty() else installments.isEmpty()
             if (!loading && error == null && isEmpty) {
                 item {
                     AdminCard(Modifier.fillMaxWidth()) {
@@ -480,32 +482,40 @@ internal fun AdminOutstandingFeesScreen(
                 }
             }
 
-            // 6. Rows (Grouped by Student OR Individual Installments)
-            if (viewMode == "STUDENT") {
-                items(students, key = { it.studentId }) { item ->
-                    OutstandingStudentCard(
-                        item = item,
-                        clickable = canOpenStudents,
-                        onClick = {
-                            if (canOpenStudents) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onStudent(item.studentId)
+            // 6. Grouped List Container (Student OR Installments)
+            if (!isEmpty) {
+                item("outstanding-list") {
+                    AdminCard(Modifier.fillMaxWidth()) {
+                        if (viewMode == "STUDENT") {
+                            students.forEachIndexed { index, item ->
+                                if (index > 0) AdminInsetDivider(startIndent = 64.dp, endIndent = 14.dp)
+                                OutstandingStudentCard(
+                                    item = item,
+                                    clickable = canOpenStudents,
+                                    onClick = {
+                                        if (canOpenStudents) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onStudent(item.studentId)
+                                        }
+                                    },
+                                )
                             }
-                        },
-                    )
-                }
-            } else {
-                items(installments, key = { it.id }) { item ->
-                    OutstandingInstallmentCard(
-                        item = item,
-                        clickable = canOpenStudents,
-                        onClick = {
-                            if (canOpenStudents) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onStudent(item.studentId)
+                        } else {
+                            installments.forEachIndexed { index, item ->
+                                if (index > 0) AdminInsetDivider(startIndent = 14.dp, endIndent = 14.dp)
+                                OutstandingInstallmentCard(
+                                    item = item,
+                                    clickable = canOpenStudents,
+                                    onClick = {
+                                        if (canOpenStudents) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onStudent(item.studentId)
+                                        }
+                                    },
+                                )
                             }
-                        },
-                    )
+                        }
+                    }
                 }
             }
 
@@ -554,15 +564,12 @@ private fun OutstandingStudentCard(
     val initials = item.studentName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercaseChar().toString() }.ifBlank { "S" }
 
-    Surface(
-        onClick = onClick,
-        enabled = clickable,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -688,16 +695,13 @@ private fun OutstandingInstallmentCard(
     val isOverdue = item.overdueDays > 0
     val accent = if (isOverdue) Color(0xFFDC2626) else Color(0xFFD97706)
 
-    Surface(
-        onClick = onClick,
-        enabled = clickable,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

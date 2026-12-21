@@ -355,7 +355,6 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
                         }
                     }
 
-                    if (state.loading) item { CircularProgressIndicator() }
                     state.error?.let { message -> item {
                         Text(message, color = MaterialTheme.colorScheme.error)
                     } }
@@ -367,24 +366,10 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
 
 @Composable
 private fun AdminNotificationsSkeleton(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "notifications-skeleton")
-    val pulse by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.82f,
-        animationSpec = infiniteRepeatable(tween(850), repeatMode = RepeatMode.Reverse),
-        label = "notifications-skeleton-pulse",
-    )
-    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(3) { Box(Modifier.size(width = 88.dp, height = 34.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(fill)) }
-            }
-        }
-        items(5) {
-            Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp)).background(fill))
-        }
+    Column(
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AdminListSkeletonCard(rows = 5)
     }
 }

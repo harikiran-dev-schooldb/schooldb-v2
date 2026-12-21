@@ -196,8 +196,8 @@ private fun ExamField(label: String, value: String, onChange: (String) -> Unit) 
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedBorderColor = AdminWebIndigo,
-            unfocusedBorderColor = AdminWebBorder,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         ),
     )
 }

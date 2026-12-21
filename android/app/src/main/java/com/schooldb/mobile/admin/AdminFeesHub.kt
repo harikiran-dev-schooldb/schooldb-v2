@@ -282,7 +282,12 @@ internal fun AdminFeesHub(
         }
 
         if (loading && payload == null) {
-            item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AdminMetricSkeletonRow()
+                    AdminListSkeletonCard(rows = 3)
+                }
+            }
         }
 
         // 1. Hero Collection Position Card
@@ -342,7 +347,10 @@ internal fun AdminFeesHub(
                             ) {
                                 Text(
                                     formatFeeWhole(payload!!.totalPaid),
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontFeatureSettings = "tnum",
+                                        letterSpacing = (-0.5).sp,
+                                    ),
                                     fontWeight = FontWeight.ExtraBold,
                                 )
                                 Text(
@@ -379,6 +387,10 @@ internal fun AdminFeesHub(
                             )
                         }
 
+                        HorizontalDivider(
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                        )
                         // Outstanding & Pending strip inside hero
                         Row(
                             Modifier.fillMaxWidth(),
@@ -574,7 +586,7 @@ internal fun AdminFeesHub(
                     accent = Color(0xFF4F46E5),
                     onClick = { onPayments(payload?.academicYearId ?: selectedYearId) },
                 )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                AdminInsetDivider()
                 FeeActionRowWithPill(
                     icon = Lucide.ReceiptIndianRupee,
                     title = "Outstanding fees",
@@ -612,7 +624,7 @@ internal fun AdminFeesHub(
                 AdminCard(Modifier.fillMaxWidth()) {
                     receipts.forEachIndexed { index, receipt ->
                         if (index > 0) {
-                            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            AdminInsetDivider(startIndent = 60.dp, endIndent = 14.dp)
                         }
                         val modeColor = paymentModeAccent(receipt.paymentMode)
                         val classLabel = listOf(receipt.className, receipt.sectionName)

@@ -204,7 +204,7 @@ export default async function StaffUsersPage({ params }: Props) {
   const latestObservedVersion = observedVersions[0] ?? null;
 
   return (
-    <div className="schooldb-page-enter space-y-7 pb-12">
+    <div className="schooldb-page-enter space-y-4 pb-8 sm:space-y-5">
       <PageHeader
         eyebrow="Identity & access"
         title="User Accounts"
@@ -217,7 +217,7 @@ export default async function StaffUsersPage({ params }: Props) {
         }
       />
 
-      <section aria-label="Account analytics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="Account analytics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <AnalyticsCard icon={UsersRound} label="Total users" value={rows.length} detail="Staff accounts" />
         <AnalyticsCard icon={UserCheck} label="Signed in" value={signedIn ?? "—"} detail="At least once" tone="emerald" />
         <AnalyticsCard icon={UserMinus} label="Never signed in" value={neverSignedIn ?? "—"} detail="Need onboarding" tone="amber" />
@@ -225,8 +225,8 @@ export default async function StaffUsersPage({ params }: Props) {
         <AnalyticsCard icon={Smartphone} label="Android users" value={androidUserIds.size} detail={`${androidDevices.length} registered device${androidDevices.length === 1 ? "" : "s"}`} tone="blue" />
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-        <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
+      <section className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <div className="premium-card overflow-hidden">
           <div className="flex items-center justify-between gap-4 border-b border-border/70 px-5 py-5 md:px-6">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"><Clock3 className="size-4.5" /></div>
@@ -239,7 +239,7 @@ export default async function StaffUsersPage({ params }: Props) {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
+        <div className="premium-card overflow-hidden">
           <div className="border-b border-border/70 px-5 py-5 md:px-6">
             <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300"><Smartphone className="size-4.5" /></div><div><h2 className="font-bold tracking-tight">Android adoption</h2><p className="mt-0.5 text-xs text-muted-foreground">Signed-in app registrations</p></div></div>
           </div>
@@ -252,7 +252,7 @@ export default async function StaffUsersPage({ params }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="adoption-insights" className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
+      <section aria-labelledby="adoption-insights" className="premium-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 px-5 py-5 md:px-7">
           <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><BarChart3 className="size-4.5" /></div><div><h2 id="adoption-insights" className="font-bold tracking-tight">User adoption insights</h2><p className="mt-0.5 text-xs text-muted-foreground">Current activity, role coverage, and app-version snapshot</p></div></div>
           <div className="flex flex-wrap gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/[0.08] px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300"><Smartphone className="size-3.5" />{androidUserIds.size} Android</span><span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/[0.08] px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300"><Globe2 className="size-3.5" />{webUserIds.size} Web push</span></div>
@@ -287,7 +287,7 @@ export default async function StaffUsersPage({ params }: Props) {
 
       {["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role) && <StaffAccessHealth records={rows} />}
 
-      <section className="overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_20px_55px_-35px_rgba(15,23,42,0.35)]">
+      <section className="premium-card overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-border/70 bg-gradient-to-r from-card via-card to-indigo-500/[0.04] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7 md:py-6">
           <div className="flex items-center gap-3">
             <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-inset ring-indigo-500/10 dark:text-indigo-300">
@@ -343,15 +343,15 @@ function AnalyticsCard({
   };
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-4">
+    <div className="premium-card min-w-0 p-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{label}</p>
-          <p className="mt-2 text-3xl font-black tracking-tight text-foreground tabular-nums">{value}</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{value}</p>
           <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
         </div>
-        <div className={`flex size-10 items-center justify-center rounded-xl ${tones[tone]}`}>
-          <Icon className="size-4.5" strokeWidth={2} />
+        <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>
+          <Icon className="size-4" strokeWidth={2} />
         </div>
       </div>
     </div>

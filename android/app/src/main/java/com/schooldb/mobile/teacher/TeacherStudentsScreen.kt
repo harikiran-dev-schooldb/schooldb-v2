@@ -56,6 +56,7 @@ import com.schooldb.mobile.privacy.ProtectedContactPanel
 import com.schooldb.mobile.ui.SchoolDbHeaderAction
 import com.schooldb.mobile.ui.StudentAvatar
 import com.schooldb.mobile.ui.WorkspaceCard
+import com.schooldb.mobile.ui.WorkspaceInsetDivider
 import com.schooldb.mobile.ui.WorkspacePageHeader
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -453,11 +454,11 @@ private fun StudentDetailSheet(
             WorkspaceCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StudentDetailRow("Admission number", student.admissionNo.ifBlank { "Not available" })
-                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    WorkspaceInsetDivider(startIndent = 0.dp)
                     StudentDetailRow("Roll number", student.rollNo?.toString() ?: "Not assigned")
-                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    WorkspaceInsetDivider(startIndent = 0.dp)
                     StudentDetailRow("Date of birth", student.dateOfBirth?.let(::formatBirthDate) ?: "Not available")
-                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    WorkspaceInsetDivider(startIndent = 0.dp)
                     if (student.contactPrivacyPreview) {
                         Box(Modifier.padding(vertical = 8.dp)) {
                             ProtectedContactPanel(student.studentId, compact = true)
@@ -465,9 +466,9 @@ private fun StudentDetailSheet(
                     } else {
                         StudentDetailRow("Mobile number", student.mobileNumber ?: "Not available")
                     }
-                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    WorkspaceInsetDivider(startIndent = 0.dp)
                     StudentDetailRow("Parent / guardian", student.parentName ?: "Not available")
-                    HorizontalDivider(color = StudentsSlate200.copy(alpha = 0.7f))
+                    WorkspaceInsetDivider(startIndent = 0.dp)
                     StudentDetailRow(
                         "Class & section",
                         group?.let { "${it.className} · ${it.sectionName}" } ?: "Not available",

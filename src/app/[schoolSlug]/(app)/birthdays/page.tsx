@@ -81,25 +81,25 @@ function StudentCard({
 
   return (
     <Link href={`students/${student.id}`} className="group block h-full">
-      <Card className="h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-indigo-200 group-hover:shadow-[0_14px_32px_rgba(79,70,229,0.10)]">
-        <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+      <Card className="premium-card h-full overflow-hidden transition-colors group-hover:border-primary/30">
+        <CardContent className="flex items-center gap-3 p-4">
           {student.imageUrl ? (
             // URLs can come from each school's configured image provider.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={student.imageUrl}
               alt=""
-              className="size-14 rounded-2xl object-cover ring-1 ring-slate-200"
+              className="size-11 shrink-0 rounded-xl object-cover ring-1 ring-border"
             />
           ) : (
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-100 text-xl font-bold text-indigo-700 ring-1 ring-indigo-100">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-base font-bold text-primary">
               {student.fullName?.charAt(0) || "S"}
             </div>
           )}
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <p className="truncate font-bold tracking-tight text-slate-900">
+              <p className="truncate font-bold tracking-tight text-foreground">
                 {student.fullName || "Unnamed Student"}
               </p>
               {showDate && (
@@ -221,8 +221,9 @@ export default function BirthdaysPage() {
   }
 
   return (
-    <div className="space-y-4 p-4 pb-10 sm:p-6">
+    <div className="schooldb-page-enter space-y-4 pb-8 sm:space-y-5">
       <PageHeader
+        eyebrow="Student life"
         title="Birthdays"
         description={
           loading
@@ -231,42 +232,42 @@ export default function BirthdaysPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="rounded-2xl border border-violet-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-          <CardContent className="flex items-center justify-between p-5">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card className="premium-card">
+          <CardContent className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Today</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{loading ? "—" : data.birthdays.length}</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.birthdays.length}</p>
               <p className="mt-1 text-xs text-slate-500">Celebrating today</p>
             </div>
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 ring-1 ring-violet-100">
-              <Cake className="size-5" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Cake className="size-4.5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border border-blue-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-          <CardContent className="flex items-center justify-between p-5">
+        <Card className="premium-card">
+          <CardContent className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">This Week</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{loading ? "—" : data.next7.length}</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.next7.length}</p>
               <p className="mt-1 text-xs text-slate-500">Coming up soon</p>
             </div>
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
-              <Clock3 className="size-5" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <Clock3 className="size-4.5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border border-amber-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-          <CardContent className="flex items-center justify-between p-5">
+        <Card className="premium-card">
+          <CardContent className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">This Month</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{loading ? "—" : data.thisMonth.length}</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.thisMonth.length}</p>
               <p className="mt-1 text-xs text-slate-500">Monthly celebrations</p>
             </div>
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-100">
-              <CalendarDays className="size-5" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <CalendarDays className="size-4.5" />
             </div>
           </CardContent>
         </Card>
@@ -279,7 +280,7 @@ export default function BirthdaysPage() {
         </div>
       ) : (
         <>
-          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_34px_rgba(15,23,42,0.05)]">
+          <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
               <div className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-100"><PartyPopper className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">Celebrate Today</p>
@@ -311,7 +312,7 @@ export default function BirthdaysPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_34px_rgba(15,23,42,0.05)]">
+          <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
               <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><Clock3 className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-600">Coming Up</p>
@@ -344,7 +345,7 @@ export default function BirthdaysPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_34px_rgba(15,23,42,0.05)]">
+          <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
               <div className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100"><Users className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">Monthly View</p>
