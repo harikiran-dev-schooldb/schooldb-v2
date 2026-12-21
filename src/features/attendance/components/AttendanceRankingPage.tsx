@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import {
   AcademicYearSelect,
   ClassSelect,
@@ -71,6 +72,8 @@ export function AttendanceRankingPage({ schoolSlug }: Props) {
   const [toDate, setToDate] = useState("");
   const [data, setData] = useState<RankingData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const ready = Boolean(
     academicYearId && classId && (scope === "CLASS" || sectionId),
@@ -120,37 +123,35 @@ export function AttendanceRankingPage({ schoolSlug }: Props) {
     return () => window.clearTimeout(timeout);
   }, [loadRanking]);
 
+
   const podium = data?.toppers.filter((student) => student.rank <= 3) ?? [];
+  const allToppers = data?.toppers ?? [];
+  const totalPages = Math.max(1, Math.ceil(allToppers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedToppers = allToppers.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="space-y-6 p-4 pb-10 sm:p-6">
       <PageHeader
         eyebrow="Attendance Performance"
         title="Attendance Ranking"
-        description="Recognise the most consistent students by class or by individual section."
+        description="Recognise the most consistent students by class or section. Present and late entries count as attended."
         action={
-          <Button variant="outline" disabled={!ready || loading} onClick={() => void loadRanking()}>
-            <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-            Refresh ranking
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {data && (
+              <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <CalendarCheck2 className="size-3.5" />
+                {data.scope.class.name}
+                {data.scope.section ? ` · Section ${data.scope.section.name}` : " · All sections"}
+              </div>
+            )}
+            <Button variant="outline" disabled={!ready || loading} onClick={() => void loadRanking()}>
+              <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+              Refresh ranking
+            </Button>
+          </div>
         }
       />
-
-      <section className="premium-hero px-6 py-7 sm:px-8">
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 ring-1 ring-emerald-200/70">
-              <CalendarCheck2 className="size-7 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-emerald-700">Consistency board</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Celebrate excellent attendance</h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">Present and late entries count as attended, matching the existing attendance reports for every school attendance mode.</p>
-            </div>
-          </div>
-          {data && <div className="rounded-2xl border border-emerald-200/70 bg-white/85 px-5 py-3 shadow-sm"><p className="text-xs text-muted-foreground">Current leaderboard</p><p className="mt-1 font-semibold">{data.scope.class.name}{data.scope.section ? ` · Section ${data.scope.section.name}` : " · All sections"}</p></div>}
-        </div>
-      </section>
 
       <Card className="border-border/60 shadow-[0_18px_45px_-34px_rgb(15_23_42_/_0.35)]">
         <CardContent className="space-y-5 p-5 sm:p-6">
@@ -191,9 +192,21 @@ export function AttendanceRankingPage({ schoolSlug }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
                 <thead className="bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-5 py-3 text-left">Rank</th><th className="px-5 py-3 text-left">Student</th><th className="px-5 py-3 text-left">Section</th><th className="px-5 py-3 text-center">Present</th><th className="px-5 py-3 text-center">Late</th><th className="px-5 py-3 text-center">Absent</th><th className="px-5 py-3 text-center">Leave</th><th className="px-5 py-3 text-right">Attendance</th><th className="px-5 py-3 text-right">Report</th></tr></thead>
-                <tbody>{data.toppers.map((student) => <tr key={student.studentId} className="border-t border-border/50 transition-colors hover:bg-primary/[0.025]"><td className="px-5 py-4"><Rank rank={student.rank} /></td><td className="px-5 py-4"><div className="flex items-center gap-3"><StudentAvatar student={student} /><div><p className="font-semibold">{student.fullName}</p><p className="text-xs text-muted-foreground">Admission {student.admissionNo}{student.rollNo ? ` · Roll ${student.rollNo}` : ""}</p></div></div></td><td className="px-5 py-4 text-muted-foreground">{student.section.name}</td><td className="px-5 py-4 text-center font-medium text-emerald-600">{student.present}</td><td className="px-5 py-4 text-center text-amber-600">{student.late}</td><td className="px-5 py-4 text-center text-rose-600">{student.absent}</td><td className="px-5 py-4 text-center text-muted-foreground">{student.leave}</td><td className="px-5 py-4 text-right"><span className="rounded-full bg-emerald-500/10 px-3 py-1.5 font-bold text-emerald-700 dark:text-emerald-300">{student.attendancePercentage.toFixed(2)}%</span><p className="mt-1 text-[10px] text-muted-foreground">{student.total} records</p></td><td className="px-5 py-4 text-right"><Button asChild variant="ghost" size="sm"><Link href={`/${schoolSlug}/attendance/reports/student?${new URLSearchParams({ studentId: student.studentId, academicYearId }).toString()}`}>View <ChevronRight className="size-4" /></Link></Button></td></tr>)}</tbody>
+                <tbody>{paginatedToppers.map((student) => <tr key={student.studentId} className="border-t border-border/50 transition-colors hover:bg-primary/[0.025]"><td className="px-5 py-4"><Rank rank={student.rank} /></td><td className="px-5 py-4"><div className="flex items-center gap-3"><StudentAvatar student={student} /><div><p className="font-semibold">{student.fullName}</p><p className="text-xs text-muted-foreground">Admission {student.admissionNo}{student.rollNo ? ` · Roll ${student.rollNo}` : ""}</p></div></div></td><td className="px-5 py-4 text-muted-foreground">{student.section.name}</td><td className="px-5 py-4 text-center font-medium text-emerald-600">{student.present}</td><td className="px-5 py-4 text-center text-amber-600">{student.late}</td><td className="px-5 py-4 text-center text-rose-600">{student.absent}</td><td className="px-5 py-4 text-center text-muted-foreground">{student.leave}</td><td className="px-5 py-4 text-right"><span className="rounded-full bg-emerald-500/10 px-3 py-1.5 font-bold text-emerald-700 dark:text-emerald-300">{student.attendancePercentage.toFixed(2)}%</span><p className="mt-1 text-[10px] text-muted-foreground">{student.total} records</p></td><td className="px-5 py-4 text-right"><Button asChild variant="ghost" size="sm"><Link href={`/${schoolSlug}/attendance/reports/student?${new URLSearchParams({ studentId: student.studentId, academicYearId }).toString()}`}>View <ChevronRight className="size-4" /></Link></Button></td></tr>)}</tbody>
               </table>
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={allToppers.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="students"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </Card>
         </>
       )}

@@ -17,6 +17,7 @@ import {
 
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import {
   AcademicYearSelect,
   ClassSelect,
@@ -65,6 +66,8 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
 
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const canLoadReport =
     Boolean(academicYearId) && Boolean(classId) && Boolean(sectionId);
@@ -158,6 +161,12 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
       cancelled = true;
     };
   }, [academicYearId, classId, sectionId, fromDate, toDate, canLoadReport]);
+
+
+  const allStudents = data?.students ?? [];
+  const safePage = Math.min(page, Math.max(1, Math.ceil(allStudents.length / pageSize)));
+  const pageOffset = (safePage - 1) * pageSize;
+  const paginatedStudents = allStudents.slice(pageOffset, pageOffset + pageSize);
 
   function openStudent(studentId: string) {
     const params = new URLSearchParams({
@@ -446,6 +455,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                 </p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1050px] text-sm">
                   <thead>
@@ -489,13 +499,13 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                   </thead>
 
                   <tbody>
-                    {data.students.map((student, index) => (
+                    {paginatedStudents.map((student, index) => (
                       <tr
                         key={student.studentId}
                         className="group border-b transition-colors last:border-0 hover:bg-muted/30"
                       >
                         <td className="px-5 py-4 text-muted-foreground">
-                          {student.rollNo ?? index + 1}
+                          {student.rollNo ?? pageOffset + index + 1}
                         </td>
 
                         <td className="px-5 py-4">
@@ -591,6 +601,19 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                page={safePage}
+                pageSize={pageSize}
+                totalItems={allStudents.length}
+                onPageChange={setPage}
+                onPageSizeChange={(next) => {
+                  setPageSize(next);
+                  setPage(1);
+                }}
+                itemLabel="students"
+                className="border-t border-border/60 px-5 py-3.5"
+              />
+              </>
             )}
           </section>
         </>

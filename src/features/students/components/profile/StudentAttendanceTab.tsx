@@ -7,36 +7,23 @@ import {
   CheckCircle2,
   Clock3,
   TrendingUp,
-  UserCheck,
   XCircle,
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { AcademicYearSelect } from "@/components/common/select";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { PaginationBar } from "@/components/common/PaginationBar";
 
 type AttendanceRecord = {
   id: string;
   status: string;
   session: {
     attendanceDate: string;
-
-    class: {
-      name: string;
-    } | null;
-
-    section: {
-      name: string;
-    } | null;
-
-    subject: {
-      name: string;
-    } | null;
-
-    period: {
-      name: string;
-    } | null;
+    class: { name: string } | null;
+    section: { name: string } | null;
+    subject: { name: string } | null;
+    period: { name: string } | null;
   };
 };
 
@@ -55,14 +42,12 @@ type AttendanceData = {
     admissionNo: string;
     fullName: string;
   };
-
   academicYear: {
     id: string;
     name: string;
     startDate: string;
     endDate: string;
   } | null;
-
   summary: {
     workingDays: number;
     presentDays: number;
@@ -70,9 +55,7 @@ type AttendanceData = {
     lateDays: number;
     percentage: number;
   };
-
   monthly: MonthlyAttendance[];
-
   records: AttendanceRecord[];
 };
 
@@ -90,7 +73,6 @@ function formatDate(value: string) {
 
 function formatMonth(value: string) {
   const [year, month] = value.split("-");
-
   return new Intl.DateTimeFormat("en-IN", {
     month: "long",
     year: "numeric",
@@ -99,15 +81,11 @@ function formatMonth(value: string) {
 
 function currentMonthKey() {
   const now = new Date();
-
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function academicYearMonths(
-  academicYear: AttendanceData["academicYear"],
-) {
+function academicYearMonths(academicYear: AttendanceData["academicYear"]) {
   if (!academicYear) return [];
-
   const startMonth = academicYear.startDate.slice(0, 7);
   const endMonth = academicYear.endDate.slice(0, 7);
   const cursor = new Date(`${startMonth}-01T00:00:00.000Z`);
@@ -122,9 +100,7 @@ function academicYearMonths(
   return months.reverse();
 }
 
-function defaultAttendanceMonth(
-  academicYear: AttendanceData["academicYear"],
-) {
+function defaultAttendanceMonth(academicYear: AttendanceData["academicYear"]) {
   const months = academicYearMonths(academicYear);
   const currentMonth = currentMonthKey();
 
@@ -135,7 +111,6 @@ function defaultAttendanceMonth(
   const newestMonth = months[0] ?? currentMonth;
 
   if (currentMonth < oldestMonth) return oldestMonth;
-
   return newestMonth;
 }
 
@@ -144,68 +119,85 @@ function getStatus(status: string) {
     case "PRESENT":
       return {
         label: "Present",
-        className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+        className:
+          "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300",
         icon: CheckCircle2,
       };
-
     case "LATE":
       return {
         label: "Late",
-        className: "border-amber-200 bg-amber-50 text-amber-700",
+        className:
+          "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300",
         icon: Clock3,
       };
-
     case "ABSENT":
       return {
         label: "Absent",
-        className: "border-rose-200 bg-rose-50 text-rose-700",
+        className:
+          "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300",
         icon: XCircle,
       };
-
     default:
       return {
         label: status,
-        className: "border-slate-200 bg-slate-50 text-slate-600",
+        className:
+          "border-border bg-muted/60 text-muted-foreground",
         icon: AlertCircle,
       };
   }
 }
+
+const kpiToneStyles = {
+  emerald: {
+    card: "ring-1 ring-emerald-500/15",
+    icon: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+    value: "text-emerald-600 dark:text-emerald-400",
+  },
+  rose: {
+    card: "ring-1 ring-rose-500/15",
+    icon: "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+    value: "text-rose-600 dark:text-rose-400",
+  },
+  amber: {
+    card: "ring-1 ring-amber-500/15",
+    icon: "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+    value: "text-amber-600 dark:text-amber-400",
+  },
+} as const;
 
 function SummaryCard({
   title,
   value,
   description,
   icon: Icon,
-  className,
+  tone,
 }: {
   title: string;
   value: string | number;
   description: string;
   icon: React.ElementType;
-  className?: string;
+  tone: keyof typeof kpiToneStyles;
 }) {
+  const styles = kpiToneStyles[tone];
   return (
-    <Card className="rounded-2xl border shadow-sm">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {title}
-            </p>
-
-            <p className={`mt-2 text-2xl font-bold ${className ?? ""}`}>
-              {value}
-            </p>
-
-            <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-          </div>
-
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-            <Icon className="size-5 text-primary" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div
+      className={`flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ${styles.card}`}
+    >
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+          {title}
+        </p>
+        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${styles.value}`}>
+          {value}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <div
+        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${styles.icon}`}
+      >
+        <Icon className="size-5" />
+      </div>
+    </div>
   );
 }
 
@@ -214,6 +206,8 @@ export function StudentAttendanceTab({ studentId }: Props) {
   const [loading, setLoading] = useState(true);
   const [selectedAcademicYearId, setSelectedAcademicYearId] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     let cancelled = false;
@@ -221,9 +215,7 @@ export function StudentAttendanceTab({ studentId }: Props) {
     async function loadAttendance() {
       try {
         setLoading(true);
-
         const params = new URLSearchParams();
-
         if (selectedAcademicYearId) {
           params.set("academicYearId", selectedAcademicYearId);
         }
@@ -232,14 +224,11 @@ export function StudentAttendanceTab({ studentId }: Props) {
           `/api/v1/students/${studentId}/attendance${params.size ? `?${params.toString()}` : ""}`,
           { cache: "no-store" },
         );
-
         const result = await response.json();
-
         if (cancelled) return;
 
         if (!response.ok || !result.success) {
           console.error("Failed to load attendance:", result.message);
-
           setData(null);
           return;
         }
@@ -247,10 +236,10 @@ export function StudentAttendanceTab({ studentId }: Props) {
         setData(result.data);
         setSelectedAcademicYearId(result.data.academicYear?.id ?? "");
         setSelectedMonth(defaultAttendanceMonth(result.data.academicYear));
+        setPage(1);
       } catch (error) {
         if (!cancelled) {
           console.error("Failed to load student attendance:", error);
-
           setData(null);
         }
       } finally {
@@ -261,7 +250,6 @@ export function StudentAttendanceTab({ studentId }: Props) {
     }
 
     void loadAttendance();
-
     return () => {
       cancelled = true;
     };
@@ -269,14 +257,18 @@ export function StudentAttendanceTab({ studentId }: Props) {
 
   function handleAcademicYearChange(value: string) {
     if (value === selectedAcademicYearId) return;
-
     setSelectedAcademicYearId(value);
     setSelectedMonth("");
+    setPage(1);
+  }
+
+  function handleMonthChange(value: string) {
+    setSelectedMonth(value);
+    setPage(1);
   }
 
   const sortedRecords = useMemo(() => {
     if (!data) return [];
-
     return data.records
       .filter(
         (record) =>
@@ -284,20 +276,25 @@ export function StudentAttendanceTab({ studentId }: Props) {
           record.session.attendanceDate.slice(0, 7) === selectedMonth,
       )
       .sort(
-      (a, b) =>
-        new Date(b.session.attendanceDate).getTime() -
-        new Date(a.session.attendanceDate).getTime(),
+        (a, b) =>
+          new Date(b.session.attendanceDate).getTime() -
+          new Date(a.session.attendanceDate).getTime(),
       );
   }, [data, selectedMonth]);
 
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRecords = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return sortedRecords.slice(start, start + pageSize);
+  }, [sortedRecords, safePage, pageSize]);
+
   const monthOptions = useMemo(() => {
     if (!data) return [];
-
     const yearMonths = academicYearMonths(data.academicYear);
     const recordedMonths = data.records.map((record) =>
       record.session.attendanceDate.slice(0, 7),
     );
-
     return Array.from(new Set([...yearMonths, ...recordedMonths])).sort((a, b) =>
       b.localeCompare(a),
     );
@@ -316,17 +313,16 @@ export function StudentAttendanceTab({ studentId }: Props) {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="h-32 animate-pulse rounded-2xl bg-muted"
+              className="h-24 animate-pulse rounded-2xl bg-muted"
             />
           ))}
         </div>
-
-        <div className="h-80 animate-pulse rounded-2xl bg-muted" />
+        <div className="h-72 animate-pulse rounded-2xl bg-muted" />
       </div>
     );
   }
@@ -334,13 +330,11 @@ export function StudentAttendanceTab({ studentId }: Props) {
   if (!data) {
     return (
       <Card className="rounded-2xl border-dashed">
-        <CardContent className="flex min-h-[300px] flex-col items-center justify-center text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
-            <AlertCircle className="size-7 text-muted-foreground" />
+        <CardContent className="flex min-h-[260px] flex-col items-center justify-center text-center">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-muted">
+            <AlertCircle className="size-6 text-muted-foreground" />
           </div>
-
           <h3 className="mt-4 font-semibold">Attendance unavailable</h3>
-
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             Attendance records could not be loaded for this student.
           </p>
@@ -350,79 +344,44 @@ export function StudentAttendanceTab({ studentId }: Props) {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <UserCheck className="size-5" />
-                </div>
-
-                <div>
-                  <h2 className="font-semibold">Attendance Overview</h2>
-
-                  <p className="text-xs text-muted-foreground">
-                    Attendance record for {data.student.fullName}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <Badge variant="outline" className="w-fit">
-              {data.student.admissionNo}
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Summary */}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-4">
+      {/* KPI Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Attendance"
           value={`${data.summary.percentage}%`}
           description="Overall attendance"
           icon={TrendingUp}
-          className={
-            data.summary.percentage >= 75 ? "text-emerald-600" : "text-rose-600"
-          }
+          tone={data.summary.percentage >= 75 ? "emerald" : "rose"}
         />
-
         <SummaryCard
           title="Present"
           value={data.summary.presentDays}
           description={`${data.summary.workingDays} working days`}
           icon={CheckCircle2}
-          className="text-emerald-600"
+          tone="emerald"
         />
-
         <SummaryCard
           title="Absent"
           value={data.summary.absentDays}
           description="Days absent"
           icon={XCircle}
-          className="text-rose-600"
+          tone="rose"
         />
-
         <SummaryCard
           title="Late"
           value={data.summary.lateDays}
           description="Late attendance days"
           icon={Clock3}
-          className="text-amber-600"
+          tone="amber"
         />
       </div>
 
       {/* Monthly Summary */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardHeader className="border-b bg-muted/20">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CalendarDays className="size-5 text-primary" />
+      <Card className="overflow-hidden rounded-2xl border shadow-xs">
+        <CardHeader className="border-b bg-muted/20 py-3.5">
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
             Monthly Attendance
           </CardTitle>
         </CardHeader>
@@ -436,54 +395,43 @@ export function StudentAttendanceTab({ studentId }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[650px] text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/20">
-                    <th className="px-5 py-3 text-left font-medium">Month</th>
-
-                    <th className="px-5 py-3 text-center font-medium">
-                      Working
-                    </th>
-
-                    <th className="px-5 py-3 text-center font-medium">
-                      Present
-                    </th>
-
-                    <th className="px-5 py-3 text-center font-medium">
-                      Absent
-                    </th>
-
-                    <th className="px-5 py-3 text-center font-medium">Late</th>
-
-                    <th className="px-5 py-3 text-right font-medium">%</th>
+                  <tr className="border-b bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
+                    <th className="px-5 py-3 text-left font-semibold">Month</th>
+                    <th className="px-5 py-3 text-center font-semibold">Working</th>
+                    <th className="px-5 py-3 text-center font-semibold">Present</th>
+                    <th className="px-5 py-3 text-center font-semibold">Absent</th>
+                    <th className="px-5 py-3 text-center font-semibold">Late</th>
+                    <th className="px-5 py-3 text-right font-semibold">%</th>
                   </tr>
                 </thead>
-
                 <tbody className="divide-y">
                   {data.monthly.map((month) => (
                     <tr
                       key={month.month}
                       className="transition-colors hover:bg-muted/30"
                     >
-                      <td className="px-5 py-4 font-medium">
+                      <td className="px-5 py-3.5 font-medium">
                         {formatMonth(month.month)}
                       </td>
-
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-5 py-3.5 text-center tabular-nums">
                         {month.workingDays}
                       </td>
-
-                      <td className="px-5 py-4 text-center font-semibold text-emerald-600">
+                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                         {month.presentDays}
                       </td>
-
-                      <td className="px-5 py-4 text-center font-semibold text-rose-600">
+                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-rose-600 dark:text-rose-400">
                         {month.absentDays}
                       </td>
-
-                      <td className="px-5 py-4 text-center font-semibold text-amber-600">
+                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                         {month.lateDays}
                       </td>
-
-                      <td className="px-5 py-4 text-right font-bold">
+                      <td
+                        className={`px-5 py-3.5 text-right font-bold tabular-nums ${
+                          month.percentage >= 75
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
                         {month.percentage}%
                       </td>
                     </tr>
@@ -496,27 +444,24 @@ export function StudentAttendanceTab({ studentId }: Props) {
       </Card>
 
       {/* Attendance Records */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardHeader className="gap-4 border-b bg-muted/20 pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <Card className="overflow-hidden rounded-2xl border shadow-xs">
+        <CardHeader className="gap-4 border-b bg-muted/20 pb-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <CalendarDays className="size-5 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
               Attendance History
             </CardTitle>
-
-            <p className="mt-1.5 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Detailed attendance sessions for this student
               {data.academicYear ? ` in ${data.academicYear.name}` : ""}.
             </p>
           </div>
 
           <div className="grid w-full gap-3 sm:grid-cols-2 lg:w-auto">
-            <div className="w-full sm:min-w-[220px]">
+            <div className="w-full sm:min-w-[210px]">
               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Academic year
               </p>
-
               <AcademicYearSelect
                 value={selectedAcademicYearId}
                 onChange={handleAcademicYearChange}
@@ -525,15 +470,14 @@ export function StudentAttendanceTab({ studentId }: Props) {
               />
             </div>
 
-            <div className="w-full sm:min-w-[220px]">
+            <div className="w-full sm:min-w-[210px]">
               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                 Month
               </p>
-
               <RemoteCombobox
                 options={monthSelectOptions}
                 value={selectedMonth}
-                onChange={setSelectedMonth}
+                onChange={handleMonthChange}
                 disabled={loading || !selectedAcademicYearId}
                 placeholder="Choose month"
                 searchPlaceholder="Search months..."
@@ -545,11 +489,9 @@ export function StudentAttendanceTab({ studentId }: Props) {
 
         <CardContent className="p-0">
           {sortedRecords.length === 0 ? (
-            <div className="flex min-h-[220px] flex-col items-center justify-center p-8 text-center">
-              <CalendarDays className="size-8 text-muted-foreground" />
-
+            <div className="flex min-h-[200px] flex-col items-center justify-center p-8 text-center">
+              <CalendarDays className="size-7 text-muted-foreground" />
               <p className="mt-3 font-medium">No attendance records</p>
-
               <p className="mt-1 text-sm text-muted-foreground">
                 {selectedMonth === "all"
                   ? "Attendance has not been recorded for this student."
@@ -557,70 +499,74 @@ export function StudentAttendanceTab({ studentId }: Props) {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/20">
-                    <th className="px-5 py-3 text-left font-medium">Date</th>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[780px] text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
+                      <th className="px-5 py-3 text-left font-semibold">Date</th>
+                      <th className="px-5 py-3 text-left font-semibold">Class</th>
+                      <th className="px-5 py-3 text-left font-semibold">Section</th>
+                      <th className="px-5 py-3 text-left font-semibold">Subject</th>
+                      <th className="px-5 py-3 text-left font-semibold">Period</th>
+                      <th className="px-5 py-3 text-center font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {paginatedRecords.map((record) => {
+                      const status = getStatus(record.status);
+                      const StatusIcon = status.icon;
 
-                    <th className="px-5 py-3 text-left font-medium">Class</th>
+                      return (
+                        <tr
+                          key={record.id}
+                          className="transition-colors hover:bg-muted/30"
+                        >
+                          <td className="px-5 py-3.5 whitespace-nowrap font-medium tabular-nums">
+                            {formatDate(record.session.attendanceDate)}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {record.session?.class?.name ?? "—"}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {record.session?.section?.name ?? "—"}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {record.session?.subject?.name ?? "—"}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {record.session?.period?.name ?? "—"}
+                          </td>
+                          <td className="px-5 py-3.5 text-center">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.className}`}
+                            >
+                              <StatusIcon className="size-3.5" />
+                              {status.label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-                    <th className="px-5 py-3 text-left font-medium">Section</th>
-
-                    <th className="px-5 py-3 text-left font-medium">Subject</th>
-
-                    <th className="px-5 py-3 text-left font-medium">Period</th>
-
-                    <th className="px-5 py-3 text-center font-medium">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y">
-                  {sortedRecords.map((record) => {
-                    const status = getStatus(record.status);
-                    const StatusIcon = status.icon;
-
-                    return (
-                      <tr
-                        key={record.id}
-                        className="transition-colors hover:bg-muted/30"
-                      >
-                        <td className="px-5 py-4 whitespace-nowrap font-medium">
-                          {formatDate(record.session.attendanceDate)}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session?.class?.name ?? "-"}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session?.section?.name ?? "-"}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session?.subject?.name ?? "—"}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session?.period?.name ?? "-"}
-                        </td>
-
-                        <td className="px-5 py-4 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${status.className}`}
-                          >
-                            <StatusIcon className="size-3.5" />
-                            {status.label}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+              <div className="border-t px-4 py-3">
+                <PaginationBar
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={sortedRecords.length}
+                  itemLabel="sessions"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setPage}
+                  onPageSizeChange={(nextSize) => {
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -206,23 +206,21 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         hasAssistant={canUseAssistant}
         overview={
           <>
-            <section className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/70 p-6 shadow-[0_18px_50px_rgba(15,23,42,0.07)] print:bg-white print:shadow-none sm:p-8">
-              <div className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-violet-400/10 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-blue-400/10 blur-3xl" />
-              <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+            <section className="rounded-2xl border border-border/80 bg-card px-4 py-3.5 sm:px-5 sm:py-4 print:bg-white print:shadow-none">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-indigo-600">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
                     Reporting scope
                   </p>
-                  <h2 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+                  <h2 className="mt-0.5 text-xl font-black tracking-tight text-foreground sm:text-2xl">
                     {report.scope.className}
                   </h2>
-                  <p className="mt-2 text-sm text-slate-500">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
                     {shortDate(report.scope.from)} – {shortDate(report.scope.to)}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <HeroMetric
                     label="Students"
                     value={report.students.total.toLocaleString("en-IN")}
@@ -328,33 +326,35 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
               </p>
             </div>
 
-            <section className="premium-card space-y-3 rounded-2xl p-5 print:hidden">
+            <section className="premium-card space-y-3 rounded-2xl bg-card p-4 sm:p-5 print:hidden">
               <div>
-                <h2 className="text-lg font-black">Management action centre</h2>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">Action Signals</p>
+                <h2 className="mt-0.5 text-base font-bold text-foreground">Management action centre</h2>
                 <p className="text-xs text-muted-foreground">Signals from the selected report scope. Operational workspaces may require matching filters.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: "Low attendance", value: report.attendance.lowCount, route: "attendance/reports/low" },
-                  { label: "Overdue fee installments", value: report.fees.overdueAlert.count, route: "fees/outstanding" },
-                  { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews" },
-                  { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library" },
+                  { label: "Low attendance", value: report.attendance.lowCount, route: "attendance/reports/low", accent: "border-l-amber-500 bg-amber-50/35 dark:bg-amber-500/8" },
+                  { label: "Overdue fee installments", value: report.fees.overdueAlert.count, route: "fees/outstanding", accent: "border-l-rose-500 bg-rose-50/35 dark:bg-rose-500/8" },
+                  { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews", accent: "border-l-indigo-500 bg-indigo-50/35 dark:bg-indigo-500/8" },
+                  { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library", accent: "border-l-violet-500 bg-violet-50/35 dark:bg-violet-500/8" },
                 ]
                   .filter((item) => isRouteAllowed(membership.school, item.route) && isMemberRouteAllowed(membership, item.route))
                   .map((item) => (
-                    <Link key={item.route} href={`/${schoolSlug}/${item.route}`} className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/50">
-                      <p className="text-2xl font-black tabular-nums">{item.value}</p>
-                      <p className="text-sm font-semibold">{item.label}</p>
-                      <p className="mt-2 text-xs text-primary">Open workspace</p>
+                    <Link key={item.route} href={`/${schoolSlug}/${item.route}`} className={`group rounded-xl border border-border/80 border-l-4 p-3.5 transition-all hover:border-indigo-300/70 hover:shadow-xs dark:hover:border-indigo-400/30 ${item.accent}`}>
+                      <p className="text-2xl font-black tracking-tight tabular-nums text-foreground">{item.value.toLocaleString("en-IN")}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-foreground">{item.label}</p>
+                      <p className="mt-2 text-[11px] font-semibold text-indigo-600 group-hover:underline dark:text-indigo-400">Open workspace →</p>
                     </Link>
                   ))}
               </div>
             </section>
 
-            <section className="rounded-2xl border bg-card p-5 print:hidden">
-              <h2 className="text-lg font-bold">Principal review workspace</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <section className="premium-card rounded-2xl bg-card p-4 sm:p-5 print:hidden">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">Executive Workspaces</p>
+              <h2 className="mt-0.5 text-base font-bold text-foreground">Principal review workspace</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
+              <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {[
                   { route: "strategic-workflows", title: "Student support & interventions", detail: "Review observed exam and attendance signals and assign follow-ups." },
                   { route: "compliance", title: "Compliance & identity", detail: "Review identity readiness, consent, deadlines and attendance notices." },
@@ -362,10 +362,10 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 ]
                   .filter(({ route }) => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route))
                   .map(({ route, title, detail }) => (
-                    <Link key={route} href={`/${schoolSlug}/${route}`} className="rounded-xl border p-4 transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary">
-                      <h3 className="font-semibold">{title}</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
-                      <p className="mt-3 text-xs font-medium text-primary">Open workspace</p>
+                    <Link key={route} href={`/${schoolSlug}/${route}`} className="group rounded-xl border border-border/80 bg-muted/20 p-3.5 transition-all hover:border-indigo-300/70 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary dark:hover:border-indigo-400/30">
+                      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p>
+                      <p className="mt-2.5 text-[11px] font-semibold text-indigo-600 group-hover:underline dark:text-indigo-400">Open workspace →</p>
                     </Link>
                   ))}
               </div>
@@ -713,11 +713,11 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
 
 function HeroMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-28 rounded-2xl border border-indigo-100/80 bg-white/85 px-4 py-3 shadow-sm backdrop-blur">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+    <div className="min-w-28 rounded-xl border border-border/80 bg-muted/30 px-3.5 py-2.5">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-lg font-black tracking-tight text-slate-950">{value}</p>
+      <p className="mt-0.5 text-base font-black tracking-tight tabular-nums text-foreground">{value}</p>
     </div>
   );
 }
@@ -750,23 +750,23 @@ function TargetCard({
     : `${Number(amount.toFixed(1)).toLocaleString("en-IN")}${suffix}`;
 
   return (
-    <div className={`rounded-3xl border bg-white p-4 shadow-[0_10px_28px_rgba(15,23,42,0.04)] ${disabled ? "border-dashed" : achieved ? "border-emerald-200" : "border-amber-200"}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`rounded-2xl border bg-card p-3.5 ${disabled ? "border-dashed border-border/80" : achieved ? "border-emerald-200/80 dark:border-emerald-500/25" : "border-amber-200/80 dark:border-amber-500/25"}`}>
+      <div className="flex items-start justify-between gap-2.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className="mt-1 text-xl font-black">{display(value)}</p>
+          <p className="mt-1 text-lg font-black tabular-nums text-foreground">{display(value)}</p>
         </div>
-        <div className={`flex size-9 items-center justify-center rounded-xl ${disabled ? "bg-slate-100 text-slate-500" : achieved ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+        <div className={`flex size-8 items-center justify-center rounded-lg ${disabled ? "bg-muted text-muted-foreground" : achieved ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"}`}>
           <Icon className="size-4" />
         </div>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full ${achieved ? "bg-emerald-500" : "bg-amber-500"}`}
           style={{ width: `${progress}%` }}
         />
       </div>
-      <p className="mt-2 text-[11px] font-semibold text-muted-foreground">
+      <p className="mt-2 text-[11px] font-medium text-muted-foreground">
         {disabled ? "Set a target above" : `${higherIsBetter ? "Target" : "Budget"}: ${display(target)}`}
       </p>
     </div>
@@ -774,10 +774,10 @@ function TargetCard({
 }
 
 const tones = {
-  indigo: "bg-indigo-50 text-indigo-700",
-  emerald: "bg-emerald-50 text-emerald-700",
-  blue: "bg-blue-50 text-blue-700",
-  amber: "bg-amber-50 text-amber-700",
+  indigo: "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+  emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
+  blue: "bg-blue-50 text-blue-600 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25",
+  amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
 };
 
 function MetricCard({
@@ -796,23 +796,16 @@ function MetricCard({
   href: string;
 }) {
   return (
-    <Link href={href} className="group relative min-h-[124px] overflow-hidden rounded-3xl border border-slate-200/70 bg-white px-5 py-4 shadow-[0_10px_28px_rgba(15,23,42,0.045)] transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-100 hover:shadow-[0_16px_34px_rgba(79,70,229,0.07)] print:shadow-none">
-      <div className="pointer-events-none absolute -right-8 -top-10 size-24 rounded-full bg-indigo-100/25 blur-2xl transition-transform duration-500 group-hover:scale-125" />
-
-      <div className="relative flex h-full items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-black tracking-[-0.035em] text-slate-950">
-            {value}
-          </p>
-          <p className="mt-1.5 truncate text-xs text-slate-500">{detail}</p>
-        </div>
-
-        <div
-          className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-black/5 ${tones[tone]}`}
-        >
-          <Icon className="size-5" />
-        </div>
+    <Link href={href} className="group flex items-center justify-between gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-all hover:border-indigo-300/70 hover:shadow-sm dark:hover:border-indigo-400/30 print:shadow-none">
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="mt-0.5 text-xl font-black tracking-tight tabular-nums text-foreground">
+          {value}
+        </p>
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{detail}</p>
+      </div>
+      <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
+        <Icon className="size-4.5" />
       </div>
     </Link>
   );
@@ -832,21 +825,15 @@ function ReportCard({
   accent?: boolean;
 }) {
   return (
-    <section className={`relative overflow-hidden rounded-3xl border p-5 shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-inside-avoid print:shadow-none ${accent ? "border-rose-100 bg-gradient-to-br from-white via-white to-rose-50/35" : "border-slate-200/80 bg-white"}`}>
-      {accent && (
-        <>
-          <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-rose-200/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 size-52 rounded-full bg-orange-100/25 blur-3xl" />
-        </>
-      )}
-      <div className="relative z-10 mb-5 flex items-start justify-between gap-3">
+    <section className={`premium-card overflow-hidden rounded-2xl border bg-card p-4 sm:p-5 print:break-inside-avoid print:shadow-none ${accent ? "border-rose-200/70 dark:border-rose-500/25" : "border-border/80"}`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold tracking-[-0.015em] text-slate-950">{title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+          <h2 className="text-base font-bold tracking-tight text-foreground">{title}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
         <Badge variant="outline">{badge}</Badge>
       </div>
-      <div className="relative z-10">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }
@@ -861,11 +848,11 @@ function MiniMetric({
   className?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200/60 bg-white/80 p-3.5 shadow-[0_4px_14px_rgba(15,23,42,0.025)] backdrop-blur">
+    <div className="rounded-xl border border-border/80 bg-muted/30 p-3">
       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
-      <p className={`mt-1 text-lg font-black ${className}`}>
+      <p className={`mt-1 text-lg font-black tabular-nums ${className}`}>
         {typeof value === "number" ? value.toLocaleString("en-IN") : value}
       </p>
     </div>
@@ -883,10 +870,10 @@ function MoneyBlock({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-4 transition-colors ${alert ? "border-amber-200 bg-gradient-to-br from-amber-50/80 to-orange-50/50" : "border-slate-200/70 bg-slate-50/45"}`}
+      className={`rounded-xl border p-3.5 transition-colors ${alert ? "border-amber-200/80 bg-amber-50/50 dark:border-amber-500/25 dark:bg-amber-500/10" : "border-border/80 bg-muted/30"}`}
     >
       <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-xl font-black ${alert ? "text-amber-800" : ""}`}>
+      <p className={`mt-1.5 text-xl font-black tabular-nums ${alert ? "text-amber-700 dark:text-amber-300" : "text-foreground"}`}>
         {currency(value)}
       </p>
     </div>
@@ -908,21 +895,21 @@ function OperationCard({
 }) {
   return (
     <div
-      className={`group flex items-center gap-4 rounded-3xl border bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.045)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(79,70,229,0.07)] print:shadow-none ${alert ? "border-amber-200" : "border-slate-200/70 hover:border-indigo-100"}`}
+      className={`flex items-center gap-3.5 rounded-2xl border bg-card p-4 print:shadow-none ${alert ? "border-amber-200/80 dark:border-amber-500/25" : "border-border/80"}`}
     >
       <div
-        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${alert ? "bg-amber-50 text-amber-700" : "bg-indigo-50 text-indigo-700"}`}
+        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${alert ? "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" : "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25"}`}
       >
         {alert ? (
-          <AlertTriangle className="size-5" />
+          <AlertTriangle className="size-4.5" />
         ) : (
-          <Icon className="size-5" />
+          <Icon className="size-4.5" />
         )}
       </div>
-      <div>
-        <p className="text-2xl font-black">{value.toLocaleString("en-IN")}</p>
-        <p className="text-sm font-bold">{label}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+      <div className="min-w-0">
+        <p className="text-xl font-black tabular-nums text-foreground">{value.toLocaleString("en-IN")}</p>
+        <p className="text-xs font-bold text-foreground">{label}</p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">{detail}</p>
       </div>
     </div>
   );

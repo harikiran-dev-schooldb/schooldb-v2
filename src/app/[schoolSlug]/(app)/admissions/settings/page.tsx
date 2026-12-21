@@ -1,7 +1,7 @@
 import { AdmissionGovernanceSetting } from "@/features/admissions/AdmissionGovernanceSetting";
 import { CalendarRange, CircleGauge, Globe2, ShieldCheck } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/common/layout";
-import { AdmissionHero, AdmissionMetric } from "@/features/admissions/AdmissionSurface";
+import { AdmissionMetric } from "@/features/admissions/AdmissionSurface";
 import { AdmissionAgeSettings } from "@/features/admissions/AdmissionAgeSettings";
 import { AdmissionEventAlertSetting, AdmissionReminderSetting } from "@/features/admissions/AdmissionLifecycleControls";
 import { AdmissionNumberSettings } from "@/features/admissions/AdmissionNumberSettings";
@@ -28,7 +28,6 @@ export default async function Page({ params }: { params: Promise<{ schoolSlug: s
 
   return <PageContainer>
     <PageHeader title="Admission Settings" description={`${actor.school.name} · Approved school-specific controls`} />
-    <AdmissionHero eyebrow="Admissions governance" title="Control intake with confidence" description="Keep academic years, eligibility, admission numbers, public enquiries, and reminders aligned from one secure settings workspace." />
     <section aria-label="Settings overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <AdmissionMetric icon={CalendarRange} label="Enabled years" value={enabledYears} helper={`${allYears.length} academic years available`} tone={enabledYears ? "success" : "warning"} />
       <AdmissionMetric icon={CircleGauge} label="Age rules" value={ageRules} helper="Classes configured in the latest year" tone={ageRules ? "success" : "warning"} />

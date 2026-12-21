@@ -27,7 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -96,7 +98,7 @@ internal fun AdminHomeTab(
         }
         val admissions = dashboard.pendingAdmissions ?: 0
         if (allowed("admissions") && admissions > 0) {
-            add(DashboardAction("Admissions", "${admissions} applications awaiting review", Lucide.UserRoundPlus, primaryAccent) {
+            add(DashboardAction("Admissions", "${admissions} awaiting review across admission years", Lucide.UserRoundPlus, primaryAccent) {
                 onQueue("admissions", "NEEDS_REVIEW")
             })
         }
@@ -166,6 +168,8 @@ internal fun AdminHomeTab(
                                 value = dashboardNumber(dashboard.students),
                                 detail = if ("STAFF" in school.staffModules) "${dashboardNumber(dashboard.teachers)} teachers"
                                     else if (allowed("classes")) "${dashboardNumber(dashboard.classes)} classes" else null,
+                                icon = Lucide.GraduationCap,
+                                accent = primaryAccent,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onSection("students") },
                             )
@@ -180,6 +184,8 @@ internal fun AdminHomeTab(
                                     dashboard.unmarkedAttendanceToday > 0 -> "${dashboard.unmarkedAttendanceToday} open registers"
                                     else -> "No sessions yet"
                                 },
+                                icon = Lucide.CalendarCheck,
+                                accent = if (pct != null && pct >= 85.0) Color(0xFF059669) else warningAccent,
                                 mutedValue = pct == null,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onSection("attendance") },
@@ -192,6 +198,8 @@ internal fun AdminHomeTab(
                                 label = "Collected (month)",
                                 value = dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
                                 detail = dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
+                                icon = Lucide.BadgeIndianRupee,
+                                accent = Color(0xFF059669),
                                 modifier = Modifier.weight(1f),
                                 onClick = { onSection("fees") },
                             )
@@ -199,6 +207,8 @@ internal fun AdminHomeTab(
                                 label = "Outstanding",
                                 value = dashboard.collections?.let { formatMoney(it.outstanding) } ?: "—",
                                 detail = dashboard.collections?.let { "${formatPercent(it.efficiency)} collected" },
+                                icon = Lucide.CircleAlert,
+                                accent = warningAccent,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onSection("fee-collection") },
                             )
@@ -357,42 +367,86 @@ private fun DashboardValue(
     label: String,
     value: String,
     detail: String? = null,
+    icon: ImageVector? = null,
+    accent: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier,
     mutedValue: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     val content: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (onClick != null) {
-                    Icon(Lucide.ArrowRight, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-            Text(
-                value,
-                style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
-                color = if (mutedValue) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            accent.copy(alpha = if (isLight) 0.055f else 0.14f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
+                        ),
+                    ),
             )
-            detail?.let {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    if (icon != null) {
+                        Surface(
+                            modifier = Modifier.size(28.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            color = accent.copy(alpha = if (isLight) 0.12f else 0.22f),
+                            contentColor = accent,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(icon, null, Modifier.size(15.dp))
+                            }
+                        }
+                    }
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onClick != null) {
+                        Icon(Lucide.ArrowRight, null, Modifier.size(13.dp), tint = accent.copy(alpha = 0.75f))
+                    }
+                }
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    value,
+                    style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall).copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                detail?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -403,13 +457,17 @@ private fun DashboardValue(
                 onClick()
             },
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
         ) { content() }
     } else {
-        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)) { content() }
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surface,
+            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
+        ) { content() }
     }
 }
 

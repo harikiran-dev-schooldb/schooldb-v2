@@ -21,7 +21,7 @@ export function AdmissionHero({ eyebrow = "Admissions workspace", title, descrip
 }
 
 export function AdmissionMetric({ icon, label, value, helper, tone = "primary" }: { icon: LucideIcon; label: string; value: ReactNode; helper: string; tone?: "primary" | "success" | "warning" | "danger" }) {
-  return <WorkspaceMetricCard icon={icon} label={label} value={value} helper={helper} tone={tone}/>;
+  return <WorkspaceMetricCard icon={icon} label={label} value={value} helper={helper} tone={tone} compact />;
 }
 
 export function AdmissionAction({ href, icon: Icon, title, description }: { href: string; icon: LucideIcon; title: string; description: string }) {

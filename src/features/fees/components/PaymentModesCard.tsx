@@ -31,28 +31,56 @@ function getModeLabel(mode: string) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-function getModeIcon(mode: string) {
+function getModeStyle(mode: string) {
   switch (mode) {
     case "CASH":
-      return Banknote;
-
+      return {
+        icon: Banknote,
+        badge:
+          "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+        bar: "from-emerald-500 to-teal-500",
+      };
     case "UPI":
-      return Smartphone;
-
+      return {
+        icon: Smartphone,
+        badge:
+          "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+        bar: "from-indigo-500 to-violet-500",
+      };
     case "CARD":
-      return CreditCard;
-
+      return {
+        icon: CreditCard,
+        badge:
+          "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+        bar: "from-violet-500 to-fuchsia-500",
+      };
     case "BANK_TRANSFER":
-      return Landmark;
-
+      return {
+        icon: Landmark,
+        badge:
+          "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+        bar: "from-sky-500 to-indigo-500",
+      };
     case "CHEQUE":
-      return Building2;
-
+      return {
+        icon: Building2,
+        badge:
+          "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+        bar: "from-amber-500 to-orange-500",
+      };
     case "ONLINE":
-      return ReceiptIndianRupee;
-
+      return {
+        icon: ReceiptIndianRupee,
+        badge:
+          "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
+        bar: "from-teal-500 to-emerald-500",
+      };
     default:
-      return WalletCards;
+      return {
+        icon: WalletCards,
+        badge: "bg-muted text-muted-foreground",
+        bar: "from-indigo-500 to-sky-500",
+      };
   }
 }
 
@@ -70,19 +98,21 @@ export function PaymentModesCard({ paymentModes }: Props) {
   );
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
-      <CardHeader className="border-b bg-muted/20 px-5 py-5">
+    <Card className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs">
+      <CardHeader className="border-b border-border/60 bg-muted/20 px-5 py-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-base">Payment Modes</CardTitle>
+            <CardTitle className="text-base font-bold tracking-tight">
+              Payment Modes
+            </CardTitle>
 
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Collection breakdown by payment method.
             </p>
           </div>
 
-          <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10">
-            <WalletCards className="size-5 text-primary" />
+          <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+            <WalletCards className="size-5" />
           </div>
         </div>
       </CardHeader>
@@ -104,28 +134,31 @@ export function PaymentModesCard({ paymentModes }: Props) {
         ) : (
           <div className="space-y-2">
             {modes.map(([mode, value]) => {
-              const Icon = getModeIcon(mode);
-
+              const style = getModeStyle(mode);
+              const Icon = style.icon;
               const amount = Number(value.amount);
-
               const percentage =
                 totalAmount > 0 ? Math.round((amount / totalAmount) * 100) : 0;
 
               return (
                 <div
                   key={mode}
-                  className="rounded-xl border border-transparent p-3 transition-colors hover:border-border hover:bg-muted/30"
+                  className="rounded-xl border border-transparent p-3 transition-colors hover:border-border/70 hover:bg-muted/30"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-                        <Icon className="size-4 text-muted-foreground" />
+                      <div
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${style.badge}`}
+                      >
+                        <Icon className="size-4" />
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-medium">{getModeLabel(mode)}</p>
+                        <p className="font-semibold text-foreground">
+                          {getModeLabel(mode)}
+                        </p>
 
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                           {value.count}{" "}
                           {value.count === 1 ? "payment" : "payments"}
                           <span className="mx-1">·</span>
@@ -134,13 +167,15 @@ export function PaymentModesCard({ paymentModes }: Props) {
                       </div>
                     </div>
 
-                    <p className="shrink-0 font-bold">{money(amount)}</p>
+                    <p className="shrink-0 font-bold tabular-nums">
+                      {money(amount)}
+                    </p>
                   </div>
 
                   {/* Payment mode proportion */}
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary transition-all"
+                      className={`h-full rounded-full bg-gradient-to-r transition-all ${style.bar}`}
                       style={{
                         width: `${Math.min(percentage, 100)}%`,
                       }}
@@ -151,17 +186,17 @@ export function PaymentModesCard({ paymentModes }: Props) {
             })}
 
             {/* Footer summary */}
-            <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-5">
+            <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4">
               <div>
-                <p className="text-sm font-medium">Total Collections</p>
+                <p className="text-sm font-semibold">Total Collections</p>
 
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                   {totalPayments} {totalPayments === 1 ? "payment" : "payments"}{" "}
                   recorded
                 </p>
               </div>
 
-              <p className="text-lg font-bold text-primary">
+              <p className="text-lg font-bold text-indigo-600 tabular-nums dark:text-indigo-400">
                 {money(totalAmount)}
               </p>
             </div>

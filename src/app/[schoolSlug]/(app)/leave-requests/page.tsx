@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarClock, CalendarDays, CircleCheckBig, Clock3, MessageSquareText, Sparkles } from "lucide-react";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { LeaveDecisionControl } from "@/features/leave-requests/LeaveDecisionControl";
 import { leaveRequestFilterOptions, listStaffLeaveRequests } from "@/features/leave-requests/service";
@@ -31,6 +32,7 @@ const requestTypeStyle: Record<string, string> = {
 };
 
 const filterTypes = ["ALL", "LEAVE", "LATE_ARRIVAL", "EARLY_DEPARTURE", "HALF_DAY", "PERMISSION"] as const;
+const PAGE_SIZE = 10;
 
 function requestTime(request: { requestType: string; startTime: string | null; endTime: string | null }) {
   if (request.requestType === "LATE_ARRIVAL" && request.startTime) return `Expected arrival: ${request.startTime}`;
@@ -47,11 +49,13 @@ export default async function LeaveRequestsManagementPage({
   searchParams,
 }: {
   params: Promise<{ schoolSlug: string }>;
-  searchParams: Promise<{ type?: string; classId?: string; sectionId?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ type?: string; classId?: string; sectionId?: string; from?: string; to?: string; page?: string; donePage?: string }>;
 }) {
   const { schoolSlug } = await params;
   const query = await searchParams;
   const selectedType = filterTypes.includes(query.type as (typeof filterTypes)[number]) ? query.type! : "ALL";
+  const pendingPage = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
+  const donePage = Math.max(1, Number.parseInt(query.donePage ?? "1", 10) || 1);
   const [allRequests, filterOptions] = await Promise.all([
     listStaffLeaveRequests(schoolSlug, { classId: query.classId, sectionId: query.sectionId, from: query.from, to: query.to }),
     leaveRequestFilterOptions(schoolSlug),
@@ -60,6 +64,24 @@ export default async function LeaveRequestsManagementPage({
   const requests = selectedType === "ALL" ? allRequests : allRequests.filter((request) => request.requestType === selectedType);
   const pending = requests.filter((request) => request.status === "PENDING");
   const completed = requests.filter((request) => request.status !== "PENDING");
+  const buildPageHref = (paramName: "page" | "donePage", nextPage: number) => {
+    const next = new URLSearchParams();
+    if (selectedType !== "ALL") next.set("type", selectedType);
+    if (query.classId) next.set("classId", query.classId);
+    if (query.sectionId) next.set("sectionId", query.sectionId);
+    if (query.from) next.set("from", query.from);
+    if (query.to) next.set("to", query.to);
+    if (paramName === "page") {
+      if (nextPage > 1) next.set("page", String(nextPage));
+      if (donePage > 1) next.set("donePage", String(donePage));
+    } else {
+      if (pendingPage > 1) next.set("page", String(pendingPage));
+      if (nextPage > 1) next.set("donePage", String(nextPage));
+    }
+    return `/${schoolSlug}/leave-requests${next.size ? `?${next.toString()}` : ""}`;
+  };
+  const pendingSlice = pending.slice((pendingPage - 1) * PAGE_SIZE, pendingPage * PAGE_SIZE);
+  const completedSlice = completed.slice((donePage - 1) * PAGE_SIZE, donePage * PAGE_SIZE);
   return (
     <PageContainer>
       <PageHeader eyebrow="Student care desk" title="Leave & permissions" description="Review student leave, late arrival, early departure, half-day and short permission requests. Teachers only see assigned classes and sections." />
@@ -128,16 +150,22 @@ export default async function LeaveRequestsManagementPage({
         })}
       </div>
 
-      <RequestList title="Pending requests" requests={pending} schoolSlug={schoolSlug} />
-      {completed.length > 0 && <RequestList title="Recent decisions" requests={completed} schoolSlug={schoolSlug} />}
+      <RequestList title="Pending requests" totalCount={pending.length} requests={pendingSlice} schoolSlug={schoolSlug} />
+      <PaginationBar page={pendingPage} pageSize={PAGE_SIZE} totalItems={pending.length} itemLabel="pending requests" buildHref={(next) => buildPageHref("page", next)} />
+      {completed.length > 0 && (
+        <>
+          <RequestList title="Recent decisions" totalCount={completed.length} requests={completedSlice} schoolSlug={schoolSlug} />
+          <PaginationBar page={donePage} pageSize={PAGE_SIZE} totalItems={completed.length} itemLabel="decisions" buildHref={(next) => buildPageHref("donePage", next)} />
+        </>
+      )}
     </PageContainer>
   );
 }
 
-function RequestList({ title, requests, schoolSlug }: { title: string; requests: Awaited<ReturnType<typeof listStaffLeaveRequests>>; schoolSlug: string }) {
+function RequestList({ title, totalCount, requests, schoolSlug }: { title: string; totalCount: number; requests: Awaited<ReturnType<typeof listStaffLeaveRequests>>; schoolSlug: string }) {
   return (
-    <section className="mt-8 space-y-4">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold tracking-[-0.02em]">{title}</h2><span className="rounded-full border bg-white px-3 py-1 text-xs font-bold text-muted-foreground shadow-sm">{requests.length}</span></div>
+    <section className="mt-6 space-y-4">
+      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold tracking-[-0.02em]">{title}</h2><span className="rounded-full border bg-card px-3 py-1 text-xs font-bold text-muted-foreground shadow-sm">{totalCount}</span></div>
       {requests.length === 0 && (
         <div className="rounded-2xl border bg-card p-10 text-center">
           <CalendarClock className="mx-auto size-8 text-muted-foreground" />

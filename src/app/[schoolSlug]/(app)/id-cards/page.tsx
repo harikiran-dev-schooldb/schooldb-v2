@@ -105,16 +105,17 @@ export default async function IdCardsPage({ params, searchParams }: Props) {
       <PageHeader
         eyebrow="Student Services"
         title="Student ID Cards"
-        description="Design and generate portrait or landscape identity cards for one student or an entire class."
-        action={cards.length ? <PrintDocumentButton /> : undefined}
+        description="Choose portrait or landscape, set exact millimetre dimensions, and print individually or class-wise."
+        action={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+              <CreditCard className="size-3.5 text-primary" />
+              {setting.orientation === "LANDSCAPE" ? "Landscape" : "Portrait"} · {setting.widthMm}×{setting.heightMm}mm
+            </span>
+            {cards.length ? <PrintDocumentButton /> : null}
+          </div>
+        }
       />
-
-      <section className="premium-hero px-6 py-7 print:hidden md:px-8">
-        <div className="relative flex items-center gap-4">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/15"><CreditCard className="size-6 text-primary" /></div>
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Identity Center</p><h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Designed for your school</h2><p className="mt-1 text-sm text-muted-foreground">Choose portrait or landscape, set the exact millimetre size, then print individually or class-wise.</p></div>
-        </div>
-      </section>
 
       <IdCardFilters
         initialAcademicYearId={academicYearId}

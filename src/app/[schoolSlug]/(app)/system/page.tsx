@@ -175,22 +175,22 @@ export default async function SystemHealthPage({
         description="A single view of deployment safety, data protection, storage and communication readiness."
       />
 
-      <section className="premium-hero p-6 md:p-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <section className="rounded-2xl border border-border bg-card px-5 py-4 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
               Production readiness
             </p>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight">
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-foreground">
               {readyCount} of {checks.length} safeguards ready
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Resolve every amber item before opening SchoolDB to the full school.
             </p>
           </div>
-          <div className="rounded-2xl border border-primary/15 bg-white/85 px-5 py-4 shadow-sm">
-            <p className="text-xs text-muted-foreground">Current academic year</p>
-            <p className="mt-1 text-lg font-bold">{academicYear?.name || "Not set"}</p>
+          <div className="shrink-0 rounded-xl border border-border/80 bg-muted/40 px-4 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Current academic year</p>
+            <p className="mt-0.5 text-sm font-bold text-foreground">{academicYear?.name || "Not set"}</p>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState, useTransition } from "react";
+import { FormEvent, useMemo, useState, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   Banknote,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -546,6 +547,14 @@ function LeaveTable({
   rows: Row[];
   onDecision: (row: Row, status: "APPROVED" | "REJECTED") => void;
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const paginatedRows = useMemo(
+    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize],
+  );
   return (
     <Card>
       <CardHeader>
@@ -561,6 +570,7 @@ function LeaveTable({
             description="New staff leave requests will appear here."
           />
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-sm">
               <thead className="border-y bg-muted/30">
@@ -584,7 +594,7 @@ function LeaveTable({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr key={String(row.id)} className="border-b last:border-0">
                     <td className="px-5 py-4 font-semibold">
                       {nested(row, "teacher", "fullName")}
@@ -628,12 +638,33 @@ function LeaveTable({
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            itemLabel="requests"
+            className="border-t border-border/60 px-5 py-3.5"
+          />
+          </>
         )}
       </CardContent>
     </Card>
   );
 }
 function SalaryTable({ rows }: { rows: Row[] }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const paginatedRows = useMemo(
+    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize],
+  );
   return (
     <Card>
       <CardHeader>
@@ -646,6 +677,7 @@ function SalaryTable({ rows }: { rows: Row[] }) {
             description="Add a salary structure before generating payroll."
           />
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-sm">
               <thead className="border-y bg-muted/30">
@@ -668,7 +700,7 @@ function SalaryTable({ rows }: { rows: Row[] }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
+                {paginatedRows.map((row) => {
                   const allowances = row.allowances as Record<string, number>;
                   const deductions = row.deductions as Record<string, number>;
                   const allowance = Object.values(allowances).reduce(
@@ -707,6 +739,19 @@ function SalaryTable({ rows }: { rows: Row[] }) {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            itemLabel="structures"
+            className="border-t border-border/60 px-5 py-3.5"
+          />
+          </>
         )}
       </CardContent>
     </Card>
@@ -762,6 +807,14 @@ function PayrollTable({
   schoolSlug: string;
   onPayment: (row: Row) => void;
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const paginatedRows = useMemo(
+    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize],
+  );
   return (
     <Card>
       <CardHeader>
@@ -777,6 +830,7 @@ function PayrollTable({
             description="Generate a payroll run to create payslips."
           />
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm">
               <thead className="border-y bg-muted/30">
@@ -801,7 +855,7 @@ function PayrollTable({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr key={String(row.id)} className="border-b last:border-0">
                     <td className="px-5 py-4">
                       {nested(row, "payrollRun", "month")}/
@@ -851,6 +905,19 @@ function PayrollTable({
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            itemLabel="payslips"
+            className="border-t border-border/60 px-5 py-3.5"
+          />
+          </>
         )}
       </CardContent>
     </Card>

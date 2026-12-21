@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/common/PageHeader";
 
 import { useFeeDashboard } from "../hooks/useFeeDashboard";
 
@@ -28,16 +29,12 @@ export function FeeDashboardContainer() {
   if (loading) {
     return (
       <div className="schooldb-page-enter space-y-6 pb-10">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="h-7 w-48 animate-pulse rounded-lg bg-muted" />
-
-            <div className="mt-2 h-4 w-72 animate-pulse rounded-md bg-muted" />
-          </div>
-
-          <div className="h-10 w-full animate-pulse rounded-xl bg-muted sm:w-[220px]" />
-        </div>
-
+        <PageHeader
+          eyebrow="Fees"
+          title="Fee Dashboard"
+          description="Monitor fee collections, payments, and outstanding balances."
+          action={<div aria-hidden="true" className="h-10 w-full animate-pulse rounded-xl bg-muted sm:w-[220px]" />}
+        />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <Card

@@ -9,13 +9,13 @@ import {
   Plus,
   Search,
   Shield,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { PageContainer } from "@/components/common/layout";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -102,6 +102,8 @@ export default function StudentHousesPage() {
   const [sectionId, setSectionId] = useState("ALL");
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
@@ -164,8 +166,14 @@ export default function StudentHousesPage() {
           e.student.admissionNo.toLowerCase().includes(q)),
     );
   }, [data.enrollments, search, houseFilter]);
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedVisible = useMemo(
+    () => visible.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [visible, currentPage, pageSize],
+  );
   const allChecked =
-    visible.length > 0 && visible.every((e) => selected.includes(e.id));
+    paginatedVisible.length > 0 && paginatedVisible.every((e) => selected.includes(e.id));
   const allocatedCount = data.enrollments.filter((item) => item.houseAssignment).length;
 
   async function createHouse() {
@@ -498,12 +506,12 @@ export default function StudentHousesPage() {
                           setSelected(
                             allChecked
                               ? selected.filter(
-                                  (id) => !visible.some((e) => e.id === id),
+                                  (id) => !paginatedVisible.some((e) => e.id === id),
                                 )
                               : [
                                   ...new Set([
                                     ...selected,
-                                    ...visible.map((e) => e.id),
+                                    ...paginatedVisible.map((e) => e.id),
                                   ]),
                                 ],
                           )
@@ -519,7 +527,7 @@ export default function StudentHousesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {visible.map((e) => (
+                  {paginatedVisible.map((e) => (
                     <tr key={e.id}>
                       <td className="p-3">
                         <Checkbox
@@ -568,6 +576,20 @@ export default function StudentHousesPage() {
                 </div>
               )}
             </div>
+          )}
+          {!loading && visible.length > 0 && (
+            <PaginationBar
+              className="mt-4"
+              page={currentPage}
+              pageSize={pageSize}
+              totalItems={visible.length}
+              itemLabel="students"
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+            />
           )}
         </CardContent>
       </Card>

@@ -9,7 +9,7 @@ import { PIPELINE_STAGES,seatSummary } from "@/features/admissions/pipeline-poli
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatSchoolDateTime } from "@/lib/date-time";
-import { AdmissionHero, AdmissionMetric } from "@/features/admissions/AdmissionSurface";
+import { AdmissionMetric } from "@/features/admissions/AdmissionSurface";
 import { CircleCheckBig, ClockAlert, FileStack, Inbox } from "lucide-react";
 export default async function PipelinePage({params,searchParams}:{params:Promise<{schoolSlug:string}>;searchParams:Promise<{year?:string;classId?:string}>}){
  await connection();
@@ -31,8 +31,15 @@ export default async function PipelinePage({params,searchParams}:{params:Promise
  ]);
  const pipelineTotal=columns.reduce((sum,column)=>sum+(column.count??column.items.length),0);
  const converted=columns.find((column)=>column.status==="CONVERTED")?.count??columns.find((column)=>column.status==="CONVERTED")?.items.length??0;
- return <PageContainer><PageHeader title="Smart Admissions" description="One workspace for applications, seats and next actions." actions={<Button asChild variant="outline"><Link href={href("")}>Application register</Link></Button>}/>
- <AdmissionHero eyebrow="Admissions pipeline" title="See the whole journey at a glance" description="Spot stalled applications, overdue parent follow-ups, and seat pressure before they become bottlenecks." aside={<form className="grid gap-2 rounded-2xl border border-border/60 bg-background/80 p-3 shadow-sm backdrop-blur-md sm:min-w-[34rem] sm:grid-cols-[1fr_1fr_auto]"><AdmissionSelect key={year?.id??"none"} name="year" label="Academic year" defaultValue={year?.id??""} options={years}/><AdmissionSelect key={classId??"all"} name="classId" label="Class" defaultValue={classId??""} options={[{id:"",name:"All classes"},...classes]}/><Button type="submit" className="h-11">Apply</Button></form>}/>
+ return <PageContainer>
+ <PageHeader title="Smart Admissions" description="Applications, seats and next actions." actions={<>
+   <form className="flex flex-wrap items-center gap-2">
+     <AdmissionSelect key={year?.id??"none"} name="year" label="Academic year" defaultValue={year?.id??""} options={years} className="h-9 w-36" />
+     <AdmissionSelect key={classId??"all"} name="classId" label="Class" defaultValue={classId??""} options={[{id:"",name:"All classes"},...classes]} className="h-9 w-36" />
+     <Button type="submit" size="sm">Apply</Button>
+   </form>
+   <Button asChild size="sm" variant="outline"><Link href={href("")}>Application register</Link></Button>
+ </>} />
  {!year?<p>No admissions year enabled.</p>:<>
  <section aria-label="Pipeline summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><AdmissionMetric icon={FileStack} label="In pipeline" value={pipelineTotal} helper={admin?"Applications across every stage":"Applications in stage previews"}/><AdmissionMetric icon={Inbox} label="Open enquiries" value={openEnquiries??"—"} helper="Parents awaiting progression"/><AdmissionMetric icon={ClockAlert} label="Due follow-ups" value={dueTasks.length} helper="Up to 10 open tasks due now" tone={dueTasks.length?"warning":"success"}/><AdmissionMetric icon={CircleCheckBig} label="Converted" value={converted} helper={admin?"Applicants enrolled as students":"Converted applications in preview"} tone="success"/></section>
  <AdmissionPanel title="Intake & overdue follow-ups" description="Open the original record to complete actions." action={<Button asChild size="sm" variant="outline"><Link href={href("/intake",{view:"follow-ups",taskFilter:"overdue"})}>Follow-up queue</Link></Button>}><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={href("/intake",{state:"OPEN"})}>Open enquiries{openEnquiries!==null?" · "+openEnquiries:""}</Link></Button></div>{dueTasks.length===0?<p className="text-sm text-muted-foreground">No overdue follow-ups in this preview.</p>:<div className="divide-y">{dueTasks.map(t=><div key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><div><strong>{t.application?.studentName??t.enquiry?.studentName??"Follow-up"}</strong><p className="text-xs text-muted-foreground">{t.assignedName} · {formatSchoolDateTime(t.dueAt)}</p></div><Button asChild size="sm" variant="outline"><Link href={t.application?href("",{search:t.application.applicationNo}):href("/intake",{view:"follow-ups",taskFilter:"overdue"})}>Open</Link></Button></div>)}</div>}</AdmissionPanel>

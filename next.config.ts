@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  serverExternalPackages: ["exceljs", "unzipper"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },

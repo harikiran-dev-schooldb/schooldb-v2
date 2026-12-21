@@ -20,24 +20,26 @@ export default async function FeeCollectionPage({ params }: Props) {
     hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
-    <div className="w-full space-y-4 pb-6">
+    <div className="w-full space-y-5 pb-8">
       {/* Page Header */}
-      <div className="workspace-page-header flex items-start gap-4">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
-          <ReceiptIndianRupee className="size-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Fee Collection
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Collect cash or accept secure Cashfree payments in the office.
-          </p>
+      <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
+        <div className="flex items-start gap-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+            <ReceiptIndianRupee className="size-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              Fee Collection
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Collect cash or accept secure Cashfree payments in the office.
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Fee Collection Workspace */}
-      <section className="premium-card overflow-hidden rounded-2xl">
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
         <FeeCollectionContainer
           schoolSlug={schoolSlug}
           allowCashfreePayments={allowCashfreePayments}

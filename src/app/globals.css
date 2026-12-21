@@ -459,60 +459,27 @@
     isolation: isolate;
     overflow: hidden;
 
-    border: 1px solid rgb(99 102 241 / 0.12);
-    border-radius: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--workspace-panel-radius, 1rem);
 
-    background:
-      radial-gradient(
-        circle at 88% 15%,
-        rgb(124 58 237 / 0.16),
-        transparent 28%
-      ),
-      radial-gradient(
-        circle at 65% 110%,
-        rgb(59 130 246 / 0.13),
-        transparent 38%
-      ),
-      linear-gradient(
-        135deg,
-        #ffffff 0%,
-        #f5f3ff 48%,
-        #eef2ff 100%
-      );
+    background: linear-gradient(
+      125deg,
+      color-mix(in oklab, var(--secondary) 55%, var(--card)) 0%,
+      var(--card) 72%
+    );
 
-    box-shadow:
-      0 20px 55px rgb(15 23 42 / 0.07),
-      inset 0 1px rgb(255 255 255 / 0.9);
+    box-shadow: var(
+      --workspace-panel-shadow,
+      0 1px 2px rgb(15 23 42 / 0.035),
+      0 5px 16px rgb(15 23 42 / 0.045)
+    );
   }
 
-  .premium-hero::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-
-    content: "";
-
-    opacity: 0.45;
-
-    background-image:
-      linear-gradient(
-        rgb(99 102 241 / 0.045) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        90deg,
-        rgb(99 102 241 / 0.045) 1px,
-        transparent 1px
-      );
-
-    background-size: 42px 42px;
-
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      black 35%,
-      black 75%,
-      transparent
+  .dark .premium-hero {
+    background: linear-gradient(
+      125deg,
+      color-mix(in oklab, var(--secondary) 32%, var(--card)) 0%,
+      var(--card) 75%
     );
   }
 }

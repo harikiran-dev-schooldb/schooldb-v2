@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import {
   AcademicYearSelect,
   ClassSelect,
@@ -64,6 +65,8 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
 
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   function changeClass(value: string) {
     setClassId(value);
@@ -133,6 +136,11 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
   const currentReport = reportResult?.request === request ? reportResult : null;
   const data = currentReport?.data;
   const loading = Boolean(request && !currentReport);
+
+
+  const allStudents = data?.students ?? [];
+  const safePage = Math.min(page, Math.max(1, Math.ceil(allStudents.length / pageSize)));
+  const paginatedStudents = allStudents.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function retryReport() {
     setAttempt((previous) => previous + 1);
@@ -319,15 +327,15 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
           </div>
 
           {data.studentsWithoutAttendance > 0 ? (
-            <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-blue-900">
-              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-blue-600 ring-1 ring-blue-100">
+            <div className="flex items-start gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm text-sky-900 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-100">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:bg-sky-500/25 dark:text-sky-300">
                 <FileText className="size-4" />
               </div>
               <div>
                 <p className="font-semibold">
                   {data.studentsWithoutAttendance} {data.studentsWithoutAttendance === 1 ? "student has" : "students have"} no attendance data
                 </p>
-                <p className="mt-0.5 text-xs leading-5 text-blue-700">
+                <p className="mt-0.5 text-xs leading-5 text-sky-700 dark:text-sky-200/80">
                   They are excluded from this report until at least one attendance session is recorded.
                 </p>
               </div>
@@ -378,6 +386,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                 </p>
               </div>
             ) : (
+              <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[950px] text-sm">
                   <thead>
@@ -424,7 +433,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                   </thead>
 
                   <tbody>
-                    {data.students.map((student) => (
+                    {paginatedStudents.map((student) => (
                       <tr
                         key={student.studentId}
                         className="border-b transition-colors last:border-0 hover:bg-muted/30"
@@ -488,6 +497,19 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                page={safePage}
+                pageSize={pageSize}
+                totalItems={allStudents.length}
+                onPageChange={setPage}
+                onPageSizeChange={(next) => {
+                  setPageSize(next);
+                  setPage(1);
+                }}
+                itemLabel="students"
+                className="border-t border-border/60 px-5 py-3.5"
+              />
+              </>
             )}
           </div>
         </>
@@ -510,20 +532,20 @@ function SummaryCard({
   className?: string;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+    <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs ring-1 ring-border/40 transition-all hover:shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
 
           <p
-            className={`mt-2 text-3xl font-semibold tracking-tight ${className}`}
+            className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${className}`}
           >
             {value}
           </p>
         </div>
 
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-xl bg-muted ${className}`}
+          className={`flex size-10 items-center justify-center rounded-xl bg-muted/80 ${className}`}
         >
           {icon}
         </div>

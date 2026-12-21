@@ -96,6 +96,16 @@ test("compliance hub participates in restricted school route access", () => {
   );
 });
 
+test("results analytics tabs inherit navigation access without crossing school route grants", () => {
+  const enabled = { routeAccessRestricted: true, allowedRoutes: ["toppers", "failures"] };
+  const disabled = { routeAccessRestricted: true, allowedRoutes: ["exams/subject-performance"] };
+
+  for (const route of ["toppers", "failures"]) {
+    assert.equal(isMemberSchoolPathAllowed(enabled, schoolAdmin, `/demo/${route}`, "demo"), true);
+    assert.equal(isMemberSchoolPathAllowed(disabled, schoolAdmin, `/demo/${route}`, "demo"), false);
+  }
+});
+
 test("the Contact Vault guide inherits school settings access and tenant scope", () => {
   const enabled = { routeAccessRestricted: true, allowedRoutes: ["settings"] };
   const disabled = { routeAccessRestricted: true, allowedRoutes: ["dashboard"] };

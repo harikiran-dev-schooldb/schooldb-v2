@@ -12,6 +12,7 @@ import {
   Warehouse,
 } from "lucide-react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +60,8 @@ export function InventoryManager({ data }: { data: OperationsData }) {
   const [view, setView] = useState<"items" | "create" | "movement">("items");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const itemOptions = items.map((item) => ({
     value: String(item.id),
     label: String(item.name),
@@ -77,6 +80,14 @@ export function InventoryManager({ data }: { data: OperationsData }) {
       return matchesQuery && (category === "ALL" || item.category === category);
     });
   }, [category, items, query]);
+
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize)));
+  const paginatedItems = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize],
+  );
+
   const recentMovements = useMemo(() => items
     .flatMap((item) => ((item.movements as Row[] | undefined) ?? []).map((movement) => ({ ...movement, itemName: item.name, assetCode: item.assetCode }) as Row))
     .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)))
@@ -133,14 +144,26 @@ export function InventoryManager({ data }: { data: OperationsData }) {
         <CardContent>
           {!filtered.length ? <EmptyPanel title="No matching items" description="Add an item or clear the search and category filter." /> : <>
             <div className="grid gap-3 md:hidden">
-              {filtered.map((row) => <InventoryCard key={String(row.id)} row={row} />)}
+              {paginatedItems.map((row) => <InventoryCard key={String(row.id)} row={row} />)}
             </div>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[820px] text-sm">
                 <thead className="border-y bg-muted/30"><tr>{["Item", "Category", "Where", "Stock", "Value", "Condition"].map((heading) => <th key={heading} className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">{heading}</th>)}</tr></thead>
-                <tbody>{filtered.map((row) => <InventoryRow key={String(row.id)} row={row} />)}</tbody>
+                <tbody>{paginatedItems.map((row) => <InventoryRow key={String(row.id)} row={row} />)}</tbody>
               </table>
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={filtered.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="items"
+              className="mt-4"
+            />
           </>}
         </CardContent>
       </Card>

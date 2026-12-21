@@ -6,7 +6,6 @@ import {
   BusFront,
   CircleParking,
   MapPin,
-  Navigation,
   Phone,
   Plus,
   Route,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { SearchableStudentSelect } from "@/components/common/select/SearchableStudentSelect";
 import {
   AlertDialog,
@@ -154,6 +154,22 @@ function TransportWorkspace({
   const [studentId, setStudentId] = useState("");
   const [pickupEnabled, setPickupEnabled] = useState(true);
   const [dropEnabled, setDropEnabled] = useState(true);
+  const [assignmentPage, setAssignmentPage] = useState(1);
+  const [assignmentPageSize, setAssignmentPageSize] = useState(10);
+
+
+  const safeAssignmentPage = Math.min(
+    assignmentPage,
+    Math.max(1, Math.ceil(data.assignments.length / assignmentPageSize)),
+  );
+  const paginatedAssignments = useMemo(
+    () =>
+      data.assignments.slice(
+        (safeAssignmentPage - 1) * assignmentPageSize,
+        safeAssignmentPage * assignmentPageSize,
+      ),
+    [data.assignments, safeAssignmentPage, assignmentPageSize],
+  );
 
   const assignmentStops = useMemo(
     () =>
@@ -626,7 +642,8 @@ function TransportWorkspace({
                 description="Active transport assignments will appear here."
               />
             ) : (
-              data.assignments.map((assignment) => (
+              <>
+              {paginatedAssignments.map((assignment) => (
                 <Card key={assignment.id}>
                   <CardContent className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -706,7 +723,19 @@ function TransportWorkspace({
                     </div>
                   </CardContent>
                 </Card>
-              ))
+              ))}
+              <PaginationBar
+                page={safeAssignmentPage}
+                pageSize={assignmentPageSize}
+                totalItems={data.assignments.length}
+                onPageChange={setAssignmentPage}
+                onPageSizeChange={(next) => {
+                  setAssignmentPageSize(next);
+                  setAssignmentPage(1);
+                }}
+                itemLabel="assignments"
+              />
+              </>
             )}
           </div>
         </TabsContent>

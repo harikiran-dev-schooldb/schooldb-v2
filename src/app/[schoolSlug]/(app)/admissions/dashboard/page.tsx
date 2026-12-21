@@ -8,7 +8,7 @@ import {
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
-import { AdmissionAction, AdmissionHero, AdmissionMetric } from "@/features/admissions/AdmissionSurface";
+import { AdmissionAction, AdmissionMetric } from "@/features/admissions/AdmissionSurface";
 import { AdmissionPanel, AdmissionSelect } from "@/features/admissions/AdmissionWorkspaceUI";
 import { requireRole } from "@/lib/auth";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
@@ -91,10 +91,23 @@ export default async function Page({ params, searchParams }: Props) {
   const recentApplications = dashboard?.[8] ?? [];
   const enquiryToApplication = enquiries + applications ? Math.round((applications / (enquiries + applications)) * 100) : 0;
   const applicationToEnrollment = applications ? Math.round((converted / applications) * 100) : 0;
+  const hasAdmissionsActivity = Boolean(
+    enquiries || applications || overdue || pendingDocuments || stalled ||
+    newEnquiries || dashboard?.[9] || dashboard?.[10] || dashboard?.[11] || dashboard?.[12]
+  );
 
   return <PageContainer>
-    <PageHeader title="Admissions dashboard" description={`${actor.school.name} · Complete intake command centre`} actions={admin && year ? <Button asChild variant="outline"><Link href={href("/analytics")}><BarChart3 className="size-4" />View analytics</Link></Button> : null} />
-    <AdmissionHero eyebrow="Admissions operations" title="Keep every family moving forward" description="See demand, reviews, follow-ups and stalled applications early—then open the exact queue that needs attention." aside={year ? <form className="rounded-2xl border border-border/60 bg-background/80 p-3 shadow-sm backdrop-blur-md"><div className="flex min-w-64 gap-2"><AdmissionSelect key={year.id} name="year" label="Academic year" defaultValue={year.id} options={years} /><Button type="submit" className="h-11">Apply</Button></div></form> : null} />
+    <PageHeader
+      title="Admissions dashboard"
+      description={`${actor.school.name} · Intake overview`}
+      actions={year ? <>
+        <form className="flex items-center gap-2">
+          <AdmissionSelect key={year.id} name="year" label="Academic year" defaultValue={year.id} options={years} className="h-9 min-w-32" />
+          <Button type="submit" size="sm">Apply</Button>
+        </form>
+        {admin ? <Button asChild size="sm" variant="outline"><Link href={href("/analytics")}><BarChart3 className="size-4" />View analytics</Link></Button> : null}
+      </> : null}
+    />
 
     {!year ? <div className="premium-card rounded-2xl border-dashed p-8 text-center"><p className="font-semibold">No admissions year enabled</p><p className="mt-1 text-sm text-muted-foreground">Ask an administrator to enable a year in Admission Settings.</p></div> : null}
 
@@ -106,6 +119,7 @@ export default async function Page({ params, searchParams }: Props) {
         <AdmissionMetric icon={ClipboardCheck} label="Needs review" value={needsReview} helper="Submitted, reviewing or waitlisted" tone={needsReview ? "warning" : "success"} />
       </section>
 
+      {hasAdmissionsActivity ? <>
       <section aria-labelledby="admissions-pulse" className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-5 sm:px-6"><div><p className="section-label">Live operations</p><h2 id="admissions-pulse" className="mt-1 text-lg font-black tracking-tight">Admissions pulse</h2></div><p className="text-xs text-muted-foreground">Current action queues · {year?.name}</p></div>
         <div className="grid gap-px bg-border/60 sm:grid-cols-2 xl:grid-cols-4">
@@ -131,6 +145,10 @@ export default async function Page({ params, searchParams }: Props) {
           {recentApplications.length ? <div className="divide-y divide-border/60">{recentApplications.map((item) => <Link key={item.id} href={href("", { search: item.applicationNo })} className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"><div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FileText className="size-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold group-hover:text-primary">{item.studentName}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.applicationNo} · {item.applyingClass.name}</p></div><div className="shrink-0 text-right"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item.status.replaceAll("_", " ")}</p><p className="mt-1 text-[10px] text-muted-foreground">{formatDate(item.updatedAt)}</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" /></Link>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">Applications will appear here after intake begins.</p>}
         </AdmissionPanel>
       </section>
+      </> : <section className="rounded-2xl border border-dashed border-border bg-card px-5 py-6 text-center">
+        <h2 className="text-base font-semibold">No admissions activity for {year?.name} yet</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Choose an action below to start intake, or select another academic year above.</p>
+      </section>}
     </> : null}
 
     <section><div className="mb-4"><p className="section-label">Admission operations</p><h2 className="mt-1 text-xl font-black tracking-tight">Choose your next action</h2></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{visibleActions.map((item) => <AdmissionAction key={item.route} href={`/${schoolSlug}/${item.route}${year ? `?year=${encodeURIComponent(year.id)}` : ""}`} icon={item.icon} title={item.title} description={item.description} />)}</div></section>

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,14 +23,17 @@ import { notificationContext } from "@/features/notifications/service";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/self-service-format";
 
+const INBOX_PAGE_SIZE = 15;
+
 export default async function NotificationInboxPage({
   params,
   searchParams,
 }: {
   params: Promise<{ schoolSlug: string }>;
-  searchParams: Promise<{ announcementId?: string; filter?: string }>;
+  searchParams: Promise<{ announcementId?: string; filter?: string; page?: string }>;
 }) {
   const [{ schoolSlug }, query] = await Promise.all([params, searchParams]);
+  const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
   const { membership, where } = await notificationContext(schoolSlug);
   const unreadOnly = query.filter === "unread" && !query.announcementId;
   const supportOnly = query.filter === "support" && !query.announcementId;
@@ -76,7 +80,17 @@ export default async function NotificationInboxPage({
     if (group) group.push(item);
     else groups.set(key, [item]);
   }
-  const ticketIds = [...groups.keys()].filter(key => key.startsWith("ticket:")).map(key => key.slice(7));
+  const allGroupEntries = [...groups.entries()];
+  const pagedGroupEntries = query.announcementId
+    ? allGroupEntries
+    : allGroupEntries.slice((page - 1) * INBOX_PAGE_SIZE, page * INBOX_PAGE_SIZE);
+  const buildInboxHref = (nextPage: number) => {
+    const next = new URLSearchParams();
+    if (query.filter) next.set("filter", query.filter);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    return `/${schoolSlug}/notification-inbox${next.size ? `?${next.toString()}` : ""}`;
+  };
+  const ticketIds = pagedGroupEntries.map(([key]) => key).filter(key => key.startsWith("ticket:")).map(key => key.slice(7));
   const tickets = ticketIds.length ? await prisma.supportTicket.findMany({
     where: { schoolId: membership.schoolId, id: { in: ticketIds } },
     select: { id: true, ticketNo: true, subject: true },
@@ -194,7 +208,7 @@ export default async function NotificationInboxPage({
         </div>
       ) : (
         <div className="space-y-3">
-          {[...groups.entries()].map(([key, entries]) => {
+          {pagedGroupEntries.map(([key, entries]) => {
             const ticketThread = key.startsWith("ticket:");
             const latest = entries[0];
             const ticket = ticketThread ? ticketById.get(key.slice(7)) : undefined;
@@ -265,6 +279,15 @@ export default async function NotificationInboxPage({
               </details>
             );
           })}
+          {!query.announcementId && (
+            <PaginationBar
+              page={page}
+              pageSize={INBOX_PAGE_SIZE}
+              totalItems={allGroupEntries.length}
+              itemLabel="notifications"
+              buildHref={buildInboxHref}
+            />
+          )}
         </div>
       )}
     </PageContainer>

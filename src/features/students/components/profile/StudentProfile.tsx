@@ -243,21 +243,23 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
   ) : null;
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <Button asChild variant="ghost" size="sm"><Link href={`/${school.slug}/students`}><ArrowLeft className="size-4" /> Student directory</Link></Button>
+    <div className="space-y-4 sm:space-y-5">
+      <Button asChild variant="outline" size="sm" className="h-8 rounded-full px-3 text-xs font-medium shadow-xs">
+        <Link href={`/${school.slug}/students`}><ArrowLeft className="size-3.5" /> Student directory</Link>
+      </Button>
       <StudentProfileHeader student={student} actions={headerActions} />
       {student.contactPrivacyPreview && <ProtectedStudentContacts studentId={studentId} />}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
-        <div className="sticky top-0 z-10 -mx-1 bg-background px-1 pb-2">
+        <div className="sticky top-0 z-10 -mx-1 bg-background/90 px-1 py-1.5 backdrop-blur-md">
           <div className="overflow-x-auto">
-            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-xl border bg-card p-1">
+            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-sm">
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="group relative min-h-11 shrink-0 gap-2 px-3 data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground sm:min-h-10"
+                    className="group relative min-h-10 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-violet-600 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-indigo-500/25 sm:text-sm"
                   >
                     <Icon className="size-4" />
                     <span>{tab.label}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   RefreshCw,
@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -87,6 +88,10 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
   const [data, setData] = useState<ExamResultData | null>(null);
 
   const [loading, setLoading] = useState(false);
+
+  const [page, setPage] = useState(1);
+
+  const [pageSize, setPageSize] = useState(20);
 
   /* ---------------------------------------------------------------------- */
   /* LOAD RESULTS                                                            */
@@ -161,7 +166,14 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
   /* CALCULATIONS                                                            */
   /* ---------------------------------------------------------------------- */
 
-  const results = data?.results ?? [];
+  const results = useMemo(() => data?.results ?? [], [data]);
+
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(results.length / pageSize)));
+  const paginatedResults = useMemo(
+    () => results.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [results, safePage, pageSize],
+  );
 
   const totalStudents = results.length;
 
@@ -459,6 +471,7 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                   </p>
                 </div>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1100px] text-sm">
                     <thead className="bg-muted/30">
@@ -510,7 +523,7 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                     </thead>
 
                     <tbody>
-                      {results.map((student) => (
+                      {paginatedResults.map((student) => (
                         <tr
                           key={student.studentId}
                           className="group border-b last:border-0 transition-colors hover:bg-muted/30"
@@ -586,6 +599,19 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={results.length}
+                  onPageChange={setPage}
+                  onPageSizeChange={(next) => {
+                    setPageSize(next);
+                    setPage(1);
+                  }}
+                  itemLabel="students"
+                  className="border-t border-border/60 px-5 py-3.5"
+                />
+                </>
               )}
             </CardContent>
           </Card>

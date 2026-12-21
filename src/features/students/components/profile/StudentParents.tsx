@@ -3,7 +3,6 @@
 import {
   BriefcaseBusiness,
   GraduationCap,
-  Heart,
   Mail,
   Phone,
   ShieldCheck,
@@ -43,19 +42,13 @@ function display(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === "") {
     return "—";
   }
-
   return String(value);
 }
 
 function maskAadhar(value: string | null) {
   if (!value) return "—";
-
   const cleaned = value.replace(/\s/g, "");
-
-  if (cleaned.length <= 4) {
-    return cleaned;
-  }
-
+  if (cleaned.length <= 4) return cleaned;
   return `XXXX XXXX ${cleaned.slice(-4)}`;
 }
 
@@ -69,6 +62,7 @@ function ParentCard({
   income,
   aadhar,
   icon: Icon,
+  iconClassName,
 }: {
   title: string;
   name: string | null;
@@ -79,6 +73,7 @@ function ParentCard({
   income: string | number | null;
   aadhar: string | null;
   icon: typeof UserRound;
+  iconClassName: string;
 }) {
   const hasDetails =
     !!name ||
@@ -90,128 +85,96 @@ function ParentCard({
     !!aadhar;
 
   return (
-    <Card className="overflow-hidden rounded-2xl border shadow-sm">
-      <CardHeader className="border-b bg-muted/20">
+    <Card className="overflow-hidden rounded-2xl border shadow-xs">
+      <CardHeader className="border-b bg-muted/20 py-3.5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Icon className="size-5" />
+            <div
+              className={`flex size-9 items-center justify-center rounded-xl ${iconClassName}`}
+            >
+              <Icon className="size-4.5" />
             </div>
-
             <div>
-              <CardTitle className="text-base">{title}</CardTitle>
-
-              <p className="text-xs text-muted-foreground">
-                Parent information
-              </p>
+              <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+              <p className="text-xs text-muted-foreground">Parent information</p>
             </div>
           </div>
 
-          <Badge variant="outline">
+          <Badge variant={hasDetails ? "success" : "outline"}>
             {hasDetails ? "Available" : "Not provided"}
           </Badge>
         </div>
       </CardHeader>
 
-      <CardContent className="p-5">
+      <CardContent className="p-4 sm:p-5">
         {!hasDetails ? (
-          <div className="flex min-h-32 items-center justify-center text-center">
+          <div className="flex py-6 items-center justify-center text-center">
             <p className="text-sm text-muted-foreground">
               No information has been provided.
             </p>
           </div>
         ) : (
-          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            {/* Name */}
-
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <p className="text-xs font-medium text-muted-foreground">Name</p>
-
               <p className="mt-1 text-base font-semibold">{display(name)}</p>
             </div>
 
-            {/* Phone */}
-
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Phone className="size-3.5 text-muted-foreground" />
-
-                <p className="text-xs font-medium text-muted-foreground">
-                  Phone
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Phone</p>
               </div>
-
-              <p className="mt-1 font-medium">{display(phone)}</p>
+              <p className="mt-1 font-medium tabular-nums">{display(phone)}</p>
             </div>
 
-            {/* Email */}
-
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Mail className="size-3.5 text-muted-foreground" />
-
-                <p className="text-xs font-medium text-muted-foreground">
-                  Email
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Email</p>
               </div>
-
               <p className="mt-1 break-all font-medium">{display(email)}</p>
             </div>
 
-            {/* Occupation */}
-
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <BriefcaseBusiness className="size-3.5 text-muted-foreground" />
-
                 <p className="text-xs font-medium text-muted-foreground">
                   Occupation
                 </p>
               </div>
-
               <p className="mt-1 font-medium">{display(occupation)}</p>
             </div>
 
-            {/* Qualification */}
-
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <GraduationCap className="size-3.5 text-muted-foreground" />
-
                 <p className="text-xs font-medium text-muted-foreground">
                   Qualification
                 </p>
               </div>
-
               <p className="mt-1 font-medium">{display(qualification)}</p>
             </div>
-
-            {/* Income */}
 
             <div>
               <p className="text-xs font-medium text-muted-foreground">
                 Annual Income
               </p>
-
-              <p className="mt-1 font-medium">
+              <p className="mt-1 font-medium tabular-nums">
                 {income !== null && income !== undefined && income !== ""
                   ? `₹${Number(income).toLocaleString("en-IN")}`
                   : "—"}
               </p>
             </div>
 
-            {/* Aadhar */}
-
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <ShieldCheck className="size-3.5 text-muted-foreground" />
-
                 <p className="text-xs font-medium text-muted-foreground">
                   Aadhaar
                 </p>
               </div>
-
-              <p className="mt-1 font-medium tracking-wide">
+              <p className="mt-1 font-medium tabular-nums tracking-wide">
                 {maskAadhar(aadhar)}
               </p>
             </div>
@@ -228,31 +191,8 @@ export function StudentParentsTab({ student }: Props) {
   );
 
   return (
-    <div className="space-y-5">
-      {/* Page header */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Heart className="size-5" />
-            </div>
-
-            <div>
-              <h2 className="font-semibold">Parents & Guardian</h2>
-
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Parent, guardian and emergency contact information associated
-                with this student.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Father / Mother */}
-
-      <div className="grid gap-5 xl:grid-cols-2">
+    <div className="space-y-4">
+      <div className="grid gap-4 xl:grid-cols-2">
         <ParentCard
           title="Father"
           name={student.fatherName}
@@ -263,6 +203,7 @@ export function StudentParentsTab({ student }: Props) {
           income={student.fatherIncome}
           aadhar={student.fatherAadhar}
           icon={UserRound}
+          iconClassName="bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
         />
 
         <ParentCard
@@ -275,42 +216,43 @@ export function StudentParentsTab({ student }: Props) {
           income={student.motherIncome}
           aadhar={student.motherAadhar}
           icon={UserRound}
+          iconClassName="bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
         />
       </div>
 
-      {/* Guardian */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardHeader className="border-b bg-muted/20">
-          <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <ShieldCheck className="size-5" />
+      <Card className="overflow-hidden rounded-2xl border shadow-xs">
+        <CardHeader className="border-b bg-muted/20 py-3.5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <ShieldCheck className="size-4.5" />
+              </div>
+              <div>
+                <CardTitle className="text-sm font-semibold">Guardian</CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Alternate guardian &amp; emergency contact
+                </p>
+              </div>
             </div>
-
-            <div>
-              <CardTitle className="text-base">Guardian</CardTitle>
-
-              <p className="text-xs text-muted-foreground">
-                Alternate guardian information
-              </p>
-            </div>
+            <Badge variant={hasGuardian ? "success" : "outline"}>
+              {hasGuardian ? "Available" : "Not provided"}
+            </Badge>
           </div>
         </CardHeader>
 
-        <CardContent className="p-5">
+        <CardContent className="p-4 sm:p-5">
           {!hasGuardian ? (
-            <div className="flex min-h-24 items-center justify-center">
+            <div className="flex py-5 items-center justify-center">
               <p className="text-sm text-muted-foreground">
                 No guardian information has been provided.
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
                   Guardian Name
                 </p>
-
                 <p className="mt-1 font-semibold">
                   {display(student.guardianName)}
                 </p>
@@ -320,22 +262,19 @@ export function StudentParentsTab({ student }: Props) {
                 <p className="text-xs font-medium text-muted-foreground">
                   Relationship
                 </p>
-
                 <p className="mt-1 font-semibold">
                   {display(student.guardianRelation)}
                 </p>
               </div>
 
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <Phone className="size-3.5 text-muted-foreground" />
-
                   <p className="text-xs font-medium text-muted-foreground">
                     Phone
                   </p>
                 </div>
-
-                <p className="mt-1 font-semibold">
+                <p className="mt-1 font-semibold tabular-nums">
                   {display(student.guardianPhone)}
                 </p>
               </div>

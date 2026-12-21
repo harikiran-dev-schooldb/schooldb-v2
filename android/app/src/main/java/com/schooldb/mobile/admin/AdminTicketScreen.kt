@@ -211,35 +211,53 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
                     val highPriority = ticket.priority in setOf("URGENT", "HIGH")
+                    val colors = MaterialTheme.colorScheme
+                    val accent = if (highPriority) colors.error else colors.primary
                     Surface(
                         Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                        shape = MaterialTheme.shapes.large,
+                        color = colors.surface,
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
                     ) {
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .35f), MaterialTheme.colorScheme.surface)))
-                                .padding(20.dp),
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(accent.copy(alpha = 0.06f), Color.Transparent),
+                                    ),
+                                ),
                         ) {
-                            Text(ticket.number, style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
-                            Text(ticket.subject, color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(10.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = if (highPriority) Color(0xFFFEF2F2) else Color.White.copy(alpha = 0.92f),
-                                border = BorderStroke(1.dp, if (highPriority) Color(0xFFFECACA) else Color(0xFFC7D2FE)),
-                            ) {
-                                Text("${ticket.status.replace('_', ' ')} · ${ticket.priority}",
-                                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    color = if (highPriority) Color(0xFFDC2626) else AdminWebIndigo,
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
+                                        ),
+                                    ),
+                            )
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                Text(
+                                    ticket.number,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold)
+                                    color = accent,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    ticket.subject,
+                                    color = colors.onSurface,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                AdminBadge(
+                                    label = "${ticket.status.replace('_', ' ')} · ${ticket.priority}",
+                                    isError = highPriority,
+                                )
                             }
                         }
                     }
@@ -265,14 +283,14 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                                 enabled = !state.saving,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = MaterialTheme.colorScheme.surface,
-                                    selectedContainerColor = Color(0xFFEEF2FF),
-                                    selectedLabelColor = AdminWebIndigo,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.primary,
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = !state.saving,
                                     selected = ticket.status == status,
                                     borderColor = AdminWebBorder,
-                                    selectedBorderColor = Color(0xFFC7D2FE),
+                                    selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
                                 ),
                                 label = { Text(status.replace('_', ' ')) })
                         }

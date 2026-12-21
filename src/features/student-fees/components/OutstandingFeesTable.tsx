@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -8,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -46,6 +48,17 @@ function statusLabel(status: string) {
 }
 
 export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Props) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize],
+  );
+
   return (
     <Card className="w-full overflow-hidden rounded-2xl border-border/60 bg-card shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
       {/* ------------------------------------------------------------------ */}
@@ -105,6 +118,7 @@ export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Pro
             </p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] text-sm">
               {/* ---------------------------------------------------------- */}
@@ -162,7 +176,7 @@ export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Pro
               {/* ---------------------------------------------------------- */}
 
               <tbody className="divide-y divide-border/50">
-                {rows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr
                     key={row.id}
                     className="group transition-colors hover:bg-muted/20"
@@ -276,6 +290,19 @@ export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Pro
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+            itemLabel="installments"
+            className="border-t border-border/60 px-5 py-3.5 sm:px-6"
+          />
+          </>
         )}
       </CardContent>
     </Card>

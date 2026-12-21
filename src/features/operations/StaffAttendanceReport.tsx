@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, Loader2, Search, UserCheck, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,10 @@ export function StaffAttendanceReport() {
   const [report, setReport] = useState<ReportPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [staffPage, setStaffPage] = useState(1);
+  const [staffPageSize, setStaffPageSize] = useState(12);
+  const [recordPage, setRecordPage] = useState(1);
+  const [recordPageSize, setRecordPageSize] = useState(20);
 
   useEffect(() => {
     let active = true;
@@ -110,6 +115,20 @@ export function StaffAttendanceReport() {
       .sort((left, right) => left.name.localeCompare(right.name));
   }, [query, rows]);
 
+
+
+  const safeStaffPage = Math.min(staffPage, Math.max(1, Math.ceil(staff.length / staffPageSize)));
+  const paginatedStaff = useMemo(
+    () => staff.slice((safeStaffPage - 1) * staffPageSize, safeStaffPage * staffPageSize),
+    [staff, safeStaffPage, staffPageSize],
+  );
+
+  const safeRecordPage = Math.min(recordPage, Math.max(1, Math.ceil(rows.length / recordPageSize)));
+  const paginatedRows = useMemo(
+    () => rows.slice((safeRecordPage - 1) * recordPageSize, safeRecordPage * recordPageSize),
+    [rows, safeRecordPage, recordPageSize],
+  );
+
   return (
     <div className="space-y-5">
       <Card>
@@ -158,19 +177,33 @@ export function StaffAttendanceReport() {
           ) : !staff.length ? (
             <EmptyPanel title="No staff attendance in this range" description="Dates without a register are treated as no register / holiday." />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {staff.map((item) => (
-                <div key={item.id} className="rounded-2xl border p-4">
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{item.employeeId}{item.designation !== "—" ? ` · ${item.designation}` : ""}</p>
-                  <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-                    <ReportCount label="Present" value={item.present} tone="emerald" />
-                    <ReportCount label="Absent" value={item.absent} tone="rose" />
-                    <ReportCount label="Half" value={item.halfDay} tone="amber" />
-                    <ReportCount label="Leave" value={item.onLeave} tone="indigo" />
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {paginatedStaff.map((item) => (
+                  <div key={item.id} className="rounded-2xl border p-4">
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.employeeId}{item.designation !== "—" ? ` · ${item.designation}` : ""}</p>
+                    <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+                      <ReportCount label="Present" value={item.present} tone="emerald" />
+                      <ReportCount label="Absent" value={item.absent} tone="rose" />
+                      <ReportCount label="Half" value={item.halfDay} tone="amber" />
+                      <ReportCount label="Leave" value={item.onLeave} tone="indigo" />
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <PaginationBar
+                page={safeStaffPage}
+                pageSize={staffPageSize}
+                totalItems={staff.length}
+                pageSizeOptions={[12, 24, 48]}
+                onPageChange={setStaffPage}
+                onPageSizeChange={(next) => {
+                  setStaffPageSize(next);
+                  setStaffPage(1);
+                }}
+                itemLabel="staff"
+              />
             </div>
           )}
         </CardContent>
@@ -181,11 +214,23 @@ export function StaffAttendanceReport() {
         <CardContent className="p-0">
           {!rows.length ? null : <>
             <div className="grid gap-2 p-4 md:hidden">
-              {rows.map((row) => <div key={String(row.id)} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-semibold">{nested(row, "teacher", "fullName")}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(row.date)} · {nested(row, "teacher", "employeeId")}</p></div><StatusBadge value={row.status} /></div>)}
+              {paginatedRows.map((row) => <div key={String(row.id)} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div><p className="text-sm font-semibold">{nested(row, "teacher", "fullName")}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(row.date)} · {nested(row, "teacher", "employeeId")}</p></div><StatusBadge value={row.status} /></div>)}
             </div>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[680px] text-sm"><thead className="border-y bg-muted/30"><tr>{["Date", "Staff", "Employee ID", "Status", "Source"].map((heading) => <th key={heading} className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">{heading}</th>)}</tr></thead><tbody>{rows.map((row) => <tr key={String(row.id)} className="border-b last:border-0"><td className="px-4 py-4">{formatDate(row.date)}</td><td className="px-4 py-4 font-semibold">{nested(row, "teacher", "fullName")}</td><td className="px-4 py-4 text-muted-foreground">{nested(row, "teacher", "employeeId")}</td><td className="px-4 py-4"><StatusBadge value={row.status} /></td><td className="px-4 py-4">{String(row.source).replaceAll("_", " ").toLowerCase()}</td></tr>)}</tbody></table>
+              <table className="w-full min-w-[680px] text-sm"><thead className="border-y bg-muted/30"><tr>{["Date", "Staff", "Employee ID", "Status", "Source"].map((heading) => <th key={heading} className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">{heading}</th>)}</tr></thead><tbody>{paginatedRows.map((row) => <tr key={String(row.id)} className="border-b last:border-0"><td className="px-4 py-4">{formatDate(row.date)}</td><td className="px-4 py-4 font-semibold">{nested(row, "teacher", "fullName")}</td><td className="px-4 py-4 text-muted-foreground">{nested(row, "teacher", "employeeId")}</td><td className="px-4 py-4"><StatusBadge value={row.status} /></td><td className="px-4 py-4">{String(row.source).replaceAll("_", " ").toLowerCase()}</td></tr>)}</tbody></table>
             </div>
+            <PaginationBar
+              page={safeRecordPage}
+              pageSize={recordPageSize}
+              totalItems={rows.length}
+              onPageChange={setRecordPage}
+              onPageSizeChange={(next) => {
+                setRecordPageSize(next);
+                setRecordPage(1);
+              }}
+              itemLabel="records"
+              className="border-t border-border/60 px-4 py-3.5"
+            />
           </>}
         </CardContent>
       </Card>

@@ -32,8 +32,8 @@ export default async function EnrollmentsPage({
         }
       />
 
-      <section className="premium-card overflow-hidden rounded-3xl bg-card p-3 md:p-5">
-        <StudentEnrollmentTable />{" "}
+      <section className="overflow-hidden rounded-2xl border bg-card p-3 shadow-xs md:p-5">
+        <StudentEnrollmentTable />
       </section>
     </div>
   );

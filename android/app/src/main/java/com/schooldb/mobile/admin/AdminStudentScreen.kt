@@ -702,21 +702,21 @@ private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<
 }
 
 @Composable
-private fun StudentMetricCard(title: String, icon: ImageVector, main: String, detail: String) {
-    val colors = MaterialTheme.colorScheme
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Surface(shape = MaterialTheme.shapes.medium, color = colors.primaryContainer) {
-                Icon(icon, contentDescription = null, tint = colors.onPrimaryContainer,
-                    modifier = Modifier.padding(9.dp).size(20.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(main, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold)
-            Text(title, style = MaterialTheme.typography.labelLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        }
-    }
+private fun StudentMetricCard(
+    title: String,
+    icon: ImageVector,
+    main: String,
+    detail: String,
+    accent: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+) {
+    AdminMetric(
+        label = title,
+        value = main,
+        description = detail,
+        icon = icon,
+        accent = accent,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

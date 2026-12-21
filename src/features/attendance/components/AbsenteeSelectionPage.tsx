@@ -26,16 +26,23 @@ export function AbsenteeSelectionPage(props: Props) {
   const { school } = useSchool();
 
   return (
-    <div className="min-h-screen w-full space-y-6 bg-[linear-gradient(180deg,rgba(255,241,242,0.5),transparent_24rem)] p-4 pb-12 sm:p-6">
-      <div className="workspace-page-header flex flex-col gap-4 rounded-[24px] border border-rose-100 bg-white px-5 py-5 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+    <div className="w-full space-y-5 pb-12">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card px-5 py-5 shadow-xs ring-1 ring-rose-500/15 dark:ring-rose-400/20 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-start gap-3.5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
             <ClipboardCheck className="size-5" />
           </div>
           <div>
-            <p className="text-[10px] font-bold tracking-[0.18em] text-rose-500 uppercase">Prepared attendance draft</p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950">Select absentees</h1>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Everyone is currently present. Select exceptions, review them, and finalize the draft.</p>
+            <p className="text-[11px] font-bold tracking-wider text-rose-600 uppercase dark:text-rose-400">
+              Prepared attendance draft
+            </p>
+            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-foreground">
+              Select absentees
+            </h1>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Everyone is currently present. Select exceptions, review them, and
+              finalize the draft.
+            </p>
           </div>
         </div>
         <Button asChild variant="outline" className="w-fit rounded-xl">

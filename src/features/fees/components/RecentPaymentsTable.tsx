@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   Banknote,
   CreditCard,
@@ -12,6 +13,7 @@ import {
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,6 +88,16 @@ export function RecentPaymentsTable({ payments }: Props) {
   const { schoolSlug } = useParams<{
     schoolSlug: string;
   }>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+
+  const totalPages = Math.max(1, Math.ceil(payments.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPayments = useMemo(
+    () => payments.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [payments, safePage, pageSize],
+  );
 
   function openReceipt(paymentId: string) {
     window.open(
@@ -174,7 +186,7 @@ export function RecentPaymentsTable({ payments }: Props) {
                 </thead>
 
                 <tbody>
-                  {payments.map((payment) => {
+                  {paginatedPayments.map((payment) => {
                     const student = payment.studentEnrollment.student;
 
                     const className =
@@ -274,7 +286,7 @@ export function RecentPaymentsTable({ payments }: Props) {
             {/* Mobile Cards */}
 
             <div className="divide-y md:hidden">
-              {payments.map((payment) => {
+              {paginatedPayments.map((payment) => {
                 const student = payment.studentEnrollment.student;
 
                 const className = payment.studentEnrollment.class?.name || "—";
@@ -357,6 +369,18 @@ export function RecentPaymentsTable({ payments }: Props) {
                 );
               })}
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={payments.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="payments"
+              className="border-t border-border/60 px-5 py-3.5 sm:px-6"
+            />
           </>
         )}
       </CardContent>

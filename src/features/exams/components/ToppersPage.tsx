@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import {
   AcademicYearSelect,
   ClassSelect,
@@ -93,6 +94,8 @@ export function ToppersPage({ schoolSlug }: Props) {
   const [data, setData] = useState<ToppersData | null>(null);
   const [loadingExams, setLoadingExams] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   useEffect(() => {
     let active = true;
@@ -180,7 +183,14 @@ export function ToppersPage({ schoolSlug }: Props) {
     return () => window.clearTimeout(timeout);
   }, [loadToppers]);
 
+
   const podium = data?.toppers.filter((student) => student.rank <= 3) ?? [];
+  const allToppers = useMemo(() => data?.toppers ?? [], [data]);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(allToppers.length / pageSize)));
+  const paginatedToppers = useMemo(
+    () => allToppers.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [allToppers, safePage, pageSize],
+  );
   const ready = Boolean(examId && classId && (scope === "CLASS" || sectionId));
 
   function changeAcademicYear(value: string) {
@@ -196,42 +206,21 @@ export function ToppersPage({ schoolSlug }: Props) {
         title="Class Toppers"
         description="Celebrate the highest-ranked students using the same marks, percentages and tie rules as examination results."
         action={
-          <Button variant="outline" disabled={!ready || loading} onClick={() => void loadToppers()}>
-            <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-            Refresh ranking
-          </Button>
-        }
-      />
-
-      <section className="premium-hero px-6 py-7 sm:px-8">
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-amber-50 ring-1 ring-amber-200/70">
-              <Trophy className="size-7 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">
-                Merit board
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                Recognise academic excellence
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Compare the whole class or rank one section independently. Only students who passed all required assessments and have scored subjects are ranked.
-              </p>
-            </div>
-          </div>
-          {data?.scope && (
-            <div className="rounded-2xl border border-primary/10 bg-white/85 px-5 py-3 shadow-sm">
-              <p className="text-xs text-muted-foreground">Current leaderboard</p>
-              <p className="mt-1 font-semibold">
+          <div className="flex flex-wrap items-center gap-2">
+            {data?.scope && (
+              <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                <Trophy className="size-3.5" />
                 {data.scope.class.name}
                 {data.scope.section ? ` · Section ${data.scope.section.name}` : " · All sections"}
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+              </div>
+            )}
+            <Button variant="outline" disabled={!ready || loading} onClick={() => void loadToppers()}>
+              <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+              Refresh ranking
+            </Button>
+          </div>
+        }
+      />
 
       <Card className="overflow-hidden border-border/60 shadow-[0_18px_45px_-34px_rgb(15_23_42_/_0.35)]">
         <CardContent className="p-5 sm:p-6">
@@ -313,7 +302,7 @@ export function ToppersPage({ schoolSlug }: Props) {
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-5 py-3 text-left">Rank</th><th className="px-5 py-3 text-left">Student</th><th className="px-5 py-3 text-left">Section</th><th className="px-5 py-3 text-right">Marks</th><th className="px-5 py-3 text-right">Percentage</th><th className="px-5 py-3 text-right">Profile</th></tr></thead>
                 <tbody>
-                  {data.toppers.map((student) => (
+                  {paginatedToppers.map((student) => (
                     <tr key={student.studentId} className="border-t border-border/50 transition-colors hover:bg-primary/[0.025]">
                       <td className="px-5 py-4"><Rank rank={student.rank} /></td>
                       <td className="px-5 py-4"><div className="flex items-center gap-3"><StudentAvatar student={student} /><div><p className="font-semibold text-foreground">{student.fullName}</p><p className="text-xs text-muted-foreground">Admission {student.admissionNo}{student.rollNo ? ` · Roll ${student.rollNo}` : ""}</p></div></div></td>
@@ -326,6 +315,18 @@ export function ToppersPage({ schoolSlug }: Props) {
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={allToppers.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="students"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </Card>
         </>
       )}

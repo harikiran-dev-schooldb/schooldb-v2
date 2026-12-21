@@ -424,81 +424,30 @@ internal fun AdminFeesHub(
                 val momDelta = if (payload != null && prevMonth > 0.0) {
                     ((thisMonth - prevMonth) / prevMonth) * 100.0
                 } else null
+                val monthDesc = buildString {
+                    append("$thisMonthCount receipts")
+                    if (momDelta != null && momDelta.isFinite()) {
+                        append(" · ${if (momDelta >= 0) "+" else ""}${momDelta.roundToLong()}%")
+                    }
+                }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(
+                    AdminMetric(
+                        label = "This month",
+                        value = formatFeeWhole(thisMonth),
+                        description = monthDesc,
+                        icon = Lucide.BadgeIndianRupee,
+                        accent = Color(0xFF4F46E5),
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4F46E5)))
-                                    Text("This month", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (momDelta != null && momDelta.isFinite()) {
-                                    val positive = momDelta >= 0
-                                    val badgeColor = if (positive) Color(0xFF059669) else Color(0xFFDC2626)
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = badgeColor.copy(alpha = if (isLight) 0.12f else 0.22f),
-                                    ) {
-                                        Text(
-                                            "${if (positive) "+" else ""}${momDelta.roundToLong()}%",
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = badgeColor,
-                                        )
-                                    }
-                                }
-                            }
-                            Text(
-                                formatFeeWhole(thisMonth),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                "$thisMonthCount receipts",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    Surface(
+                    )
+                    AdminMetric(
+                        label = "Today",
+                        value = formatFeeWhole(today),
+                        description = if (todayCount > 0) "$todayCount received today" else "Received today",
+                        icon = Lucide.WalletCards,
+                        accent = Color(0xFF059669),
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF059669)))
-                                Text("Today", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Text(
-                                formatFeeWhole(today),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                if (todayCount > 0) "$todayCount received today" else "Received today",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }

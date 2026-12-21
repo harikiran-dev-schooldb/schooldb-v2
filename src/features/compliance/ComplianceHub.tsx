@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,23 +216,21 @@ function MetricCard({
   tone?: "primary" | "success" | "warning";
 }) {
   const tones = {
-    primary: "bg-primary/10 text-primary",
-    success: "bg-emerald-500/10 text-emerald-700",
-    warning: "bg-amber-500/10 text-amber-700",
+    primary: "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+    success: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
+    warning: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
   };
   return (
-    <Card>
-      <CardContent className="flex items-start gap-4 p-5">
-        <div className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tones[tone]}`}>
-          <Icon className="size-5" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
-          <p className="mt-1 text-2xl font-black tracking-tight">{value}</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-start gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5">
+      <div className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ${tones[tone]}`}>
+        <Icon className="size-4.5" aria-hidden="true" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{label}</p>
+        <p className="mt-0.5 text-xl font-black tracking-tight tabular-nums text-foreground">{value}</p>
+        <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{detail}</p>
+      </div>
+    </div>
   );
 }
 
@@ -317,6 +316,11 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
   const [focusedStudentId, setFocusedStudentId] = useState(initialStudentId);
   const [stageFilter, setStageFilter] = useState<ApaarStage | "ALL">("ALL");
   const [identityPage, setIdentityPage] = useState(1);
+  const [identityPageSize, setIdentityPageSize] = useState(15);
+  const [deadlinesPage, setDeadlinesPage] = useState(1);
+  const [deadlinesPageSize, setDeadlinesPageSize] = useState(10);
+  const [attendancePage, setAttendancePage] = useState(1);
+  const [attendancePageSize, setAttendancePageSize] = useState(10);
   const [activeTab, setActiveTab] = useState<"identity" | "deadlines" | "attendance">("identity");
 
   const load = useCallback(async () => {
@@ -353,9 +357,17 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
     const term = identitySearch.trim().toLowerCase();
     return (overview?.identityRows ?? []).filter(row => (!focusedStudentId || row.studentId === focusedStudentId) && (stageFilter === "ALL" || row.apaarStage === stageFilter) && [row.fullName, row.admissionNo, row.className, row.sectionName].some(value => value.toLowerCase().includes(term))).sort((a, b) => a.score - b.score);
   }, [overview, identitySearch, stageFilter, focusedStudentId]);
-  const identityPages = Math.max(1, Math.ceil(matchedIdentityRows.length / 50));
+  const identityPages = Math.max(1, Math.ceil(matchedIdentityRows.length / identityPageSize));
   const safeIdentityPage = Math.min(identityPage, identityPages);
-  const priorityRows = matchedIdentityRows.slice((safeIdentityPage - 1) * 50, safeIdentityPage * 50);
+  const priorityRows = matchedIdentityRows.slice((safeIdentityPage - 1) * identityPageSize, safeIdentityPage * identityPageSize);
+  const deadlineList = overview?.deadlines ?? [];
+  const deadlinePages = Math.max(1, Math.ceil(deadlineList.length / deadlinesPageSize));
+  const safeDeadlinesPage = Math.min(deadlinesPage, deadlinePages);
+  const pagedDeadlines = deadlineList.slice((safeDeadlinesPage - 1) * deadlinesPageSize, safeDeadlinesPage * deadlinesPageSize);
+  const attendanceList = overview?.attendanceRows ?? [];
+  const attendancePages = Math.max(1, Math.ceil(attendanceList.length / attendancePageSize));
+  const safeAttendancePage = Math.min(attendancePage, attendancePages);
+  const pagedAttendanceRows = attendanceList.slice((safeAttendancePage - 1) * attendancePageSize, safeAttendancePage * attendancePageSize);
   const needsReviewCount = useMemo(
     () => overview?.identityRows.filter((row) => row.issues.length > 0).length ?? 0,
     [overview],
@@ -672,15 +684,28 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
               <p className="mt-1 text-sm text-muted-foreground">Add the next submission date so it stays visible to school administrators.</p>
             </div>
           ) : (
-            <div className="divide-y divide-border/60">
-              {overview.deadlines.map((deadline) => {
-                const overdue = deadline.status === "UPCOMING" && deadline.dueDate.slice(0, 10) < overview.scope.today;
-                return <div key={deadline.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div><div className="flex flex-wrap items-center gap-2"><p className="font-bold">{deadline.title}</p><Badge variant={deadline.status === "COMPLETED" ? "success" : overdue ? "warning" : "info"}>{deadline.status === "COMPLETED" ? "Completed" : overdue ? "Overdue" : deadline.category}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Due {new Date(deadline.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}{deadline.notes ? ` · ${deadline.notes}` : ""}</p></div>
-                  <div className="flex gap-2">{deadline.status !== "COMPLETED" ? <Button size="sm" variant="outline" onClick={() => void changeDeadline(deadline.id, "COMPLETED")}>Mark complete</Button> : <Button size="sm" variant="outline" onClick={() => void changeDeadline(deadline.id, "UPCOMING")}>Reopen</Button>}{deadline.status !== "CANCELLED" ? <Button size="sm" variant="ghost" onClick={() => void changeDeadline(deadline.id, "CANCELLED")}>Cancel</Button> : null}</div>
-                </div>;
-              })}
-            </div>
+            <>
+              <div className="divide-y divide-border/60">
+                {pagedDeadlines.map((deadline) => {
+                  const overdue = deadline.status === "UPCOMING" && deadline.dueDate.slice(0, 10) < overview.scope.today;
+                  return <div key={deadline.id} className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-muted/35 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                    <div><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-foreground">{deadline.title}</p><Badge variant={deadline.status === "COMPLETED" ? "success" : overdue ? "warning" : "info"}>{deadline.status === "COMPLETED" ? "Completed" : overdue ? "Overdue" : deadline.category}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Due {new Date(deadline.dueDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}{deadline.notes ? ` · ${deadline.notes}` : ""}</p></div>
+                    <div className="flex gap-2">{deadline.status !== "COMPLETED" ? <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => void changeDeadline(deadline.id, "COMPLETED")}>Mark complete</Button> : <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => void changeDeadline(deadline.id, "UPCOMING")}>Reopen</Button>}{deadline.status !== "CANCELLED" ? <Button size="sm" variant="ghost" className="h-8 rounded-lg text-xs" onClick={() => void changeDeadline(deadline.id, "CANCELLED")}>Cancel</Button> : null}</div>
+                  </div>;
+                })}
+              </div>
+              <div className="border-t border-border/60 px-4 py-3 sm:px-5">
+                <PaginationBar
+                  page={safeDeadlinesPage}
+                  pageSize={deadlinesPageSize}
+                  totalItems={deadlineList.length}
+                  itemLabel="deadlines"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setDeadlinesPage}
+                  onPageSizeChange={(size) => { setDeadlinesPageSize(size); setDeadlinesPage(1); }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -696,12 +721,12 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
             <Badge variant={needsReviewCount ? "warning" : "success"}>{needsReviewCount} need review</Badge>
           </div>
         </CardHeader>
-        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
           {focusedStudentId && <Button type="button" size="sm" variant="secondary" onClick={() => { setFocusedStudentId(""); setIdentityPage(1); }}>Focused student · Show all</Button>}
-          <Input aria-label="Find student compliance records" placeholder="Name, admission number, class or section" value={identitySearch} onChange={event => { setIdentitySearch(event.target.value); setIdentityPage(1); }} className="w-full sm:max-w-xs"/>
-          <select aria-label="APAAR workflow stage" value={stageFilter} onChange={event => { setStageFilter(event.target.value as ApaarStage | "ALL"); setIdentityPage(1); }} className="h-10 rounded-lg border border-input bg-card px-3 text-sm"><option value="ALL">All APAAR stages</option>{(["MISSING_DATA","NEEDS_CONSENT","READY","SUBMITTED","GENERATED","REJECTED"] as const).map(stage => <option key={stage} value={stage}>{stage.replaceAll("_", " ")}</option>)}</select>
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setIdentitySearch(""); setStageFilter("ALL"); setFocusedStudentId(""); setIdentityPage(1); }}>Clear</Button>
-          <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">{matchedIdentityRows.length} matching</span>
+          <Input aria-label="Find student compliance records" placeholder="Name, admission number, class or section" value={identitySearch} onChange={event => { setIdentitySearch(event.target.value); setIdentityPage(1); }} className="h-9 w-full rounded-xl sm:max-w-xs"/>
+          <select aria-label="APAAR workflow stage" value={stageFilter} onChange={event => { setStageFilter(event.target.value as ApaarStage | "ALL"); setIdentityPage(1); }} className="h-9 rounded-xl border border-input bg-card px-3 text-xs font-medium"><option value="ALL">All APAAR stages</option>{(["MISSING_DATA","NEEDS_CONSENT","READY","SUBMITTED","GENERATED","REJECTED"] as const).map(stage => <option key={stage} value={stage}>{stage.replaceAll("_", " ")}</option>)}</select>
+          <Button type="button" variant="ghost" size="sm" className="h-9 rounded-xl text-xs" onClick={() => { setIdentitySearch(""); setStageFilter("ALL"); setFocusedStudentId(""); setIdentityPage(1); }}>Clear</Button>
+          <span className="ml-auto text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">{matchedIdentityRows.length.toLocaleString("en-IN")} matching</span>
         </div>
         <CardContent className="p-0">
           {priorityRows.length === 0 ? (
@@ -711,28 +736,40 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
               <p className="mt-1 text-sm text-muted-foreground">Change the filters, or use bulk onboarding if the year has no students.</p>
             </div>
           ) : (
-            <div className="max-h-[65dvh] overflow-auto">
+            <div className="overflow-x-auto">
               <table className="w-full min-w-[1080px] text-sm">
-                <thead className="sticky top-0 z-10 bg-card text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <thead className="bg-muted/35 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr><th className="px-5 py-3">Student</th><th className="px-5 py-3">Class</th><th className="px-5 py-3">Readiness</th><th className="px-5 py-3">Missing information</th><th className="px-5 py-3">APAAR consent</th><th className="px-5 py-3">APAAR workflow</th><th className="px-5 py-3 text-right">Action</th></tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border/60">
                   {priorityRows.map((row) => (
-                    <tr key={row.enrollmentId} className="border-t border-border/60 align-top">
-                      <td className="px-5 py-4"><p className="font-bold">{row.fullName}</p><p className="text-xs text-muted-foreground">Admission {row.admissionNo}</p></td>
-                      <td className="px-5 py-4">{row.className} · {row.sectionName}{row.rollNo ? <p className="text-xs text-muted-foreground">Roll {row.rollNo}</p> : null}</td>
-                      <td className="px-5 py-4"><ReadinessBar score={row.score} /></td>
-                      <td className="px-5 py-4"><div className="flex max-w-xl flex-wrap gap-1.5">{row.issues.length ? row.issues.map((issue) => <Badge key={issue.key} variant={issue.key === "APAAR_ID" || issue.key === "PEN_NO" ? "info" : "warning"}>{issue.label}</Badge>) : <Badge variant="success">Complete</Badge>}</div></td>
-                      <td className="px-5 py-4"><Button size="sm" variant="outline" onClick={() => openConsent(row)}>{row.apaarConsent?.status ? row.apaarConsent.status.replaceAll("_", " ") : "Record status"}</Button></td>
-                      <td className="px-5 py-4">{apaarStageBadge(row.apaarStage)}{row.apaarWorkflow?.submissionReference ? <p className="mt-1 max-w-40 truncate text-xs text-muted-foreground">{row.apaarWorkflow.submissionReference}</p> : null}</td>
-                      <td className="px-5 py-4"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => openApaarWorkflow(row)}>Update APAAR</Button><Button size="sm" onClick={() => openStudentEditor(row)}><Pencil className="size-4" /> Fix record</Button></div></td>
+                    <tr key={row.enrollmentId} className="align-top transition-colors hover:bg-muted/30">
+                      <td className="px-5 py-3.5"><p className="font-bold text-foreground">{row.fullName}</p><p className="text-xs text-muted-foreground">Admission {row.admissionNo}</p></td>
+                      <td className="px-5 py-3.5 text-xs font-medium">{row.className} · {row.sectionName}{row.rollNo ? <p className="mt-0.5 text-muted-foreground">Roll {row.rollNo}</p> : null}</td>
+                      <td className="px-5 py-3.5"><ReadinessBar score={row.score} /></td>
+                      <td className="px-5 py-3.5"><div className="flex max-w-xl flex-wrap gap-1.5">{row.issues.length ? row.issues.map((issue) => <Badge key={issue.key} variant={issue.key === "APAAR_ID" || issue.key === "PEN_NO" ? "info" : "warning"}>{issue.label}</Badge>) : <Badge variant="success">Complete</Badge>}</div></td>
+                      <td className="px-5 py-3.5"><Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => openConsent(row)}>{row.apaarConsent?.status ? row.apaarConsent.status.replaceAll("_", " ") : "Record status"}</Button></td>
+                      <td className="px-5 py-3.5">{apaarStageBadge(row.apaarStage)}{row.apaarWorkflow?.submissionReference ? <p className="mt-1 max-w-40 truncate text-xs text-muted-foreground">{row.apaarWorkflow.submissionReference}</p> : null}</td>
+                      <td className="px-5 py-3.5"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => openApaarWorkflow(row)}>Update APAAR</Button><Button size="sm" className="h-8 rounded-lg text-xs" onClick={() => openStudentEditor(row)}><Pencil className="size-3.5" /> Fix record</Button></div></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {identityPages > 1 && <div className="flex items-center justify-between gap-2 border-t p-3"><Button type="button" size="sm" variant="outline" disabled={safeIdentityPage === 1} onClick={() => setIdentityPage(safeIdentityPage - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {safeIdentityPage} of {identityPages}</span><Button type="button" size="sm" variant="outline" disabled={safeIdentityPage === identityPages} onClick={() => setIdentityPage(safeIdentityPage + 1)}>Next</Button></div>}
+          {matchedIdentityRows.length > 0 && (
+            <div className="border-t border-border/60 px-4 py-3 sm:px-5">
+              <PaginationBar
+                page={safeIdentityPage}
+                pageSize={identityPageSize}
+                totalItems={matchedIdentityRows.length}
+                itemLabel="students"
+                pageSizeOptions={[10, 15, 25, 50]}
+                onPageChange={setIdentityPage}
+                onPageSizeChange={(size) => { setIdentityPageSize(size); setIdentityPage(1); }}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -740,7 +777,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-600">Attendance compliance</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-600 dark:text-amber-400">Attendance compliance</p>
               <CardTitle className="mt-1">Parent warning and evidence register</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">Only students with recorded attendance below {overview.scope.threshold}% appear here.</p>
             </div>
@@ -755,28 +792,41 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
               <p className="mt-1 text-sm text-muted-foreground">Students with no attendance opportunities are not incorrectly treated as 0%.</p>
             </div>
           ) : (
-            <div className="divide-y divide-border/60">
-              {overview.attendanceRows.map((row) => {
-                const complianceCase = row.complianceCase;
-                const latestNotice = complianceCase?.notices[0];
-                return (
-                  <article key={row.enrollmentId} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold">{row.fullName}</h3>{complianceCase ? statusBadge(complianceCase.status) : <Badge variant="warning">No notice recorded</Badge>}</div>
-                      <p className="mt-1 text-sm text-muted-foreground">{row.className} · {row.sectionName} · Admission {row.admissionNo}</p>
-                      <p className="mt-2 text-sm"><strong className="text-rose-600">{row.attendancePercentage}%</strong> across {row.markedSessions} marked session{row.markedSessions === 1 ? "" : "s"} · {row.absent} absent</p>
-                      {latestNotice ? <p className="mt-1 text-xs text-muted-foreground">Latest evidence: {CHANNEL_LABELS[latestNotice.channel]} · {latestNotice.recipientMasked} · {latestNotice.deliveryStatus.toLowerCase()} · {new Date(latestNotice.sentAt).toLocaleDateString("en-IN")}</p> : null}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" onClick={() => { setTarget(row); setChannel(row.parentContactAvailable ? "EMAIL" : "IN_PERSON"); }}><Send className="size-4" /> Record warning</Button>
-                      {complianceCase?.status === "NOTICE_SENT" ? <Button variant="outline" onClick={() => void changeCase(complianceCase.id, "ACKNOWLEDGED")}>Acknowledge</Button> : null}
-                      {complianceCase && complianceCase.status !== "RESOLVED" ? <Button onClick={() => void changeCase(complianceCase.id, "RESOLVED")}>Resolve</Button> : null}
-                      {complianceCase?.status === "RESOLVED" ? <Button variant="outline" onClick={() => void changeCase(complianceCase.id, "OPEN")}>Reopen</Button> : null}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <>
+              <div className="divide-y divide-border/60">
+                {pagedAttendanceRows.map((row) => {
+                  const complianceCase = row.complianceCase;
+                  const latestNotice = complianceCase?.notices[0];
+                  return (
+                    <article key={row.enrollmentId} className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-muted/35 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold text-foreground">{row.fullName}</h3>{complianceCase ? statusBadge(complianceCase.status) : <Badge variant="warning">No notice recorded</Badge>}</div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{row.className} · {row.sectionName} · Admission {row.admissionNo}</p>
+                        <p className="mt-1.5 text-xs"><span className="mr-1.5 inline-flex rounded-md bg-rose-50 px-1.5 py-0.5 font-bold tabular-nums text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{row.attendancePercentage}%</span>across {row.markedSessions} marked session{row.markedSessions === 1 ? "" : "s"} · {row.absent} absent</p>
+                        {latestNotice ? <p className="mt-1 text-[11px] text-muted-foreground">Latest evidence: {CHANNEL_LABELS[latestNotice.channel]} · {latestNotice.recipientMasked} · {latestNotice.deliveryStatus.toLowerCase()} · {new Date(latestNotice.sentAt).toLocaleDateString("en-IN")}</p> : null}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => { setTarget(row); setChannel(row.parentContactAvailable ? "EMAIL" : "IN_PERSON"); }}><Send className="size-3.5" /> Record warning</Button>
+                        {complianceCase?.status === "NOTICE_SENT" ? <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => void changeCase(complianceCase.id, "ACKNOWLEDGED")}>Acknowledge</Button> : null}
+                        {complianceCase && complianceCase.status !== "RESOLVED" ? <Button size="sm" className="h-8 rounded-lg text-xs" onClick={() => void changeCase(complianceCase.id, "RESOLVED")}>Resolve</Button> : null}
+                        {complianceCase?.status === "RESOLVED" ? <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs" onClick={() => void changeCase(complianceCase.id, "OPEN")}>Reopen</Button> : null}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="border-t border-border/60 px-4 py-3 sm:px-5">
+                <PaginationBar
+                  page={safeAttendancePage}
+                  pageSize={attendancePageSize}
+                  totalItems={attendanceList.length}
+                  itemLabel="warnings"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setAttendancePage}
+                  onPageSizeChange={(size) => { setAttendancePageSize(size); setAttendancePage(1); }}
+                />
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

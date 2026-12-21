@@ -45,15 +45,15 @@ export function StudentYearlyPerformanceReport({
 
   return (
     <div className="min-w-0 bg-muted/30 px-2 py-3 print:bg-white print:p-0 sm:px-4 sm:py-5">
-      <div className="mx-auto mb-5 flex max-w-6xl flex-col gap-3 print:hidden sm:flex-row sm:items-end sm:justify-between">
-        <Button asChild variant="outline">
-          <Link href={backHref}><ArrowLeft className="size-4" />Back to student</Link>
+      <div className="mx-auto mb-5 flex max-w-6xl flex-col gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md print:hidden sm:flex-row sm:items-center sm:justify-between">
+        <Button asChild variant="outline" size="sm" className="w-fit rounded-full px-3.5">
+          <Link href={backHref}><ArrowLeft className="size-3.5" />Back to student</Link>
         </Button>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           {showYearPicker && academicYears.length > 1 ? (
-            <form method="get" className="flex flex-wrap items-end gap-2">
-              <label className="block min-w-0 flex-1">
-                <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Academic year</span>
+            <form method="get" className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">Year</span>
                 <select
                   name="academicYearId"
                   defaultValue={enrollment?.academicYearId}
@@ -62,7 +62,7 @@ export function StudentYearlyPerformanceReport({
                   {academicYears.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
                 </select>
               </label>
-              <Button type="submit" variant="secondary">View</Button>
+              <Button type="submit" size="sm" variant="secondary">View</Button>
             </form>
           ) : null}
           <PrintReportButton label="Print / Save PDF" />
@@ -70,7 +70,7 @@ export function StudentYearlyPerformanceReport({
       </div>
 
       {!enrollment || !summary || exams.length === 0 ? (
-        <Card className="mx-auto max-w-3xl">
+        <Card className="mx-auto max-w-3xl rounded-2xl">
           <CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
             <ScrollText className="size-10 text-muted-foreground" />
             <h1 className="mt-4 text-xl font-bold">No yearly performance available</h1>
@@ -80,18 +80,18 @@ export function StudentYearlyPerformanceReport({
           </CardContent>
         </Card>
       ) : (
-        <article className="yearly-performance-print theme-force-light mx-auto max-w-6xl overflow-hidden rounded-[28px] border bg-white text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.09)] print:rounded-none print:border-black print:shadow-none">
-          <header className="border-b border-indigo-100 bg-gradient-to-br from-white via-indigo-50/80 to-violet-100/70 px-4 py-5 print:border-b-2 print:border-black print:bg-white sm:px-10">
-            <div className="flex flex-wrap items-center justify-between gap-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <SchoolLogo src={logoUrl} schoolName={student.school.name} className="size-14 shrink-0 rounded-2xl print:ring-1 print:ring-black" />
+        <article className="yearly-performance-print theme-force-light mx-auto max-w-6xl overflow-hidden rounded-[28px] border bg-white text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.12)] print:rounded-none print:border-black print:shadow-none">
+          <header className="relative overflow-hidden border-b border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/80 px-5 py-6 text-slate-950 print:border-b-2 print:border-black print:bg-white sm:px-10 sm:py-7">
+            <div className="relative flex flex-wrap items-center justify-between gap-5">
+              <div className="flex min-w-0 items-center gap-4">
+                <SchoolLogo src={logoUrl} schoolName={student.school.name} className="size-14 shrink-0 rounded-2xl ring-1 ring-indigo-200 print:ring-black" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600 print:text-black">Annual academic performance</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-600 print:text-black">Annual academic performance</p>
                   <h1 className="mt-1 break-words text-xl font-bold tracking-tight sm:text-3xl">{student.school.name}</h1>
                   <p className="mt-1 text-sm text-slate-600">Academic year {enrollment.academicYear.name}</p>
                 </div>
               </div>
-              <div className="flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 text-2xl font-black text-white print:border-2 print:border-black print:bg-white print:text-black">
+              <div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-2xl font-black text-white shadow-md shadow-indigo-500/20 ring-4 ring-indigo-500/15 print:rounded-full print:border-2 print:border-black print:bg-white print:text-black print:shadow-none print:ring-0">
                 {summary.grade}
               </div>
             </div>

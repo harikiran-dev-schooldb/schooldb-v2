@@ -11,6 +11,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { CreateUpdateView } from "@/components/common/CreateUpdateView";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExpenseForm } from "@/features/expenses/ExpenseForm";
 import { VoidExpenseButton } from "@/features/expenses/VoidExpenseButton";
@@ -127,18 +128,29 @@ function CategoryBreakdown({ categories, total }: { categories: CategoryTotal[];
   );
 }
 
-export default async function ExpensesPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
-  const { schoolSlug } = await params;
+const EXPENSE_PAGE_SIZE = 20;
+
+export default async function ExpensesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ schoolSlug: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const [{ schoolSlug }, query] = await Promise.all([params, searchParams]);
   const membership = await requirePermission(PERMISSIONS.FEE_READ, schoolSlug);
+  const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-  const [expenses, allTime, thisMonth, categoryTotals] = await Promise.all([
+  const [expenses, totalExpensesCount, allTime, thisMonth, categoryTotals] = await Promise.all([
     prisma.expense.findMany({
       where: { schoolId: membership.schoolId },
       orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }],
-      take: 100,
+      skip: (page - 1) * EXPENSE_PAGE_SIZE,
+      take: EXPENSE_PAGE_SIZE,
     }),
+    prisma.expense.count({ where: { schoolId: membership.schoolId } }),
     prisma.expense.aggregate({
       where: { schoolId: membership.schoolId, status: "POSTED" },
       _sum: { amount: true },
@@ -214,7 +226,7 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
             <CardTitle className="text-base font-semibold">Expense Ledger</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Latest entries with payment details and audit status.</p>
           </div>
-          {expenses.length > 0 ? <Badge variant="secondary" className="shrink-0 rounded-lg px-3 py-1">{expenses.length} recent</Badge> : null}
+          {totalExpensesCount > 0 ? <Badge variant="secondary" className="shrink-0 rounded-lg px-3 py-1">{totalExpensesCount} total</Badge> : null}
         </CardHeader>
         <CardContent className="p-0">
           {expenses.length === 0 ? (
@@ -281,6 +293,15 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
                     <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{formatDate(expense.expenseDate)}</span>{canManage && expense.status === "POSTED" ? <VoidExpenseButton schoolSlug={schoolSlug} expenseId={expense.id} /> : null}</div>
                   </div>
                 ))}
+              </div>
+              <div className="border-t border-border/60 p-4">
+                <PaginationBar
+                  page={page}
+                  pageSize={EXPENSE_PAGE_SIZE}
+                  totalItems={totalExpensesCount}
+                  itemLabel="expenses"
+                  buildHref={(next) => (next <= 1 ? `/${schoolSlug}/expenses` : `/${schoolSlug}/expenses?page=${next}`)}
+                />
               </div>
             </>
           )}

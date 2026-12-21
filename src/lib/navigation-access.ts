@@ -38,11 +38,18 @@ export function isDefaultRoleRouteAllowed(role: string, href?: string) {
   if (roleOnlyAccess !== null) return roleOnlyAccess;
   if (ALWAYS_VISIBLE_MEMBER_ROUTES.has(href)) return true;
 
-  // Receipt details are a leaf of Payment History, not a separate sidebar item.
-  // School package access is still checked against the actual receipt route.
-  const navigationHref = href==="fees/receipts"?"fees/payments":href==="parent-queries"?"queries":BULK_OPERATION_ROUTES.some((route) => route.href === href)
-    ? "bulk-operations"
-    : href;
+  // These linked pages use their parent navigation item's role access.
+  // School package access is still checked against the actual route.
+  const navigationHref =
+    href === "fees/receipts"
+      ? "fees/payments"
+      : href === "parent-queries"
+        ? "queries"
+        : href === "toppers" || href === "failures"
+          ? "exams/subject-performance"
+          : BULK_OPERATION_ROUTES.some((route) => route.href === href)
+            ? "bulk-operations"
+            : href;
 
   for (const item of navigation) {
     if (item.roles && !item.roles.includes(role)) continue;

@@ -1,9 +1,10 @@
+import Link from "next/link";
+import { ClipboardList, Upload } from "lucide-react";
+
 import { PageHeader } from "@/components/common/PageHeader";
+import { Button } from "@/components/ui/button";
 import { AddFeePlanButton } from "@/features/fees/components/AddFeePlanButton";
 import { FeePlanTable } from "@/features/fees/components/FeePlanTable";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { ClipboardList, Settings2, Upload } from "lucide-react";
 
 export default async function FeePlanPage({
   params,
@@ -12,7 +13,7 @@ export default async function FeePlanPage({
 }) {
   const { schoolSlug } = await params;
   return (
-    <div className="space-y-4 sm:space-y-5 pb-8">
+    <div className="space-y-4 pb-8 sm:space-y-5">
       <PageHeader
         eyebrow="Fee Management"
         title="Fee Plans"
@@ -30,11 +31,11 @@ export default async function FeePlanPage({
         }
       />
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
         <div className="border-b border-border/60 bg-muted/20 px-5 py-3.5 md:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
-              <ClipboardList className="size-4 text-primary" />
+            <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <ClipboardList className="size-4" />
             </div>
             <div>
               <p className="text-sm font-bold tracking-tight">

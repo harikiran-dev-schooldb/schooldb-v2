@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -18,9 +17,9 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatSchoolDateMedium, formatSchoolTime } from "@/lib/date-time";
-
 import { Badge } from "@/components/ui/badge";
+import { PaginationBar } from "@/components/common/PaginationBar";
+import { formatSchoolDateMedium, formatSchoolTime } from "@/lib/date-time";
 
 type ActivityType =
   | "STUDENT_CREATED"
@@ -53,18 +52,12 @@ type ActivityType =
 
 type StudentActivity = {
   id: string;
-
   type: ActivityType;
-
   title: string;
-
   description: string | null;
-
   performedByUserId: string | null;
   performedBy: { id: string; firstName: string | null; lastName: string | null } | null;
-
   metadata: unknown;
-
   createdAt: string;
 };
 
@@ -82,14 +75,19 @@ function changedFieldLabels(metadata: unknown) {
       return typeof label === "string" && label.trim() ? [label] : [];
     }
     if (typeof field !== "string") return [];
-    return [field.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (value) => value.toUpperCase())];
+    return [
+      field
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/^./, (value) => value.toUpperCase()),
+    ];
   });
 }
 
 function usefulActivities(items: StudentActivity[]) {
   return items.filter((activity) => {
     if (activity.title === "Attendance finalized") return false;
-    const legacyGenericProfileUpdate = activity.type === "PROFILE_UPDATED" &&
+    const legacyGenericProfileUpdate =
+      activity.type === "PROFILE_UPDATED" &&
       changedFieldLabels(activity.metadata).length === 0 &&
       activity.description?.startsWith("Profile information for ");
     return !legacyGenericProfileUpdate;
@@ -107,144 +105,192 @@ function formatTime(value: string) {
 function getActivityConfig(type: ActivityType) {
   switch (type) {
     case "STUDENT_CREATED":
+    case "CERTIFICATE_ISSUED":
+    case "CERTIFICATE_CANCELLED":
       return {
-        label: "Student Created",
-        icon: UserPlus,
-        className: "bg-emerald-50 text-emerald-600",
-        badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
+        label: type === "STUDENT_CREATED" ? "Student Created" : "Certificate",
+        icon: type === "STUDENT_CREATED" ? UserPlus : CheckCircle2,
+        className:
+          "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+        badgeClassName:
+          "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300",
       };
 
     case "PROFILE_UPDATED":
+    case "EXAM_MARKS_UPDATED":
       return {
-        label: "Profile Updated",
-        icon: FileEdit,
-        className: "bg-blue-50 text-blue-600",
-        badgeClassName: "border-blue-200 bg-blue-50 text-blue-700",
+        label: type === "PROFILE_UPDATED" ? "Profile Updated" : "Exam Marks",
+        icon: type === "PROFILE_UPDATED" ? FileEdit : GraduationCap,
+        className:
+          "bg-blue-500/12 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300",
+        badgeClassName:
+          "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300",
       };
 
     case "ENROLLMENT_CREATED":
-      return {
-        label: "Enrollment",
-        icon: GraduationCap,
-        className: "bg-indigo-50 text-indigo-600",
-        badgeClassName: "border-indigo-200 bg-indigo-50 text-indigo-700",
-      };
-
     case "ENROLLMENT_CHANGED":
+    case "STUDENT_PROMOTED":
+    case "EXAM_RESULT_PUBLISHED":
       return {
-        label: "Enrollment Changed",
+        label:
+          type === "ENROLLMENT_CREATED"
+            ? "Enrollment"
+            : type === "ENROLLMENT_CHANGED"
+              ? "Enrollment Changed"
+              : type === "STUDENT_PROMOTED"
+                ? "Promotion"
+                : "Exam Result",
         icon: GraduationCap,
-        className: "bg-indigo-50 text-indigo-600",
-        badgeClassName: "border-indigo-200 bg-indigo-50 text-indigo-700",
+        className:
+          "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+        badgeClassName:
+          "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300",
       };
 
     case "ATTENDANCE_MARKED":
+    case "LEAVE_REQUEST_CREATED":
+    case "LEAVE_REQUEST_UPDATED":
       return {
-        label: "Attendance",
+        label: type === "ATTENDANCE_MARKED" ? "Attendance" : "Leave Request",
         icon: CalendarDays,
-        className: "bg-amber-50 text-amber-600",
-        badgeClassName: "border-amber-200 bg-amber-50 text-amber-700",
+        className:
+          "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+        badgeClassName:
+          "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300",
       };
 
     case "FEE_PAYMENT":
+    case "FEE_ASSIGNED":
       return {
-        label: "Fee Payment",
+        label: type === "FEE_PAYMENT" ? "Fee Payment" : "Fee Assigned",
         icon: CreditCard,
-        className: "bg-teal-50 text-teal-600",
-        badgeClassName: "border-teal-200 bg-teal-50 text-teal-700",
+        className:
+          "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
+        badgeClassName:
+          "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/50 dark:text-teal-300",
       };
 
     case "FEE_CONCESSION":
       return {
         label: "Fee Concession",
         icon: CreditCard,
-        className: "bg-violet-50 text-violet-600",
-        badgeClassName: "border-violet-200 bg-violet-50 text-violet-700",
+        className:
+          "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+        badgeClassName:
+          "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/50 dark:text-violet-300",
       };
 
     case "STATUS_CHANGED":
+    case "FEE_PAYMENT_VOIDED":
+    case "DOCUMENT_DELETED":
       return {
-        label: "Status Changed",
-        icon: AlertCircle,
-        className: "bg-rose-50 text-rose-600",
-        badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
+        label:
+          type === "STATUS_CHANGED"
+            ? "Status Changed"
+            : type === "FEE_PAYMENT_VOIDED"
+              ? "Payment Voided"
+              : "Document Deleted",
+        icon:
+          type === "STATUS_CHANGED"
+            ? AlertCircle
+            : type === "FEE_PAYMENT_VOIDED"
+              ? CreditCard
+              : FileUp,
+        className:
+          "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+        badgeClassName:
+          "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300",
       };
 
     case "PARENT_UPDATED":
+    case "HOUSE_ASSIGNED":
       return {
-        label: "Parent Information",
+        label:
+          type === "PARENT_UPDATED" ? "Parent Information" : "House Assignment",
         icon: UserRound,
-        className: "bg-purple-50 text-purple-600",
-        badgeClassName: "border-purple-200 bg-purple-50 text-purple-700",
+        className:
+          "bg-purple-500/12 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300",
+        badgeClassName:
+          "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/50 dark:text-purple-300",
       };
 
     case "DOCUMENT_UPLOADED":
-      return {
-        label: "Document Uploaded",
-        icon: FileUp,
-        className: "bg-cyan-50 text-cyan-600",
-        badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
-      };
-
-    case "DOCUMENT_DELETED":
-      return {
-        label: "Document Deleted",
-        icon: FileUp,
-        className: "bg-red-50 text-red-600",
-        badgeClassName: "border-red-200 bg-red-50 text-red-700",
-      };
-
-    case "STUDENT_PROMOTED":
-      return { label: "Promotion", icon: GraduationCap, className: "bg-indigo-50 text-indigo-600", badgeClassName: "border-indigo-200 bg-indigo-50 text-indigo-700" };
     case "DOCUMENT_UPDATED":
-      return { label: "Document Updated", icon: FileEdit, className: "bg-cyan-50 text-cyan-600", badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700" };
-    case "FEE_ASSIGNED":
-      return { label: "Fee Assigned", icon: CreditCard, className: "bg-teal-50 text-teal-600", badgeClassName: "border-teal-200 bg-teal-50 text-teal-700" };
-    case "FEE_PAYMENT_VOIDED":
-      return { label: "Payment Voided", icon: CreditCard, className: "bg-rose-50 text-rose-600", badgeClassName: "border-rose-200 bg-rose-50 text-rose-700" };
-    case "EXAM_MARKS_UPDATED":
-      return { label: "Exam Marks", icon: GraduationCap, className: "bg-blue-50 text-blue-600", badgeClassName: "border-blue-200 bg-blue-50 text-blue-700" };
-    case "EXAM_RESULT_PUBLISHED":
-      return { label: "Exam Result", icon: GraduationCap, className: "bg-indigo-50 text-indigo-600", badgeClassName: "border-indigo-200 bg-indigo-50 text-indigo-700" };
-    case "LEAVE_REQUEST_CREATED":
-    case "LEAVE_REQUEST_UPDATED":
-      return { label: "Leave Request", icon: CalendarDays, className: "bg-amber-50 text-amber-600", badgeClassName: "border-amber-200 bg-amber-50 text-amber-700" };
-    case "HOUSE_ASSIGNED":
-      return { label: "House Assignment", icon: UserRound, className: "bg-purple-50 text-purple-600", badgeClassName: "border-purple-200 bg-purple-50 text-purple-700" };
+      return {
+        label:
+          type === "DOCUMENT_UPLOADED"
+            ? "Document Uploaded"
+            : "Document Updated",
+        icon: type === "DOCUMENT_UPLOADED" ? FileUp : FileEdit,
+        className:
+          "bg-cyan-500/12 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-300",
+        badgeClassName:
+          "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/50 dark:text-cyan-300",
+      };
+
     case "TRANSPORT_ASSIGNED":
     case "TRANSPORT_REMOVED":
-      return { label: "Transport", icon: ArrowRight, className: "bg-sky-50 text-sky-600", badgeClassName: "border-sky-200 bg-sky-50 text-sky-700" };
+      return {
+        label: "Transport",
+        icon: ArrowRight,
+        className:
+          "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+        badgeClassName:
+          "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/50 dark:text-sky-300",
+      };
+
     case "LIBRARY_BOOK_ISSUED":
     case "LIBRARY_BOOK_RETURNED":
     case "LIBRARY_BOOK_RENEWED":
-      return { label: "Library", icon: FileEdit, className: "bg-orange-50 text-orange-600", badgeClassName: "border-orange-200 bg-orange-50 text-orange-700" };
-    case "CERTIFICATE_ISSUED":
-    case "CERTIFICATE_CANCELLED":
-      return { label: "Certificate", icon: CheckCircle2, className: "bg-emerald-50 text-emerald-600", badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700" };
+      return {
+        label: "Library",
+        icon: FileEdit,
+        className:
+          "bg-orange-500/12 text-orange-600 dark:bg-orange-500/20 dark:text-orange-300",
+        badgeClassName:
+          "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/50 dark:text-orange-300",
+      };
 
     default:
       return {
         label: "Activity",
         icon: Activity,
-        className: "bg-slate-50 text-slate-600",
-        badgeClassName: "border-slate-200 bg-slate-50 text-slate-700",
+        className: "bg-muted text-muted-foreground",
+        badgeClassName: "border-border bg-muted/60 text-muted-foreground",
       };
   }
 }
 
 export function StudentActivityTab({ studentId }: Props) {
   const [activities, setActivities] = useState<StudentActivity[]>([]);
-
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [activityFilter, setActivityFilter] = useState("ALL");
   const [retryVersion, setRetryVersion] = useState(0);
-  const types = [...new Set(activities.map(item => item.type))];
-  const visibleActivities = activityFilter === "ALL" ? activities : activities.filter(item => item.type === activityFilter);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const types = useMemo(
+    () => [...new Set(activities.map((item) => item.type))],
+    [activities],
+  );
+  const visibleActivities = useMemo(
+    () =>
+      activityFilter === "ALL"
+        ? activities
+        : activities.filter((item) => item.type === activityFilter),
+    [activities, activityFilter],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(visibleActivities.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedActivities = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return visibleActivities.slice(start, start + pageSize);
+  }, [visibleActivities, safePage, pageSize]);
 
   useEffect(() => {
     let cancelled = false;
@@ -252,16 +298,11 @@ export function StudentActivityTab({ studentId }: Props) {
     async function loadActivities() {
       try {
         setLoading(true);
-
         const response = await fetch(`/api/v1/students/${studentId}/activity`, {
           cache: "no-store",
         });
-
         const result = await response.json();
-
-        if (cancelled) {
-          return;
-        }
+        if (cancelled) return;
 
         if (!response.ok || !result.success) {
           setActivities([]);
@@ -271,23 +312,20 @@ export function StudentActivityTab({ studentId }: Props) {
 
         setActivities(usefulActivities(result.data?.items ?? []));
         setNextCursor(result.data?.nextCursor ?? null);
+        setPage(1);
         setError(false);
       } catch (err) {
         if (!cancelled) {
           console.error("Failed to load student activity:", err);
-
           setActivities([]);
           setError(true);
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     }
 
     void loadActivities();
-
     return () => {
       cancelled = true;
     };
@@ -303,11 +341,15 @@ export function StudentActivityTab({ studentId }: Props) {
         { cache: "no-store" },
       );
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error("Unable to load more activity.");
-      setActivities((current) => [...current, ...usefulActivities(result.data?.items ?? [])]);
+      if (!response.ok || !result.success) {
+        throw new Error("Unable to load more activity.");
+      }
+      setActivities((current) => [
+        ...current,
+        ...usefulActivities(result.data?.items ?? []),
+      ]);
       setNextCursor(result.data?.nextCursor ?? null);
     } catch {
-      // Keep already loaded history visible when the next page fails.
       setMoreError(true);
     } finally {
       setLoadingMore(false);
@@ -316,22 +358,17 @@ export function StudentActivityTab({ studentId }: Props) {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <div className="h-28 animate-pulse rounded-2xl bg-muted" />
-
-        <div className="overflow-hidden rounded-2xl border">
-          {[1, 2, 3, 4, 5].map((item) => (
-            <div key={item} className="flex gap-4 border-b p-5 last:border-0">
-              <div className="size-11 shrink-0 animate-pulse rounded-xl bg-muted" />
-
-              <div className="flex-1 space-y-3">
-                <div className="h-4 w-48 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-72 max-w-full animate-pulse rounded bg-muted" />
-                <div className="h-3 w-32 animate-pulse rounded bg-muted" />
-              </div>
+      <div className="overflow-hidden rounded-2xl border bg-card">
+        {[1, 2, 3, 4, 5].map((item) => (
+          <div key={item} className="flex gap-4 border-b p-4 last:border-0">
+            <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted" />
+            <div className="flex-1 space-y-2.5">
+              <div className="h-4 w-48 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-72 max-w-full animate-pulse rounded bg-muted" />
+              <div className="h-3 w-32 animate-pulse rounded bg-muted" />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -339,100 +376,106 @@ export function StudentActivityTab({ studentId }: Props) {
   if (error) {
     return (
       <Card className="rounded-2xl border-dashed">
-        <CardContent className="flex min-h-[300px] flex-col items-center justify-center text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-rose-50">
-            <AlertCircle className="size-7 text-rose-500" />
+        <CardContent className="flex min-h-[260px] flex-col items-center justify-center text-center">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
+            <AlertCircle className="size-6" />
           </div>
-
           <h3 className="mt-4 font-semibold">Activity unavailable</h3>
-
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             Student activity could not be loaded.
           </p>
-          <Button type="button" variant="outline" className="mt-3" onClick={() => setRetryVersion(value => value + 1)}>Retry</Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-3"
+            onClick={() => setRetryVersion((value) => value + 1)}
+          >
+            Retry
+          </Button>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Activity className="size-5" />
-            </div>
-
-            <div>
-              <h2 className="font-semibold">Student Activity</h2>
-
-              <p className="text-sm text-muted-foreground">
-                History of important actions and changes.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Activity */}
-
-      <Card className="overflow-hidden rounded-2xl border shadow-sm">
-        <CardHeader className="border-b bg-muted/20">
-          <CardTitle className="text-base">Activity History</CardTitle>
-          <select aria-label="Filter activity type" value={activityFilter} onChange={event => setActivityFilter(event.target.value)} className="h-10 max-w-xs rounded-lg border border-input bg-card px-3 text-sm"><option value="ALL">All loaded activity</option>{types.map(type => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select>
-
-          <p className="text-sm text-muted-foreground">
-            {activities.length === 0
+    <Card className="overflow-hidden rounded-2xl border shadow-xs">
+      <CardHeader className="flex-col gap-3 border-b bg-muted/20 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <Activity className="size-4 text-indigo-600 dark:text-indigo-400" />
+            Activity History
+          </CardTitle>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {visibleActivities.length === 0
               ? "No activity recorded yet."
-              : `${activities.length} activity ${
-                  activities.length === 1 ? "record" : "records"
+              : `${visibleActivities.length} audit ${
+                  visibleActivities.length === 1 ? "record" : "records"
                 }`}
           </p>
-        </CardHeader>
+        </div>
 
-        <CardContent className="p-0">
-          {activities.length === 0 && !nextCursor ? (
-            <div className="flex min-h-[320px] flex-col items-center justify-center px-6 text-center">
-              <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
-                <Activity className="size-7 text-muted-foreground" />
-              </div>
+        <select
+          aria-label="Filter activity type"
+          value={activityFilter}
+          onChange={(event) => {
+            setActivityFilter(event.target.value);
+            setPage(1);
+          }}
+          className="h-9 w-full rounded-lg border border-input bg-card px-3 text-xs font-medium sm:w-56"
+        >
+          <option value="ALL">All loaded activity</option>
+          {types.map((type) => (
+            <option key={type} value={type}>
+              {type.replaceAll("_", " ")}
+            </option>
+          ))}
+        </select>
+      </CardHeader>
 
-              <h3 className="mt-5 font-semibold">No activity yet</h3>
-
-              <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-                Important actions performed on this student will appear here
-                automatically.
-              </p>
+      <CardContent className="p-0">
+        {activities.length === 0 && !nextCursor ? (
+          <div className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-muted">
+              <Activity className="size-6 text-muted-foreground" />
             </div>
-          ) : (
+            <h3 className="mt-4 font-semibold">No activity yet</h3>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+              Important actions performed on this student will appear here
+              automatically.
+            </p>
+          </div>
+        ) : (
+          <>
             <div className="divide-y">
-              {visibleActivities.length === 0 && <p className="p-4 text-sm text-muted-foreground">No loaded activity matches this type. Load more to expand the history.</p>}
-              {visibleActivities.map((activity) => {
+              {visibleActivities.length === 0 && (
+                <p className="p-5 text-center text-sm text-muted-foreground">
+                  No loaded activity matches this type. Load more to expand the
+                  history.
+                </p>
+              )}
+              {paginatedActivities.map((activity) => {
                 const config = getActivityConfig(activity.type);
                 const changedFields = changedFieldLabels(activity.metadata);
-
                 const Icon = config.icon;
 
                 return (
                   <div
                     key={activity.id}
-                    className="flex gap-3 p-3 transition-colors hover:bg-muted/20 sm:p-4"
+                    className="flex gap-3.5 px-4 py-3.5 transition-colors hover:bg-muted/25 sm:px-5"
                   >
                     <div
-                      className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${config.className}`}
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${config.className}`}
                     >
-                      <Icon className="size-5" />
+                      <Icon className="size-4.5" />
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold">{activity.title}</h3>
-
+                            <h3 className="text-sm font-semibold">
+                              {activity.title}
+                            </h3>
                             <Badge
                               variant="outline"
                               className={config.badgeClassName}
@@ -442,14 +485,17 @@ export function StudentActivityTab({ studentId }: Props) {
                           </div>
 
                           {activity.description && (
-                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
                               {activity.description}
                             </p>
                           )}
                           {changedFields.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-2">
+                            <div className="mt-2 flex flex-wrap gap-1.5">
                               {changedFields.map((field) => (
-                                <span key={field} className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                <span
+                                  key={field}
+                                  className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
+                                >
                                   {field}
                                 </span>
                               ))}
@@ -457,67 +503,76 @@ export function StudentActivityTab({ studentId }: Props) {
                           )}
                         </div>
 
-                        <div className="shrink-0 lg:text-right">
+                        <div className="shrink-0 tabular-nums lg:text-right">
                           <p className="text-xs font-semibold text-foreground">
                             {formatDate(activity.createdAt)}
                           </p>
-
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
                             {formatTime(activity.createdAt)}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         <UserRound className="size-3.5" />
-
                         <span>Performed by</span>
-
                         <span className="font-semibold text-foreground">
-                          {[activity.performedBy?.firstName, activity.performedBy?.lastName]
+                          {[
+                            activity.performedBy?.firstName,
+                            activity.performedBy?.lastName,
+                          ]
                             .filter(Boolean)
                             .join(" ") || "System"}
                         </span>
-
-                        <ArrowRight className="size-3.5" />
-
+                        <ArrowRight className="size-3" />
                         <span>{config.label}</span>
                       </div>
                     </div>
                   </div>
                 );
               })}
-              {moreError && <p role="alert" className="p-3 text-sm text-destructive">Could not load the next page. Retry below.</p>}
-              {nextCursor && (
-                <div className="flex justify-center p-4">
-                  <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-                    {loadingMore ? "Loading…" : "Load more"}
-                  </Button>
-                </div>
-              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
 
-      {/* Footer */}
+            {visibleActivities.length > 0 && (
+              <div className="border-t px-4 py-3">
+                <PaginationBar
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={visibleActivities.length}
+                  itemLabel="records"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setPage}
+                  onPageSizeChange={(nextSize) => {
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            )}
 
-      <Card className="rounded-2xl border shadow-sm">
-        <CardContent className="p-5">
-          <div className="flex gap-3">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-
-            <div>
-              <p className="font-semibold">Audit history</p>
-
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                SchoolDB records important student-related actions so
-                administrators can track what changed and when.
+            {moreError && (
+              <p
+                role="alert"
+                className="border-t px-4 py-2.5 text-center text-xs text-destructive"
+              >
+                Could not load the next page. Retry below.
               </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            )}
+            {nextCursor && (
+              <div className="flex justify-center border-t p-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={loadingMore}
+                  onClick={() => void loadMore()}
+                >
+                  {loadingMore ? "Loading…" : "Load older activity"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -521,66 +521,91 @@ private fun CommandGridTile(
     onClick: (() -> Unit)?,
 ) {
     val active = spec.count > 0
+    val borderColor = if (active) spec.accent.copy(alpha = if (isLight) 0.25f else 0.36f)
+        else MaterialTheme.colorScheme.outlineVariant
     Surface(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (active) spec.accent.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
-        ),
+        border = BorderStroke(width = 1.dp, color = borderColor),
     ) {
         Column(
-            modifier = Modifier.padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            spec.accent.copy(alpha = if (active) (if (isLight) 0.055f else 0.14f) else 0f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(
+                                spec.accent.copy(alpha = if (active) 0.85f else 0.35f),
+                                spec.accent.copy(alpha = if (active) 0.28f else 0.12f),
+                            ),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = spec.accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                    modifier = Modifier.size(34.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(spec.icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = spec.accent)
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = spec.accent.copy(alpha = if (isLight) 0.12f else 0.22f),
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(spec.icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = spec.accent)
+                        }
+                    }
+                    if (onClick != null) {
+                        Icon(
+                            Lucide.ArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = if (active) spec.accent else AdminWebSlate.copy(alpha = 0.6f),
+                        )
                     }
                 }
-                if (onClick != null) {
-                    Icon(
-                        Lucide.ArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = if (active) spec.accent else AdminWebSlate.copy(alpha = 0.6f),
+                Text(
+                    text = spec.count.toString(),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (active) spec.accent else MaterialTheme.colorScheme.onSurface,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = spec.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = spec.subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 11.sp,
                     )
                 }
-            }
-            Text(
-                text = spec.count.toString(),
-                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
-                color = if (active) spec.accent else MaterialTheme.colorScheme.onSurface,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = spec.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = spec.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 11.sp,
-                )
             }
         }
     }

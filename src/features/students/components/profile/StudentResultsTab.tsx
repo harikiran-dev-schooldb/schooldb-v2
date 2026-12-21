@@ -2,9 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Award, BookOpenCheck, FileText, Loader2 } from "lucide-react";
+import {
+  Award,
+  BookOpenCheck,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  Layers,
+  Loader2,
+  Percent,
+  XCircle,
+} from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -50,8 +59,16 @@ type ResultsResponse = {
   result: StudentResult | null;
 };
 
-function statusVariant(status: string) {
-  return status === "PASS" ? "default" : status === "FAIL" || status === "ABSENT" ? "destructive" : "secondary";
+function statusPillClass(status: string) {
+  switch (status) {
+    case "PASS":
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300";
+    case "FAIL":
+    case "ABSENT":
+      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300";
+    default:
+      return "border-border bg-muted/60 text-muted-foreground";
+  }
 }
 
 export function StudentResultsTab({ studentId }: Props) {
@@ -66,8 +83,13 @@ export function StudentResultsTab({ studentId }: Props) {
     async function load() {
       try {
         setLoading(true);
-        const query = selectedExamId ? `?examId=${encodeURIComponent(selectedExamId)}` : "";
-        const response = await fetch(`/api/v1/students/${studentId}/results${query}`, { cache: "no-store" });
+        const query = selectedExamId
+          ? `?examId=${encodeURIComponent(selectedExamId)}`
+          : "";
+        const response = await fetch(
+          `/api/v1/students/${studentId}/results${query}`,
+          { cache: "no-store" },
+        );
         const json = await response.json();
         if (cancelled) return;
         if (!response.ok || !json.success) {
@@ -75,7 +97,9 @@ export function StudentResultsTab({ studentId }: Props) {
           return;
         }
         setData(json.data);
-        if (!selectedExamId && json.data?.selectedExamId) setSelectedExamId(json.data.selectedExamId);
+        if (!selectedExamId && json.data?.selectedExamId) {
+          setSelectedExamId(json.data.selectedExamId);
+        }
       } catch (error) {
         if (!cancelled) {
           console.error("Failed to load student results:", error);
@@ -87,43 +111,81 @@ export function StudentResultsTab({ studentId }: Props) {
     }
 
     void load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [studentId, selectedExamId]);
 
   const selectedExam = useMemo(
-    () => data?.exams.find((exam) => exam.id === (data.selectedExamId || selectedExamId)) ?? null,
+    () =>
+      data?.exams.find(
+        (exam) => exam.id === (data.selectedExamId || selectedExamId),
+      ) ?? null,
     [data, selectedExamId],
   );
 
   if (loading && !data) {
-    return <div className="flex min-h-48 items-center justify-center rounded-xl border bg-card text-sm text-muted-foreground"><Loader2 className="mr-2 size-4 animate-spin" />Loading results...</div>;
+    return (
+      <div className="flex min-h-48 items-center justify-center rounded-2xl border bg-card text-sm text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin" />
+        Loading results...
+      </div>
+    );
   }
 
   if (!data || data.exams.length === 0) {
-    return <div className="rounded-xl border p-6 text-sm text-muted-foreground">No exams are available for this student.</div>;
+    return (
+      <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
+        No exams are available for this student.
+      </div>
+    );
   }
 
+  const isPass = data.result?.status === "PASS";
+  const isFail = data.result?.status === "FAIL";
+
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold">Exam Results</p>
-            <p className="mt-1 text-sm text-muted-foreground">Select an exam to view this student&apos;s subject-wise marks and overall result.</p>
+    <div className="space-y-4">
+      <Card className="rounded-2xl border shadow-xs">
+        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <Award className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Exam Results</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Select an exam to view subject-wise marks and overall result.
+              </p>
+            </div>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-            <div className="w-full sm:w-80">
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Exam</p>
-              <Select value={selectedExamId || data.selectedExamId || undefined} onValueChange={setSelectedExamId}>
-                <SelectTrigger><SelectValue placeholder="Select exam" /></SelectTrigger>
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-end">
+            <div className="w-full sm:w-72">
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                Exam
+              </p>
+              <Select
+                value={selectedExamId || data.selectedExamId || undefined}
+                onValueChange={setSelectedExamId}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select exam" />
+                </SelectTrigger>
                 <SelectContent>
-                  {data.exams.map((exam) => <SelectItem key={exam.id} value={exam.id}>{exam.name} · {exam.academicYear.name}</SelectItem>)}
+                  {data.exams.map((exam) => (
+                    <SelectItem key={exam.id} value={exam.id}>
+                      {exam.name} · {exam.academicYear.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <Button asChild>
-              <Link href={`/${school.slug}/students/${studentId}/academic-performance`}>
-                <FileText className="size-4" />Year report card
+              <Link
+                href={`/${school.slug}/students/${studentId}/academic-performance`}
+              >
+                <FileText className="size-4" />
+                Year report card
               </Link>
             </Button>
           </div>
@@ -131,39 +193,183 @@ export function StudentResultsTab({ studentId }: Props) {
       </Card>
 
       {loading ? (
-        <div className="flex min-h-40 items-center justify-center rounded-xl border bg-card text-sm text-muted-foreground"><Loader2 className="mr-2 size-4 animate-spin" />Loading exam result...</div>
+        <div className="flex min-h-40 items-center justify-center rounded-2xl border bg-card text-sm text-muted-foreground">
+          <Loader2 className="mr-2 size-4 animate-spin" />
+          Loading exam result...
+        </div>
       ) : !data.result ? (
-        <div className="rounded-xl border p-6 text-sm text-muted-foreground">No result has been entered for this student in {selectedExam?.name || "the selected exam"}.</div>
+        <div className="rounded-2xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
+          No result has been entered for this student in{" "}
+          {selectedExam?.name || "the selected exam"}.
+        </div>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Marks</p><p className="mt-1 text-xl font-semibold">{data.result.totalObtained} / {data.result.totalMaxMarks}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Percentage</p><p className="mt-1 text-xl font-semibold">{data.result.percentage}%</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Subjects</p><p className="mt-1 text-xl font-semibold">{data.result.subjects}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Overall Result</p><div className="mt-2"><Badge variant={statusVariant(data.result.status)}>{data.result.status}</Badge></div></CardContent></Card>
+            <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-indigo-500/15">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  Total Marks
+                </p>
+                <p className="mt-1.5 text-2xl font-bold tabular-nums">
+                  {data.result.totalObtained}
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {" "}
+                    / {data.result.totalMaxMarks}
+                  </span>
+                </p>
+              </div>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                <ClipboardCheck className="size-5" />
+              </div>
+            </div>
+
+            <div
+              className={`flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ${
+                isFail ? "ring-rose-500/15" : "ring-emerald-500/15"
+              }`}
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  Percentage
+                </p>
+                <p
+                  className={`mt-1.5 text-2xl font-bold tabular-nums ${
+                    isFail
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
+                >
+                  {data.result.percentage}%
+                </p>
+              </div>
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                  isFail
+                    ? "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
+                    : "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+                }`}
+              >
+                <Percent className="size-5" />
+              </div>
+            </div>
+
+            <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-violet-500/15">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  Subjects
+                </p>
+                <p className="mt-1.5 text-2xl font-bold tabular-nums">
+                  {data.result.subjects}
+                </p>
+              </div>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+                <Layers className="size-5" />
+              </div>
+            </div>
+
+            <div
+              className={`flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ${
+                isPass
+                  ? "ring-emerald-500/15"
+                  : isFail
+                    ? "ring-rose-500/15"
+                    : "ring-border"
+              }`}
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  Overall Result
+                </p>
+                <div className="mt-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusPillClass(
+                      data.result.status,
+                    )}`}
+                  >
+                    {data.result.status}
+                  </span>
+                </div>
+              </div>
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                  isPass
+                    ? "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+                    : isFail
+                      ? "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isFail ? (
+                  <XCircle className="size-5" />
+                ) : (
+                  <CheckCircle2 className="size-5" />
+                )}
+              </div>
+            </div>
           </div>
 
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden rounded-2xl border shadow-xs">
             <CardContent className="p-0">
-              <div className="flex items-center gap-2 border-b px-5 py-4"><BookOpenCheck className="size-4 text-primary" /><h3 className="font-semibold">Subject Results</h3></div>
+              <div className="flex items-center justify-between gap-2 border-b bg-muted/20 px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <BookOpenCheck className="size-4 text-indigo-600 dark:text-indigo-400" />
+                  <h3 className="text-sm font-semibold">Subject Results</h3>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {selectedExam?.name} · {selectedExam?.academicYear.name}
+                </span>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-5 py-3">Subject</th><th className="px-5 py-3 text-right">Marks</th><th className="px-5 py-3 text-right">Max</th><th className="px-5 py-3 text-right">Pass</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Remarks</th></tr></thead>
+                  <thead className="border-b bg-muted/20 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">Subject</th>
+                      <th className="px-5 py-3 text-right font-semibold">Marks</th>
+                      <th className="px-5 py-3 text-right font-semibold">Max</th>
+                      <th className="px-5 py-3 text-right font-semibold">Pass</th>
+                      <th className="px-5 py-3 font-semibold">Status</th>
+                      <th className="px-5 py-3 font-semibold">Remarks</th>
+                    </tr>
+                  </thead>
                   <tbody className="divide-y">
                     {data.result.subjectResults.map((subject) => (
-                      <tr key={subject.scheduleId}>
-                        <td className="px-5 py-3 font-medium">{subject.subject.name}</td>
-                        <td className="px-5 py-3 text-right">{subject.status === "ABSENT" ? "AB" : subject.status === "EXEMPTED" ? "EX" : subject.marksObtained ?? "—"}</td>
-                        <td className="px-5 py-3 text-right">{subject.maxMarks}</td>
-                        <td className="px-5 py-3 text-right">{subject.passMarks ?? "—"}</td>
-                        <td className="px-5 py-3"><Badge variant={statusVariant(subject.status)}>{subject.status}</Badge></td>
-                        <td className="px-5 py-3 text-muted-foreground">{subject.remarks || "—"}</td>
+                      <tr
+                        key={subject.scheduleId}
+                        className="transition-colors hover:bg-muted/30"
+                      >
+                        <td className="px-5 py-3.5 font-medium">
+                          {subject.subject.name}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-semibold tabular-nums">
+                          {subject.status === "ABSENT"
+                            ? "AB"
+                            : subject.status === "EXEMPTED"
+                              ? "EX"
+                              : (subject.marksObtained ?? "—")}
+                        </td>
+                        <td className="px-5 py-3.5 text-right tabular-nums text-muted-foreground">
+                          {subject.maxMarks}
+                        </td>
+                        <td className="px-5 py-3.5 text-right tabular-nums text-muted-foreground">
+                          {subject.passMarks ?? "—"}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusPillClass(
+                              subject.status,
+                            )}`}
+                          >
+                            {subject.status}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 text-muted-foreground">
+                          {subject.remarks || "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center gap-2 border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground"><Award className="size-4" />{selectedExam?.name} · {selectedExam?.academicYear.name}</div>
             </CardContent>
           </Card>
         </>

@@ -359,53 +359,32 @@ internal fun AdminPaymentHistoryScreen(
                 }
             }
 
-            // 4. Compact Collection Summary Strip
+            // 4. Accent-Topped Collection Metrics
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                "$periodLabel collected",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                formatPaymentWhole(filteredAmount),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (filteredAmount > 0.0) Color(0xFF059669) else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.10f else 0.22f),
-                            ) {
-                                Text(
-                                    "$filteredCount ${if (filteredCount == 1) "receipt" else "receipts"}",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Text(
-                                if (period == "TODAY") "Month: ${formatPaymentCompact(monthAmount)} ($monthCount)"
-                                else "Today: ${formatPaymentCompact(todayAmount)} ($todayCount)",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    AdminMetric(
+                        label = "$periodLabel collected",
+                        value = formatPaymentCompact(filteredAmount),
+                        modifier = Modifier.weight(1f),
+                        description = "$filteredCount ${if (filteredCount == 1) "receipt" else "receipts"}",
+                        icon = Lucide.BadgeIndianRupee,
+                        accent = Color(0xFF059669),
+                    )
+                    AdminMetric(
+                        label = if (period == "TODAY") "This month" else "Today",
+                        value = formatPaymentCompact(if (period == "TODAY") monthAmount else todayAmount),
+                        modifier = Modifier.weight(1f),
+                        description = if (period == "TODAY") {
+                            "$monthCount ${if (monthCount == 1) "receipt" else "receipts"}"
+                        } else {
+                            "$todayCount ${if (todayCount == 1) "receipt" else "receipts"}"
+                        },
+                        icon = Lucide.WalletCards,
+                        accent = Color(0xFF4F46E5),
+                    )
                 }
             }
 

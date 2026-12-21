@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,29 +180,13 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
           </Button>
         }
       />
-      <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions${reviewMode ? "" : "/reviews"}`}>{reviewMode ? "Application register" : "Entrance & Interviews"}</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/intake`}>Enquiries &amp; follow-ups</Link></Button><Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions/fees`}>Fee Structure</Link></Button>{cancellationAdmin && <Button asChild variant="outline"><Link href={`/${schoolSlug}/admissions?view=cancelled`}>Cancelled Admissions</Link></Button>}</div>
-      <section className="premium-hero p-6 md:p-8">
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs font-bold tracking-[0.22em] text-primary uppercase">
-              {reviewMode ? "Admission review workspace" : "Admissions command centre"}
-            </p>
-            <h2 className="mt-2 text-2xl font-black">
-              {reviewMode ? "Entrance assessments & interview decisions" : "From application to enrollment"}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              {reviewMode ? "Track assessment and interview stages, check documents and record decisions in one review queue." : "Every decision has a history. Approved records become students without retyping family or contact details."}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/70 bg-card p-4 shadow-sm">
-            <ShieldCheck className="size-7 text-emerald-600 dark:text-emerald-300" />
-            <div>
-              <p className="text-xs text-muted-foreground">Secure intake</p>
-              <p className="font-bold">Duplicate checks enabled</p>
-            </div>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm" className="rounded-xl"><Link href={`/${schoolSlug}/admissions${reviewMode ? "" : "/reviews"}`}>{reviewMode ? "Application register" : "Entrance & Interviews"}</Link></Button><Button asChild variant="outline" size="sm" className="rounded-xl"><Link href={`/${schoolSlug}/admissions/intake`}>Enquiries &amp; follow-ups</Link></Button><Button asChild variant="outline" size="sm" className="rounded-xl"><Link href={`/${schoolSlug}/admissions/fees`}>Fee Structure</Link></Button>{cancellationAdmin && <Button asChild variant="outline" size="sm" className="rounded-xl"><Link href={`/${schoolSlug}/admissions?view=cancelled`}>Cancelled Admissions</Link></Button>}</div>
+        <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <ShieldCheck className="size-3.5" />
+          Duplicate checks enabled
         </div>
-      </section>
+      </div>
       {admin&&<section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           icon={ClipboardList}
@@ -414,23 +399,13 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
         ))}
       </section>
       {pages > 1 && (
-        <nav className="premium-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm">
-          <p>
-            Page {page} of {pages} · {total} results
-          </p>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Button asChild variant="outline" size="sm">
-                <Link href={pageHref({...query,year:yearId,review:!reviewRoute && reviewMode ? "1" : undefined}, page - 1)}>Previous</Link>
-              </Button>
-            )}
-            {page < pages && (
-              <Button asChild variant="outline" size="sm">
-                <Link href={pageHref({...query,year:yearId,review:!reviewRoute && reviewMode ? "1" : undefined}, page + 1)}>Next</Link>
-              </Button>
-            )}
-          </div>
-        </nav>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={total}
+          itemLabel="applications"
+          buildHref={(nextPage) => pageHref({ ...query, year: yearId, review: !reviewRoute && reviewMode ? "1" : undefined }, nextPage)}
+        />
       )}
     </PageContainer>
   );

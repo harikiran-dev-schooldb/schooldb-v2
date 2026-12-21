@@ -422,65 +422,28 @@ internal fun AdminOutstandingFeesScreen(
                 }
             }
 
-            // 4. Full-Width Summary Strip
+            // 4. Accent-Topped Summary Metrics
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                if (filter == "OVERDUE") "Overdue balance" else "Outstanding balance",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                formatDueWhole(totalOutstanding),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFFD97706),
-                            )
-                            Text(
-                                "$studentCount students · $installmentCount installments",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (overdueCount > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFDC2626).copy(alpha = if (isLight) 0.10f else 0.22f),
-                                border = BorderStroke(1.dp, Color(0xFFDC2626).copy(alpha = 0.25f)),
-                            ) {
-                                Column(
-                                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalAlignment = Alignment.End,
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Icon(Lucide.CircleAlert, null, Modifier.size(12.dp), tint = Color(0xFFDC2626))
-                                        Text(
-                                            formatDueCompact(overdueOutstanding),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFFDC2626),
-                                        )
-                                    }
-                                    Text(
-                                        "$overdueCount overdue",
-                                        fontSize = 10.sp,
-                                        color = Color(0xFFDC2626),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    AdminMetric(
+                        label = if (filter == "OVERDUE") "Overdue balance" else "Outstanding",
+                        value = formatDueCompact(totalOutstanding),
+                        modifier = Modifier.weight(1f),
+                        description = "$studentCount students · $installmentCount items",
+                        icon = Lucide.ReceiptIndianRupee,
+                        accent = Color(0xFFD97706),
+                    )
+                    AdminMetric(
+                        label = "Overdue",
+                        value = formatDueCompact(overdueOutstanding),
+                        modifier = Modifier.weight(1f),
+                        description = if (overdueCount > 0) "$overdueCount overdue items" else "All current",
+                        icon = Lucide.CircleAlert,
+                        accent = if (overdueCount > 0) Color(0xFFDC2626) else Color(0xFF059669),
+                    )
                 }
             }
 

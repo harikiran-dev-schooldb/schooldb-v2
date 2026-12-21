@@ -8,7 +8,6 @@ import {
   Gift,
   Loader2,
   Send,
-  Sparkles,
   PartyPopper,
   Users,
   Clock3,
@@ -18,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -162,6 +162,9 @@ export default function BirthdaysPage() {
   const [data, setData] = useState<ResponseData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [weekPage, setWeekPage] = useState(1);
+  const [monthPage, setMonthPage] = useState(1);
+  const [monthPageSize, setMonthPageSize] = useState(12);
 
   async function load() {
     try {
@@ -317,14 +320,23 @@ export default function BirthdaysPage() {
             </div>
             <div className="p-4 md:p-6">
             {data.next7.length ? (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {data.next7.map((student) => (
-                  <StudentCard
-                    key={student.id}
-                    student={student}
-                    showDate
-                  />
-                ))}
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {data.next7.slice((weekPage - 1) * 12, weekPage * 12).map((student) => (
+                    <StudentCard
+                      key={student.id}
+                      student={student}
+                      showDate
+                    />
+                  ))}
+                </div>
+                <PaginationBar
+                  page={weekPage}
+                  pageSize={12}
+                  totalItems={data.next7.length}
+                  itemLabel="students"
+                  onPageChange={setWeekPage}
+                />
               </div>
             ) : (
               <div className="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 text-center"><Clock3 className="mb-2 size-6 text-slate-300" /><p className="text-sm text-slate-500">No birthdays this week.</p></div>
@@ -341,14 +353,28 @@ export default function BirthdaysPage() {
             </div>
             <div className="p-4 md:p-6">
             {data.thisMonth.length ? (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {data.thisMonth.map((student) => (
-                  <StudentCard
-                    key={student.id}
-                    student={student}
-                    showDate
-                  />
-                ))}
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {data.thisMonth.slice((monthPage - 1) * monthPageSize, monthPage * monthPageSize).map((student) => (
+                    <StudentCard
+                      key={student.id}
+                      student={student}
+                      showDate
+                    />
+                  ))}
+                </div>
+                <PaginationBar
+                  page={monthPage}
+                  pageSize={monthPageSize}
+                  pageSizeOptions={[12, 24, 48]}
+                  totalItems={data.thisMonth.length}
+                  itemLabel="students"
+                  onPageChange={setMonthPage}
+                  onPageSizeChange={(nextSize) => {
+                    setMonthPageSize(nextSize);
+                    setMonthPage(1);
+                  }}
+                />
               </div>
             ) : (
               <div className="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 text-center"><Gift className="mb-2 size-6 text-slate-300" /><p className="text-sm text-slate-500">No birthdays this month.</p></div>

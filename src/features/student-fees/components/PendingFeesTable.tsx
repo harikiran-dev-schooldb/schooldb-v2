@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 
 import { RecordFeePaymentDialog } from "./RecordFeePaymentDialog";
@@ -51,8 +52,15 @@ type Props = {
 
 export function PendingFeesTable({ rows, onPaymentSuccess }: Props) {
   const [selectedRow, setSelectedRow] = useState<PendingFeeRow | null>(null);
-
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedRows = useMemo(
+    () => rows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [rows, currentPage, pageSize],
+  );
 
   function handleCollect(row: PendingFeeRow) {
     setSelectedRow(row);
@@ -103,7 +111,7 @@ export function PendingFeesTable({ rows, onPaymentSuccess }: Props) {
           </thead>
 
           <tbody>
-            {rows.map((row) => (
+            {pagedRows.map((row) => (
               <tr key={row.id} className="border-b last:border-b-0">
                 <td className="p-3">
                   <div className="font-medium">{row.student.fullName}</div>
@@ -152,6 +160,18 @@ export function PendingFeesTable({ rows, onPaymentSuccess }: Props) {
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        className="mt-3"
+        page={currentPage}
+        pageSize={pageSize}
+        totalItems={rows.length}
+        itemLabel="pending fees"
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+      />
 
       {selectedRow && (
         <RecordFeePaymentDialog

@@ -86,9 +86,17 @@ export default async function StudentCertificatePage({ params, searchParams }: P
 
   if (type === "id-card") {
     return (
-      <div className="min-h-screen bg-slate-100 p-6 print:bg-white print:p-0">
-        <div className="mx-auto mb-5 flex max-w-2xl items-center justify-between print:hidden">
-          <Button asChild variant="outline"><Link href={studentHref}><ArrowLeft className="size-4" /> Back to student</Link></Button>
+      <div className="min-h-screen bg-muted/40 p-4 sm:p-6 print:bg-white print:p-0">
+        <div className="mx-auto mb-6 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md print:hidden">
+          <div className="flex items-center gap-3">
+            <Button asChild variant="outline" size="sm" className="rounded-full px-3.5">
+              <Link href={studentHref}><ArrowLeft className="size-3.5" /> Back to student</Link>
+            </Button>
+            <div className="hidden sm:block">
+              <p className="text-xs font-semibold text-foreground">Student ID Card</p>
+              <p className="font-mono text-[11px] text-muted-foreground">{student.admissionNo}</p>
+            </div>
+          </div>
           <PrintDocumentButton />
         </div>
         <main className="id-card-print mx-auto max-w-2xl">
@@ -155,9 +163,17 @@ export default async function StudentCertificatePage({ params, searchParams }: P
   });
 
   return (
-    <div className="min-h-screen bg-slate-100 p-6 print:bg-white print:p-0">
-      <div className="mx-auto mb-5 flex max-w-4xl items-center justify-between print:hidden">
-        <Button asChild variant="outline"><Link href={studentHref}><ArrowLeft className="size-4" /> Back to student</Link></Button>
+    <div className="min-h-screen bg-muted/40 p-4 sm:p-6 print:bg-white print:p-0">
+      <div className="mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md print:hidden">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="outline" size="sm" className="rounded-full px-3.5">
+            <Link href={studentHref}><ArrowLeft className="size-3.5" /> Back to student</Link>
+          </Button>
+          <div className="hidden sm:block">
+            <p className="text-xs font-semibold text-foreground">{title}</p>
+            <p className="font-mono text-[11px] text-muted-foreground">{student.admissionNo} · {studentName}</p>
+          </div>
+        </div>
         {issueType ? <CertificateIssueActions studentId={id} type={issueType} issueId={issue?.id} cancelled={issue?.status === "CANCELLED"} /> : null}
       </div>
       <main className="certificate-print theme-force-light mx-auto min-h-[1050px] max-w-4xl border-[10px] border-double border-slate-900 bg-white px-16 py-14 text-slate-950 shadow-2xl print:min-h-screen print:shadow-none">

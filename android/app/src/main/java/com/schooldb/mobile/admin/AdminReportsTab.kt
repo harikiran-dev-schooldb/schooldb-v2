@@ -692,54 +692,14 @@ private fun ReportKpiTile(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
 ) {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    Surface(
+    AdminMetric(
+        label = label,
+        value = value,
+        description = subtitle,
+        icon = icon,
+        accent = accent,
         modifier = modifier,
-        shape = RoundedCornerShape(15.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.width(3.dp).height(12.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (icon != null) {
-                    Surface(
-                        shape = RoundedCornerShape(7.dp),
-                        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                    ) {
-                        Icon(icon, null, Modifier.padding(4.dp).size(13.dp), tint = accent)
-                    }
-                }
-            }
-            Text(
-                value,
-                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                subtitle,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    )
 }
 
 @Composable

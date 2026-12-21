@@ -1,8 +1,8 @@
 import {
   CheckCircle2,
+  CircleDollarSign,
   CircleOff,
   Clock3,
-  CircleDollarSign,
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,24 +34,27 @@ export function InstallmentStatusCard({
       value: pendingCount,
       description: "Awaiting payment",
       icon: Clock3,
-      iconClass: "bg-muted text-muted-foreground",
-      valueClass: "text-foreground",
+      iconClass:
+        "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+      valueClass: "text-amber-600 dark:text-amber-400",
     },
     {
       label: "Partial",
       value: partialCount,
       description: "Partially paid",
       icon: CircleDollarSign,
-      iconClass: "bg-orange-500/10 text-orange-600",
-      valueClass: "text-orange-600",
+      iconClass:
+        "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+      valueClass: "text-sky-600 dark:text-sky-400",
     },
     {
       label: "Paid",
       value: paidCount,
       description: "Fully collected",
       icon: CheckCircle2,
-      iconClass: "bg-primary/10 text-primary",
-      valueClass: "text-primary",
+      iconClass:
+        "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+      valueClass: "text-emerald-600 dark:text-emerald-400",
     },
     {
       label: "Waived",
@@ -64,19 +67,23 @@ export function InstallmentStatusCard({
   ];
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
-      <CardHeader className="flex flex-col gap-4 border-b bg-muted/20 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <Card className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs">
+      <CardHeader className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <CardTitle className="text-base">Installment Status</CardTitle>
+          <CardTitle className="text-base font-bold tracking-tight">
+            Installment Status
+          </CardTitle>
 
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Overview of all fee installment payment statuses.
           </p>
         </div>
 
-        <div className="w-fit rounded-xl bg-primary/10 px-3 py-2 text-sm">
-          <span className="font-bold text-primary">{paidPercentage}%</span>
-          <span className="ml-1 text-muted-foreground">collected</span>
+        <div className="w-fit rounded-xl bg-indigo-500/12 px-3 py-1.5 text-sm ring-1 ring-indigo-500/15 dark:bg-indigo-500/20 dark:ring-indigo-400/20">
+          <span className="font-bold text-indigo-600 tabular-nums dark:text-indigo-300">
+            {paidPercentage}%
+          </span>
+          <span className="ml-1.5 text-xs text-muted-foreground">collected</span>
         </div>
       </CardHeader>
 
@@ -88,7 +95,7 @@ export function InstallmentStatusCard({
             return (
               <div
                 key={item.label}
-                className={`p-5 ${
+                className={`p-5 transition-colors hover:bg-muted/20 ${
                   index < items.length - 1
                     ? "border-b border-border/60 sm:border-r xl:border-b-0"
                     : ""
@@ -101,15 +108,19 @@ export function InstallmentStatusCard({
                     <Icon className="size-5" />
                   </div>
 
-                  <p className={`text-2xl font-bold ${item.valueClass}`}>
-                    {item.value}
+                  <p
+                    className={`text-2xl font-bold tracking-tight tabular-nums ${item.valueClass}`}
+                  >
+                    {item.value.toLocaleString("en-IN")}
                   </p>
                 </div>
 
-                <div className="mt-5">
-                  <p className="font-semibold">{item.label}</p>
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-foreground">
+                    {item.label}
+                  </p>
 
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {item.description}
                   </p>
                 </div>
@@ -118,11 +129,15 @@ export function InstallmentStatusCard({
           })}
         </div>
 
-        <div className="border-t border-border/60 bg-muted/10 px-5 py-4 sm:px-6">
+        <div className="border-t border-border/60 bg-muted/15 px-5 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Total installments</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Total installments
+            </p>
 
-            <p className="text-lg font-bold">{totalInstallments}</p>
+            <p className="text-base font-bold tabular-nums">
+              {totalInstallments.toLocaleString("en-IN")}
+            </p>
           </div>
         </div>
       </CardContent>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import {
   AcademicYearSelect,
   ClassSelect,
@@ -102,6 +103,8 @@ export function FailuresPage({ schoolSlug }: Props) {
   const [reportResult, setReportResult] = useState<ReportResult | null>(null);
   const [reportAttempt, setReportAttempt] = useState(0);
   const [loadingExams, setLoadingExams] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [examOptionsError, setExamOptionsError] = useState<string | null>(null);
   const [examOptionsAttempt, setExamOptionsAttempt] = useState(0);
 
@@ -207,6 +210,14 @@ export function FailuresPage({ schoolSlug }: Props) {
   const loading = Boolean(reportRequest && !currentReport);
   const ready = reportRequest !== null;
 
+
+  const allFailures = useMemo(() => data?.failures ?? [], [data]);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(allFailures.length / pageSize)));
+  const paginatedFailures = useMemo(
+    () => allFailures.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [allFailures, safePage, pageSize],
+  );
+
   function retryReport() {
     setReportAttempt((attempt) => attempt + 1);
   }
@@ -231,54 +242,29 @@ export function FailuresPage({ schoolSlug }: Props) {
         title="Exam Failures"
         description="Identify students who failed one or more subjects using the same pass marks and absence rules as examination results."
         action={
-          <Button
-            variant="outline"
-            disabled={!ready || loading}
-            onClick={retryReport}
-          >
-            <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-            Refresh failures
-          </Button>
-        }
-      />
-
-      <section className="premium-hero px-6 py-7 sm:px-8">
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-rose-50 ring-1 ring-rose-200/70 dark:bg-rose-950/30 dark:ring-rose-800/50">
-              <ShieldAlert className="size-7 text-rose-600 dark:text-rose-400" />
-            </div>
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-rose-600 dark:text-rose-400">
-                Intervention board
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                Focus support where it is needed
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Review the whole class or one section. Students with incomplete
-                marks remain outside the failure list until results are complete.
-              </p>
-            </div>
-          </div>
-          {data?.scope && (
-            <div className="rounded-2xl border border-rose-200/70 bg-white/85 px-5 py-3 shadow-sm dark:border-rose-900/60 dark:bg-background/85">
-              <p className="text-sm text-muted-foreground">Current review</p>
-              <p className="mt-1 font-semibold">
+          <div className="flex flex-wrap items-center gap-2">
+            {data?.scope && (
+              <div className="inline-flex items-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                <ShieldAlert className="size-3.5" />
                 {data.scope.class.name}
                 {data.scope.section
                   ? ` · Section ${data.scope.section.name}`
                   : data.scope.restricted
                     ? " · Assigned sections"
                     : " · All sections"}
-              </p>
-              {data.scope.restricted && (
-                <p className="mt-1 text-sm text-muted-foreground">Assigned subjects only</p>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+              </div>
+            )}
+            <Button
+              variant="outline"
+              disabled={!ready || loading}
+              onClick={retryReport}
+            >
+              <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+              Refresh failures
+            </Button>
+          </div>
+        }
+      />
 
       <Card className="overflow-hidden border-border/60 shadow-[0_18px_45px_-34px_rgb(15_23_42_/_0.35)]">
         <CardContent className="p-5 sm:p-6">
@@ -511,7 +497,7 @@ export function FailuresPage({ schoolSlug }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.failures.map((student) => (
+                  {paginatedFailures.map((student) => (
                     <tr
                       key={student.studentId}
                       className="border-t border-border/50 transition-colors hover:bg-rose-500/[0.025]"
@@ -580,6 +566,18 @@ export function FailuresPage({ schoolSlug }: Props) {
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={allFailures.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="students"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </Card>
         </>
       )}

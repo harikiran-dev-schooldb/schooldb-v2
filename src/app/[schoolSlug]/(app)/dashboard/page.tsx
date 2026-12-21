@@ -14,7 +14,6 @@ import {
   RefreshCw,
   ShieldAlert,
   WalletCards,
-  Sparkles,
   Activity,
 } from "lucide-react";
 
@@ -627,6 +626,12 @@ export default function DashboardPage() {
   const canOpenConfidentialCare =
     canReviewStudentConcern(membership) &&
     isMemberSchoolPathAllowed(school, membership, `/${school.slug}/students`, school.slug);
+  const hasTodayAttendance = Boolean(
+    attendance && (
+      attendance.summary.present + attendance.summary.absent +
+      attendance.summary.late + attendance.summary.leave
+    ) > 0
+  );
 
   return (
     <div className="space-y-4 pb-8 sm:space-y-5 sm:pb-10">
@@ -665,7 +670,7 @@ export default function DashboardPage() {
       />
 
       <PersonalWorkspaceShortcuts />
-      <ContactAccessWorkspace key={dashboardCacheKey} />
+      <ContactAccessWorkspace key={`contact-access:${dashboardCacheKey}`} />
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
           <CardContent className="flex items-center justify-between gap-4 p-4">
@@ -693,151 +698,165 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <PersonalDashboardLayout key={dashboardCacheKey} storageKey={`schooldb:dashboard-layout:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`} widgets={[
-{id:"overview",title:"School overview",wide:true,content:(<section className="relative overflow-hidden rounded-2xl border bg-card px-4 py-3 sm:px-5 sm:py-4">
-
-        <div className="relative z-10 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl bg-secondary text-primary">
-              <Activity className="size-5 sm:size-6" strokeWidth={2} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-3 text-indigo-500" />
-                <p className="text-[10px] font-bold tracking-[0.2em] text-indigo-600 uppercase dark:text-indigo-400">
-                  School Operations
-                </p>
-              </div>
-              <h2 className="mt-1.5 text-xl font-bold tracking-[-0.025em] text-foreground md:text-2xl">
-                Today at {school.name ?? "your school"}
-              </h2>
-              <p className="mt-1.5 max-w-xl text-sm leading-5 text-muted-foreground">
-                A live view of attendance, students, staff and collections for {data.academicYear?.name ?? "the current academic year"}.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-            <HeroMetric
-              icon={GraduationCap}
-              label="Students"
-              value={loading ? "—" : data.students.toLocaleString("en-IN")}
-              detail={canReadStaff ? `${data.teachers.toLocaleString("en-IN")} teachers` : `${data.classes} classes`}
-            />
-            {canReadAttendance && (
-              <HeroMetric
-                icon={CalendarCheck}
-                label="Attendance"
-                value={loading ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
-                detail={`${data.analyticsSettings.attendanceTarget}% target · ${attendance?.summary.absent ?? 0} absent`}
-              />
-            )}
-            {canReadFees && (
-              <HeroMetric
-                icon={IndianRupee}
-                label="This Month"
-                value={fees ? formatCurrency(fees.collection.thisMonth) : "—"}
-                detail={fees
-                  ? data.analyticsSettings.monthlyCollectionTarget > 0
-                    ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of target`
-                    : `${fees.collection.thisMonthPaymentCount} payments`
-                  : "Fee collection"}
-              />
-            )}
-          </div>
-        </div>
+      <PersonalDashboardLayout key={`dashboard-layout:${dashboardCacheKey}`} storageKey={`schooldb:dashboard-layout:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`} widgets={[
+{id:"overview",title:"School overview",wide:true,content:(<section aria-label="Executive overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ExecutiveKpiTile
+          href={`/${school.slug}/students`}
+          icon={GraduationCap}
+          tone="indigo"
+          label="Students"
+          value={loading ? "—" : data.students.toLocaleString("en-IN")}
+          detail={canReadStaff ? `${data.teachers.toLocaleString("en-IN")} teachers · ${data.classes} classes` : `${data.classes} active classes`}
+        />
+        {canReadAttendance && (
+          <ExecutiveKpiTile
+            href={`/${school.slug}/attendance`}
+            icon={CalendarCheck}
+            tone="emerald"
+            label="Attendance Today"
+            value={loading || !hasTodayAttendance ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
+            detail={hasTodayAttendance
+              ? `${data.analyticsSettings.attendanceTarget}% target · ${attendance?.summary.absent ?? 0} absent`
+              : "No attendance marked today"}
+          />
+        )}
+        {canReadFees && (
+          <ExecutiveKpiTile
+            href={`/${school.slug}/fees/dashboard`}
+            icon={IndianRupee}
+            tone="violet"
+            label="Collected This Month"
+            value={fees ? formatCurrency(fees.collection.thisMonth) : "—"}
+            detail={
+              fees
+                ? data.analyticsSettings.monthlyCollectionTarget > 0
+                  ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of monthly target`
+                  : `${fees.collection.thisMonthPaymentCount.toLocaleString("en-IN")} payments`
+                : "Fee collection"
+            }
+          />
+        )}
+        {canReadFees ? (
+          <ExecutiveKpiTile
+            href={`/${school.slug}/fees/outstanding`}
+            icon={WalletCards}
+            tone="rose"
+            label="Outstanding Fees"
+            value={loading ? "—" : formatCurrency(totalOutstanding)}
+            detail={`${data.outstandingCount.toLocaleString("en-IN")} pending installments`}
+          />
+        ) : (
+          <ExecutiveKpiTile
+            href={`/${school.slug}/reports`}
+            icon={Activity}
+            tone="amber"
+            label="Pending Actions"
+            value={loading || error ? "—" : actionItems.filter((item) => item.tone !== "success").length.toString()}
+            detail={data.academicYear?.name ?? "Active session"}
+          />
+        )}
       </section>)},
 ...(canReadAttendance?[{id:"attendance",title:"Attendance",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
-              <div className="flex items-center justify-between gap-4">
+            <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Attendance Today</p>
-                  <CardTitle className="mt-1 text-lg text-card-foreground">Daily attendance position</CardTitle>
+                  <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">Daily attendance position</CardTitle>
                 </div>
-                <Button asChild variant="ghost" size="sm">
-                  <Link href={`/${school.slug}/attendance`}>Open attendance <ArrowRight className="size-4" /></Link>
+                <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
+                  <Link href={`/${school.slug}/attendance`}>Open <ArrowRight className="size-3.5" /></Link>
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="p-3.5 sm:p-4 md:p-5">
-              <div className="grid gap-3 sm:grid-cols-[140px_1fr] sm:items-center md:grid-cols-[150px_1fr] md:gap-4">
-                <div className="rounded-2xl bg-indigo-50/60 px-4 py-4 text-center ring-1 ring-indigo-100/70 dark:bg-indigo-500/10 dark:ring-indigo-400/20">
-                  <p className="text-3xl font-black tracking-[-0.04em] text-foreground">
-                    {loading ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Overall</p>
-                  <p className="mt-1 text-[9px] leading-3 text-muted-foreground">
-                    {attendance?.alerts.countingRule ?? "Present and late records count as attended"}
-                  </p>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-400/15">
-                    <div className="h-full rounded-full bg-indigo-600" style={{ width: `${Math.min(100, attendance?.summary.attendancePercentage ?? 0)}%` }} />
+            <CardContent className="space-y-3.5 p-4 sm:p-5">
+              <div className="grid gap-3 sm:grid-cols-[152px_1fr] sm:items-stretch">
+                <div className="flex flex-col justify-between rounded-xl border border-indigo-200/70 bg-indigo-50/55 px-3.5 py-3 dark:border-indigo-400/20 dark:bg-indigo-500/10">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-3xl font-black tracking-tight tabular-nums text-foreground">
+                        {loading || !hasTodayAttendance ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
+                      </p>
+                      <span className="rounded-md bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                        {data.analyticsSettings.attendanceTarget}% goal
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[10px] leading-3.5 text-muted-foreground">
+                      {attendance?.alerts.countingRule ?? "Present and late records count as attended"}
+                    </p>
+                  </div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-indigo-200/70 dark:bg-indigo-400/20">
+                    <div className="h-full rounded-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${Math.min(100, attendance?.summary.attendancePercentage ?? 0)}%` }} />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 xs:grid-cols-4 sm:grid-cols-2 md:grid-cols-4">
-                  <AttendanceCount label="Present" value={attendance?.summary.present ?? 0} />
-                  <AttendanceCount label="Absent" value={attendance?.summary.absent ?? 0} />
-                  <AttendanceCount label="Late" value={attendance?.summary.late ?? 0} />
-                  <AttendanceCount label="Leave" value={attendance?.summary.leave ?? 0} />
+                <div className="grid grid-cols-2 gap-2">
+                  <AttendanceCount label="Present" value={attendance?.summary.present ?? 0} tone="emerald" />
+                  <AttendanceCount label="Absent" value={attendance?.summary.absent ?? 0} tone="rose" />
+                  <AttendanceCount label="Late" value={attendance?.summary.late ?? 0} tone="amber" />
+                  <AttendanceCount label="Leave" value={attendance?.summary.leave ?? 0} tone="sky" />
                 </div>
               </div>
 
               {attendance?.topClasses?.length ? (
-                <div className="mt-4 border-t border-border/70 pt-3">
+                <div className="border-t border-border/70 pt-3">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Top 3 classes today</p>
                     <p className="text-[11px] text-muted-foreground">Highest attendance</p>
                   </div>
                   <div className="grid gap-2 md:grid-cols-3">
                     {attendance.topClasses.map((item, index) => (
-                      <div key={item.classId} className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/35 px-3 py-2">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[11px] font-black text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20">
+                      <div key={item.classId} className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/35 px-3 py-2">
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-[11px] font-black text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20">
                           {index + 1}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-foreground">{item.className}</p>
-                          <p className="mt-0.5 text-[10px] text-muted-foreground">{item.present} of {item.totalStudents} present</p>
+                          <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">{item.present}/{item.totalStudents} present</p>
                         </div>
-                        <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                           {item.attendancePercentage}%
                         </span>
                       </div>
                     ))}
                   </div>
                 </div>
-              ) : <EmptyState text="No class attendance is available for today." />}
+              ) : <EmptyState text="No class attendance has been recorded for today yet." />}
             </CardContent>
           </Card>)}]:[]),
 {id:"inbox",title:"Action inbox",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-          <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 sm:py-4 md:px-6">
-            <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
-            <div className="mt-1 flex items-center justify-between gap-3">
-              <CardTitle className="text-lg text-card-foreground">Action inbox</CardTitle>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items</span>
+          <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
+                <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">Action inbox</CardTitle>
+              </div>
+              <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300">
+                {loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items
+              </span>
             </div>
           </CardHeader>
-          <CardContent className="p-2.5">
+          <CardContent className="divide-y divide-border/60 p-2">
             {loading ? <p className="px-3 py-3 text-sm text-muted-foreground" role="status">Loading actions…</p> : error ? <p className="px-3 py-3 text-sm text-muted-foreground">Actions unavailable. Refresh to retry.</p> : actionItems.map((item) => (
-              <Link key={item.title} href={item.href} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/60">
+              <Link key={item.title} href={item.href} className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60">
                 <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
-                  item.tone === "danger" ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300" :
-                  item.tone === "warning" ? "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" :
-                  item.tone === "success" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" :
-                  "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"
+                  item.tone === "danger" ? "bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25" :
+                  item.tone === "warning" ? "bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" :
+                  item.tone === "success" ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25" :
+                  "bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25"
                 }`}>
                   {item.tone === "success" ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{item.description}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.description}</p>
                 </div>
-                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
             ))}
           </CardContent>
         </Card>)},
 ...(role !== "TEACHER" ? [{id:"priority-ops",title:"Priority operations review",wide:true,content:<UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}] : []),
 {id:"operations",title:"Quick operations",wide:true,content:(<section className="premium-card overflow-hidden rounded-2xl bg-card">
-        <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 sm:py-4 md:flex-row md:items-center md:justify-between md:px-6">
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Today&apos;s Operations</p>
             <h3 className="mt-0.5 text-base font-bold text-foreground">Move directly into the work</h3>
@@ -846,36 +865,46 @@ export default function DashboardPage() {
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
-                <Button key={action.label} asChild variant="outline" size="sm" className="h-8 w-full justify-start rounded-xl bg-background text-xs sm:w-auto">
-                  <Link href={action.href}><Icon className="size-3.5" />{action.label}</Link>
+                <Button key={action.label} asChild variant="outline" size="sm" className="h-8 w-full justify-start rounded-xl border-border/80 bg-background text-xs font-medium transition-colors hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 sm:w-auto dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300">
+                  <Link href={action.href}><Icon className="size-3.5 text-indigo-600 dark:text-indigo-400" />{action.label}</Link>
                 </Button>
               );
             })}
           </div>
         </div>
         <div className={`grid divide-y divide-border/70 border-t border-border/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0 ${canReadFees ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-          <OperationMetric label="Attendance sessions" value={attendance ? attendance.recentSessions.length.toString() : "—"} hint={`${incompleteSessions} need marking`} />
-          <OperationMetric label="Low attendance" value={data.lowAttendanceCount.toLocaleString("en-IN")} hint={`Below ${attendance?.alerts.threshold ?? 75}%`} />
-          {canReadFees && <OperationMetric label="Outstanding items" value={data.outstandingCount.toLocaleString("en-IN")} hint={formatCurrency(totalOutstanding)} />}
-          <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" />
+          <OperationMetric label="Attendance sessions" value={attendance ? attendance.recentSessions.length.toString() : "—"} hint={`${incompleteSessions} need marking`} dotClass="bg-indigo-500" />
+          <OperationMetric label="Low attendance" value={data.lowAttendanceCount.toLocaleString("en-IN")} hint={`Below ${attendance?.alerts.threshold ?? 75}%`} dotClass="bg-amber-500" />
+          {canReadFees && <OperationMetric label="Outstanding items" value={data.outstandingCount.toLocaleString("en-IN")} hint={formatCurrency(totalOutstanding)} dotClass="bg-rose-500" />}
+          <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" dotClass="bg-emerald-500" />
         </div>
       </section>)},
 ...(canReadFees?[{id:"collections",title:"Fee collections",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
-              <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
-                Fee position
-              </p>
-              <CardTitle className="mt-1.5 text-xl text-card-foreground">
-                Collections
-              </CardTitle>
+            <CardHeader className="border-b border-border/70 px-4 py-3.5 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
+                    Fee position
+                  </p>
+                  <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
+                    Collections
+                  </CardTitle>
+                </div>
+                {fees && (
+                  <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    {Math.round(fees.summary.collectionEfficiency)}% collected
+                  </span>
+                )}
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3 px-5 pb-5">
+            <CardContent className="space-y-2.5 p-4 sm:p-5">
               <Metric
                 label="Collected today"
                 value={fees ? formatCurrency(fees.collection.today) : "—"}
                 hint={
                   fees ? `${fees.collection.todayPaymentCount} payments` : "—"
                 }
+                tone="emerald"
               />
               <Metric
                 label="Collected this month"
@@ -887,43 +916,61 @@ export default function DashboardPage() {
                       : `${fees.collection.thisMonthPaymentCount} payments`
                     : "—"
                 }
+                tone="indigo"
               />
               <Metric
                 label="Outstanding"
                 value={fees ? formatCurrency(fees.summary.outstanding) : "—"}
                 hint={
                   fees
-                    ? `${fees.summary.pendingCount} pending installments`
+                    ? `${fees.summary.pendingCount.toLocaleString("en-IN")} pending installments`
                     : "—"
                 }
+                tone="rose"
               />
+              {fees && (
+                <div className="pt-1">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                    <span className="font-medium text-muted-foreground">Academic year collection progress</span>
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {formatCurrency(fees.summary.totalPaid)} / {formatCurrency(fees.summary.totalPayable)}
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-indigo-600 transition-all dark:bg-indigo-400"
+                      style={{ width: `${Math.min(100, Math.max(0, fees.summary.collectionEfficiency))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>)},{id:"receipts",title:"Recent fee receipts",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <div>
-                <p className="text-[11px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                <p className="text-[10px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
                   Recent activity
                 </p>
-                <CardTitle className="mt-1.5 text-xl text-card-foreground">
+                <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
                   Latest fee receipts
                 </CardTitle>
               </div>
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
                 <Link href={`/${school.slug}/fees/dashboard`}>
-                  Fee dashboard <ArrowRight className="size-4" />
+                  Fee dashboard <ArrowRight className="size-3.5" />
                 </Link>
               </Button>
             </CardHeader>
-            <CardContent className="px-5 pb-5">
+            <CardContent className="p-2 sm:p-3">
               {fees?.recentPayments?.length ? (
-                <div className="divide-y divide-border/70">
+                <div className="divide-y divide-border/60">
                   {fees.recentPayments.slice(0, 5).map((payment) => (
                     <div
                       key={payment.id}
-                      className="flex items-center gap-4 py-3"
+                      className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/50"
                     >
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                        <IndianRupee className="size-4" />
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
+                        <IndianRupee className="size-3.5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -935,97 +982,207 @@ export default function DashboardPage() {
                           {formatDate(payment.paymentDate)}
                         </p>
                       </div>
-                      <p className="text-sm font-bold text-foreground">
-                        {formatCurrency(payment.amount)}
-                      </p>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold tabular-nums text-foreground">
+                          {formatCurrency(payment.amount)}
+                        </p>
+                        {payment.paymentMode && (
+                          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            {payment.paymentMode}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <EmptyState text="No recent fee payments are available." />
+                <div className="p-2">
+                  <EmptyState text="No recent fee payments are available." />
+                </div>
               )}
             </CardContent>
           </Card>)}]:[]),
 ...(isAdministrator?[{id:"birthdays",title:"Birthdays",wide:false,content:(data.birthdays.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                <CardHeader className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 md:px-6">
-                  <div>
-                    <p className="text-[11px] font-bold tracking-[0.16em] text-violet-600 uppercase">
-                      Today
-                    </p>
-                    <CardTitle className="mt-1 text-lg">Birthdays</CardTitle>
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+                      <Cake className="size-4" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold tracking-[0.18em] text-violet-600 uppercase dark:text-violet-400">
+                        Today
+                      </p>
+                      <CardTitle className="mt-0.5 text-base font-bold">Birthdays</CardTitle>
+                    </div>
                   </div>
-                  <Cake className="size-5 text-violet-500" />
-                </CardHeader>
-                <CardContent className="space-y-2 px-6 pb-6">
-                  {data.birthdays.slice(0, 4).map((student) => (
-                    <Link
-                      key={student.id}
-                      href={`/${school.slug}/students/${student.id}`}
-                      className="flex items-center gap-3 rounded-xl p-2 hover:bg-muted/60"
-                    >
-                      <div className="flex size-9 items-center justify-center rounded-xl bg-violet-50 font-bold text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
-                        {student.fullName?.charAt(0) || "S"}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {student.fullName || "Unnamed Student"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {student.admissionNo}
-                        </p>
-                      </div>
+                  <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-violet-600 hover:bg-violet-50 hover:text-violet-700 dark:text-violet-400 dark:hover:bg-violet-500/15">
+                    <Link href={`/${school.slug}/birthdays`}>
+                      View all <ArrowRight className="size-3.5" />
                     </Link>
-                  ))}
-                </CardContent>
-              </Card>:<div className="rounded-xl border bg-card p-4 text-sm">No birthdays today.</div>)},{id:"houses",title:"House strength",wide:false,content:(data.houses.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                <CardHeader className="px-4 py-4 sm:px-5 md:px-6">
-                  <p className="text-[11px] font-bold tracking-[0.16em] text-indigo-600 uppercase dark:text-indigo-400">
-                    Student houses
-                  </p>
-                  <CardTitle className="mt-1 text-lg">House strength</CardTitle>
+                  </Button>
                 </CardHeader>
-                <CardContent className="grid grid-cols-2 gap-3 px-6 pb-6">
-                  {data.houses.slice(0, 4).map((house) => (
-                    <Link
-                      key={house.id}
-                      href={`/${school.slug}/student-houses?houseId=${encodeURIComponent(house.id)}`}
-                      className="rounded-2xl border border-border/70 p-4 hover:bg-muted/60"
-                    >
-                      <p className="text-sm font-semibold text-foreground">
-                        {house.name}
-                      </p>
-                      <p className="mt-1 text-2xl font-black text-foreground">
-                        {house._count.students.toLocaleString("en-IN")}
-                      </p>
-                    </Link>
-                  ))}
+                <CardContent className="divide-y divide-border/60 p-2 sm:p-3">
+                  {data.birthdays.slice(0, 4).map((student) => {
+                    const enrollment = student.enrollments?.[0];
+                    return (
+                      <Link
+                        key={student.id}
+                        href={`/${school.slug}/students/${student.id}`}
+                        className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
+                      >
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-sm font-bold text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+                          {student.fullName?.charAt(0) || "S"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {student.fullName || "Unnamed Student"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {student.admissionNo}
+                            {enrollment ? ` · ${enrollment.class.name} - ${enrollment.section.name}` : ""}
+                          </p>
+                        </div>
+                        <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    );
+                  })}
                 </CardContent>
-              </Card>:<div className="rounded-xl border bg-card p-4 text-sm">No houses available.</div>)}]:[])
+              </Card>:<div className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">No birthdays today.</div>)},{id:"houses",title:"House strength",wide:false,content:(data.houses.length>0?(() => {
+                const totalHouseStudents = data.houses.reduce((sum, h) => sum + h._count.students, 0);
+                return (
+                  <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+                    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+                      <div>
+                        <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
+                          Student houses
+                        </p>
+                        <CardTitle className="mt-0.5 text-base font-bold">House strength</CardTitle>
+                      </div>
+                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
+                        <Link href={`/${school.slug}/student-houses`}>
+                          Manage <ArrowRight className="size-3.5" />
+                        </Link>
+                      </Button>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-2 gap-2.5 p-4 sm:p-5">
+                      {data.houses.slice(0, 4).map((house, idx) => {
+                        const share = totalHouseStudents > 0 ? Math.round((house._count.students / totalHouseStudents) * 100) : 0;
+                        const accent = resolveHouseAccent(house.name, house.color, idx);
+                        return (
+                          <Link
+                            key={house.id}
+                            href={`/${school.slug}/student-houses?houseId=${encodeURIComponent(house.id)}`}
+                            className="group rounded-xl border border-border/70 bg-muted/20 p-3.5 transition-all hover:border-indigo-300/70 hover:bg-muted/45 dark:hover:border-indigo-400/30"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                                <p className="truncate text-xs font-semibold text-foreground">
+                                  {house.name}
+                                </p>
+                              </div>
+                              <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">
+                                {share}%
+                              </span>
+                            </div>
+                            <p className="mt-2 text-2xl font-black tracking-tight tabular-nums text-foreground">
+                              {house._count.students.toLocaleString("en-IN")}
+                            </p>
+                            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{ width: `${Math.min(100, share)}%`, backgroundColor: accent }}
+                              />
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                );
+              })():<div className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">No houses available.</div>)}]:[])
       ]} />
     </div>
   );
 }
 
-function HeroMetric({ icon: Icon, label, value, detail }: { icon: typeof GraduationCap; label: string; value: string; detail: string }) {
+const HOUSE_FALLBACK_COLORS = ["#e11d48", "#2563eb", "#059669", "#d97706"];
+
+function resolveHouseAccent(name: string, color: string | null, index: number) {
+  if (color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.trim())) {
+    return color.trim();
+  }
+  const normalized = name.toLowerCase();
+  if (normalized.includes("ruby") || normalized.includes("red")) return "#e11d48";
+  if (normalized.includes("sapphire") || normalized.includes("blue")) return "#2563eb";
+  if (normalized.includes("emerald") || normalized.includes("green")) return "#059669";
+  if (normalized.includes("topaz") || normalized.includes("yellow") || normalized.includes("gold")) return "#d97706";
+  return HOUSE_FALLBACK_COLORS[index % HOUSE_FALLBACK_COLORS.length];
+}
+
+function ExecutiveKpiTile({
+  href,
+  icon: Icon,
+  tone,
+  label,
+  value,
+  detail,
+}: {
+  href: string;
+  icon: typeof GraduationCap;
+  tone: "indigo" | "emerald" | "violet" | "rose" | "amber";
+  label: string;
+  value: string;
+  detail: string;
+}) {
+  const toneStyles = {
+    indigo: "bg-primary/10 text-primary ring-primary/15",
+    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25",
+    violet: "bg-primary/10 text-primary ring-primary/15",
+    rose: "bg-rose-50 text-rose-600 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25",
+    amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25",
+  }[tone];
+
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-indigo-100 bg-white/85 px-3 py-2.5 shadow-[0_10px_30px_rgba(79,70,229,0.06)] backdrop-blur-xl sm:min-w-[160px] sm:px-4 sm:py-3 dark:border-indigo-400/20 dark:bg-background/75 dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)]">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20">
-        <Icon className="size-4" strokeWidth={2} />
+    <Link
+      href={href}
+      className="group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-colors hover:border-primary/35 hover:bg-primary/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${toneStyles}`}>
+        <Icon className="size-4.5" strokeWidth={2} />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">{label}</p>
-        <p className="mt-0.5 truncate text-base font-bold tracking-tight text-foreground">{value}</p>
-        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{detail}</p>
+        <p className="mt-0.5 truncate text-xl font-bold tracking-tight tabular-nums text-foreground">{value}</p>
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{detail}</p>
       </div>
-    </div>
+      <ArrowRight className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+    </Link>
   );
 }
 
-function AttendanceCount({ label, value }: { label: string; value: number }) {
+function AttendanceCount({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "emerald" | "rose" | "amber" | "sky";
+}) {
+  const styles = {
+    emerald: "bg-emerald-500",
+    rose: "bg-rose-500",
+    amber: "bg-amber-500",
+    sky: "bg-sky-500",
+  }[tone];
+
   return (
-    <div>
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-foreground">
+    <div className="rounded-xl border border-border/80 bg-card px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+        <span className={`size-1.5 rounded-full ${styles}`} aria-hidden="true" />{label}
+      </p>
+      <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-foreground">
         {value.toLocaleString("en-IN")}
       </p>
     </div>
@@ -1036,16 +1193,21 @@ function OperationMetric({
   label,
   value,
   hint,
+  dotClass,
 }: {
   label: string;
   value: string;
   hint: string;
+  dotClass: string;
 }) {
   return (
-    <div className="px-4 py-4 sm:px-5 md:px-6">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-bold text-foreground">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    <div className="px-4 py-3.5 sm:px-5">
+      <div className="flex items-center gap-2">
+        <span className={`size-2 shrink-0 rounded-full ${dotClass}`} />
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      </div>
+      <p className="mt-1.5 text-xl font-black tracking-tight tabular-nums text-foreground">{value}</p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -1058,20 +1220,28 @@ function Metric({
   label,
   value,
   hint,
+  tone,
 }: {
   label: string;
   value: string;
   hint: string;
+  tone: "emerald" | "indigo" | "rose";
 }) {
-  return (
-    <div className="rounded-2xl border border-border/80 bg-muted/35 p-4 transition-colors hover:border-indigo-200 hover:bg-indigo-50/30 dark:hover:border-indigo-400/20 dark:hover:bg-indigo-500/10">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+  const accent = {
+    emerald: "border-l-emerald-500 bg-emerald-50/35 dark:bg-emerald-500/8",
+    indigo: "border-l-indigo-500 bg-indigo-50/35 dark:bg-indigo-500/8",
+    rose: "border-l-rose-500 bg-rose-50/35 dark:bg-rose-500/8",
+  }[tone];
 
-      <p className="mt-2 text-xl font-bold tracking-tight text-foreground">
+  return (
+    <div className={`flex items-center justify-between gap-4 rounded-xl border border-border/75 border-l-4 px-3.5 py-3 ${accent}`}>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-foreground">{label}</p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
+      </div>
+      <p className="shrink-0 text-lg font-black tracking-tight tabular-nums text-foreground">
         {value}
       </p>
-
-      <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -1082,12 +1252,11 @@ function Metric({
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="flex min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/25 p-6 text-center">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-sm ring-1 ring-border/70">
-        <Clock3 className="size-5" />
+    <div className="flex min-h-20 items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/25 px-4 py-4 text-center">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-muted-foreground shadow-sm ring-1 ring-border/70">
+        <Clock3 className="size-4" />
       </div>
-
-      <p className="mt-3 text-sm text-muted-foreground">{text}</p>
+      <p className="text-xs font-medium text-muted-foreground">{text}</p>
     </div>
   );
 }

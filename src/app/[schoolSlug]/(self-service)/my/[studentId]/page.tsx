@@ -181,6 +181,7 @@ export default async function StudentOverviewPage({
       <section className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Student summary">
         <MetricLink href={`${base}/attendance`}>
           <WorkspaceMetricCard
+            compact
             label="Attendance"
             value={attendance?.summary.total ? `${attendancePercentage}%` : "—"}
             helper={attendance?.summary.total ? `${attendance.summary.present} of ${attendance.summary.total} present` : "No sessions recorded"}
@@ -190,12 +191,13 @@ export default async function StudentOverviewPage({
           />
         </MetricLink>
         <MetricLink href={`${base}/homework`}>
-          <WorkspaceMetricCard label="Homework" value={activeHomework.length} helper="Current assignments" icon={BookOpenCheck} className="h-full" />
+          <WorkspaceMetricCard compact label="Homework" value={activeHomework.length} helper="Current assignments" icon={BookOpenCheck} className="h-full" />
         </MetricLink>
         <MetricLink href={`${base}/fees`}>
           <WorkspaceMetricCard
+            compact
             label="Fee balance"
-            value={<span className="text-xl sm:text-3xl">{balanceFormatter.format(feeSummary.outstanding)}</span>}
+            value={<span className="text-lg sm:text-2xl">{balanceFormatter.format(feeSummary.outstanding)}</span>}
             helper={feeSummary.outstanding > 0 ? "Outstanding across fee plans" : "No outstanding balance"}
             icon={IndianRupee}
             tone={feeSummary.outstanding > 0 ? "warning" : "success"}
@@ -203,7 +205,7 @@ export default async function StudentOverviewPage({
           />
         </MetricLink>
         <MetricLink href={`${base}/exams`}>
-          <WorkspaceMetricCard label="Next exam" value={nextExam ? dateLabel(nextExam.examDate) : "—"} helper={nextExam?.subject.name ?? "No exam scheduled"} icon={ClipboardList} className="h-full" />
+          <WorkspaceMetricCard compact label="Next exam" value={nextExam ? dateLabel(nextExam.examDate) : "—"} helper={nextExam?.subject.name ?? "No exam scheduled"} icon={ClipboardList} className="h-full" />
         </MetricLink>
       </section>
 

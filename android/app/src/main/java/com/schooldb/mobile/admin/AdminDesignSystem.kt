@@ -60,17 +60,14 @@ internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: B
 @Composable
 internal fun AdminMetric(label: String, value: String, modifier: Modifier = Modifier, description: String? = null,
     icon: ImageVector? = null, accent: Color = MaterialTheme.colorScheme.primary) {
-    AdminCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(4.dp, 16.dp).background(accent, RoundedCornerShape(2.dp)))
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = accent)
-            }
-            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"))
-            if (!description.isNullOrBlank()) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceMetric(
+        label = label,
+        value = value,
+        modifier = modifier,
+        description = description,
+        icon = icon,
+        accent = accent,
+    )
 }
 
 @Composable

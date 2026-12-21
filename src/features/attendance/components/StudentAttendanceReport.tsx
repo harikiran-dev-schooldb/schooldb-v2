@@ -16,11 +16,11 @@ import {
 
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/common/forms";
-
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelect";
 import { SearchableStudentSelect } from "@/components/common/select/SearchableStudentSelect";
+import { Button } from "@/components/ui/button";
 
 type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "LEAVE";
 
@@ -70,22 +70,13 @@ type ReportData = {
 
 export function StudentAttendanceReport() {
   const [academicYearId, setAcademicYearId] = useState("");
-
   const [studentId, setStudentId] = useState("");
-
   const [fromDate, setFromDate] = useState("");
-
   const [toDate, setToDate] = useState("");
-
   const [data, setData] = useState<ReportData | null>(null);
-
   const [loading, setLoading] = useState(false);
-
-  /*
-   * ------------------------------------------------------------------------
-   * Filters
-   * ------------------------------------------------------------------------
-   */
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const hasRequiredFilters = Boolean(academicYearId && studentId);
 
@@ -94,12 +85,6 @@ export function StudentAttendanceReport() {
     Boolean(studentId) ||
     Boolean(fromDate) ||
     Boolean(toDate);
-
-  /*
-   * ------------------------------------------------------------------------
-   * Load report
-   * ------------------------------------------------------------------------
-   */
 
   useEffect(() => {
     if (!academicYearId || !studentId) {
@@ -145,6 +130,7 @@ export function StudentAttendanceReport() {
         }
 
         setData(result.data);
+        setPage(1);
       } catch {
         if (!cancelled) {
           toast.error("Failed to load attendance report.");
@@ -164,11 +150,10 @@ export function StudentAttendanceReport() {
     };
   }, [academicYearId, studentId, fromDate, toDate]);
 
-  /*
-   * ------------------------------------------------------------------------
-   * Clear filters
-   * ------------------------------------------------------------------------
-   */
+  const records = data?.records ?? [];
+  const totalPages = Math.max(1, Math.ceil(records.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const visibleRecords = records.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function clearFilters() {
     setAcademicYearId("");
@@ -176,40 +161,24 @@ export function StudentAttendanceReport() {
     setFromDate("");
     setToDate("");
     setData(null);
+    setPage(1);
   }
-
-  /*
-   * ------------------------------------------------------------------------
-   * Academic year change
-   * ------------------------------------------------------------------------
-   *
-   * Resetting dependent UI state belongs to the
-   * event handler, not an effect.
-   */
 
   function handleAcademicYearChange(value: string) {
     setAcademicYearId(value);
     setStudentId("");
     setData(null);
+    setPage(1);
   }
-
-  /*
-   * ------------------------------------------------------------------------
-   * Status helpers
-   * ------------------------------------------------------------------------
-   */
 
   function statusLabel(status: AttendanceStatus) {
     switch (status) {
       case "PRESENT":
         return "Present";
-
       case "ABSENT":
         return "Absent";
-
       case "LATE":
         return "Late";
-
       case "LEAVE":
         return "Leave";
     }
@@ -218,16 +187,13 @@ export function StudentAttendanceReport() {
   function statusClass(status: AttendanceStatus) {
     switch (status) {
       case "PRESENT":
-        return "border-green-500/20 bg-green-500/10 text-green-600";
-
+        return "border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300";
       case "ABSENT":
-        return "border-destructive/20 bg-destructive/10 text-destructive";
-
+        return "border-rose-500/25 bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300";
       case "LATE":
-        return "border-amber-500/20 bg-amber-500/10 text-amber-600";
-
+        return "border-amber-500/25 bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300";
       case "LEAVE":
-        return "border-blue-500/20 bg-blue-500/10 text-blue-600";
+        return "border-sky-500/25 bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300";
     }
   }
 
@@ -235,36 +201,29 @@ export function StudentAttendanceReport() {
     switch (type) {
       case "DAILY":
         return "Daily";
-
       case "MORNING":
         return "Morning";
-
       case "AFTERNOON":
         return "Afternoon";
-
       case "PERIOD":
         return "Period";
-
       default:
         return type;
     }
   }
 
   return (
-    <div className="min-h-screen space-y-6 p-4 pb-10 sm:p-6">
-      {/* ============================================================ */}
-      {/* HEADER                                                       */}
-      {/* ============================================================ */}
-
-      <div className="workspace-page-header rounded-2xl border bg-card p-5 shadow-sm">
+    <div className="space-y-5 pb-10">
+      {/* HEADER */}
+      <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FileText className="h-5 w-5" />
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <FileText className="size-5" />
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                 Student Attendance Report
               </h1>
 
@@ -276,8 +235,10 @@ export function StudentAttendanceReport() {
           </div>
 
           {data && (
-            <div className="rounded-xl border bg-muted/40 px-4 py-2 text-sm">
-              <span className="font-semibold">{data.records.length}</span>{" "}
+            <div className="rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2 text-sm tabular-nums">
+              <span className="font-semibold">
+                {data.records.length.toLocaleString("en-IN")}
+              </span>{" "}
               <span className="text-muted-foreground">
                 {data.records.length === 1 ? "Record" : "Records"}
               </span>
@@ -286,19 +247,16 @@ export function StudentAttendanceReport() {
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* FILTERS                                                      */}
-      {/* ============================================================ */}
-
-      <div className="rounded-2xl border bg-card p-5 shadow-sm">
+      {/* FILTERS */}
+      <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Filter className="h-4 w-4" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <Filter className="size-4" />
             </div>
 
             <div>
-              <h2 className="font-semibold">Report Filters</h2>
+              <h2 className="text-sm font-bold">Report Filters</h2>
 
               <p className="text-xs text-muted-foreground">
                 Select an academic year and student to generate the report.
@@ -314,7 +272,7 @@ export function StudentAttendanceReport() {
               onClick={clearFilters}
               className="gap-2"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="size-4" />
               Clear Filters
             </Button>
           )}
@@ -330,32 +288,32 @@ export function StudentAttendanceReport() {
 
           <FormField label="From Date">
             <div className="relative">
-              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <input
                 type="date"
                 value={fromDate}
                 onChange={(event) => setFromDate(event.target.value)}
-                className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </FormField>
 
           <FormField label="To Date">
             <div className="relative">
-              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <input
                 type="date"
                 value={toDate}
                 onChange={(event) => setToDate(event.target.value)}
-                className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </FormField>
         </div>
 
-        <div className="mt-5 border-t pt-5">
+        <div className="mt-5 border-t border-border/60 pt-5">
           <div className="mb-3">
             <h3 className="text-sm font-semibold">Student scope</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -372,14 +330,11 @@ export function StudentAttendanceReport() {
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* INITIAL EMPTY STATE                                          */}
-      {/* ============================================================ */}
-
+      {/* INITIAL EMPTY STATE */}
       {!hasRequiredFilters && (
-        <div className="rounded-2xl border bg-card p-10 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-            <UserCheck className="h-6 w-6 text-muted-foreground" />
+        <div className="rounded-2xl border border-border/70 bg-card p-10 text-center shadow-xs">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted">
+            <UserCheck className="size-6 text-muted-foreground" />
           </div>
 
           <h3 className="font-semibold">Select a student</h3>
@@ -391,96 +346,101 @@ export function StudentAttendanceReport() {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* LOADING                                                      */}
-      {/* ============================================================ */}
-
+      {/* LOADING */}
       {hasRequiredFilters && loading && (
-        <div className="flex min-h-[280px] items-center justify-center">
+        <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-border/70 bg-card shadow-xs">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+            <Loader2 className="size-5 animate-spin text-indigo-600 dark:text-indigo-400" />
             Loading attendance report...
           </div>
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* REPORT                                                       */}
-      {/* ============================================================ */}
-
+      {/* REPORT */}
       {hasRequiredFilters && !loading && data && (
         <>
-          {/* ------------------------------------------------------ */}
-          {/* SUMMARY                                                */}
-          {/* ------------------------------------------------------ */}
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {/* SUMMARY */}
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <SummaryCard
               label="Total"
               value={data.summary.total}
-              icon={<FileText className="h-4 w-4" />}
+              icon={<FileText className="size-4" />}
+              ringClass="ring-border/40"
+              iconClass="bg-muted text-muted-foreground"
+              valueClass="text-foreground"
             />
 
             <SummaryCard
               label="Present"
               value={data.summary.present}
-              icon={<CheckCircle2 className="h-4 w-4" />}
-              className="text-green-600"
+              icon={<CheckCircle2 className="size-4" />}
+              ringClass="ring-emerald-500/15 dark:ring-emerald-400/20"
+              iconClass="bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+              valueClass="text-emerald-600 dark:text-emerald-400"
             />
 
             <SummaryCard
               label="Absent"
               value={data.summary.absent}
-              icon={<UserX className="h-4 w-4" />}
-              className="text-destructive"
+              icon={<UserX className="size-4" />}
+              ringClass="ring-rose-500/15 dark:ring-rose-400/20"
+              iconClass="bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
+              valueClass="text-rose-600 dark:text-rose-400"
             />
 
             <SummaryCard
               label="Late"
               value={data.summary.late}
-              icon={<Clock className="h-4 w-4" />}
-              className="text-amber-600"
+              icon={<Clock className="size-4" />}
+              ringClass="ring-amber-500/15 dark:ring-amber-400/20"
+              iconClass="bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300"
+              valueClass="text-amber-600 dark:text-amber-400"
             />
 
             <SummaryCard
               label="Leave"
               value={data.summary.leave}
-              icon={<UserCheck className="h-4 w-4" />}
-              className="text-blue-600"
+              icon={<UserCheck className="size-4" />}
+              ringClass="ring-sky-500/15 dark:ring-sky-400/20"
+              iconClass="bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300"
+              valueClass="text-sky-600 dark:text-sky-400"
             />
 
             <SummaryCard
               label="Attendance"
               value={`${data.summary.attendancePercentage}%`}
-              icon={<CheckCircle2 className="h-4 w-4" />}
-              className="text-primary"
+              icon={<CheckCircle2 className="size-4" />}
+              ringClass="ring-indigo-500/20 dark:ring-indigo-400/25"
+              iconClass="bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
+              valueClass="text-indigo-600 dark:text-indigo-400"
             />
           </div>
 
-          {/* ------------------------------------------------------ */}
-          {/* RECORDS                                                 */}
-          {/* ------------------------------------------------------ */}
-
-          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            <div className="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
+          {/* RECORDS */}
+          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
+            <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-semibold">Attendance Records</h2>
+                <h2 className="text-base font-bold tracking-tight">
+                  Attendance Records
+                </h2>
 
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Detailed attendance history for the selected period.
                 </p>
               </div>
 
-              <div className="rounded-lg border bg-muted/40 px-3 py-1.5 text-sm">
-                <span className="font-semibold">{data.records.length}</span>{" "}
+              <div className="rounded-xl border border-border/70 bg-background px-3 py-1.5 text-xs tabular-nums">
+                <span className="font-semibold">
+                  {data.records.length.toLocaleString("en-IN")}
+                </span>{" "}
                 <span className="text-muted-foreground">Records</span>
               </div>
             </div>
 
             {data.records.length === 0 ? (
               <div className="p-10 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                  <CalendarDays className="h-5 w-5 text-muted-foreground" />
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-muted">
+                  <CalendarDays className="size-5 text-muted-foreground" />
                 </div>
 
                 <p className="font-medium">No attendance records found</p>
@@ -490,89 +450,88 @@ export function StudentAttendanceReport() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[800px] text-sm">
-                  <thead>
-                    <tr className="border-b bg-muted/40 text-left">
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Date
-                      </th>
-
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Session
-                      </th>
-
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Class
-                      </th>
-
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Subject
-                      </th>
-
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Period
-                      </th>
-
-                      <th className="px-5 py-3 font-medium text-muted-foreground">
-                        Status
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {data.records.map((record) => (
-                      <tr
-                        key={record.id}
-                        className="border-b transition-colors last:border-0 hover:bg-muted/30"
-                      >
-                        <td className="whitespace-nowrap px-5 py-4 font-medium">
-                          {new Date(
-                            record.session.attendanceDate,
-                          ).toLocaleDateString(undefined, {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <span className="rounded-full border bg-muted px-2.5 py-1 text-xs font-medium">
-                            {sessionTypeLabel(record.session.sessionType)}
-                          </span>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session.class.name}
-
-                          <span className="mx-1 text-muted-foreground">-</span>
-
-                          {record.session.section.name}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session.subject?.name ?? "-"}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {record.session.period?.name ?? "-"}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <span
-                            className={[
-                              "inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold",
-                              statusClass(record.status),
-                            ].join(" ")}
-                          >
-                            {statusLabel(record.status)}
-                          </span>
-                        </td>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[800px] text-sm">
+                    <thead>
+                      <tr className="border-b border-border/60 bg-muted/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                        <th className="px-5 py-3 font-semibold">Date</th>
+                        <th className="px-5 py-3 font-semibold">Session</th>
+                        <th className="px-5 py-3 font-semibold">Class</th>
+                        <th className="px-5 py-3 font-semibold">Subject</th>
+                        <th className="px-5 py-3 font-semibold">Period</th>
+                        <th className="px-5 py-3 font-semibold">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+
+                    <tbody>
+                      {visibleRecords.map((record) => (
+                        <tr
+                          key={record.id}
+                          className="border-b border-border/50 transition-colors last:border-0 hover:bg-muted/30"
+                        >
+                          <td className="whitespace-nowrap px-5 py-3.5 font-medium tabular-nums">
+                            {new Date(
+                              record.session.attendanceDate,
+                            ).toLocaleDateString(undefined, {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </td>
+
+                          <td className="px-5 py-3.5">
+                            <span className="rounded-full bg-indigo-500/12 px-2.5 py-0.5 text-xs font-medium text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                              {sessionTypeLabel(record.session.sessionType)}
+                            </span>
+                          </td>
+
+                          <td className="px-5 py-3.5">
+                            {record.session.class.name}
+                            <span className="mx-1 text-muted-foreground">
+                              -
+                            </span>
+                            {record.session.section.name}
+                          </td>
+
+                          <td className="px-5 py-3.5 text-muted-foreground">
+                            {record.session.subject?.name ?? "—"}
+                          </td>
+
+                          <td className="px-5 py-3.5 text-muted-foreground">
+                            {record.session.period?.name ?? "—"}
+                          </td>
+
+                          <td className="px-5 py-3.5">
+                            <span
+                              className={[
+                                "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                                statusClass(record.status),
+                              ].join(" ")}
+                            >
+                              {statusLabel(record.status)}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationBar
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={records.length}
+                  itemLabel="records"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setPage}
+                  onPageSizeChange={(nextSize) => {
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                  className="border-t border-border/60 px-5 py-3.5"
+                />
+              </>
             )}
           </div>
         </>
@@ -585,35 +544,35 @@ function SummaryCard({
   label,
   value,
   icon,
-  className = "",
+  ringClass = "ring-border/40",
+  iconClass = "bg-muted text-muted-foreground",
+  valueClass = "text-foreground",
 }: {
   label: string;
   value: string | number;
   icon: React.ReactNode;
-  className?: string;
+  ringClass?: string;
+  iconClass?: string;
+  valueClass?: string;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-muted-foreground">
+    <div
+      className={`rounded-2xl border border-border/70 bg-card p-4 shadow-xs ring-1 transition-all hover:shadow-sm ${ringClass}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
 
         <div
-          className={[
-            "flex h-8 w-8 items-center justify-center rounded-lg bg-muted",
-            className,
-          ].join(" ")}
+          className={`flex size-8 items-center justify-center rounded-lg ${iconClass}`}
         >
           {icon}
         </div>
       </div>
 
       <p
-        className={[
-          "mt-3 text-2xl font-bold tracking-tight",
-          className || "text-foreground",
-        ].join(" ")}
+        className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${valueClass}`}
       >
         {value}
       </p>

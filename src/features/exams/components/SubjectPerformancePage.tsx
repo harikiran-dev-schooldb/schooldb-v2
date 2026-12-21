@@ -6,6 +6,7 @@ import { BarChart3, BookOpenCheck, LoaderCircle, RefreshCw, UsersRound } from "l
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { AcademicYearSelect, ClassSelect, SectionSelect } from "@/components/common/select";
 import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
@@ -101,6 +102,8 @@ export function SubjectPerformancePage({ schoolSlug }: Props) {
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingTeachers, setLoadingTeachers] = useState(role !== "TEACHER");
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   useEffect(() => {
     let active = true;
@@ -174,6 +177,14 @@ export function SubjectPerformancePage({ schoolSlug }: Props) {
     return () => window.clearTimeout(timeout);
   }, [loadPerformance]);
 
+
+  const allStudents = useMemo(() => data?.students ?? [], [data]);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(allStudents.length / pageSize)));
+  const paginatedStudents = useMemo(
+    () => allStudents.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [allStudents, safePage, pageSize],
+  );
+
   const visibleSubjects = data?.subjects.filter(
     (subject) => selectedSubjectId === "ALL" || subject.id === selectedSubjectId,
   ) ?? [];
@@ -224,7 +235,19 @@ export function SubjectPerformancePage({ schoolSlug }: Props) {
         {selectedSubjectId === "ALL" ? (
           <Card className="overflow-hidden border-border/60">
             <div className="border-b px-5 py-4"><h2 className="font-semibold">Student performance matrix</h2><p className="mt-1 text-sm text-muted-foreground">{data.scope.class.name}{data.scope.section ? ` · Section ${data.scope.section.name}` : " · All sections"}{data.scope.restricted ? " · Assigned subjects only" : ""}</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm"><thead className="bg-muted/30"><tr><th className="px-5 py-3 text-left">Admission no.</th><th className="min-w-56 px-5 py-3 text-left">Student name</th><th className="px-4 py-3 text-left">Section</th>{visibleSubjects.map((subject) => <th key={subject.id} className="min-w-40 px-4 py-3 text-center">{subject.name}</th>)}</tr></thead><tbody>{data.students.map((student) => <tr key={student.studentId} className="border-t"><td className="px-5 py-4 font-mono text-xs">{student.admissionNo}</td><td className="px-5 py-4"><Link className="font-semibold hover:text-primary" href={`/${schoolSlug}/students/${student.studentId}`}>{student.fullName}</Link>{student.rollNo ? <p className="mt-1 text-xs text-muted-foreground">Roll {student.rollNo}</p> : null}</td><td className="px-4 py-4 text-muted-foreground">{student.section.name}</td>{visibleSubjects.map((subject) => <ResultCell key={subject.id} result={student.results.find((result) => result.subjectId === subject.id)} />)}</tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm"><thead className="bg-muted/30"><tr><th className="px-5 py-3 text-left">Admission no.</th><th className="min-w-56 px-5 py-3 text-left">Student name</th><th className="px-4 py-3 text-left">Section</th>{visibleSubjects.map((subject) => <th key={subject.id} className="min-w-40 px-4 py-3 text-center">{subject.name}</th>)}</tr></thead><tbody>{paginatedStudents.map((student) => <tr key={student.studentId} className="border-t"><td className="px-5 py-4 font-mono text-xs">{student.admissionNo}</td><td className="px-5 py-4"><Link className="font-semibold hover:text-primary" href={`/${schoolSlug}/students/${student.studentId}`}>{student.fullName}</Link>{student.rollNo ? <p className="mt-1 text-xs text-muted-foreground">Roll {student.rollNo}</p> : null}</td><td className="px-4 py-4 text-muted-foreground">{student.section.name}</td>{visibleSubjects.map((subject) => <ResultCell key={subject.id} result={student.results.find((result) => result.subjectId === subject.id)} />)}</tr>)}</tbody></table></div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={allStudents.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="students"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </Card>
         ) : (
           <SubjectMarksRegister schoolSlug={schoolSlug} examName={data.exam.name} subject={visibleSubjects[0]} students={data.students} className={data.scope.class.name} />
@@ -250,7 +273,12 @@ function SubjectMarksRegister({
   students: PerformanceData["students"];
   className: string;
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
   if (!subject) return null;
+  const safePage = Math.min(page, Math.max(1, Math.ceil(students.length / pageSize)));
+  const paginatedStudents = students.slice((safePage - 1) * pageSize, safePage * pageSize);
   return (
     <Card className="overflow-hidden border-border/60">
       <div className="border-b px-5 py-4">
@@ -272,7 +300,7 @@ function SubjectMarksRegister({
             </tr>
           </thead>
           <tbody>
-            {students.map((student) => {
+            {paginatedStudents.map((student) => {
               const result = student.results.find((item) => item.subjectId === subject.id);
               return (
                 <tr key={student.studentId} className="border-t">
@@ -290,6 +318,18 @@ function SubjectMarksRegister({
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        page={safePage}
+        pageSize={pageSize}
+        totalItems={students.length}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(1);
+        }}
+        itemLabel="students"
+        className="border-t border-border/60 px-5 py-3.5"
+      />
     </Card>
   );
 }

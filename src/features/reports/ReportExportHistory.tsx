@@ -1,8 +1,9 @@
 "use client";
 
-import { Download, RefreshCw, RotateCcw } from "lucide-react";
+import { Download, FileSpreadsheet, RefreshCw, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +40,8 @@ export function ReportExportHistory() {
   const [reportType, setReportType] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [period, setPeriod] = useState("7");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,44 +84,52 @@ export function ReportExportHistory() {
     );
   }, [jobs, performer, period, reportType, status]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedJobs = filteredJobs.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   const filtersActive = performer !== "ALL" || reportType !== "ALL" || status !== "ALL" || period !== "7";
   const resetFilters = () => {
     setPerformer("ALL");
     setReportType("ALL");
     setStatus("ALL");
     setPeriod("7");
+    setPage(1);
   };
 
   return (
-    <Card className="mt-6 print:hidden">
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
+    <Card className="premium-card mt-5 overflow-hidden rounded-2xl print:hidden">
+      <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 px-4 py-3.5 sm:px-5">
         <div>
-          <CardTitle>School export history</CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">All authorized export activity for this school from the last seven days.</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+            Audit Log
+          </p>
+          <CardTitle className="mt-0.5 text-base font-bold">School export history</CardTitle>
+          <p className="mt-0.5 text-xs text-muted-foreground">All authorized export activity for this school from the last seven days.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-          <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />Refresh
+        <Button variant="outline" size="sm" className="h-8 rounded-xl text-xs" onClick={() => void load()} disabled={loading}>
+          <RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} />Refresh
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 sm:p-5">
         {jobs.length ? (
-          <div className="mb-4 grid gap-2 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_0.8fr_0.8fr_auto]">
-            <Select value={performer} onValueChange={setPerformer}>
-              <SelectTrigger aria-label="Filter by performer"><SelectValue placeholder="All performers" /></SelectTrigger>
+          <div className="mb-4 grid gap-2 rounded-xl border border-border/80 bg-muted/25 p-2.5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_0.8fr_0.8fr_auto]">
+            <Select value={performer} onValueChange={(v) => { setPerformer(v); setPage(1); }}>
+              <SelectTrigger aria-label="Filter by performer" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All performers" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All performers</SelectItem>
                 {performers.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger aria-label="Filter by report"><SelectValue placeholder="All reports" /></SelectTrigger>
+            <Select value={reportType} onValueChange={(v) => { setReportType(v); setPage(1); }}>
+              <SelectTrigger aria-label="Filter by report" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All reports" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All reports</SelectItem>
                 {reportTypes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger aria-label="Filter by status"><SelectValue placeholder="All statuses" /></SelectTrigger>
+            <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
+              <SelectTrigger aria-label="Filter by status" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All statuses" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All statuses</SelectItem>
                 <SelectItem value="DOWNLOADED">Downloaded</SelectItem>
@@ -129,48 +140,66 @@ export function ReportExportHistory() {
                 <SelectItem value="EXPIRED">Expired</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger aria-label="Filter by date"><SelectValue /></SelectTrigger>
+            <Select value={period} onValueChange={(v) => { setPeriod(v); setPage(1); }}>
+              <SelectTrigger aria-label="Filter by date" className="h-9 rounded-lg bg-card text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">Today</SelectItem>
                 <SelectItem value="3">Last 3 days</SelectItem>
                 <SelectItem value="7">Last 7 days</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="sm" onClick={resetFilters} disabled={!filtersActive} className="h-10">
-              <RotateCcw className="size-4" />Reset
+            <Button variant="ghost" size="sm" onClick={resetFilters} disabled={!filtersActive} className="h-9 rounded-lg text-xs">
+              <RotateCcw className="size-3.5" />Reset
             </Button>
           </div>
         ) : null}
         {jobs.length ? (
           filteredJobs.length ? (
             <>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Showing {Math.min(filteredJobs.length, 20)} of {filteredJobs.length} matching exports</p>
-              <div className="divide-y rounded-xl border">
-            {filteredJobs.slice(0, 20).map((job) => (
-              <div key={job.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{job.filename ?? `Report ${job.id.slice(-8)}`}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(job.createdAt))}
-                    {job.rowCount !== null ? ` · ${job.rowCount} rows` : ""}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Performed by <span className="font-medium text-foreground">{job.performedBy}</span>
-                    {formatRole(job.performedByRole) ? ` · ${formatRole(job.performedByRole)}` : ""}
-                  </p>
-                  {job.error ? <p className="mt-1 text-xs text-destructive">{job.error}</p> : null}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={job.status === "READY" || job.status === "DOWNLOADED" ? "success" : job.status === "FAILED" ? "destructive" : "outline"}>{job.status}</Badge>
-                  {job.status === "READY" && !job.direct ? (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={`/api/v1/report-exports/${job.id}/download`}><Download className="size-4" />Download</a>
-                    </Button>
-                  ) : null}
-                </div>
+              <div className="divide-y divide-border/60 rounded-xl border border-border/80">
+                {pagedJobs.map((job) => (
+                  <div key={job.id} className="flex flex-col gap-2 px-3.5 py-3 transition-colors hover:bg-muted/35 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
+                        <FileSpreadsheet className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">{job.filename ?? `Report ${job.id.slice(-8)}`}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(job.createdAt))}
+                          {job.rowCount !== null ? ` · ${job.rowCount.toLocaleString("en-IN")} rows` : ""}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          Performed by <span className="font-medium text-foreground">{job.performedBy}</span>
+                          {formatRole(job.performedByRole) ? ` · ${formatRole(job.performedByRole)}` : ""}
+                        </p>
+                        {job.error ? <p className="mt-1 text-xs text-destructive">{job.error}</p> : null}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge variant={job.status === "READY" || job.status === "DOWNLOADED" ? "success" : job.status === "FAILED" ? "destructive" : "outline"}>{job.status}</Badge>
+                      {job.status === "READY" && !job.direct ? (
+                        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
+                          <a href={`/api/v1/report-exports/${job.id}/download`}><Download className="size-3.5" />Download</a>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+              <div className="mt-3">
+                <PaginationBar
+                  page={safePage}
+                  pageSize={pageSize}
+                  totalItems={filteredJobs.length}
+                  itemLabel="exports"
+                  pageSizeOptions={[10, 25, 50]}
+                  onPageChange={setPage}
+                  onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setPage(1);
+                  }}
+                />
               </div>
             </>
           ) : (

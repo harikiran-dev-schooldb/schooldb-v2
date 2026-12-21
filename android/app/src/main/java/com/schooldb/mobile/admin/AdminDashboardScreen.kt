@@ -1560,7 +1560,7 @@ private fun MoreTab(
             if (dashboard.students > 0) put("students", dashboard.students.toString() to Color(0xFF64748B))
             if (dashboard.teachers > 0) put("teachers", dashboard.teachers.toString() to Color(0xFF64748B))
             if (dashboard.classes > 0) put("classes", dashboard.classes.toString() to Color(0xFF64748B))
-            (dashboard.pendingAdmissions ?: 0).takeIf { it > 0 }?.let { put("admissions", "$it new" to Color(0xFF059669)) }
+            (dashboard.pendingAdmissions ?: 0).takeIf { it > 0 }?.let { put("admissions", "$it review" to Color(0xFF059669)) }
             if (dashboard.unreadAnnouncements > 0) put("announcements", "${dashboard.unreadAnnouncements} unread" to Color(0xFF4F46E5))
             val activeQueries = dashboard.openTickets + dashboard.inProgressTickets
             if (activeQueries > 0) put("queries", "$activeQueries open" to Color(0xFFE11D48))
@@ -1755,78 +1755,50 @@ private fun AdminToolGroup(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        tools.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { tool ->
-                    val accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary
-                    val badge = badges[tool.destination]
+        AdminCard(Modifier.fillMaxWidth()) {
+            tools.forEachIndexed { index, tool ->
+                if (index > 0) HorizontalDivider(
+                    Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                )
+                val accent = tool.colors.lastOrNull() ?: MaterialTheme.colorScheme.primary
+                val badge = badges[tool.destination]
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSection(tool.destination)
+                    }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Surface(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSection(tool.destination)
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 1.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(10.dp),
+                        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Column(
-                            Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp),
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(tool.icon, null, Modifier.size(18.dp), tint = accent)
-                                    }
-                                }
-                                if (badge != null) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = badge.second.copy(alpha = if (isLight) 0.11f else 0.22f),
-                                    ) {
-                                        Text(
-                                            badge.first,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = badge.second,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                } else {
-                                    Icon(Lucide.ArrowRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    tool.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    tool.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(tool.icon, null, Modifier.size(18.dp), tint = accent)
                         }
                     }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(tool.label, style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tool.description, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (badge != null) {
+                        Surface(shape = RoundedCornerShape(8.dp),
+                            color = badge.second.copy(alpha = if (isLight) 0.11f else 0.22f)) {
+                            Text(badge.first, Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold, color = badge.second, maxLines = 1)
+                        }
+                    } else {
+                        Icon(Lucide.ArrowRight, null, Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { ExternalLink, ReceiptText } from "lucide-react";
 
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,6 +80,14 @@ function getStatusClasses(status: string) {
 }
 
 export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedRows = useMemo(
+    () => rows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [rows, currentPage, pageSize],
+  );
   return (
     <Card className="premium-card overflow-hidden rounded-2xl border-0">
       {/* ================================================================ */}
@@ -182,7 +192,7 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
               {/* ======================================================== */}
 
               <tbody>
-                {rows.map((payment) => (
+                {pagedRows.map((payment) => (
                   <tr
                     key={payment.id}
                     className="border-b border-border/50 transition-colors last:border-b-0 hover:bg-muted/20"
@@ -301,6 +311,19 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
                 ))}
               </tbody>
             </table>
+            <div className="border-t border-border/60 p-4">
+              <PaginationBar
+                page={currentPage}
+                pageSize={pageSize}
+                totalItems={rows.length}
+                itemLabel="payments"
+                onPageChange={setPage}
+                onPageSizeChange={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+              />
+            </div>
           </div>
         )}
       </CardContent>
