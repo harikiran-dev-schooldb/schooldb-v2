@@ -79,7 +79,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
       aria-label="Mobile workspace navigation"
       className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl print:hidden xl:hidden"
     >
-      <div className="grid min-h-16 grid-flow-col auto-cols-fr items-stretch rounded-[1.6rem] border border-white/80 bg-card/92 p-1.5 shadow-[0_18px_50px_rgba(15,23,42,0.2)] ring-1 ring-border/50 backdrop-blur-2xl dark:border-white/10 dark:shadow-[0_20px_55px_rgba(0,0,0,0.45)]">
+      <div className="grid min-h-16 grid-flow-col auto-cols-fr items-stretch rounded-[1.6rem] border border-white/80 bg-card/88 p-1.5 shadow-[0_18px_50px_-10px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.75)] ring-1 ring-border/50 backdrop-blur-2xl dark:border-white/10 dark:shadow-[0_20px_55px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]">
         {items.map((item) => {
           const active = isActive(pathname, school.slug, item.href);
           const Icon = item.icon;
@@ -89,9 +89,9 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
               href={`/${school.slug}/${item.href}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[10px] font-semibold text-muted-foreground transition-colors",
+                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[11px] font-semibold text-muted-foreground transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                active && "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300",
+                active && "bg-sidebar-accent text-sidebar-accent-foreground",
               )}
             >
               <Icon className="size-[19px]" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
         <button
           type="button"
           onClick={onMore}
-          className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label="Open all workspace navigation"
         >
           <Grid3X3 className="size-[19px]" aria-hidden="true" />

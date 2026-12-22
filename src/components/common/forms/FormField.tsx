@@ -1,6 +1,7 @@
 "use client";
 
 import { cloneElement, isValidElement, useId, type ReactNode } from "react";
+import { AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DateInput } from "./DateInput";
@@ -45,35 +46,29 @@ export function FormField({
     "aria-describedby": [supported.props["aria-describedby"], error || description ? descriptionId : undefined].filter(Boolean).join(" ") || undefined,
   }) : children;
   return (
-    <div role={supported ? undefined : "group"} aria-labelledby={supported ? undefined : labelId} aria-describedby={!supported && (error || description) ? descriptionId : undefined} className={cn("min-w-0 space-y-2", className)}>
+    <div role={supported ? undefined : "group"} aria-labelledby={supported ? undefined : labelId} aria-describedby={!supported && (error || description) ? descriptionId : undefined} className={cn("group/field min-w-0 space-y-1.5", className)}>
       <div className="flex items-center justify-between gap-3">
         <Label id={labelId} htmlFor={inputId}
           className={cn(
-            "text-sm font-semibold tracking-tight text-foreground",
-            error && "text-destructive",
+            "text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors group-focus-within/field:text-primary",
+            error && "text-destructive group-focus-within/field:text-destructive",
           )}
         >
           {label}
 
           {required && (
-            <span className="ml-1 text-destructive" aria-hidden="true">
+            <span className="ml-1 font-bold text-destructive" aria-hidden="true">
               *
             </span>
           )}
         </Label>
-
-        {error && (
-          <span className="text-xs font-medium text-destructive">
-            Required attention
-          </span>
-        )}
       </div>
 
       <div
         className={cn(
-          "min-w-0 transition-all duration-200",
+          "min-w-0 transition-[border-color,box-shadow] duration-150",
           error &&
-            "[&>input]:border-destructive/60 [&>input]:ring-4 [&>input]:ring-destructive/10",
+            "[&_input]:border-destructive/70 [&_input]:ring-4 [&_input]:ring-destructive/10 [&_textarea]:border-destructive/70 [&_textarea]:ring-4 [&_textarea]:ring-destructive/10 [&_select]:border-destructive/70 [&_select]:ring-4 [&_select]:ring-destructive/10 [&_[data-slot=select-trigger]]:border-destructive/70 [&_[data-slot=select-trigger]]:ring-4 [&_[data-slot=select-trigger]]:ring-destructive/10",
         )}
       >
         {element && (element.type === Select || element.type === RemoteCombobox) ? <FormFieldContext.Provider value={{ labelId, descriptionId: error || description ? descriptionId : undefined, required, invalid: Boolean(error) }}>{content}</FormFieldContext.Provider> : content}
@@ -84,9 +79,9 @@ export function FormField({
       )}
 
       {error && (
-        <p id={descriptionId} role="alert" className="flex items-center gap-1.5 text-xs font-medium leading-5 text-destructive">
-          <span className="size-1 rounded-full bg-destructive" />
-          {error}
+        <p id={descriptionId} role="alert" className="flex items-center gap-1.5 text-xs font-medium leading-5 text-destructive motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-0.5">
+          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
     </div>

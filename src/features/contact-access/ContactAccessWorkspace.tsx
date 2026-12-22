@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSchool } from "@/contexts/school-context";
@@ -98,6 +99,7 @@ function ContactAccessWorkspaceContent() {
   const [data, setData] = useState<Workspace | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDisableStaff, setConfirmDisableStaff] = useState<{ id: string; name: string } | null>(null);
   const [tab, setTab] = useState<"inbox"|"grants"|"activity">("inbox");
   const [purpose, setPurpose] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
@@ -141,7 +143,7 @@ function ContactAccessWorkspaceContent() {
       {data.isPrincipal ? <>
         <div className="flex flex-wrap gap-2">{(["inbox","grants","activity"] as const).map(t => <Button key={t} variant={tab===t?"default":"outline"} size="sm" onClick={() => setTab(t)}>{t==="inbox"?"Approval inbox":t==="grants"?"Staff permissions":"Contact activity"}</Button>)}</div>
         {tab === "inbox" && <div className="grid gap-3 lg:grid-cols-2">{pending.length ? pending.map(r => <ApprovalRow key={r.id} request={r} classes={data.classes} busy={busy} onAction={action}/>) : <p className="text-sm text-muted-foreground">No pending contact access requests.</p>}</div>}
-        {tab === "grants" && <div className="space-y-2"><div className="space-y-2 rounded-xl border p-3"><p className="font-medium">Staff contact access</p><p className="text-xs text-muted-foreground">Turning off access revokes current grants and rejects pending requests. Turning it on only permits a new request.</p><form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setStaffPage(0);setStaffFilter(staffSearch.trim());}}><input className={control} aria-label="Find staff" placeholder="Search all staff by name or role" value={staffSearch} onChange={e=>setStaffSearch(e.target.value.slice(0,100))}/><Button size="sm" type="submit" disabled={busy}>Search</Button></form>{!staffReady && <p role="status" className="text-xs text-muted-foreground">Loading staff page…</p>}{staffReady && data.staff.length === 0 && <p className="text-xs text-muted-foreground">No eligible staff on this page.</p>}{(staffReady ? data.staff : []).map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-b-0"><span className="text-sm">{s.name} · {s.role}</span><Button size="sm" variant="outline" disabled={busy||(!s.enabled&&!s.canRequest)} onClick={()=>{if(!s.enabled||window.confirm("Turn off contact access and revoke existing grants for this staff member?"))void action({action:"staff-access",input:{membershipId:s.id,enabled:!s.enabled}})}}>{s.enabled?"Turn off":"Allow new requests"}</Button></div>)}<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" disabled={busy || !staffReady || staffPage===0} onClick={()=>setStaffPage(p=>p-1)}>Previous</Button><span className="text-xs text-muted-foreground">Page {staffPage+1}</span><Button size="sm" variant="outline" disabled={busy || !staffReady || !data.staffPage?.hasMore || staffPage>=10000} onClick={()=>setStaffPage(p=>p+1)}>Next</Button></div></div>{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · {expiryLabel(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
+        {tab === "grants" && <div className="space-y-2"><div className="space-y-2 rounded-xl border p-3"><p className="font-medium">Staff contact access</p><p className="text-xs text-muted-foreground">Turning off access revokes current grants and rejects pending requests. Turning it on only permits a new request.</p><form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setStaffPage(0);setStaffFilter(staffSearch.trim());}}><input className={control} aria-label="Find staff" placeholder="Search all staff by name or role" value={staffSearch} onChange={e=>setStaffSearch(e.target.value.slice(0,100))}/><Button size="sm" type="submit" disabled={busy}>Search</Button></form>{!staffReady && <p role="status" className="text-xs text-muted-foreground">Loading staff page…</p>}{staffReady && data.staff.length === 0 && <p className="text-xs text-muted-foreground">No eligible staff on this page.</p>}{(staffReady ? data.staff : []).map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-b-0"><span className="text-sm">{s.name} · {s.role}</span><Button size="sm" variant="outline" disabled={busy||(!s.enabled&&!s.canRequest)} onClick={()=>{if(!s.enabled){void action({action:"staff-access",input:{membershipId:s.id,enabled:true}});}else{setConfirmDisableStaff({id:s.id,name:s.name});}}}>{s.enabled?"Turn off":"Allow new requests"}</Button></div>)}<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" disabled={busy || !staffReady || staffPage===0} onClick={()=>setStaffPage(p=>p-1)}>Previous</Button><span className="text-xs text-muted-foreground">Page {staffPage+1}</span><Button size="sm" variant="outline" disabled={busy || !staffReady || !data.staffPage?.hasMore || staffPage>=10000} onClick={()=>setStaffPage(p=>p+1)}>Next</Button></div></div>{data.grants.length ? data.grants.map(g => <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3" key={g.id}><div><p className="font-medium">{g.name} · {g.role}</p><p className="text-xs text-muted-foreground">{scopeText(g.scope)} · {g.state} · {expiryLabel(g.expiresAt)}</p></div>{g.state === "ACTIVE" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void action({ action: "revoke", id: g.id })}>Revoke / turn off</Button>}</article>) : <p className="text-sm text-muted-foreground">No grants.</p>}</div>}
         {tab === "activity" && <div className="space-y-3">
           {data.alerts.map((a,i) => <p key={i} className="rounded-lg border border-amber-500/40 p-2 text-sm">{a.type.replaceAll("_"," ")} · {a.actor} · {a.count} in the past hour</p>)}
           {data.events.length ? data.events.map(e => <article key={e.id} className="space-y-1 rounded-lg border p-3 text-xs"><p className="font-semibold text-sm">{e.actorName} · {e.action}</p><p>{e.actorRole} · {formatTime(e.createdAt)} · {e.decisionCode}</p><p className="break-all text-muted-foreground">{e.studentId ? "Student: "+e.studentId : ""} {e.classId ? "Class: "+e.classId : ""} {e.sectionId ? "Section: "+e.sectionId : ""} {e.field || ""} {e.reason || ""}</p><p className="break-all text-muted-foreground">Session: {e.sessionFingerprint || "Unavailable"} · Device hint: {e.deviceFingerprint || "Unavailable"}</p></article>) : <p className="text-sm text-muted-foreground">No activity recorded.</p>}
@@ -153,6 +155,20 @@ function ContactAccessWorkspaceContent() {
         {data.requestsEnabled && !pending.length && !active.length && <><label className="block text-sm font-medium">Reason for requesting access<textarea className={control} maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Explain why contact access is needed."/></label><ScopePicker teacher={data.role==="TEACHER"} classes={data.classes} selection={selection} onChange={setSelection}/><Button disabled={busy || purpose.trim().length<3 || (selection.scope==="SELECTED"&&!selection.classIds.length&&!selection.sectionIds.length)} onClick={() => void action({ action:"request", input:{...selection,purpose:purpose.trim()} })}>Request Principal approval</Button></>}
       </div>}
     </CardContent>
+    <ConfirmDialog
+      open={Boolean(confirmDisableStaff)}
+      onOpenChange={(open) => { if (!open) setConfirmDisableStaff(null); }}
+      title="Turn off contact access?"
+      description={`Turn off contact access and revoke any active grants for ${confirmDisableStaff?.name ?? "this staff member"}.`}
+      confirmLabel="Turn off access"
+      tone="destructive"
+      pending={busy}
+      onConfirm={() => {
+        const target = confirmDisableStaff;
+        setConfirmDisableStaff(null);
+        if (target) void action({ action: "staff-access", input: { membershipId: target.id, enabled: false } });
+      }}
+    />
   </Card>;
 }
 

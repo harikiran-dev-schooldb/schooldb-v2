@@ -9,10 +9,10 @@ import { leaveRequestFilterOptions, listStaffLeaveRequests } from "@/features/le
 import { formatDate } from "@/lib/self-service-format";
 
 const statusStyle: Record<string, string> = {
-  PENDING: "border-amber-200 bg-amber-50 text-amber-800",
-  APPROVED: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  REJECTED: "border-rose-200 bg-rose-50 text-rose-800",
-  CANCELLED: "border-slate-200 bg-slate-50 text-slate-600",
+  PENDING: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
+  APPROVED: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+  REJECTED: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300",
+  CANCELLED: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300",
 };
 
 const requestTypeLabel: Record<string, string> = {
@@ -24,11 +24,11 @@ const requestTypeLabel: Record<string, string> = {
 };
 
 const requestTypeStyle: Record<string, string> = {
-  LEAVE: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  LATE_ARRIVAL: "border-amber-200 bg-amber-50 text-amber-800",
-  EARLY_DEPARTURE: "border-orange-200 bg-orange-50 text-orange-800",
-  HALF_DAY: "border-sky-200 bg-sky-50 text-sky-800",
-  PERMISSION: "border-violet-200 bg-violet-50 text-violet-800",
+  LEAVE: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300",
+  LATE_ARRIVAL: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
+  EARLY_DEPARTURE: "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300",
+  HALF_DAY: "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300",
+  PERMISSION: "border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300",
 };
 
 const filterTypes = ["ALL", "LEAVE", "LATE_ARRIVAL", "EARLY_DEPARTURE", "HALF_DAY", "PERMISSION"] as const;
@@ -202,7 +202,7 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{request.reason}</p>
             </div>
             {request.decisionNote && (
-              <div className="mt-3 flex gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
+              <div className="mt-3 flex gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/10">
                 <MessageSquareText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Decision note</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{request.decisionNote}</p></div>
               </div>

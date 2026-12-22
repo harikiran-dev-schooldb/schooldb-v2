@@ -36,7 +36,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[3px]",
+        "fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[3px] dark:bg-black/65",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
@@ -58,8 +58,8 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto",
-          "rounded-xl border border-white/70 bg-popover p-4 sm:w-[calc(100%-2rem)] sm:rounded-2xl sm:p-6",
-          "shadow-[0_30px_80px_rgb(15_23_42_/_0.22)] backdrop-blur-xl outline-none",
+          "rounded-2xl border border-border/80 bg-popover/95 p-4 text-popover-foreground sm:w-[calc(100%-2rem)] sm:p-6",
+          "shadow-[0_28px_72px_-16px_rgb(15_23_42/0.24),0_6px_20px_-6px_rgb(15_23_42/0.08)] ring-1 ring-black/[0.03] backdrop-blur-xl outline-none dark:shadow-[0_32px_80px_-16px_rgb(0_0_0/0.7)] dark:ring-white/[0.06]",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",

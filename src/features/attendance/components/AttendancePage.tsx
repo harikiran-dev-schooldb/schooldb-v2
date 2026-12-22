@@ -440,11 +440,11 @@ export function AttendancePage() {
                   <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-500 uppercase">Register date</p>
                   <h2 className="mt-1 text-base font-bold text-slate-900">Choose the school day</h2>
                 </div>
-                {isToday && <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[9px] font-bold tracking-wide text-emerald-700">TODAY</span>}
+                {isToday && <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">TODAY</span>}
               </div>
 
               <div className="mt-5 flex items-stretch gap-2">
-                <button type="button" aria-label="Previous attendance date" disabled={!canGoPrevious || loading} onClick={() => moveAttendanceDate(-1)} className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-35">
+                <button type="button" aria-label="Previous attendance date" disabled={!canGoPrevious || loading} onClick={() => moveAttendanceDate(-1)} className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35">
                   <ChevronLeft className="size-4" />
                 </button>
 
@@ -454,11 +454,11 @@ export function AttendancePage() {
                       type="button"
                       aria-label="Choose attendance date"
                       disabled={loading || !academicYearId}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-indigo-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-300 hover:shadow-md focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-indigo-200 bg-card px-4 py-3 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-800/60"
                     >
-                      <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-                        <span className="text-[9px] font-bold tracking-wider uppercase">{selectedDate.toLocaleDateString("en-IN", { month: "short" })}</span>
-                        <span className="text-lg font-bold leading-5">{selectedDay}</span>
+                      <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-indigo-600/20">
+                        <span className="text-[11px] font-bold leading-3 tracking-wider uppercase">{selectedDate.toLocaleDateString("en-IN", { month: "short" })}</span>
+                        <span className="text-lg font-bold leading-5 tabular-nums">{selectedDay}</span>
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-slate-900">{selectedWeekday}</span>
@@ -490,16 +490,16 @@ export function AttendancePage() {
                         month_caption: "relative flex h-9 items-center justify-center",
                         caption_label: "text-sm font-bold text-slate-900",
                         nav: "absolute inset-x-0 top-0 flex items-center justify-between",
-                        button_previous: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600",
-                        button_next: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600",
+                        button_previous: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300",
+                        button_next: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300",
                         month_grid: "w-full border-collapse",
                         weekdays: "flex",
                         weekday: "w-10 py-1 text-center text-[10px] font-bold uppercase text-slate-400",
                         week: "mt-1 flex w-full",
                         day: "relative size-10 p-0 text-center text-sm",
-                        day_button: "size-10 rounded-xl font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400/30",
+                        day_button: "size-10 rounded-xl font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200",
                         selected: "rounded-xl bg-indigo-600 text-white [&>button]:text-white [&>button]:hover:bg-indigo-600 [&>button]:hover:text-white",
-                        today: "rounded-xl bg-indigo-50 text-indigo-700 [&>button]:font-bold",
+                        today: "rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 [&>button]:font-bold",
                         outside: "text-slate-300 opacity-50",
                         disabled: "cursor-not-allowed text-slate-300 opacity-40 [&>button]:cursor-not-allowed [&>button]:hover:bg-transparent",
                       }}
@@ -507,7 +507,7 @@ export function AttendancePage() {
                   </PopoverContent>
                 </Popover>
 
-                <button type="button" aria-label="Next attendance date" disabled={!canGoNext || loading} onClick={() => moveAttendanceDate(1)} className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-indigo-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-35">
+                <button type="button" aria-label="Next attendance date" disabled={!canGoNext || loading} onClick={() => moveAttendanceDate(1)} className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35">
                   <ChevronRight className="size-4" />
                 </button>
               </div>
@@ -519,7 +519,7 @@ export function AttendancePage() {
 
             <div className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-slate-50 text-slate-600 ring-1 ring-slate-200"><BookOpenCheck className="size-4" /></div>
+                <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-border"><BookOpenCheck className="size-4" /></div>
                 <div>
                   <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">Register scope</p>
                   <h2 className="mt-0.5 text-sm font-bold text-slate-900">Select year, syllabus, branch, class and section</h2>
@@ -534,11 +534,11 @@ export function AttendancePage() {
                 <SectionSelect classId={classId} academicYearId={academicYearId} purpose={isTeacher ? "attendance" : undefined} value={sectionId} onChange={setSectionId} disabled={loading || !classId} />
               </div>
 
-              <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200"><Clock3 className="size-3.5" /></div>
+              <div className="mt-5 flex items-center gap-3 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-card text-primary shadow-sm ring-1 ring-border"><Clock3 className="size-3.5" /></div>
                 <div>
-                  <p className="text-[9px] font-bold tracking-[0.13em] text-slate-400 uppercase">Attendance mode</p>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-700">{getModeLabel(attendanceMode)}</p>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Attendance mode</p>
+                  <p className="mt-0.5 text-xs font-semibold text-foreground">{getModeLabel(attendanceMode)}</p>
                 </div>
               </div>
             </div>
@@ -555,28 +555,28 @@ export function AttendancePage() {
           <div className="grid lg:grid-cols-[1.35fr_0.65fr]">
             <div className="p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100"><CheckCircle2 className="size-4" /></div>
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25"><CheckCircle2 className="size-4" /></div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[9px] font-bold tracking-wide text-white">STEP 1</span>
-                    <h2 className="text-base font-bold text-slate-900">Start with everyone present</h2>
+                    <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white dark:bg-slate-100 dark:text-slate-900">STEP 1</span>
+                    <h2 className="text-base font-bold text-foreground">Start with everyone present</h2>
                   </div>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">This prepares an editable attendance draft. You will select absentees and finalize in the next step.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">This prepares an editable attendance draft. You will select absentees and finalize in the next step.</p>
                 </div>
               </div>
 
-              <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-                <p className="text-[9px] font-bold tracking-[0.14em] text-emerald-600 uppercase">Attendance applies to</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">{attendanceScopeLabel}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500">Scope is determined automatically by the deepest academic selection above.</p>
+              <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                <p className="text-[11px] font-bold tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-300">Attendance applies to</p>
+                <p className="mt-1 text-sm font-bold text-foreground">{attendanceScopeLabel}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Scope is determined automatically by the deepest academic selection above.</p>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between border-t border-slate-200 bg-slate-50/70 p-5 sm:p-6 lg:border-l lg:border-t-0">
+            <div className="flex flex-col justify-between border-t border-border bg-muted/35 p-5 sm:p-6 lg:border-l lg:border-t-0">
               <div>
-                <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">Ready to apply</p>
-                <p className="mt-2 text-lg font-bold text-slate-900">{attendanceScopeLabel}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{presentScopeReady ? `Prepare the selected registers for ${selectedDateLabel}. The absentee draft will open on the next page.` : "Complete the register scope above to continue."}</p>
+                <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Ready to apply</p>
+                <p className="mt-2 text-lg font-bold text-foreground">{attendanceScopeLabel}</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{presentScopeReady ? `Prepare the selected registers for ${selectedDateLabel}. The absentee draft will open on the next page.` : "Complete the register scope above to continue."}</p>
               </div>
               <Button type="button" disabled={loading || !presentScopeReady} onClick={() => setConfirmPresentOpen(true)} className="mt-5 h-11 w-full gap-2 rounded-xl bg-emerald-600 font-semibold text-white shadow-lg shadow-emerald-600/15 hover:bg-emerald-700 disabled:opacity-40 disabled:shadow-none">
                 {loading ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}

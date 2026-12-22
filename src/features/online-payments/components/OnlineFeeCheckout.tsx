@@ -160,7 +160,7 @@ export function OnlineFeeCheckout({
           strategy="afterInteractive"
         />
       ) : null}
-      <Card className="overflow-hidden border-indigo-100 bg-white/95 shadow-[0_20px_60px_rgba(79,70,229,0.10)]">
+      <Card className="overflow-hidden border-indigo-200/70 bg-card/95 shadow-[0_20px_60px_rgba(79,70,229,0.10)] dark:border-indigo-900/50 dark:shadow-none">
         <div className="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-5 py-5 text-white sm:px-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
@@ -178,14 +178,14 @@ export function OnlineFeeCheckout({
           </div>
         </div>
         <CardContent className="space-y-5 p-5 sm:p-6">
-          <div className="divide-y rounded-2xl border border-slate-200/80 bg-slate-50/60">
+          <div className="divide-y divide-border/70 rounded-2xl border border-border/80 bg-muted/35">
             {installments.map((installment) => {
               const checked = selected.includes(installment.id);
               const blocker = blockingInstallment(installment);
               return (
                 <label
                   key={installment.id}
-                  className={`flex items-start gap-3 p-4 transition-colors ${blocker ? "cursor-not-allowed bg-slate-100/70" : "cursor-pointer hover:bg-white"}`}
+                  className={`flex items-start gap-3 p-4 transition-colors ${blocker ? "cursor-not-allowed bg-muted/60" : "cursor-pointer hover:bg-card"}`}
                 >
                   <Checkbox
                     checked={checked}
@@ -195,10 +195,10 @@ export function OnlineFeeCheckout({
                     className="mt-0.5"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-semibold text-slate-900">
+                    <span className="flex items-center gap-2 font-semibold text-foreground">
                       {installment.name}
                       {blocker ? (
-                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                           Locked
                         </span>
                       ) : null}
@@ -207,12 +207,12 @@ export function OnlineFeeCheckout({
                       {installment.category} · Due {formatDate(installment.dueDate)}
                     </span>
                     {blocker ? (
-                      <span className="mt-1 block text-xs font-medium text-amber-700">
+                      <span className="mt-1 block text-xs font-medium text-amber-700 dark:text-amber-300">
                         Pay {blocker.name} first.
                       </span>
                     ) : null}
                   </span>
-                  <span className="font-bold tabular-nums text-slate-900">
+                  <span className="font-bold tabular-nums text-foreground">
                     {formatCurrency(installment.outstanding)}
                   </span>
                 </label>
@@ -220,11 +220,11 @@ export function OnlineFeeCheckout({
             })}
           </div>
 
-          <div className="flex flex-col gap-4 rounded-2xl bg-indigo-50/70 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 rounded-2xl border border-indigo-200/60 bg-indigo-50/70 p-4 dark:border-indigo-800/50 dark:bg-indigo-950/35 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">Payable now</p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatCurrency(total)}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Payable now</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{formatCurrency(total)}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <LockKeyhole className="size-3.5" /> Amount is calculated from your fee ledger.
               </p>
             </div>
@@ -235,7 +235,7 @@ export function OnlineFeeCheckout({
                   variant="outline"
                   onClick={openDirectUpi}
                   disabled={!selected.length || total <= 0}
-                  className="min-w-44 border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                  className="min-w-44 border-emerald-200 bg-card text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-800/60 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
                 >
                   <Smartphone className="size-4" />
                   Direct UPI

@@ -177,37 +177,37 @@ export function StudentTable() {
   return (
     <div className="space-y-3.5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
-          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 sm:flex dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
+        <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15 sm:flex">
             <UsersRound className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Directory results
             </p>
             <p className="mt-0.5 text-lg font-black tracking-tight tabular-nums text-foreground">
               {total.toLocaleString("en-IN")}
             </p>
-            <p className="truncate text-[10px] capitalize text-muted-foreground">
+            <p className="truncate text-[11px] capitalize text-muted-foreground">
               {statusLabel} records
             </p>
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
-          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 sm:flex dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+        <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 ring-1 ring-inset ring-violet-500/20 sm:flex dark:text-violet-300">
             <UserRound className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
-              Active roster · current year
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Active roster · year
             </p>
             <p className="mt-0.5 text-lg font-black tracking-tight tabular-nums text-foreground">
               {summary
                 ? `${summary.genderCounts.female.toLocaleString("en-IN")} / ${summary.genderCounts.male.toLocaleString("en-IN")}`
                 : "—"}
             </p>
-            <p className="truncate text-[10px] text-muted-foreground">
+            <p className="truncate text-[11px] text-muted-foreground">
               {summary
                 ? `Girls / Boys${summary.genderCounts.other ? ` · ${summary.genderCounts.other} other` : ""}`
                 : "Current academic year"}
@@ -216,37 +216,39 @@ export function StudentTable() {
         </div>
 
         {summary?.attendance && (
-          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
-            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 sm:flex dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
+          <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-500/20 sm:flex dark:text-emerald-300">
               <CalendarCheck2 className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Attendance · today
               </p>
               <p className="mt-0.5 text-lg font-black tracking-tight tabular-nums text-foreground">
-                {summary.attendance.percentage}%
+                {summary.attendance.marked > 0 ? `${summary.attendance.percentage}%` : "—"}
               </p>
-              <p className="truncate text-[10px] tabular-nums text-muted-foreground">
-                {summary.attendance.present.toLocaleString("en-IN")} / {summary.attendance.marked.toLocaleString("en-IN")} today
+              <p className="truncate text-[11px] tabular-nums text-muted-foreground">
+                {summary.attendance.marked > 0
+                  ? `${summary.attendance.present.toLocaleString("en-IN")} / ${summary.attendance.marked.toLocaleString("en-IN")} today`
+                  : "Not marked today"}
               </p>
             </div>
           </div>
         )}
 
         {summary?.fees && (
-          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
-            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/70 sm:flex dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/25">
+          <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-700 ring-1 ring-inset ring-sky-500/20 sm:flex dark:text-sky-300">
               <IndianRupee className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Fees Paid
               </p>
               <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.paid)}
               </p>
-              <p className="truncate text-[10px] text-muted-foreground">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {summary.academicYearName ?? "Current year"}
               </p>
             </div>
@@ -254,18 +256,18 @@ export function StudentTable() {
         )}
 
         {summary?.fees && (
-          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
-            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 sm:flex dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25">
+          <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-500/20 sm:flex dark:text-rose-300">
               <WalletCards className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Outstanding
               </p>
               <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.outstanding)}
               </p>
-              <p className="truncate text-[10px] text-muted-foreground">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {summary.classes.length} class{summary.classes.length === 1 ? "" : "es"} in scope
               </p>
             </div>

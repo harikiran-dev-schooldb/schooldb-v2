@@ -196,9 +196,9 @@ export default async function PresentationModePage({
   ] as const;
 
   return (
-    <main className="min-h-screen overflow-y-auto bg-[radial-gradient(circle_at_top_left,rgba(15,118,110,0.13),transparent_34%),linear-gradient(to_bottom,#f8fafc,#ffffff)] text-slate-950">
+    <main className="min-h-screen overflow-y-auto bg-[radial-gradient(circle_at_top_left,rgba(15,118,110,0.13),transparent_34%),linear-gradient(to_bottom,#f8fafc,#ffffff)] text-foreground dark:bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.12),transparent_34%),linear-gradient(to_bottom,#070B14,#0D1420)]">
       <div className="mx-auto min-h-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
-        <header className="flex flex-col gap-4 rounded-[28px] border border-white/80 bg-white/90 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.10)] backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <header className="flex flex-col gap-4 rounded-[28px] border border-border/80 bg-card/90 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.10)] backdrop-blur dark:shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-center gap-4">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-lg shadow-teal-900/15">
               <MonitorPlay className="size-6" />
@@ -286,17 +286,17 @@ export default async function PresentationModePage({
             {proofPoints.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.title} className="border border-slate-200/80 bg-white/90 shadow-sm">
+                <Card key={item.title} className="border border-border/80 bg-card/95 shadow-sm">
                   <CardContent className="p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs font-black uppercase tracking-wider text-slate-500">
+                        <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">
                           {item.title}
                         </p>
-                        <p className="mt-2 text-3xl font-black tracking-tight">{item.value}</p>
-                        <p className="mt-1 text-sm text-slate-500">{item.unit}</p>
+                        <p className="mt-2 text-3xl font-black tracking-tight tabular-nums">{item.value}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{item.unit}</p>
                       </div>
-                      <div className="flex size-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                      <div className="flex size-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
                         <Icon className="size-5" />
                       </div>
                     </div>
@@ -321,7 +321,7 @@ export default async function PresentationModePage({
             {capabilityCopy.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.title} className="border border-slate-200/80 bg-white/90 shadow-sm">
+                <Card key={item.title} className="border border-border/80 bg-card/95 shadow-sm">
                   <CardHeader>
                     <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
                       <Icon className="size-5" />
@@ -337,22 +337,22 @@ export default async function PresentationModePage({
         </section>
 
         {demoTour && (
-          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7" aria-label="Smart Demo guided tour">
-            <p className="text-xs font-black uppercase tracking-wider text-teal-700">Smart Demo 3.0 · Guided walkthrough</p>
+          <section className="mt-8 rounded-3xl border border-border bg-card p-5 sm:p-7" aria-label="Smart Demo guided tour">
+            <p className="text-xs font-black uppercase tracking-wider text-teal-700 dark:text-teal-400">Smart Demo 3.0 · Guided walkthrough</p>
             <h2 className="mt-1 text-2xl font-black">Tell a decision-making story</h2>
-            <p className="mt-2 text-sm text-slate-600">Use these talking points with synthetic records. This tour itself is read-only and never sends messages or initiates payments.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Use these talking points with synthetic records. This tour itself is read-only and never sends messages or initiates payments.</p>
             {demoEvidence && demoEvidence.trend.length > 0 && (
-              <div className="mt-5 rounded-2xl border border-slate-200 p-4">
+              <div className="mt-5 rounded-2xl border border-border p-4">
                 <h3 className="font-bold">Live synthetic academic evidence</h3>
-                <p className="mt-1 text-xs text-slate-600">Demo dataset · 12 June to 11 December 2026 · completed student results only</p>
+                <p className="mt-1 text-xs text-muted-foreground">Demo dataset · 12 June to 11 December 2026 · completed student results only</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{demoEvidence.trend.map(exam => (
-                  <div key={exam.id} className="rounded-xl bg-slate-50 p-3">
+                  <div key={exam.id} className="rounded-xl bg-muted/50 p-3">
                     <p className="text-sm font-semibold">{exam.name}</p>
                     <p className="mt-2 text-2xl font-black tabular-nums">{exam.completed > 0 ? (100*exam.passed/exam.completed).toFixed(1)+"%" : "N/A"}</p>
-                    <p className="text-xs text-slate-600">{exam.passed} passed · {exam.completed-exam.passed} failed · {exam.pending} pending</p>
+                    <p className="text-xs text-muted-foreground">{exam.passed} passed · {exam.completed-exam.passed} failed · {exam.pending} pending</p>
                   </div>
                 ))}</div>
-                <p className="mt-3 text-xs text-slate-600">Synthetic trends demonstrate a review workflow, not causal evidence of intervention effectiveness.</p>
+                <p className="mt-3 text-xs text-muted-foreground">Synthetic trends demonstrate a review workflow, not causal evidence of intervention effectiveness.</p>
               </div>
             )}
             <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -383,7 +383,7 @@ export default async function PresentationModePage({
               <SafetyLine text="No live external side effects" />
             </CardContent>
           </Card>
-          <Card className="border border-slate-200/80 bg-white/90 shadow-sm">
+          <Card className="border border-border/80 bg-card/95 shadow-sm">
             <CardHeader>
               <CardTitle>Suggested conversation</CardTitle>
               <CardDescription>
@@ -417,13 +417,13 @@ function MetricCard({
   value: number;
 }) {
   return (
-    <Card className="border border-slate-200/80 bg-white/90 shadow-sm">
+    <Card className="border border-border/80 bg-card/95 shadow-sm">
       <CardContent className="flex items-center justify-between gap-4 p-5 sm:p-6">
         <div>
-          <p className="text-xs font-black uppercase tracking-wider text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-black tracking-tight">{value}</p>
+          <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="mt-2 text-3xl font-black tracking-tight tabular-nums">{value}</p>
         </div>
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
           <Icon className="size-6" />
         </div>
       </CardContent>
@@ -450,14 +450,14 @@ function DemoStep({
   text: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+    <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 items-center justify-center rounded-xl bg-slate-950 text-[10px] font-black text-white">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-slate-950 text-[11px] font-black text-white dark:bg-slate-100 dark:text-slate-900">
           {number}
         </span>
         <p className="font-bold">{title}</p>
       </div>
-      <p className="mt-3 text-sm leading-6 text-slate-600">{text}</p>
+      <p className="mt-3 text-sm leading-6 text-muted-foreground">{text}</p>
     </div>
   );
 }

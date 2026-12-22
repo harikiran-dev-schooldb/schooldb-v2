@@ -16,12 +16,12 @@ export function EmptyState({
   icon,
 }: Props) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/75 px-6 py-12 text-center">
-      <div className="mb-4 rounded-xl bg-primary/10 p-3 text-primary">{icon ?? <Inbox className="size-5" />}</div>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/90 bg-card/80 px-6 py-14 text-center shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-none">
+      <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary shadow-sm ring-1 ring-inset ring-primary/15">{icon ?? <Inbox className="size-5" aria-hidden="true" />}</div>
 
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="text-base font-bold tracking-tight text-foreground">{title}</h3>
 
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
+      <p className="mt-1.5 max-w-md text-sm leading-6 text-muted-foreground">
         {description}
       </p>
     </div>

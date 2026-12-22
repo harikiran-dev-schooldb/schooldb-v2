@@ -116,7 +116,7 @@ export function TimetableGrid({ data }: Props) {
                         </span>
 
                         {active && (
-                          <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">
                             Today
                           </span>
                         )}

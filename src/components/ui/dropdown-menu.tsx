@@ -89,8 +89,8 @@ function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "z-50 min-w-44 overflow-hidden rounded-xl border border-border/70 bg-popover p-1.5",
-        "text-popover-foreground shadow-[0_16px_40px_rgb(15_23_42_/_0.14)]",
+        "z-50 min-w-44 overflow-hidden rounded-xl border border-border/80 bg-popover/95 p-1.5 backdrop-blur-xl",
+        "text-popover-foreground shadow-[0_18px_44px_-12px_rgb(15_23_42/0.18)] ring-1 ring-black/[0.03] dark:shadow-[0_22px_52px_-12px_rgb(0_0_0/0.6)] dark:ring-white/[0.06]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -112,8 +112,8 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-48 overflow-hidden rounded-xl border border-border/70 bg-popover p-1.5",
-          "text-popover-foreground shadow-[0_20px_50px_rgb(15_23_42_/_0.16)] backdrop-blur-xl",
+          "z-50 min-w-48 overflow-hidden rounded-xl border border-border/80 bg-popover/95 p-1.5",
+          "text-popover-foreground shadow-[0_20px_50px_-12px_rgb(15_23_42/0.18),0_4px_12px_-4px_rgb(15_23_42/0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl dark:shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)] dark:ring-white/[0.06]",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -223,7 +223,7 @@ function DropdownMenuLabel({
       data-slot="dropdown-menu-label"
       data-inset={inset}
       className={cn(
-        "px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground",
+        "px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground",
         "data-[inset=true]:pl-8",
         className,
       )}
@@ -253,7 +253,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-[10px] font-medium tracking-wider text-muted-foreground/70",
+        "ml-auto text-[11px] font-medium tracking-wider text-muted-foreground/80",
         className,
       )}
       {...props}

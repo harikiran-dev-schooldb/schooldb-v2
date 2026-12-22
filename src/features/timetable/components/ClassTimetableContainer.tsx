@@ -363,7 +363,7 @@ export function ClassTimetableContainer() {
                             </span>
 
                             {isToday && (
-                              <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
+                              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">
                                 Today
                               </span>
                             )}
@@ -466,7 +466,7 @@ export function ClassTimetableContainer() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-primary px-1.5 py-0.5 text-[8px] font-bold text-primary-foreground">
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
                 TODAY
               </span>
               Current day

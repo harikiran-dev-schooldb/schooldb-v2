@@ -45,9 +45,9 @@ export function WorkspaceEntryTransition({
 
     const revealTimer = window.setTimeout(() => {
       setLeaving(true);
-    }, 1_200);
+    }, 300);
 
-    const finishTimer = window.setTimeout(() => setVisible(false), 1_780);
+    const finishTimer = window.setTimeout(() => setVisible(false), 720);
 
     return () => {
       window.clearTimeout(startTimer);
@@ -60,7 +60,7 @@ export function WorkspaceEntryTransition({
 
   return (
     <div
-      className={`schooldb-workspace-arrival fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${leaving ? "is-leaving" : ""}`}
+      className={`schooldb-workspace-arrival pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${leaving ? "is-leaving" : ""}`}
       role="status"
       aria-live="polite"
       aria-label={`Opening ${schoolName} workspace`}
@@ -87,7 +87,7 @@ export function WorkspaceEntryTransition({
           </span>
         </div>
 
-        <p className="mt-7 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600">
+        <p className="mt-7 text-xs font-black uppercase tracking-[0.2em] text-emerald-600">
           Access granted
         </p>
 

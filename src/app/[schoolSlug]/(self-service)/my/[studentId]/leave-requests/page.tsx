@@ -11,10 +11,10 @@ import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service
 import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
 
 const statusStyle: Record<string, string> = {
-  PENDING: "border-amber-200 bg-amber-50 text-amber-800",
-  APPROVED: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  REJECTED: "border-rose-200 bg-rose-50 text-rose-800",
-  CANCELLED: "border-slate-200 bg-slate-50 text-slate-600",
+  PENDING: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200",
+  APPROVED: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200",
+  REJECTED: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200",
+  CANCELLED: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300",
 };
 
 const statusIcon = {
@@ -47,7 +47,7 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
           {requests.length > 0 && <div className="rounded-full border border-border/60 bg-card/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">{total} matching</div>}
         </div>
         <div>
@@ -66,7 +66,7 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-indigo-500/10 dark:text-indigo-400"><CalendarDays className="size-5" /></div>
                   <div>
                   <p className="font-bold tracking-[-0.01em]">{formatDate(request.startDate)}{request.endDate.getTime() !== request.startDate.getTime() ? ` – ${formatDate(request.endDate)}` : ""}</p>
-                  <p className="mt-1 text-xs font-semibold text-indigo-600">{duration} {duration === 1 ? "day" : "days"} leave</p>
+                  <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">{duration} {duration === 1 ? "day" : "days"} leave</p>
                   <p className="mt-1 text-xs text-muted-foreground">Requested {formatDate(request.createdAt)}</p>
                   </div>
                 </div>

@@ -17,7 +17,7 @@ export function PageHeader({
     <header className="workspace-page-header flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 flex-1 basis-56">
         {eyebrow && (
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
             {eyebrow}
           </p>
         )}

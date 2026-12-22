@@ -113,23 +113,23 @@ export function ReportExportHistory() {
       </CardHeader>
       <CardContent className="p-4 sm:p-5">
         {jobs.length ? (
-          <div className="mb-4 grid gap-2 rounded-xl border border-border/80 bg-muted/25 p-2.5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_0.8fr_0.8fr_auto]">
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-muted/25 p-2.5">
             <Select value={performer} onValueChange={(v) => { setPerformer(v); setPage(1); }}>
-              <SelectTrigger aria-label="Filter by performer" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All performers" /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by performer" className="h-9 w-full rounded-lg bg-card text-xs sm:w-44"><SelectValue placeholder="All performers" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All performers</SelectItem>
                 {performers.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={reportType} onValueChange={(v) => { setReportType(v); setPage(1); }}>
-              <SelectTrigger aria-label="Filter by report" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All reports" /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by report" className="h-9 w-full rounded-lg bg-card text-xs sm:w-48"><SelectValue placeholder="All reports" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All reports</SelectItem>
                 {reportTypes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-              <SelectTrigger aria-label="Filter by status" className="h-9 rounded-lg bg-card text-xs"><SelectValue placeholder="All statuses" /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by status" className="h-9 w-full rounded-lg bg-card text-xs sm:w-36"><SelectValue placeholder="All statuses" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All statuses</SelectItem>
                 <SelectItem value="DOWNLOADED">Downloaded</SelectItem>
@@ -141,7 +141,7 @@ export function ReportExportHistory() {
               </SelectContent>
             </Select>
             <Select value={period} onValueChange={(v) => { setPeriod(v); setPage(1); }}>
-              <SelectTrigger aria-label="Filter by date" className="h-9 rounded-lg bg-card text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filter by date" className="h-9 w-full rounded-lg bg-card text-xs sm:w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">Today</SelectItem>
                 <SelectItem value="3">Last 3 days</SelectItem>

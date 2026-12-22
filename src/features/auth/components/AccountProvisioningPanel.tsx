@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api-client";
@@ -11,6 +12,7 @@ export function AccountProvisioningPanel() {
   const { school } = useSchool();
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmRepair, setConfirmRepair] = useState(false);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
     try { setData(await api.get<Overview>(endpoint)); setError(""); }
@@ -37,7 +39,7 @@ export function AccountProvisioningPanel() {
       <p className="text-sm text-muted-foreground">Active profiles without a linked Clerk ID: {data?.missingStudents ?? "—"} students · {data?.missingTeachers ?? "—"} teachers (includes queued jobs).</p>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => void run("PROCESS")}>{busy ? "Working…" : "Process next batch"}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { if (window.confirm("Queue up to 500 existing missing student accounts and 500 teacher accounts for this school?")) void run("REPAIR"); }}>Queue missing accounts</Button>
+        <Button variant="outline" disabled={busy} onClick={() => setConfirmRepair(true)}>Queue missing accounts</Button>
         <Button variant="outline" disabled={busy} onClick={() => void refresh()}>Refresh</Button>
       </div>
       <div className="max-h-96 overflow-auto rounded-xl border">
@@ -46,6 +48,19 @@ export function AccountProvisioningPanel() {
         {!data?.jobs.length && <p className="p-5 text-center text-sm text-muted-foreground">{data ? "No provisioning jobs yet." : "Loading account status…"}</p>}
       </div>
       <p className="text-xs text-muted-foreground">Showing up to 100 jobs, with blocked and failed accounts first. Counts cover all queue entries in this school.</p>
+      <ConfirmDialog
+        open={confirmRepair}
+        onOpenChange={setConfirmRepair}
+        title="Queue missing accounts?"
+        description="This queues up to 500 missing student accounts and 500 missing teacher accounts for this school. Existing linked accounts are preserved."
+        confirmLabel="Queue accounts"
+        tone="primary"
+        pending={busy}
+        onConfirm={() => {
+          setConfirmRepair(false);
+          void run("REPAIR");
+        }}
+      />
     </CardContent>
   </Card>;
 }

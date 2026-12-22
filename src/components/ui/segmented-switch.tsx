@@ -26,7 +26,7 @@ export function SegmentedSwitch<T extends string>({
   return (
     <div
       className={cn(
-        "flex w-full shrink-0 rounded-2xl border border-slate-200 bg-slate-100/80 p-1",
+        "flex w-full shrink-0 rounded-2xl border border-border/80 bg-muted/70 p-1 shadow-[inset_0_1px_2px_rgb(15_23_42/0.05)]",
         className,
       )}
       role="tablist"
@@ -43,10 +43,10 @@ export function SegmentedSwitch<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-all",
+              "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-[color,background-color,box-shadow] duration-150",
               selected
-                ? "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200/70"
-                : "text-slate-500 hover:text-slate-800",
+                ? "bg-card text-foreground shadow-[0_1px_3px_rgb(15_23_42/0.08),0_1px_1px_rgb(15_23_42/0.04)] ring-1 ring-border/80"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {Icon ? <Icon className="size-4 shrink-0" /> : null}

@@ -20,8 +20,7 @@ const choices = [
 ] as const;
 
 export function ThemeToggle() {
-  const { resolvedTheme, setTheme, theme = "light" } = useTheme();
-  const Icon = resolvedTheme === "dark" ? Moon : Sun;
+  const { setTheme, theme = "light" } = useTheme();
 
   return (
     <DropdownMenu>
@@ -34,7 +33,8 @@ export function ThemeToggle() {
           aria-label="Change color theme"
           title="Change color theme"
         >
-          <Icon className="size-[18px]" aria-hidden="true" />
+          <Sun className="size-[18px] dark:hidden" aria-hidden="true" />
+          <Moon className="hidden size-[18px] dark:block" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="w-60 rounded-2xl p-2">

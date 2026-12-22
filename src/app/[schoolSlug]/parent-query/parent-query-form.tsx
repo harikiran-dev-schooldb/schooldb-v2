@@ -244,7 +244,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
           placeholder="6-digit code"
         />
       </label>}
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
       {otpSent ? (
         <div className="space-y-3">
           <button type="button" onClick={verifyOtp} disabled={verifyingOtp || otp.length !== 6} className="w-full rounded-xl bg-indigo-700 px-5 py-3.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50">
@@ -270,7 +270,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
         <button type="button" disabled={tracking} onClick={() => loadTracking(verificationToken)} className="text-sm font-bold text-indigo-700">Refresh</button>
       </div>
       <p className="text-sm text-slate-600">Latest 50 queries submitted using this verified number for your currently linked students.</p>
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
       {tracking && <p role="status">Loading…</p>}
       {!tracking && !error && tracked.length === 0 && <p className="rounded-xl bg-slate-50 p-4">No queries found.</p>}
       {tracked.map((ticket) => <article key={ticket.ticketNo} className="space-y-3 rounded-2xl border border-slate-200 p-4">
@@ -308,7 +308,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       {students.length > 0 && <div className="divide-y rounded-xl border border-slate-200" role="listbox" aria-label="Students linked to this mobile number">
           {students.map((item) => <button key={item.id} type="button" role="option" aria-selected={student?.id === item.id} onClick={() => {
             setStudent(item); setComplaintBy(""); setComplaintByOtherName(""); setError("");
-          }} className={`block w-full px-4 py-4 text-left text-sm hover:bg-indigo-50 ${student?.id === item.id ? "bg-indigo-50 ring-2 ring-inset ring-indigo-600" : ""}`}>
+          }} className={`block w-full px-4 py-4 text-left text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/15 ${student?.id === item.id ? "bg-indigo-50 ring-2 ring-inset ring-indigo-600 dark:bg-indigo-500/20 dark:ring-indigo-400" : ""}`}>
             <span className="font-bold text-slate-900">{item.name}</span>
             <span className="ml-2 text-xs text-slate-500">Admission ending {item.admissionHint}</span>
             <span className="mt-2 grid gap-1 text-slate-600 sm:grid-cols-2">
@@ -368,7 +368,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
         <textarea name="description" required minLength={10} maxLength={5000} rows={5} className={fieldClass} placeholder="Tell the school what happened and what help you need." />
       </label>
       <div className="hidden" aria-hidden="true"><label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
       <button type="submit" disabled={submitting || !student || !complaintBy || (complaintBy === "OTHER" && complaintByOtherName.trim().length < 2)} className="w-full rounded-xl bg-indigo-700 px-5 py-3.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50">
         {submitting ? "Submitting…" : "Send query to school"}
       </button>

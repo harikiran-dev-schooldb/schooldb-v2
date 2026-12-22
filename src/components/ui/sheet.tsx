@@ -34,7 +34,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-slate-950/50",
+        "fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] dark:bg-black/65",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
@@ -60,7 +60,8 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 border-border/70 bg-background p-6 shadow-xl outline-none",
+          "fixed z-50 flex flex-col gap-4 border-border/80 bg-popover/95 p-6 text-popover-foreground backdrop-blur-xl outline-none",
+          "shadow-[0_24px_64px_-16px_rgb(15_23_42/0.22),0_4px_16px_-4px_rgb(15_23_42/0.08)] dark:shadow-[0_28px_72px_-16px_rgb(0_0_0/0.65)]",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none",
 

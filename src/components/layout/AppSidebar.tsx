@@ -27,9 +27,9 @@ import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
 // One selection treatment for all workspace navigation, including standalone links.
-const ACTIVE_NAV_CLASS = "bg-indigo-50/90 text-indigo-700 font-semibold shadow-[inset_0_0_0_1px_rgba(99,102,241,0.16)] dark:bg-indigo-500/15 dark:text-indigo-200 dark:shadow-[inset_0_0_0_1px_rgba(129,140,248,0.22)]";
-const ACTIVE_NAV_ICON_CLASS = "text-indigo-600 dark:text-indigo-300";
-const ACTIVE_NAV_INDICATOR_CLASS = "bg-indigo-600 dark:bg-indigo-400";
+const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground";
+const ACTIVE_NAV_ICON_CLASS = "text-primary";
+const ACTIVE_NAV_INDICATOR_CLASS = "bg-primary";
 
 /* ==========================================================================
    SIDEBAR PERSISTENCE
@@ -248,7 +248,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
   return (
     <aside
       className={cn(
-        "z-50 h-dvh shrink-0",
+        "z-50 h-dvh shrink-0 [&_a:focus-visible]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-inset [&_a:focus-visible]:ring-primary/35 [&_button:focus-visible]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-inset [&_button:focus-visible]:ring-primary/35",
         "transition-[width] duration-300 ease-out",
         mobile
           ? "w-full p-0 [padding-top:env(safe-area-inset-top)] [padding-bottom:env(safe-area-inset-bottom)]"
@@ -260,8 +260,8 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
           "flex h-full flex-col overflow-hidden",
           mobile ? "rounded-none" : "rounded-[20px]",
           "border border-sidebar-border",
-          "bg-sidebar",
-          "shadow-sm",
+          "bg-sidebar text-sidebar-foreground",
+          "shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_32px_-16px_rgb(15_23_42/0.14),inset_0_1px_0_rgb(255_255_255/0.9)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.3),0_12px_28px_-18px_rgb(0_0_0/0.5),inset_0_1px_0_rgb(255_255_255/0.04)]",
         )}
       >
         {/* ==================================================================
@@ -279,7 +279,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/55 shadow-[0_1px_2px_rgb(15_23_42_/_0.04)] transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
+              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-gradient-to-br from-secondary/70 to-card shadow-[0_1px_2px_rgb(15_23_42/0.05)] transition-colors hover:border-primary/25 hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               collapsed ? "justify-center p-2" : "gap-2.5 p-2.5",
             )}
           >
@@ -294,7 +294,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               <div className="min-w-0 flex-1">
                 <p
                   title={school.name}
-                  className="line-clamp-2 break-words text-[13.5px] font-extrabold leading-[1.15] tracking-[-0.02em] text-slate-900 dark:text-slate-100"
+                  className="line-clamp-2 break-words text-[13.5px] font-bold leading-[1.2] tracking-[-0.015em] text-sidebar-foreground"
                 >
                   {school.name}
                 </p>
@@ -304,10 +304,10 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     alt=""
                     width={13}
                     height={13}
-                    className="size-3 shrink-0 rounded-[3px] object-cover opacity-80"
+                    className="size-3 shrink-0 rounded-[3px] object-cover opacity-90"
                   />
-                  <span className="whitespace-nowrap text-[9px] font-medium tracking-[0.02em] text-slate-400 dark:text-slate-400">
-                    Powered by <span className="font-bold text-slate-600 dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
+                  <span className="whitespace-nowrap text-[11px] font-medium tracking-[0.01em] text-muted-foreground dark:text-slate-400">
+                    Powered by <span className="font-semibold text-sidebar-foreground dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
                   </span>
                 </div>
               </div>
@@ -325,18 +325,17 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               className={cn(
                 "group flex h-9 w-full items-center gap-2",
                 "rounded-lg",
-                "border border-slate-200 dark:border-slate-800",
-                "bg-slate-50/60 dark:bg-slate-900/55",
+                "border border-sidebar-border",
+                "bg-muted/55",
                 "px-3",
                 "text-[11px]",
-                "text-slate-400",
+                "text-muted-foreground",
                 "transition-all duration-200",
-                "hover:border-indigo-200",
-                "hover:bg-white dark:hover:bg-slate-900",
-                "hover:text-slate-600",
+                "hover:border-primary/30",
+                "hover:bg-card",
               )}
             >
-              <Search className="size-3.5 text-slate-400 transition-colors group-hover:text-indigo-500 dark:text-slate-500 dark:group-hover:text-indigo-400" />
+              <Search className="size-3.5 text-muted-foreground transition-colors group-hover:text-primary" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -344,7 +343,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search navigation..."
                 aria-label="Search navigation"
-                className="h-full min-w-0 flex-1 bg-transparent text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200 dark:placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+                className="h-full min-w-0 flex-1 bg-transparent text-sidebar-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
               {searchQuery ? (
                 <button
@@ -353,7 +352,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     setSearchQuery("");
                     searchInputRef.current?.focus();
                   }}
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-white hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  className="rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   aria-label="Clear navigation search"
                 >
                   <X className="size-3.5" />
@@ -362,11 +361,11 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                 <kbd
                   className={cn(
                     "rounded-md",
-                    "border border-slate-200 dark:border-slate-700",
-                    "bg-white dark:bg-slate-900",
+                    "border border-sidebar-border",
+                    "bg-card",
                     "px-1.5 py-0.5",
-                    "text-[9px]",
-                    "text-slate-400",
+                    "text-[11px]",
+                    "text-muted-foreground",
                   )}
                 >
                   ⇧⌘K
@@ -381,6 +380,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             ================================================================== */}
 
         <nav
+          aria-label="Main workspace navigation"
           className={cn(
             "flex-1 overscroll-contain overflow-y-auto py-3 sm:py-4",
             "[scrollbar-width:thin]",
@@ -389,7 +389,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
           )}
         >
           {!collapsed && (
-            <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-400">
+            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground dark:text-slate-400">
               {normalizedSearch ? "Search results" : "Workspace"}
             </p>
           )}
@@ -434,9 +434,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                           childIsActive
                             ? ACTIVE_NAV_CLASS
                             : [
-                                "text-slate-400",
-                                "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                                "hover:text-indigo-600",
+                                "text-muted-foreground",
+                                "hover:bg-muted/70",
+                                "hover:text-primary",
                               ],
                         )}
                         aria-label={`Open ${item.title}`}
@@ -482,9 +482,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         childIsActive
                           ? ACTIVE_NAV_CLASS
                           : [
-                              "text-slate-600 dark:text-slate-300",
-                              "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                              "hover:text-slate-900 dark:hover:text-slate-100",
+                              "text-slate-700 dark:text-slate-300",
+                              "hover:bg-muted/70",
+                              "hover:text-sidebar-foreground",
                             ],
                       )}
                     >
@@ -493,7 +493,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                           "size-[17px] shrink-0",
                           childIsActive
                             ? ACTIVE_NAV_ICON_CLASS
-                            : "text-slate-400 group-hover:text-slate-600 dark:text-slate-400 dark:group-hover:text-slate-200",
+                            : "text-muted-foreground group-hover:text-sidebar-foreground",
                         )}
                         strokeWidth={2}
                       />
@@ -502,9 +502,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
                       <ChevronDown
                         className={cn(
-                          "size-3.5 text-slate-300",
+                          "size-3.5 text-muted-foreground",
                           "transition-transform duration-200",
-                          isOpen && "rotate-180 text-indigo-400",
+                          isOpen && "rotate-180 text-primary",
                         )}
                       />
                     </button>
@@ -544,22 +544,22 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     active
                                       ? ACTIVE_NAV_CLASS
                                       : [
-                                          "text-slate-500 dark:text-slate-400",
-                                          "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                                          "hover:text-slate-800 dark:hover:text-slate-100",
+                                          "text-slate-600 dark:text-slate-400",
+                                          "hover:bg-muted/70",
+                                          "hover:text-sidebar-foreground",
                                         ],
                                   )}
                                 >
                                   {active && (
-                                    <span className="absolute -left-[13px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+                                    <span className={cn("absolute -left-[13px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />
                                   )}
 
                                   <span
                                     className={cn(
                                       "size-1.5 shrink-0 rounded-full transition-all duration-200",
                                       active
-                                        ? "bg-indigo-500 shadow-[0_0_7px_rgba(99,102,241,0.45)]"
-                                        : "bg-slate-300 group-hover:bg-slate-400 dark:bg-slate-700 dark:group-hover:bg-slate-500",
+                                        ? "bg-primary shadow-[0_0_7px_rgba(67,56,202,0.45)]"
+                                        : "bg-slate-300 group-hover:bg-slate-500 dark:bg-slate-700 dark:group-hover:bg-slate-400",
                                     )}
                                   />
 
@@ -569,7 +569,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
                                   <PendingNavIndicator />
                                   {child.href === "queries" && unreadQueries > 0 && (
-                                    <span className="ml-auto min-w-5 rounded-full bg-rose-100 px-1.5 py-0.5 text-center text-[10px] font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                                    <span className="ml-auto min-w-5 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-center text-[11px] font-bold text-rose-700 ring-1 ring-inset ring-rose-500/20 dark:text-rose-300">
                                       {unreadQueries > 99 ? "99+" : unreadQueries}
                                     </span>
                                   )}
@@ -601,6 +601,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <div key={item.title} className="group relative">
                     <Link
                       href={href}
+                      aria-label={item.title}
                       aria-current={active ? "page" : undefined}
                       onClick={handleNavigation}
                       className={cn(
@@ -610,9 +611,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         active
                           ? ACTIVE_NAV_CLASS
                           : [
-                              "text-slate-400",
-                              "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                              "hover:text-indigo-600",
+                              "text-muted-foreground",
+                              "hover:bg-muted/70",
+                              "hover:text-primary",
                             ],
                       )}
                     >
@@ -624,10 +625,10 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                         "pointer-events-none absolute left-full top-1/2 z-[100]",
                         "ml-3 -translate-y-1/2 whitespace-nowrap",
                         "rounded-lg",
-                        "border border-slate-200 dark:border-slate-700",
-                        "bg-white dark:bg-slate-900",
+                        "border border-border",
+                        "bg-popover",
                         "px-3 py-2",
-                        "text-xs font-medium text-slate-800 dark:text-slate-100",
+                        "text-xs font-medium text-popover-foreground",
                         "opacity-0 shadow-xl",
                         "transition-opacity duration-150",
                         "group-hover:opacity-100",
@@ -657,9 +658,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     active
                       ? ACTIVE_NAV_CLASS
                       : [
-                          "text-slate-600 dark:text-slate-300",
-                          "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                          "hover:text-slate-900 dark:hover:text-slate-100",
+                          "text-slate-700 dark:text-slate-300",
+                          "hover:bg-muted/70",
+                          "hover:text-sidebar-foreground",
                         ],
                   )}
                 >
@@ -672,7 +673,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                       "size-[17px] shrink-0",
                       active
                         ? ACTIVE_NAV_ICON_CLASS
-                        : "text-slate-400 group-hover:text-slate-600 dark:text-slate-400 dark:group-hover:text-slate-200",
+                        : "text-muted-foreground group-hover:text-sidebar-foreground",
                     )}
                     strokeWidth={2}
                   />
@@ -687,12 +688,12 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               );
             })}
             {!filteredNavigation.length && !collapsed && (
-              <div className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center dark:border-slate-800">
-                <Search className="mx-auto size-5 text-slate-300" />
-                <p className="mt-2 text-xs font-semibold text-slate-600">
+              <div className="rounded-xl border border-dashed border-sidebar-border px-3 py-6 text-center">
+                <Search className="mx-auto size-5 text-muted-foreground" />
+                <p className="mt-2 text-xs font-semibold text-sidebar-foreground">
                   No navigation found
                 </p>
-                <p className="mt-1 text-[10px] text-slate-400">
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   Try another page or feature name.
                 </p>
               </div>
@@ -710,14 +711,14 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               className={cn(
                 "flex items-center gap-2",
                 "rounded-lg px-3 py-2",
-                "border border-emerald-100 dark:border-emerald-500/20",
-                "bg-emerald-50/70 dark:bg-emerald-500/10",
+                "border border-emerald-500/20",
+                "bg-emerald-500/[0.08]",
               )}
               role="status"
             >
               <span className="size-1.5 rounded-full bg-emerald-500" />
 
-              <span className="text-[10px] font-medium text-emerald-700/70 dark:text-emerald-300/80">
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                 Workspace online
               </span>
             </div>
@@ -742,9 +743,9 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     "text-[11px]",
                     "transition-all duration-200",
                     settingsActive ? ACTIVE_NAV_CLASS : [
-                      "text-slate-500 dark:text-slate-400",
-                      "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                      "hover:text-slate-800 dark:hover:text-slate-100",
+                      "text-muted-foreground dark:text-slate-400",
+                      "hover:bg-muted/70",
+                      "hover:text-sidebar-foreground",
                     ],
                   )}
                 >
@@ -762,13 +763,14 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   className={cn(
                     "flex items-center justify-center",
                     "rounded-lg px-2.5",
-                    "text-slate-400",
+                    "text-muted-foreground",
                     "transition-all duration-200",
-                    "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                    "hover:text-indigo-600",
+                    "hover:bg-muted/70",
+                    "hover:text-primary",
                     !isRouteAllowed(school, "settings") && "flex-1 py-2",
                   )}
                   title="Collapse sidebar"
+                  aria-label="Collapse sidebar"
                 >
                   <PanelLeftClose className="size-4" />
                 </button>
@@ -783,12 +785,13 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               className={cn(
                 "mb-2 flex size-11 w-full items-center justify-center",
                 "rounded-xl",
-                "text-slate-400",
+                "text-muted-foreground",
                 "transition-all duration-200",
-                "hover:bg-slate-50 dark:hover:bg-slate-900/70",
-                "hover:text-indigo-600",
+                "hover:bg-muted/70",
+                "hover:text-primary",
               )}
               title="Expand sidebar"
+              aria-label="Expand sidebar"
             >
               <PanelLeftOpen className="size-4" />
             </button>
@@ -798,25 +801,25 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
           <div
             className={cn(
               "flex items-center rounded-xl",
-              "border border-slate-200 dark:border-slate-800",
-              "bg-slate-50/60 dark:bg-slate-900/70",
+              "border border-sidebar-border",
+              "bg-muted/45",
               "transition-colors duration-200",
-              "hover:bg-slate-50 dark:hover:bg-slate-900/75",
+              "hover:bg-muted/75",
               collapsed ? "justify-center p-2" : "gap-3 px-2.5 py-2.5",
             )}
           >
-            <Avatar className="size-8 shrink-0 border border-indigo-100 shadow-sm dark:border-indigo-500/20">
+            <Avatar className="size-8 shrink-0 border border-primary/20 shadow-sm">
               <AvatarImage src={user.imageUrl ?? undefined} alt={`${userName} profile`} />
-              <AvatarFallback className="bg-indigo-50 text-[10px] font-extrabold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">{initials}</AvatarFallback>
+              <AvatarFallback className="bg-primary/10 text-[11px] font-extrabold text-primary">{initials}</AvatarFallback>
             </Avatar>
 
             {!collapsed && (
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                <p className="truncate text-xs font-semibold text-sidebar-foreground">
                   {userName}
                 </p>
 
-                <p className="truncate text-[10px] text-slate-400 dark:text-slate-400">
+                <p className="truncate text-[11px] text-muted-foreground">
                   {roleLabel}
                 </p>
               </div>

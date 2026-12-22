@@ -18,16 +18,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.14),0_6px_14px_-6px_color-mix(in_oklab,var(--primary)_50%,transparent),inset_0_1px_0_rgb(255_255_255/0.2)] hover:bg-primary/92 hover:shadow-[0_2px_4px_rgb(15_23_42/0.16),0_8px_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent),inset_0_1px_0_rgb(255_255_255/0.22)]",
 
         destructive:
-          "bg-destructive text-white dark:text-background shadow-sm hover:bg-destructive/90 hover:shadow-md",
+          "bg-destructive text-white dark:text-background shadow-[0_1px_2px_rgb(15_23_42/0.14),0_6px_14px_-6px_color-mix(in_oklab,var(--destructive)_45%,transparent),inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-destructive/92",
 
         outline:
-          "border border-border/80 bg-card text-foreground shadow-sm hover:border-primary/25 hover:bg-primary/[0.04] hover:text-primary",
+          "border border-border/90 bg-card text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.05),inset_0_1px_0_rgb(255_255_255/0.8)] hover:border-primary/30 hover:bg-primary/[0.04] hover:text-primary dark:shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.04)]",
 
         secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-inset ring-primary/10 hover:bg-secondary/80",
 
         ghost:
           "text-muted-foreground hover:bg-primary/[0.07] hover:text-foreground",

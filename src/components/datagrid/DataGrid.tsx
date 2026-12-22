@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Columns3 } from "lucide-react";
 import { parseDisplayView } from "@/lib/premium-interactions";
 
@@ -103,10 +103,10 @@ export function DataGrid<TData>({
         <span className="text-xs font-medium text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
         <div role="group" aria-label="Table display" className="flex flex-wrap items-center gap-1.5">
           <div className="inline-flex items-center rounded-lg border bg-background p-0.5">
-            <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} className="h-7 rounded-md px-2.5 text-xs" aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
-            <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} className="h-7 rounded-md px-2.5 text-xs" aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+            <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} className="h-8 rounded-md px-2.5 text-xs sm:h-7" aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
+            <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} className="h-8 rounded-md px-2.5 text-xs sm:h-7" aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
           </div>
-          {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>saveView(1)}>Save view 1</DropdownMenuItem><DropdownMenuItem onSelect={()=>restoreView(1)}>Restore view 1</DropdownMenuItem>{[2,3].map(slot=><DropdownMenuItem key={"save"+slot} onSelect={()=>saveView(slot)}>Save view {slot}</DropdownMenuItem>)}{[2,3].map(slot=><DropdownMenuItem key={"restore"+slot} onSelect={()=>restoreView(slot)}>Restore view {slot}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => { setCompact(true); setPinFirst(false); setColumnVisibility({}); try { for(const slot of [1,2,3])window.localStorage.removeItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+          {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48"><DropdownMenuLabel>Save current view</DropdownMenuLabel>{[1,2,3].map(slot=><DropdownMenuItem key={"save"+slot} onSelect={()=>saveView(slot)}>Save to slot {slot}</DropdownMenuItem>)}<DropdownMenuSeparator /><DropdownMenuLabel>Restore saved view</DropdownMenuLabel>{[1,2,3].map(slot=><DropdownMenuItem key={"restore"+slot} onSelect={()=>restoreView(slot)}>Restore slot {slot}</DropdownMenuItem>)}<DropdownMenuSeparator /><DropdownMenuItem onSelect={() => { setCompact(true); setPinFirst(false); setColumnVisibility({}); try { for(const slot of [1,2,3])window.localStorage.removeItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
           {columnControls&&flatHeaders&&<Button type="button" size="sm" variant={pinFirst?"secondary":"outline"} aria-pressed={pinFirst} onClick={()=>setPinFirst(v=>!v)}>Pin first column</Button>}
           {configurableColumns.length > 0 && <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Columns3 className="size-4" /> Columns</Button></DropdownMenuTrigger>

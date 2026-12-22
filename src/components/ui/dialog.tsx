@@ -51,7 +51,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-slate-950/50",
+        "fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] dark:bg-black/65",
         "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
@@ -79,8 +79,8 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto",
-          "rounded-xl border border-border bg-popover p-4 text-popover-foreground sm:w-[calc(100%-2rem)] sm:rounded-2xl sm:p-5",
-          "shadow-xl",
+          "rounded-2xl border border-border/80 bg-popover/95 p-4 text-popover-foreground backdrop-blur-xl sm:w-[calc(100%-2rem)] sm:p-6",
+          "shadow-[0_24px_64px_-16px_rgb(15_23_42/0.22),0_4px_16px_-4px_rgb(15_23_42/0.08)] ring-1 ring-black/[0.03] dark:shadow-[0_28px_72px_-16px_rgb(0_0_0/0.65)] dark:ring-white/[0.06]",
           "outline-none",
           "motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",

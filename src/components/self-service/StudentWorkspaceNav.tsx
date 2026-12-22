@@ -70,7 +70,7 @@ export function StudentWorkspaceNav({ base, alumni }: { base: string; alumni: bo
     >
       {(alumni ? alumniSections : sections).map(({ title, links }) => (
         <div key={title} className="flex shrink-0 gap-1 lg:block lg:space-y-1">
-          <p className="mb-1.5 hidden px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground lg:block">{title}</p>
+          <p className="mb-1.5 hidden px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground lg:block">{title}</p>
           {links.map(({ path, label, icon: Icon }) => {
             const href = base + path;
             const active = pathname === href || (path !== "" && pathname.startsWith(href + "/"));

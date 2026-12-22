@@ -101,7 +101,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
         <header className="border-b border-border/70 bg-amber-500/[0.025] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
                 {view === "create" ? (
                   <Wrench className="size-5" />
                 ) : (
@@ -172,7 +172,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
             >
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] sm:p-6">
                 <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
                     1
                   </span>
                   <div>
@@ -236,7 +236,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
 
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] sm:p-6">
                 <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
                     2
                   </span>
                   <div>
@@ -402,10 +402,10 @@ function SummaryItem({
   tone: "amber" | "rose" | "emerald" | "indigo";
 }) {
   const colors = {
-    amber: "bg-amber-50 text-amber-700 ring-amber-100",
-    rose: "bg-rose-50 text-rose-600 ring-rose-100",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100",
+    amber: "bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
+    rose: "bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25",
+    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
+    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25",
   }[tone];
 
   return (

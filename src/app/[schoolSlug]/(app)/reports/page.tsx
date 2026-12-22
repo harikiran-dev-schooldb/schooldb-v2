@@ -44,12 +44,12 @@ export default async function ReportsPage({ params, searchParams }: Props) {
         ...(requested.academicYearId ? { id: requested.academicYearId } : { active: true }),
       },
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
-      select: { id: true, startDate: true, endDate: true },
+      select: { id: true, name: true, startDate: true, endDate: true },
     }),
     requested.classId
       ? prisma.class.findFirst({
           where: { id: requested.classId, schoolId: membership.schoolId, active: true },
-          select: { id: true },
+          select: { id: true, name: true },
         })
       : null,
     requested.classId && requested.sectionId
@@ -60,7 +60,7 @@ export default async function ReportsPage({ params, searchParams }: Props) {
             active: true,
             class: { schoolId: membership.schoolId },
           },
-          select: { id: true },
+          select: { id: true, name: true },
         })
       : null,
   ]);
@@ -126,7 +126,16 @@ export default async function ReportsPage({ params, searchParams }: Props) {
         schoolSlug={schoolSlug}
         initial={scope}
       />
-      <ReportExportCenter schoolSlug={schoolSlug} filters={scope} exams={exams} />
+      <ReportExportCenter
+        schoolSlug={schoolSlug}
+        filters={scope}
+        labels={{
+          academicYear: academicYear.name,
+          className: selectedClass?.name,
+          sectionName: selectedSection?.name,
+        }}
+        exams={exams}
+      />
       <ReportExportHistory />
     </PageContainer>
   );

@@ -23,7 +23,7 @@ export function DataGridFilters({ value, onChange }: Props) {
         onChange(nextValue === "ALL" ? "" : (nextValue as StudentStatus))
       }
     >
-      <SelectTrigger className="h-10 w-full rounded-xl border-border/70 bg-background shadow-sm sm:w-44">
+      <SelectTrigger className="h-10 w-full rounded-xl sm:w-44">
         <SelectValue placeholder="Status" />
       </SelectTrigger>
 

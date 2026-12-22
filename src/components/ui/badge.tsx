@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
   [
-    "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1",
-    "text-[11px] font-bold leading-none tracking-wide",
-    "transition-colors",
+    "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1",
+    "text-[11px] font-semibold leading-none tracking-[0.015em]",
+    "transition-[color,background-color,border-color,box-shadow] duration-150",
   ].join(" "),
   {
     variants: {

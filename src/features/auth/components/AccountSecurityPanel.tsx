@@ -6,6 +6,7 @@ import { Laptop, MapPin, RefreshCw, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export function AccountSecurityPanel() {
   const [sessions, setSessions] = useState<DeviceSession[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<DeviceSession | null>(null);
 
   const revokeSessionWithReverification = useReverification(
     async (deviceSession: DeviceSession) => {
@@ -56,8 +58,14 @@ export function AccountSecurityPanel() {
     return () => window.clearTimeout(timeout);
   }, [loadSessions, user]);
 
-  async function revokeSession(deviceSession: DeviceSession) {
-    if (!window.confirm("Sign this device out of SchoolDB?")) return;
+  function revokeSession(deviceSession: DeviceSession) {
+    setPendingRevoke(deviceSession);
+  }
+
+  async function confirmRevokeSession() {
+    if (!pendingRevoke) return;
+    const deviceSession = pendingRevoke;
+    setPendingRevoke(null);
     setBusyAction(`session:${deviceSession.id}`);
     try {
       await revokeSessionWithReverification(deviceSession);
@@ -101,6 +109,16 @@ export function AccountSecurityPanel() {
           </div>
         </div>
       </CardContent>
+      <ConfirmDialog
+        open={Boolean(pendingRevoke)}
+        onOpenChange={(open) => { if (!open) setPendingRevoke(null); }}
+        title="Sign out this device?"
+        description="This browser session will be revoked and will need to sign in again to access SchoolDB."
+        confirmLabel="Sign out device"
+        tone="destructive"
+        pending={busyAction !== null}
+        onConfirm={() => void confirmRevokeSession()}
+      />
     </Card>
   );
 }

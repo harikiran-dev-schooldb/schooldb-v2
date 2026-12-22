@@ -22,12 +22,14 @@ export function useHomeworkTable() {
   const [version, setVersion] = useState(0);
   const debouncedSearch = useDebounce(search);
 
-  const reload = useCallback(() => setVersion((value) => value + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setVersion((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (syllabusId) params.set("syllabusId", syllabusId);
@@ -67,19 +69,21 @@ export function useHomeworkTable() {
     loading,
     error,
     search,
-    setSearch: (value: string) => { setSearch(value); setPage(1); },
+    setSearch: (value: string) => { setLoading(true); setError(null); setSearch(value); setPage(1); },
     syllabusId,
     setSyllabusId: (value: string) => {
       setSyllabusId(value);
       setBranchId("");
       setPage(1);
+      setLoading(true);
+      setError(null);
     },
     branchId,
-    setBranchId: (value: string) => { setBranchId(value); setPage(1); },
+    setBranchId: (value: string) => { setLoading(true); setError(null); setBranchId(value); setPage(1); },
     page,
-    setPage,
+    setPage: (value: number) => { setLoading(true); setError(null); setPage(value); },
     pageSize,
-    setPageSize: (value: number) => { setPageSize(value); setPage(1); },
+    setPageSize: (value: number) => { setLoading(true); setError(null); setPageSize(value); setPage(1); },
     total,
     reload,
   };

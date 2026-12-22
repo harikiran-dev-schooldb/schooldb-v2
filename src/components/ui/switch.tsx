@@ -25,8 +25,8 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block size-5 rounded-full bg-white shadow-md",
-          "transition-transform duration-200",
+          "pointer-events-none block size-5 rounded-full bg-white shadow-[0_1px_3px_rgb(15_23_42/0.2)] dark:bg-foreground dark:shadow-[0_1px_4px_rgb(0_0_0/0.5)]",
+          "transition-transform duration-200 ease-out",
           "data-[state=unchecked]:translate-x-0.5",
           "data-[state=checked]:translate-x-[1.125rem]",
         )}

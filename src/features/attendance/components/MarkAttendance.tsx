@@ -579,7 +579,7 @@ export function MarkAttendance({ sessionId }: Props) {
               </div>
 
               <div className="rounded-xl border bg-muted/30 px-4 py-2 text-right">
-                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                   Session Date
                 </p>
 
@@ -755,7 +755,7 @@ export function MarkAttendance({ sessionId }: Props) {
                     className="h-10 w-full rounded-xl border bg-muted/20 pl-9 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
-                  <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-background px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground sm:block">
+                  <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">
                     ⌘F
                   </kbd>
                 </div>
@@ -1227,8 +1227,8 @@ function StudentCard({
             )}
 
             {isLeave && (
-              <div className="flex size-7 items-center justify-center rounded-full bg-blue-500/10 text-blue-600">
-                <span className="text-[9px] font-bold">LV</span>
+              <div className="flex size-7 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <span className="text-[11px] font-bold">LV</span>
               </div>
             )}
           </div>
@@ -1236,16 +1236,16 @@ function StudentCard({
 
         <div className="mt-4 flex items-center justify-between border-t pt-3">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Roll No.
             </p>
 
-            <p className="mt-0.5 text-sm font-semibold">#{student.rollNo}</p>
+            <p className="mt-0.5 text-sm font-semibold tabular-nums">#{student.rollNo}</p>
           </div>
 
           <span
             className={cn(
-              "rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em]",
+              "rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em]",
 
               isPresent && "bg-emerald-500/10 text-emerald-600",
 

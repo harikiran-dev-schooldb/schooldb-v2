@@ -357,7 +357,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
               <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-inside-avoid print:shadow-none">
                 <div className="flex flex-col gap-3 border-b bg-gradient-to-r from-white via-indigo-50/40 to-violet-50/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                       <Building2 className="size-5" />
                     </div>
                     <div>
@@ -383,7 +383,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                     </thead>
                     <tbody className="divide-y">
                       {portfolio.map((item) => (
-                        <tr key={item.id} className={item.slug === schoolSlug ? "bg-indigo-50/35" : "hover:bg-slate-50/70"}>
+                        <tr key={item.id} className={item.slug === schoolSlug ? "bg-indigo-50/35 dark:bg-indigo-500/10" : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"}>
                           <td className="px-5 py-4">
                             <Link
                               href={`/${item.slug}/management-analytics?from=${encodeURIComponent(report.scope.from)}&to=${encodeURIComponent(report.scope.to)}`}
@@ -511,7 +511,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 <MoneyBlock label={`61–90 days · ${report.fees.ageing.days61To90.count}`} value={report.fees.ageing.days61To90.amount} alert={report.fees.ageing.days61To90.amount > 0} />
                 <MoneyBlock label={`Over 90 days · ${report.fees.ageing.over90.count}`} value={report.fees.ageing.over90.amount} alert={report.fees.ageing.over90.amount > 0} />
               </div>
-              <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${report.fees.overdueAlert.count ? "border-amber-200 bg-amber-50/70 text-amber-900" : "border-emerald-200 bg-emerald-50/70 text-emerald-900"}`}>
+              <div className={`mt-4 rounded-2xl border px-4 py-3 text-sm ${report.fees.overdueAlert.count ? "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200" : "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200"}`}>
                 <span className="font-bold">
                   {report.fees.overdueAlert.count
                     ? `${report.fees.overdueAlert.count} installments · ${currency(report.fees.overdueAlert.amount)}`
@@ -648,7 +648,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                     </thead>
                     <tbody className="divide-y">
                       {report.attendance.low.map((student) => (
-                        <tr key={student.studentId} className="transition-colors hover:bg-indigo-50/25">
+                        <tr key={student.studentId} className="transition-colors hover:bg-indigo-50/25 dark:hover:bg-indigo-500/10">
                           <td className="px-5 py-4 font-semibold">{student.fullName}</td>
                           <td className="px-5 py-4 text-muted-foreground">{student.admissionNo}</td>
                           <td className="px-5 py-4 text-muted-foreground">{student.className} - {student.sectionName}</td>
@@ -724,7 +724,7 @@ function TargetCard({
     <div className={`rounded-2xl border bg-card p-3.5 ${disabled ? "border-dashed border-border/80" : achieved ? "border-emerald-200/80 dark:border-emerald-500/25" : "border-amber-200/80 dark:border-amber-500/25"}`}>
       <div className="flex items-start justify-between gap-2.5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
           <p className="mt-1 text-lg font-black tabular-nums text-foreground">{display(value)}</p>
         </div>
         <div className={`flex size-8 items-center justify-center rounded-lg ${disabled ? "bg-muted text-muted-foreground" : achieved ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"}`}>
@@ -738,7 +738,7 @@ function TargetCard({
         />
       </div>
       <p className="mt-2 text-[11px] font-medium text-muted-foreground">
-        {disabled ? "Set a target above" : `${higherIsBetter ? "Target" : "Budget"}: ${display(target)}`}
+        {disabled ? "No target set (configure in Goals)" : `${higherIsBetter ? "Target" : "Budget"}: ${display(target)}`}
       </p>
     </div>
   );

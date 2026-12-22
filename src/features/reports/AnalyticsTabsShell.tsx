@@ -54,7 +54,7 @@ export function AnalyticsTabsShell({
         <div
           role="tablist"
           aria-label="Analytics sections"
-          className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border bg-card p-1.5 shadow-xs"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border/80 bg-muted/70 p-1 shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)]"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -67,13 +67,13 @@ export function AnalyticsTabsShell({
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
+                  "flex h-9 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                    ? "bg-card text-foreground shadow-[0_1px_3px_rgb(15_23_42/0.08),0_1px_1px_rgb(15_23_42/0.04)] ring-1 ring-border/80"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className={cn("size-3.5", active && "text-primary")} />
                 <span>{tab.label}</span>
               </button>
             );

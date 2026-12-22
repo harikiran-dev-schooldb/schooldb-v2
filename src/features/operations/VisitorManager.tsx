@@ -77,11 +77,11 @@ export function VisitorManager({ data }: { data: OperationsData }) {
 
   return (
     <div className="pb-10">
-      <Card className="overflow-hidden rounded-[26px] border-slate-200/90 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.065)]">
-        <header className="border-b border-slate-200/80 bg-gradient-to-r from-white via-white to-cyan-50/35 px-5 py-5 sm:px-6">
+      <Card className="overflow-hidden rounded-[26px] border-border/90 bg-card shadow-[0_18px_55px_rgba(15,23,42,0.065)] dark:shadow-none">
+        <header className="border-b border-border/80 bg-gradient-to-r from-card via-card to-cyan-50/35 px-5 py-5 dark:to-cyan-950/20 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
                 {view === "create" ? (
                   <UserRoundPlus className="size-5" />
                 ) : (
@@ -89,10 +89,10 @@ export function VisitorManager({ data }: { data: OperationsData }) {
                 )}
               </div>
               <div>
-                <h2 className="text-base font-bold tracking-tight text-slate-950">
+                <h2 className="text-base font-bold tracking-tight text-foreground">
                   {view === "create" ? "Visitor check-in" : "Update visitor visit"}
                 </h2>
-                <p className="mt-1 text-sm leading-5 text-slate-500">
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">
                   {view === "create"
                     ? "Capture visitor details and issue a traceable gate pass."
                     : "Find a visit, confirm who remains on campus, and record check-out."}
@@ -113,7 +113,7 @@ export function VisitorManager({ data }: { data: OperationsData }) {
           </div>
         </header>
 
-        <div className="grid border-b border-slate-200/80 bg-slate-50/55 sm:grid-cols-3">
+        <div className="grid border-b border-border/80 bg-muted/40 sm:grid-cols-3">
           <SummaryItem
             icon={UsersRound}
             label="Currently on campus"
@@ -254,7 +254,7 @@ export function VisitorManager({ data }: { data: OperationsData }) {
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  className="h-11 rounded-2xl border-slate-200 bg-white pl-10"
+                  className="h-11 rounded-2xl border-border bg-card pl-10"
                   placeholder="Search visitor, phone, pass, host or purpose"
                 />
               </div>
@@ -308,12 +308,12 @@ export function VisitorManager({ data }: { data: OperationsData }) {
               register.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 p-4 text-sm">
+          <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 p-4 text-sm dark:border-cyan-900/50 dark:bg-cyan-950/30">
             <p className="flex items-center gap-2 font-semibold">
-              <DoorOpen className="size-4 text-cyan-700" />
+              <DoorOpen className="size-4 text-cyan-700 dark:text-cyan-300" />
               Gate pass {String(checkout?.gatePassCode ?? "")}
             </p>
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-muted-foreground">
               Checked in {formatDateTime(checkout?.checkInAt)}
             </p>
           </div>
@@ -356,13 +356,13 @@ function SummaryItem({
   tone: "emerald" | "cyan" | "indigo";
 }) {
   const colors = {
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100",
+    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/50",
+    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50",
+    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/50",
   }[tone];
 
   return (
-    <div className="flex items-center gap-3 border-b border-slate-200/70 px-5 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-6">
+    <div className="flex items-center gap-3 border-b border-border/70 px-5 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-6">
       <span
         className={cn(
           "flex size-9 items-center justify-center rounded-xl ring-1",
@@ -372,8 +372,8 @@ function SummaryItem({
         <Icon className="size-4" />
       </span>
       <div>
-        <p className="text-lg font-black leading-none text-slate-950">{value}</p>
-        <p className="mt-1 text-xs font-medium text-slate-500">{label}</p>
+        <p className="text-lg font-black leading-none text-foreground tabular-nums">{value}</p>
+        <p className="mt-1 text-xs font-medium text-muted-foreground">{label}</p>
       </div>
     </div>
   );
@@ -391,14 +391,14 @@ function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] sm:p-6">
-      <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-xs font-black text-cyan-700 ring-1 ring-cyan-100">
+    <section className="rounded-2xl border border-border/90 bg-card p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] dark:shadow-none sm:p-6">
+      <div className="mb-5 flex items-start gap-3 border-b border-border/70 pb-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-xs font-black text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
           {number}
         </span>
         <div>
-          <h3 className="text-sm font-bold text-slate-950">{title}</h3>
-          <p className="mt-0.5 text-xs leading-5 text-slate-500">{description}</p>
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>
         </div>
       </div>
       {children}
@@ -415,32 +415,32 @@ function VisitorCard({
 }) {
   const onCampus = row.status === "CHECKED_IN";
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 pl-5 shadow-[0_8px_28px_rgba(15,23,42,0.045)] sm:p-5 sm:pl-6">
+    <article className="relative overflow-hidden rounded-2xl border border-border/90 bg-card p-4 pl-5 shadow-[0_8px_28px_rgba(15,23,42,0.045)] dark:shadow-none sm:p-5 sm:pl-6">
       <div
         className={cn(
           "absolute inset-y-0 left-0 w-1",
-          onCampus ? "bg-emerald-400" : "bg-slate-300",
+          onCampus ? "bg-emerald-400" : "bg-muted-foreground/30",
         )}
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
             <IdCard className="size-5" />
           </div>
           <div className="min-w-0">
-            <p className="truncate font-bold text-slate-950">
+            <p className="truncate font-bold text-foreground">
               {String(row.visitorName)}
             </p>
-            <p className="mt-0.5 truncate text-sm text-slate-500">
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">
               {String(row.phone)} · {String(row.purpose)}
             </p>
           </div>
         </div>
         <StatusBadge value={row.status} />
       </div>
-      <div className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:grid-cols-3">
+      <div className="mt-4 grid gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground sm:grid-cols-3">
         <span>
-          Pass <strong className="text-slate-800">{String(row.gatePassCode)}</strong>
+          Pass <strong className="text-foreground">{String(row.gatePassCode)}</strong>
         </span>
         <span>In {formatDateTime(row.checkInAt)}</span>
         <span>Meeting {String(row.personToMeet ?? "—")}</span>

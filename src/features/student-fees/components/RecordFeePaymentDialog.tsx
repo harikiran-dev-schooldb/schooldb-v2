@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -283,6 +284,7 @@ function PaymentForm({
   const [remarks, setRemarks] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [confirmResolveOpen, setConfirmResolveOpen] = useState(false);
   const submitting = useRef(false);
   const pendingOnlineOrder = useRef<{ identity: string; key: string } | null>(null);
 
@@ -634,13 +636,25 @@ function PaymentForm({
 
   async function resolvePendingPayment() {
     if (submitting.current) return;
+    try {
+      const slot = await paymentAttemptSlot(schoolSlug ?? "", studentEnrollmentId);
+      const attempt = parsePendingPaymentAttempt(sessionStorage.getItem(slot));
+      if (!attempt) { toast.info("No pending manual payment in this browser tab."); return; }
+      setConfirmResolveOpen(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to resolve payment.");
+    }
+  }
+
+  async function confirmResolvePendingPayment() {
+    if (submitting.current) return;
+    setConfirmResolveOpen(false);
     submitting.current = true;
     setLoading(true);
     try {
       const slot = await paymentAttemptSlot(schoolSlug ?? "", studentEnrollmentId);
       const attempt = parsePendingPaymentAttempt(sessionStorage.getItem(slot));
       if (!attempt) { toast.info("No pending manual payment in this browser tab."); return; }
-      if (!window.confirm("Recover the original receipt if payment succeeded, or safely cancel the unresolved request if it did not?")) return;
       const response = await fetch("/api/v1/fee-payments/resolve-pending", { method: "POST", headers: { "Idempotency-Key": attempt.key } });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Unable to resolve payment.");
@@ -859,13 +873,13 @@ function PaymentForm({
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4 rounded-2xl border bg-white p-4 sm:flex-row sm:items-start">
+            <div className="flex flex-col items-center gap-4 rounded-2xl border bg-white p-4 dark:bg-card sm:flex-row sm:items-start">
               {cashfreeOrder.status === "PAID" ? (
-                <div className="flex size-48 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <div className="flex size-48 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
                   <CheckCircle2 className="size-16" />
                 </div>
               ) : cashfreeOrder.status !== "ACTIVE" ? (
-                <div className="flex size-48 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                <div className="flex size-48 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
                   <AlertTriangle className="size-16" />
                 </div>
               ) : (
@@ -1009,7 +1023,7 @@ function PaymentForm({
                           {checked && (
                             <Badge
                               variant="outline"
-                              className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                              className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                             >
                               Selected
                             </Badge>
@@ -1294,8 +1308,18 @@ function PaymentForm({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <p className="text-xs text-muted-foreground">If a manual payment was interrupted, recover its receipt or cancel the pending request before collecting again.</p>
-        <Button type="button" variant="outline" size="sm" disabled={loading || Boolean(cashfreeOrder)} onClick={resolvePendingPayment}>Resolve pending payment</Button>
+        <Button type="button" variant="outline" size="sm" disabled={loading || Boolean(cashfreeOrder)} onClick={() => void resolvePendingPayment()}>Resolve pending payment</Button>
       </div>
+      <ConfirmDialog
+        open={confirmResolveOpen}
+        onOpenChange={setConfirmResolveOpen}
+        tone="warning"
+        title="Resolve pending payment?"
+        description="Recover the original receipt if payment succeeded, or safely cancel the unresolved request if it did not."
+        confirmLabel="Resolve payment"
+        pending={loading}
+        onConfirm={() => void confirmResolvePendingPayment()}
+      />
       <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
         <Button
           type="button"

@@ -257,54 +257,54 @@ export function BulkAbsenteeMarker({
 
   return (
     <>
-      <Card className="overflow-hidden rounded-[24px] border-slate-200/80 bg-white shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)]">
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
+      <Card className="overflow-hidden rounded-[24px] border-border/80 bg-card shadow-[0_18px_50px_-34px_rgba(15,23,42,0.35)] dark:shadow-none">
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-6">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100"><UserMinus className="size-4" /></div>
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25"><UserMinus className="size-4" /></div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[9px] font-bold tracking-wide text-white">STEP 2</span>
-                <h2 className="text-base font-bold text-slate-900">Select absentees and finalize</h2>
+                <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white dark:bg-slate-100 dark:text-slate-900">STEP 2</span>
+                <h2 className="text-base font-bold text-foreground">Select absentees and finalize</h2>
               </div>
-              <p className="mt-1 text-xs leading-5 text-slate-500">Choose any absent students from the prepared roster, then review and finalize once.</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Choose any absent students from the prepared roster, then review and finalize once.</p>
             </div>
           </div>
-          <div className="flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600"><CalendarDays className="size-3.5 text-indigo-500" />{attendanceDateLabel}</div>
+          <div className="flex w-fit items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs font-semibold text-foreground"><CalendarDays className="size-3.5 text-primary" />{attendanceDateLabel}</div>
         </div>
 
         <CardContent className="p-0">
           <div className="grid xl:grid-cols-[245px_1fr]">
-            <aside className="border-b border-slate-200 bg-slate-50/60 p-5 xl:border-b-0 xl:border-r">
-              <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">Student scope</p>
-              <div className="mt-3 rounded-xl border border-rose-200 bg-white px-3 py-3 shadow-sm ring-2 ring-rose-500/10">
+            <aside className="border-b border-border bg-muted/35 p-5 xl:border-b-0 xl:border-r">
+              <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Student scope</p>
+              <div className="mt-3 rounded-xl border border-rose-200 bg-card px-3 py-3 shadow-sm ring-2 ring-rose-500/10 dark:border-rose-800/60">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-[9px] font-bold text-white">{scope === "SCHOOL" ? "ALL" : scope === "SYLLABUS" ? "SYL" : scope === "BRANCH" ? "BR" : scope === "CLASS" ? "CL" : "SEC"}</span>
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-[11px] font-bold text-white">{scope === "SCHOOL" ? "ALL" : scope === "SYLLABUS" ? "SYL" : scope === "BRANCH" ? "BR" : scope === "CLASS" ? "CL" : "SEC"}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-slate-800">{scopeLabel}</span>
-                    <span className="mt-0.5 block truncate text-[10px] text-slate-500">{academicPathLabel}</span>
+                    <span className="block truncate text-xs font-bold text-foreground">{scopeLabel}</span>
+                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{academicPathLabel}</span>
                   </span>
-                  {prepared && <Check className="ml-auto size-3.5 text-emerald-600" />}
+                  {prepared && <Check className="ml-auto size-3.5 text-emerald-600 dark:text-emerald-400" />}
                 </div>
               </div>
 
               {attendanceMode === "MORNING_AFTERNOON" && (
-                <div className="mt-5 space-y-2"><p className="text-[10px] font-bold tracking-[0.14em] text-slate-400 uppercase">Session</p><Select value={sessionChoice} onValueChange={(value) => setSessionChoice(value as SessionChoice)}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="BOTH">Morning and afternoon</SelectItem><SelectItem value="MORNING">Morning only</SelectItem><SelectItem value="AFTERNOON">Afternoon only</SelectItem></SelectContent></Select></div>
+                <div className="mt-5 space-y-2"><p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Session</p><Select value={sessionChoice} onValueChange={(value) => setSessionChoice(value as SessionChoice)}><SelectTrigger className="bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="BOTH">Morning and afternoon</SelectItem><SelectItem value="MORNING">Morning only</SelectItem><SelectItem value="AFTERNOON">Afternoon only</SelectItem></SelectContent></Select></div>
               )}
-              {attendanceMode === "EVERY_PERIOD" && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-[10px] leading-4 text-amber-800">Absence applies to every scheduled period on this date.</div>}
+              {attendanceMode === "EVERY_PERIOD" && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-[11px] leading-4 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">Absence applies to every scheduled period on this date.</div>}
             </aside>
 
             <div className="min-w-0 p-5 md:p-6">
               {!scopeReady ? (
-                <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 px-5 text-center">
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200"><Users className="size-5" /></div>
-                  <p className="mt-3 text-sm font-bold text-slate-700">Complete Step 1 first</p>
-                  <p className="mt-1 text-xs text-slate-500">Choose the date and scope, then mark the roster full present to prepare the draft.</p>
+                <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 px-5 text-center">
+                  <div className="flex size-11 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-sm ring-1 ring-border"><Users className="size-5" /></div>
+                  <p className="mt-3 text-sm font-bold text-foreground">Complete Step 1 first</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Choose the date and scope, then mark the roster full present to prepare the draft.</p>
                 </div>
               ) : (
                 <div className="space-y-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p className="text-sm font-bold text-slate-900">Choose absentees</p><p className="mt-0.5 text-xs text-slate-500">Tap a student to add or remove them.</p></div>
-                    <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input ref={searchInputRef} value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} placeholder="Search name or admission no." className="h-10 rounded-xl bg-slate-50 pl-9 pr-14" /><kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:block">⌘F</kbd></div>
+                    <div><p className="text-sm font-bold text-foreground">Choose absentees</p><p className="mt-0.5 text-xs text-muted-foreground">Tap a student to add or remove them.</p></div>
+                    <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input ref={searchInputRef} value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} placeholder="Search name or admission no." className="h-10 rounded-xl bg-muted/40 pl-9 pr-14" /><kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:block">⌘F</kbd></div>
                   </div>
 
                   {loadingStudents ? (
@@ -320,8 +320,8 @@ export function BulkAbsenteeMarker({
                     </>
                   )}
 
-                  <div className="flex flex-col gap-3 rounded-2xl border border-rose-100 bg-gradient-to-r from-rose-50/80 to-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-white text-rose-600 shadow-sm ring-1 ring-rose-100"><span className="text-sm font-bold">{finalized ? recordedAbsentIds.length : selectedIds.length}</span></div><div><p className="text-sm font-bold text-slate-900">{finalized ? "Attendance finalized" : "Absent selected"}</p><p className="mt-0.5 text-[11px] text-slate-500">{finalized ? "This register is locked. Use Attendance History for corrections." : selectedIds.length === 0 ? "No absentees selected; everyone will remain present." : `${selectedIds.length} student${selectedIds.length === 1 ? "" : "s"} will be marked absent.`}</p></div>{recordedAbsentIds.length > 0 && <span className="ml-2 flex items-center gap-1 text-[10px] font-bold text-rose-700"><CheckCircle2 className="size-3" />{recordedAbsentIds.length} recorded</span>}</div>
+                  <div className="flex flex-col gap-3 rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50/80 to-card p-4 dark:border-rose-900/50 dark:from-rose-950/35 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-card text-rose-600 shadow-sm ring-1 ring-rose-100 dark:text-rose-400 dark:ring-rose-800/50"><span className="text-sm font-bold tabular-nums">{finalized ? recordedAbsentIds.length : selectedIds.length}</span></div><div><p className="text-sm font-bold text-foreground">{finalized ? "Attendance finalized" : "Absent selected"}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{finalized ? "This register is locked. Use Attendance History for corrections." : selectedIds.length === 0 ? "No absentees selected; everyone will remain present." : `${selectedIds.length} student${selectedIds.length === 1 ? "" : "s"} will be marked absent.`}</p></div>{recordedAbsentIds.length > 0 && <span className="ml-2 flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-300"><CheckCircle2 className="size-3" />{recordedAbsentIds.length} recorded</span>}</div>
                     <Button type="button" disabled={finalized || submitting} onClick={requestConfirmation} className="h-10 rounded-xl bg-rose-600 px-5 font-semibold text-white shadow-lg shadow-rose-600/15 hover:bg-rose-700 disabled:opacity-40 disabled:shadow-none">{finalized ? "Finalized" : submitting ? "Finalizing..." : "Review & finalize"}</Button>
                   </div>
                 </div>
@@ -393,26 +393,26 @@ function AbsenteeStudentCard({
         }
       }}
       className={cn(
-        "group overflow-hidden rounded-xl border bg-white transition-all duration-200",
+        "group overflow-hidden rounded-xl border bg-card transition-all duration-200",
         disabled
-          ? "cursor-default border-slate-200 bg-slate-50 opacity-65"
+          ? "cursor-default border-border bg-muted/50 opacity-65"
           : recordedAbsent
-          ? "cursor-default border-rose-300 bg-rose-50/60 ring-2 ring-rose-500/10"
+          ? "cursor-default border-rose-300 bg-rose-50/60 ring-2 ring-rose-500/10 dark:border-rose-500/40 dark:bg-rose-500/15"
           : selected
-            ? "cursor-pointer border-rose-300 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/10"
-            : "cursor-pointer border-slate-200 hover:border-slate-300 hover:shadow-md",
+            ? "cursor-pointer border-rose-300 bg-rose-50/50 shadow-sm ring-2 ring-rose-500/10 dark:border-rose-500/40 dark:bg-rose-500/15"
+            : "cursor-pointer border-border hover:border-foreground/25 hover:shadow-md",
       )}
     >
       <CardContent className="p-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold", recordedAbsent || selected ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600")}>{initials}</div>
-            <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{student.fullName}</p><p className="mt-0.5 text-[11px] text-slate-500">ID: {student.admissionNo}</p></div>
+            <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold", recordedAbsent || selected ? "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-200" : "bg-muted text-muted-foreground")}>{initials}</div>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{student.fullName}</p><p className="mt-0.5 text-[11px] text-muted-foreground">ID: {student.admissionNo}</p></div>
           </div>
-          <div className={cn("flex size-6 shrink-0 items-center justify-center rounded-lg border transition", recordedAbsent || selected ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 bg-white text-transparent")}><Check className="size-3.5" /></div>
+          <div className={cn("flex size-6 shrink-0 items-center justify-center rounded-lg border transition", recordedAbsent || selected ? "border-rose-600 bg-rose-600 text-white" : "border-border bg-card text-transparent")}><Check className="size-3.5" /></div>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5 text-[10px] font-medium text-slate-500">
+        <div className="mt-3 flex items-center gap-2 border-t border-border/60 pt-2.5 text-[11px] font-medium text-muted-foreground">
           <span>{student.rollNo === null ? "No roll number" : `Roll #${student.rollNo}`}</span>
           <span className="size-1 rounded-full bg-slate-300" />
           <span className="truncate">{student.className ?? "No class"}{student.sectionName ? ` · ${student.sectionName}` : ""}</span>

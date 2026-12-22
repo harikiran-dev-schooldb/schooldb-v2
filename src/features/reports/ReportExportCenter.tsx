@@ -35,6 +35,11 @@ type Props = {
     from: string;
     to: string;
   };
+  labels?: {
+    academicYear?: string;
+    className?: string;
+    sectionName?: string;
+  };
   exams: Array<{ id: string; name: string }>;
 };
 
@@ -90,13 +95,13 @@ const reports: ReportDefinition[] = [
 function FormatBadge({ format }: { format: ReportDefinition["format"] }) {
   const Icon = format === "JSON" ? FileJson : FileSpreadsheet;
   return (
-    <Badge variant="outline" className="gap-1 rounded-lg bg-white text-[10px] font-bold tracking-wide text-slate-500">
+    <Badge variant="outline" className="gap-1 rounded-lg bg-card text-[11px] font-semibold tracking-wide text-muted-foreground">
       <Icon className="size-3" />{format}
     </Badge>
   );
 }
 
-export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
+export function ReportExportCenter({ schoolSlug, filters, labels, exams }: Props) {
   const [category, setCategory] = useState<Category>("PEOPLE");
   const [selectedReportId, setSelectedReportId] = useState<ReportId>("school-summary");
   const [search, setSearch] = useState("");
@@ -250,16 +255,16 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
     <section className="mt-6 print:hidden">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">Centralized downloads</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">Centralized downloads</p>
           <h2 className="mt-1 text-xl font-black tracking-tight">Report export center</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Choose a report, review its scope, and export it in the available format.</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="size-4 text-emerald-600" />Private and audited exports</div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />Private and audited exports</div>
       </div>
 
-      <Card className="overflow-hidden rounded-[24px] border-slate-200/80 shadow-[0_18px_55px_-38px_rgba(15,23,42,0.35)]">
+      <Card className="overflow-hidden rounded-[24px] border-border/80 shadow-[0_18px_55px_-38px_rgba(15,23,42,0.35)] dark:shadow-none">
         <CardContent className="p-0">
-          <div className="border-b border-slate-200 bg-slate-50/60 p-4 sm:p-5">
+          <div className="border-b border-border bg-muted/35 p-4 sm:p-5">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <Tabs value={category} onValueChange={changeCategory} className="overflow-x-auto">
                 <TabsList className="w-max">
@@ -269,8 +274,8 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
                 </TabsList>
               </Tabs>
               <div className="relative w-full xl:w-80">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reports..." className="h-11 rounded-xl bg-white pl-9" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reports..." className="h-11 rounded-xl bg-card pl-9" />
               </div>
             </div>
           </div>
@@ -282,29 +287,29 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
                   {visibleReports.map((report) => {
                     const selected = report.id === selectedReport?.id;
                     return (
-                      <button key={report.id} type="button" onClick={() => setSelectedReportId(report.id)} className={cn("group flex min-h-28 items-start gap-3 rounded-2xl border p-4 text-left transition-all", selected ? "border-indigo-300 bg-indigo-50/60 shadow-sm ring-2 ring-indigo-500/10" : "border-slate-200 bg-white hover:border-indigo-200 hover:shadow-sm") }>
-                        <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl", selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600")}>{selected ? <Check className="size-4" /> : <FileSpreadsheet className="size-4" />}</span>
+                      <button key={report.id} type="button" onClick={() => setSelectedReportId(report.id)} className={cn("group flex min-h-28 items-start gap-3 rounded-2xl border p-4 text-left transition-all", selected ? "border-primary/40 bg-primary/[0.06] shadow-sm ring-2 ring-primary/10" : "border-border/80 bg-card hover:border-primary/30 hover:shadow-sm") }>
+                        <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}>{selected ? <Check className="size-4" /> : <FileSpreadsheet className="size-4" />}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-start justify-between gap-2"><span className="font-bold text-slate-900">{report.title}</span><FormatBadge format={report.format} /></span>
-                          <span className="mt-1.5 block text-xs leading-5 text-slate-500">{report.description}</span>
+                          <span className="flex items-start justify-between gap-2"><span className="font-bold text-foreground">{report.title}</span><FormatBadge format={report.format} /></span>
+                          <span className="mt-1.5 block text-xs leading-5 text-muted-foreground">{report.description}</span>
                         </span>
-                        <ChevronRight className={cn("mt-2 size-4 shrink-0", selected ? "text-indigo-600" : "text-slate-300")} />
+                        <ChevronRight className={cn("mt-2 size-4 shrink-0", selected ? "text-primary" : "text-muted-foreground/40")} />
                       </button>
                     );
                   })}
                 </div>
               ) : (
-                <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 text-center">
-                  <Search className="size-6 text-slate-400" /><p className="mt-3 text-sm font-bold text-slate-700">No reports found</p><p className="mt-1 text-xs text-slate-500">Try a different report name or format.</p>
+                <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-center">
+                  <Search className="size-6 text-muted-foreground" /><p className="mt-3 text-sm font-bold text-foreground">No reports found</p><p className="mt-1 text-xs text-muted-foreground">Try a different report name or format.</p>
                 </div>
               )}
             </div>
 
-            <aside className="border-t border-slate-200 bg-gradient-to-b from-slate-50 to-white p-5 xl:border-l xl:border-t-0 xl:p-6">
+            <aside className="border-t border-border bg-gradient-to-b from-muted/35 to-card p-5 xl:border-l xl:border-t-0 xl:p-6">
               {selectedReport ? (
-                <ExportPanel schoolSlug={schoolSlug} termOptions={availableTerms} installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
+                <ExportPanel schoolSlug={schoolSlug} termOptions={availableTerms} installmentName={installmentName} onInstallmentNameChange={setInstallmentName} feeStatus={feeStatus} onFeeStatusChange={setFeeStatus} report={selectedReport} filters={filters} labels={labels} ready={readinessFor(selectedReport).ready} requirement={readinessFor(selectedReport).message} href={hrefFor(selectedReport)} query={query.toString()} onDirectDownload={startDirectDownload} exams={exams} examId={examId} onExamChange={setExamId} studentStatus={studentStatus} onStudentStatusChange={setStudentStatus} studentId={studentId} onStudentChange={changeStudent} studentFees={studentFees} studentFeeId={studentFeeId} onStudentFeeChange={setStudentFeeId} />
               ) : (
-                <div className="flex min-h-60 items-center justify-center text-sm text-slate-500">Select a report to continue.</div>
+                <div className="flex min-h-60 items-center justify-center text-sm text-muted-foreground">Select a report to continue.</div>
               )}
             </aside>
           </div>
@@ -314,7 +319,7 @@ export function ReportExportCenter({ schoolSlug, filters, exams }: Props) {
   );
 }
 
-function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNameChange, feeStatus, onFeeStatusChange, report, filters, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
+function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNameChange, feeStatus, onFeeStatusChange, report, filters, labels, ready, requirement, href, query, onDirectDownload, exams, examId, onExamChange, studentStatus, onStudentStatusChange, studentId, onStudentChange, studentFees, studentFeeId, onStudentFeeChange }: {
   schoolSlug: string;
   termOptions: string[];
   installmentName: string;
@@ -323,6 +328,7 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
   onFeeStatusChange: (value: string) => void;
   report: ReportDefinition;
   filters: Props["filters"];
+  labels?: Props["labels"];
   ready: boolean;
   requirement: string;
   href: string;
@@ -341,26 +347,26 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
 }) {
   return (
     <div className="xl:sticky xl:top-5">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500">Export setup</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Export setup</p>
       <div className="mt-2 flex items-start justify-between gap-3">
-        <div><h3 className="text-lg font-black tracking-tight text-slate-950">{report.title}</h3><p className="mt-1 text-xs leading-5 text-slate-500">{report.description}</p></div>
+        <div><h3 className="text-lg font-black tracking-tight text-foreground">{report.title}</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">{report.description}</p></div>
         <FormatBadge format={report.format} />
       </div>
 
-      <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Applied scope</p>
+      <div className="mt-5 rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Applied scope</p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-          <ScopeItem label="Academic year" value={filters.academicYearId ? "Selected" : "Required"} />
-          <ScopeItem label="Class" value={filters.classId ? "Selected" : "All classes"} />
-          <ScopeItem label="Section" value={filters.sectionId ? "Selected" : "All sections"} />
+          <ScopeItem label="Academic year" value={filters.academicYearId ? (labels?.academicYear ?? "Selected") : "Required"} />
+          <ScopeItem label="Class" value={filters.classId ? (labels?.className ?? "Selected") : "All classes"} />
+          <ScopeItem label="Section" value={filters.sectionId ? (labels?.sectionName ?? "Selected") : "All sections"} />
           <ScopeItem label="Dates" value={filters.from && filters.to ? `${formatShortDate(filters.from)} – ${formatShortDate(filters.to)}` : "Not selected"} />
         </div>
       </div>
 
       {report.id === "fee-term" || report.id === "fee-outstanding" ? (
         <>
-          <Field label="Term / installment name"><Select value={installmentName ? `term:${installmentName}` : "all-terms"} onValueChange={value => onInstallmentNameChange(value === "all-terms" ? "" : value.slice(5))}><SelectTrigger aria-label="Fee term" className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all-terms">All terms</SelectItem>{termOptions.map(name => <SelectItem key={name} value={`term:${name}`}>{name}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label={report.id === "fee-term" ? "Student payment status (per term)" : "Installment payment status"}><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger aria-label="Payment status" className="bg-white"><SelectValue /></SelectTrigger><SelectContent>
+          <Field label="Term / installment name"><Select value={installmentName ? `term:${installmentName}` : "all-terms"} onValueChange={value => onInstallmentNameChange(value === "all-terms" ? "" : value.slice(5))}><SelectTrigger aria-label="Fee term" className="bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all-terms">All terms</SelectItem>{termOptions.map(name => <SelectItem key={name} value={`term:${name}`}>{name}</SelectItem>)}</SelectContent></Select></Field>
+          <Field label={report.id === "fee-term" ? "Student payment status (per term)" : "Installment payment status"}><Select value={report.id === "fee-outstanding" && !["PENDING", "PARTIAL"].includes(feeStatus) ? "OUTSTANDING" : feeStatus} onValueChange={onFeeStatusChange}><SelectTrigger aria-label="Payment status" className="bg-card"><SelectValue /></SelectTrigger><SelectContent>
             {report.id === "fee-term" ? <><SelectItem value="ALL">All statuses</SelectItem><SelectItem value="PAID">Fully paid</SelectItem><SelectItem value="WAIVED">Fully waived</SelectItem></> : null}
             <SelectItem value="OUTSTANDING">Outstanding (unpaid and partial)</SelectItem>
             <SelectItem value="PENDING">Unpaid</SelectItem>
@@ -371,15 +377,15 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
       ) : null}
 
       {report.id === "student-master" ? (
-        <Field label="Student status"><Select value={studentStatus} onValueChange={onStudentStatusChange}><SelectTrigger className="bg-white"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="INACTIVE">Inactive</SelectItem><SelectItem value="TC_ISSUED">TC issued</SelectItem><SelectItem value="ALUMNI">Alumni</SelectItem><SelectItem value="DROPPED">Dropped</SelectItem><SelectItem value="NOT_COMING">Not coming</SelectItem></SelectContent></Select></Field>
+        <Field label="Student status"><Select value={studentStatus} onValueChange={onStudentStatusChange}><SelectTrigger className="bg-card"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="INACTIVE">Inactive</SelectItem><SelectItem value="TC_ISSUED">TC issued</SelectItem><SelectItem value="ALUMNI">Alumni</SelectItem><SelectItem value="DROPPED">Dropped</SelectItem><SelectItem value="NOT_COMING">Not coming</SelectItem></SelectContent></Select></Field>
       ) : null}
 
       {report.id === "exam-results" ? (
-        <Field label="Exam"><Select value={examId} onValueChange={onExamChange}><SelectTrigger className="bg-white"><SelectValue placeholder="Select exam" /></SelectTrigger><SelectContent>{exams.map((exam) => <SelectItem key={exam.id} value={exam.id}>{exam.name}</SelectItem>)}</SelectContent></Select></Field>
+        <Field label="Exam"><Select value={examId} onValueChange={onExamChange}><SelectTrigger className="bg-card"><SelectValue placeholder="Select exam" /></SelectTrigger><SelectContent>{exams.map((exam) => <SelectItem key={exam.id} value={exam.id}>{exam.name}</SelectItem>)}</SelectContent></Select></Field>
       ) : null}
 
       {report.id === "student-ledger" ? (
-        <div className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <SearchableStudentSelect value={studentId} onChange={onStudentChange} academicYearId={filters.academicYearId} />
           {studentFees.length > 1 ? (
             <Field label="Assigned fee plan" className="mt-0"><Select value={studentFeeId} onValueChange={onStudentFeeChange}><SelectTrigger><SelectValue placeholder="Select fee plan" /></SelectTrigger><SelectContent>{studentFees.map((fee) => <SelectItem key={fee.id} value={fee.id}>{fee.feePlan?.name ?? "Fee ledger"}</SelectItem>)}</SelectContent></Select></Field>
@@ -387,34 +393,34 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
         </div>
       ) : null}
 
-      {!ready ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-800">{requirement}</div> : null}
+      {!ready ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">{requirement}</div> : null}
 
       {report.id === "school-summary" ? (
         ready ? (
-          <ReportExportButton query={query} label="Prepare private CSV" className="mt-5 h-11 w-full justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700" />
+          <ReportExportButton query={query} label="Prepare private CSV" className="mt-5 h-11 w-full justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90" />
         ) : (
           <Button disabled className="mt-5 h-11 w-full rounded-xl"><Download className="size-4" />Prepare private CSV</Button>
         )
       ) : (
-        <Button disabled={!ready} onClick={() => void onDirectDownload(report, href)} className="mt-5 h-11 w-full rounded-xl bg-indigo-600 font-semibold text-white hover:bg-indigo-700">
+        <Button disabled={!ready} onClick={() => void onDirectDownload(report, href)} className="mt-5 h-11 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90">
           <Download className="size-4" />Export {report.format}
         </Button>
       )}
       {report.id === "fee-term" && <FeeTermHistory key={`${schoolSlug}:${filters.academicYearId}:${installmentName}`} schoolSlug={schoolSlug} academicYearId={filters.academicYearId} termName={termOptions.includes(installmentName) ? installmentName : ""} />}
       {report.id === "fee-term" && ready && <Button asChild variant="outline" className="mt-2 w-full"><a href={href + (href.includes("?") ? "&" : "?") + "format=print"} target="_blank" rel="noopener noreferrer">Print / Save as PDF</a></Button>}
-      <p className="mt-3 text-center text-[11px] leading-4 text-slate-400">The download is private, permission-checked and recorded in the audit log.</p>
+      <p className="mt-3 text-center text-[11px] leading-4 text-muted-foreground">Private, permission-checked and audit-logged.</p>
     </div>
   );
 }
 
 function ScopeItem({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-slate-50 px-3 py-2.5"><p className="text-[9px] font-bold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 truncate font-semibold text-slate-700">{value}</p></div>;
+  return <div className="rounded-xl border border-border/60 bg-muted/40 px-3 py-2.5"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 truncate font-semibold text-foreground">{value}</p></div>;
 }
 
 function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <label className={cn("mt-5 block space-y-1.5 text-xs font-bold text-slate-600", className)}>{label}{children}</label>;
+  return <label className={cn("mt-5 block space-y-1.5 text-xs font-bold text-foreground/80", className)}>{label}{children}</label>;
 }
 
 function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short" }).format(new Date(`${value}T00:00:00`));
+  return new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${value}T00:00:00`));
 }

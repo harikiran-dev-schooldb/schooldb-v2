@@ -66,17 +66,17 @@ export function ConfirmDialog({
       action: "",
     },
     warning: {
-      icon: "bg-amber-100 text-amber-700 ring-amber-200/70",
+      icon: "bg-amber-100 text-amber-700 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30",
       glow: "from-amber-500/[0.14] via-amber-500/[0.025] to-transparent",
-      eyebrow: "text-amber-700",
-      consequence: "border-amber-200/80 bg-amber-50 text-amber-950",
+      eyebrow: "text-amber-700 dark:text-amber-300",
+      consequence: "border-amber-200/80 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
       action: "bg-amber-600 text-white hover:bg-amber-700",
     },
     destructive: {
-      icon: "bg-rose-100 text-rose-700 ring-rose-200/70",
+      icon: "bg-rose-100 text-rose-700 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30",
       glow: "from-rose-500/[0.14] via-rose-500/[0.025] to-transparent",
-      eyebrow: "text-rose-700",
-      consequence: "border-rose-200/80 bg-rose-50 text-rose-950",
+      eyebrow: "text-rose-700 dark:text-rose-300",
+      consequence: "border-rose-200/80 bg-rose-50 text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200",
       action: "bg-rose-600 text-white hover:bg-rose-700",
     },
   }[resolvedTone];
@@ -85,16 +85,16 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {trigger ? <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger> : null}
 
-      <AlertDialogContent className="max-w-[470px] gap-0 overflow-hidden border-white/80 p-0">
+      <AlertDialogContent className="max-w-[470px] gap-0 overflow-hidden border-border/80 p-0">
         <div className={cn("relative border-b border-border/60 bg-gradient-to-br px-6 pb-5 pt-6", toneStyles.glow)}>
-          <div className="absolute right-0 top-0 size-36 -translate-y-1/2 translate-x-1/3 rounded-full bg-white/50 blur-3xl" />
+          <div className="pointer-events-none absolute right-0 top-0 size-36 -translate-y-1/2 translate-x-1/3 rounded-full bg-primary/10 blur-3xl dark:bg-primary/20" />
           <div className="relative flex items-start gap-4">
             <div className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ring-1", toneStyles.icon)}>
-              <Icon className="size-5" />
+              <Icon className="size-5" aria-hidden="true" />
             </div>
 
             <AlertDialogHeader className="gap-1.5 pt-0.5 text-left">
-              <p className={cn("text-[10px] font-bold uppercase tracking-[0.18em]", toneStyles.eyebrow)}>{eyebrow}</p>
+              <p className={cn("text-[11px] font-bold uppercase tracking-[0.16em]", toneStyles.eyebrow)}>{eyebrow}</p>
               <AlertDialogTitle className="text-xl leading-tight">{title}</AlertDialogTitle>
               <AlertDialogDescription className="max-w-sm leading-5">{description}</AlertDialogDescription>
             </AlertDialogHeader>
@@ -107,7 +107,7 @@ export function ConfirmDialog({
               <div className="grid grid-cols-2 gap-2">
                 {details.map((detail) => (
                   <div key={detail.label} className="rounded-xl border border-border/70 bg-muted/25 px-3.5 py-3">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{detail.label}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{detail.label}</p>
                     <div className="mt-1 truncate text-sm font-semibold text-foreground">{detail.value}</div>
                   </div>
                 ))}

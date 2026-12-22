@@ -22,7 +22,12 @@ import { canReviewStudentConcern } from "@/features/students/confidential-care-p
 import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessWorkspace";
 import { PersonalDashboardLayout } from "@/components/layout/PersonalDashboardLayout";
 import { PersonalWorkspaceShortcuts } from "@/components/layout/PersonalWorkspaceShortcuts";
-import { PageHeader } from "@/components/common/PageHeader";
+import {
+  InteractiveAreaTrendCard,
+  InteractiveBarChartCard,
+  InteractiveDonutCard,
+  RadialProgressRing,
+} from "@/features/dashboard/ExecutiveBentoCharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useSchool } from "@/contexts/school-context";
@@ -475,7 +480,7 @@ export default function DashboardPage() {
 
     if (data.outstandingCount > 0 && academicYearId) {
       items.push({
-        title: `${data.outstandingCount} fee installments need attention`,
+        title: `${data.outstandingCount.toLocaleString("en-IN")} fee installments need attention`,
 
         description: `${formatCurrency(
           data.outstandingAmount,
@@ -635,39 +640,69 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4 pb-8 sm:space-y-5 sm:pb-10">
-      <PageHeader
-        title="School Command Center"
-        description={`${school.name ?? "School"} · ${data.academicYear?.name ?? (loading ? "Loading school overview" : "No active academic year")}${data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : ""}`}
-        action={
+      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#312E81] px-5 py-5 text-white shadow-[0_18px_42px_-20px_rgba(15,23,42,0.55)] sm:px-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-indigo-400/20 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-[-0.025em] text-white sm:text-2xl">
+                School Command Center
+              </h1>
+              {data.academicYear?.name ? (
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90 backdrop-blur-sm">
+                  {data.academicYear.name}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs font-medium text-slate-300 sm:text-sm">
+              {school.name ?? "School"}
+              {data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : loading ? " · Loading overview…" : ""}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            {canOpenConfidentialCare && (
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-xl border-border bg-card px-3 shadow-sm hover:bg-muted print:hidden"
+            {canReadAttendance && (
+              <Link
+                href={`/${school.slug}/attendance`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20"
               >
-                <Link prefetch={false} href={`/${school.slug}/students/care`}>
-                  <ShieldAlert className="size-4 text-indigo-600 dark:text-indigo-400" />
-                  Confidential care
-                </Link>
-              </Button>
+                <CalendarCheck className="size-3.5" aria-hidden="true" />
+                Attendance
+              </Link>
             )}
-            <Button
-              variant="outline"
-              size="sm"
+            {canReadFees && (
+              <Link
+                href={`/${school.slug}/fees/dashboard`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#1E1B4B] shadow-sm transition-colors hover:bg-indigo-50"
+              >
+                <IndianRupee className="size-3.5" aria-hidden="true" />
+                Fees
+              </Link>
+            )}
+            {canOpenConfidentialCare && (
+              <Link
+                prefetch={false}
+                href={`/${school.slug}/students/care`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20 print:hidden"
+              >
+                <ShieldAlert className="size-3.5" aria-hidden="true" />
+                Care
+              </Link>
+            )}
+            <button
+              type="button"
               onClick={() => void loadDashboard()}
               disabled={loading || refreshing}
-              className="h-9 rounded-xl border-border bg-card px-3 shadow-sm hover:bg-muted"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50"
             >
               <RefreshCw
-                className={refreshing ? "size-4 animate-spin" : "size-4"}
+                className={refreshing ? "size-3.5 animate-spin" : "size-3.5"}
+                aria-hidden="true"
               />
               Refresh
-            </Button>
+            </button>
           </div>
-        }
-      />
+        </div>
+      </header>
 
       <PersonalWorkspaceShortcuts />
       <ContactAccessWorkspace key={`contact-access:${dashboardCacheKey}`} />
@@ -699,174 +734,405 @@ export default function DashboardPage() {
       )}
 
       <PersonalDashboardLayout key={`dashboard-layout:${dashboardCacheKey}`} storageKey={`schooldb:dashboard-layout:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`} widgets={[
-{id:"overview",title:"School overview",wide:true,content:(<section aria-label="Executive overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <ExecutiveKpiTile
-          href={`/${school.slug}/students`}
-          icon={GraduationCap}
-          tone="indigo"
-          label="Students"
-          value={loading ? "—" : data.students.toLocaleString("en-IN")}
-          detail={canReadStaff ? `${data.teachers.toLocaleString("en-IN")} teachers · ${data.classes} classes` : `${data.classes} active classes`}
-        />
-        {canReadAttendance && (
-          <ExecutiveKpiTile
-            href={`/${school.slug}/attendance`}
-            icon={CalendarCheck}
-            tone="emerald"
-            label="Attendance Today"
-            value={loading || !hasTodayAttendance ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
-            detail={hasTodayAttendance
-              ? `${data.analyticsSettings.attendanceTarget}% target · ${attendance?.summary.absent ?? 0} absent`
-              : "No attendance marked today"}
-          />
-        )}
-        {canReadFees && (
-          <ExecutiveKpiTile
-            href={`/${school.slug}/fees/dashboard`}
-            icon={IndianRupee}
-            tone="violet"
-            label="Collected This Month"
-            value={fees ? formatCurrency(fees.collection.thisMonth) : "—"}
-            detail={
-              fees
-                ? data.analyticsSettings.monthlyCollectionTarget > 0
-                  ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of monthly target`
-                  : `${fees.collection.thisMonthPaymentCount.toLocaleString("en-IN")} payments`
-                : "Fee collection"
-            }
-          />
-        )}
-        {canReadFees ? (
-          <ExecutiveKpiTile
-            href={`/${school.slug}/fees/outstanding`}
-            icon={WalletCards}
-            tone="rose"
-            label="Outstanding Fees"
-            value={loading ? "—" : formatCurrency(totalOutstanding)}
-            detail={`${data.outstandingCount.toLocaleString("en-IN")} pending installments`}
-          />
-        ) : (
-          <ExecutiveKpiTile
-            href={`/${school.slug}/reports`}
-            icon={Activity}
-            tone="amber"
-            label="Pending Actions"
-            value={loading || error ? "—" : actionItems.filter((item) => item.tone !== "success").length.toString()}
-            detail={data.academicYear?.name ?? "Active session"}
-          />
-        )}
-      </section>)},
-...(canReadAttendance?[{id:"attendance",title:"Attendance",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5">
+{id:"overview",title:"School overview",wide:true,content:(() => {
+        const recentMarkedSessions = attendance?.recentSessions
+          ? [...attendance.recentSessions]
+              .filter((session) => session.totalStudents > 0)
+              .reverse()
+          : [];
+        const attendancePoints = recentMarkedSessions.slice(-10).map((session) => {
+          const pct = Math.round((session.present / session.totalStudents) * 100);
+          return {
+            label: formatDate(session.attendanceDate),
+            sublabel: `${session.className}-${session.sectionName}`,
+            value: pct,
+            displayValue: `${pct}%`,
+          };
+        });
+        const lastMarkedPct = attendancePoints.length
+          ? attendancePoints[attendancePoints.length - 1].value
+          : null;
+        const displayedAttendancePct = hasTodayAttendance
+          ? (attendance?.summary.attendancePercentage ?? 0)
+          : lastMarkedPct;
+
+        const paymentPoints = fees?.recentPayments
+          ? [...fees.recentPayments]
+              .reverse()
+              .slice(-10)
+              .map((payment) => ({
+                label: formatDate(payment.paymentDate),
+                sublabel: payment.studentEnrollment.student.fullName,
+                value: Number(payment.amount) || 0,
+                displayValue: formatCurrency(payment.amount),
+              }))
+          : [];
+
+        const collectionDeltaPct = fees && fees.collection.previousMonth > 0
+          ? Math.round(((fees.collection.thisMonth - fees.collection.previousMonth) / fees.collection.previousMonth) * 100)
+          : null;
+
+        const donutSlices = fees
+          ? [
+              { id: "paid", label: "Paid", value: fees.summary.paidCount, color: "#059669" },
+              { id: "partial", label: "Partial", value: fees.summary.partialCount, color: "#D97706" },
+              { id: "pending", label: "Pending", value: fees.summary.pendingCount, color: "#C81E2B" },
+              { id: "waived", label: "Waived", value: fees.summary.waivedCount, color: "#64748B" },
+            ]
+          : [];
+
+        const revenueBars = fees
+          ? [
+              {
+                id: "prev",
+                label: "Last month",
+                value: fees.collection.previousMonth,
+                displayValue: formatCurrency(fees.collection.previousMonth),
+                color: "#64748B",
+                note: `${fees.collection.previousMonthPaymentCount.toLocaleString("en-IN")} payments`,
+              },
+              {
+                id: "curr",
+                label: "This month",
+                value: fees.collection.thisMonth,
+                displayValue: formatCurrency(fees.collection.thisMonth),
+                color: "#4338CA",
+                note: `${fees.collection.thisMonthPaymentCount.toLocaleString("en-IN")} payments`,
+              },
+              {
+                id: "exp",
+                label: "Expenses",
+                value: fees.collection.thisMonthExpenses,
+                displayValue: formatCurrency(fees.collection.thisMonthExpenses),
+                color: "#D97706",
+                note: `${fees.collection.thisMonthExpenseCount.toLocaleString("en-IN")} entries`,
+              },
+              ...(data.analyticsSettings.monthlyCollectionTarget > 0
+                ? [{
+                    id: "target",
+                    label: "Target",
+                    value: data.analyticsSettings.monthlyCollectionTarget,
+                    displayValue: formatCurrency(data.analyticsSettings.monthlyCollectionTarget),
+                    color: "#059669",
+                    note: `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% reached`,
+                  }]
+                : [{
+                    id: "today",
+                    label: "Today",
+                    value: fees.collection.today,
+                    displayValue: formatCurrency(fees.collection.today),
+                    color: "#059669",
+                    note: `${fees.collection.todayPaymentCount.toLocaleString("en-IN")} payments`,
+                  }]),
+            ]
+          : [];
+
+        const houseTotal = data.houses.reduce((sum, h) => sum + h._count.students, 0);
+
+        return (
+          <section aria-label="Executive bento overview" className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {canReadFees ? (
+                <InteractiveDonutCard
+                  className="lg:col-span-4"
+                  eyebrow="Fee Health"
+                  title="Installment status"
+                  centerValue={fees ? `${Math.round(fees.summary.collectionEfficiency)}%` : "—"}
+                  centerLabel="collected"
+                  slices={donutSlices}
+                  href={`/${school.slug}/fees/outstanding${data.academicYear?.id ? `?academicYearId=${encodeURIComponent(data.academicYear.id)}` : ""}`}
+                  ctaLabel="Collect"
+                />
+              ) : null}
+
+              {canReadFees ? (
+                <InteractiveBarChartCard
+                  className="lg:col-span-5"
+                  eyebrow="Cash Flow Pulse"
+                  title="Monthly comparison"
+                  deltaText={
+                    collectionDeltaPct !== null
+                      ? collectionDeltaPct >= 0
+                        ? `${collectionDeltaPct}% vs last mo`
+                        : `${Math.abs(collectionDeltaPct)}% lower`
+                      : undefined
+                  }
+                  deltaDirection={
+                    collectionDeltaPct === null ? "flat" : collectionDeltaPct >= 0 ? "up" : "down"
+                  }
+                  bars={revenueBars}
+                  href={`/${school.slug}/fees/dashboard`}
+                  ctaLabel="Ledger"
+                />
+              ) : null}
+
+              <section className={`premium-card flex min-w-0 flex-col justify-between divide-y divide-border/70 rounded-2xl ${canReadFees ? "lg:col-span-3" : "lg:col-span-12"}`}>
+                <div className="p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                      Enrollment
+                    </p>
+                    <Link
+                      href={`/${school.slug}/students`}
+                      className="text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+                    >
+                      Directory →
+                    </Link>
+                  </div>
+                  <p className="mt-1.5 text-3xl font-black tracking-[-0.03em] tabular-nums text-foreground">
+                    {loading ? "—" : data.students.toLocaleString("en-IN")}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {canReadStaff ? `${data.teachers.toLocaleString("en-IN")} teachers · ${data.classes} classes` : `${data.classes} active classes`}
+                  </p>
+                  {houseTotal > 0 ? (
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                        {data.houses.slice(0, 4).map((house, index) => (
+                          <div
+                            key={house.id}
+                            title={`${house.name}: ${house._count.students}`}
+                            style={{
+                              width: `${(house._count.students / houseTotal) * 100}%`,
+                              backgroundColor: resolveHouseAccent(house.name, house.color, index),
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                        {data.houses.slice(0, 4).map((house, index) => (
+                          <span key={house.id} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <span
+                              className="size-1.5 rounded-full"
+                              style={{ backgroundColor: resolveHouseAccent(house.name, house.color, index) }}
+                            />
+                            {house._count.students}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                {canReadAttendance ? (
+                  <div className="flex items-center justify-between gap-3 p-5">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                        {hasTodayAttendance ? "Today" : "Last Session"}
+                      </p>
+                      <p className="mt-1 text-base font-bold text-foreground">
+                        {hasTodayAttendance ? "Attendance live" : "Today pending"}
+                      </p>
+                      <Link
+                        href={`/${school.slug}/attendance`}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        {hasTodayAttendance ? "Open register" : "Mark now"}
+                        <ArrowRight className="size-3" aria-hidden="true" />
+                      </Link>
+                    </div>
+                    <RadialProgressRing
+                      value={displayedAttendancePct ?? 0}
+                      target={data.analyticsSettings.attendanceTarget}
+                      color={
+                        displayedAttendancePct !== null && displayedAttendancePct < data.analyticsSettings.attendanceTarget
+                          ? "#D97706"
+                          : "#059669"
+                      }
+                      size={68}
+                    />
+                  </div>
+                ) : null}
+              </section>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <InteractiveAreaTrendCard
+                className="lg:col-span-7"
+                eyebrow="Live Trends"
+                title="Performance & receipts over time"
+                tabs={[
+                  ...(canReadAttendance
+                    ? [{
+                        id: "attendance",
+                        label: "Attendance",
+                        color: "#4338CA",
+                        points: attendancePoints,
+                        emptyText: "Mark at least 2 class sessions to unlock the attendance trend chart.",
+                      }]
+                    : []),
+                  ...(canReadFees
+                    ? [{
+                        id: "payments",
+                        label: "Fee Receipts",
+                        color: "#059669",
+                        points: paymentPoints,
+                        emptyText: "Record at least 2 fee payments to unlock the receipts trend chart.",
+                      }]
+                    : []),
+                ]}
+              />
+
+              <Card className="premium-card flex flex-col overflow-hidden rounded-2xl bg-card lg:col-span-5">
+                <CardHeader className="border-b border-border/70 bg-card px-5 py-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-bold tracking-[0.14em] text-amber-600 uppercase dark:text-amber-400">
+                        Needs Attention
+                      </p>
+                      <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
+                        Action inbox
+                      </CardTitle>
+                    </div>
+                    <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300">
+                      {loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex-1 divide-y divide-border/60 overflow-y-auto p-2 max-h-[290px]">
+                  {loading ? (
+                    <p className="px-3 py-3 text-sm text-muted-foreground" role="status">Loading actions…</p>
+                  ) : error ? (
+                    <p className="px-3 py-3 text-sm text-muted-foreground">Actions unavailable. Refresh to retry.</p>
+                  ) : actionItems.map((item) => (
+                    <Link
+                      key={item.title}
+                      href={item.href}
+                      className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
+                    >
+                      <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                        item.tone === "danger" ? "bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25" :
+                        item.tone === "warning" ? "bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" :
+                        item.tone === "success" ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25" :
+                        "bg-primary/10 text-primary ring-1 ring-primary/15"
+                      }`}>
+                        {item.tone === "success" ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.description}</p>
+                      </div>
+                      <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                    </Link>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+        );
+      })()},
+...(canReadAttendance?[{id:"attendance",title:"Attendance",wide:true,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
+            <CardHeader className="border-b border-border/70 bg-card px-5 py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Attendance Today</p>
+                  <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">Attendance Today</p>
                   <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">Daily attendance position</CardTitle>
                 </div>
-                <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
+                <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-primary hover:bg-primary/[0.08] hover:text-primary">
                   <Link href={`/${school.slug}/attendance`}>Open <ArrowRight className="size-3.5" /></Link>
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-3.5 p-4 sm:p-5">
-              <div className="grid gap-3 sm:grid-cols-[152px_1fr] sm:items-stretch">
-                <div className="flex flex-col justify-between rounded-xl border border-indigo-200/70 bg-indigo-50/55 px-3.5 py-3 dark:border-indigo-400/20 dark:bg-indigo-500/10">
-                  <div>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-3xl font-black tracking-tight tabular-nums text-foreground">
-                        {loading || !hasTodayAttendance ? "—" : `${attendance?.summary.attendancePercentage ?? 0}%`}
+              {hasTodayAttendance ? (
+                <div className="grid gap-3 sm:grid-cols-[152px_1fr] sm:items-stretch">
+                  <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-muted/35 px-3.5 py-3">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
+                          {attendance?.summary.attendancePercentage ?? 0}%
+                        </p>
+                        <span className="rounded-md bg-card px-1.5 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-border/70">
+                          {data.analyticsSettings.attendanceTarget}% goal
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                        {attendance?.alerts.countingRule ?? "Present and late records count as attended"}
                       </p>
-                      <span className="rounded-md bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
-                        {data.analyticsSettings.attendanceTarget}% goal
-                      </span>
                     </div>
-                    <p className="mt-1 text-[10px] leading-3.5 text-muted-foreground">
-                      {attendance?.alerts.countingRule ?? "Present and late records count as attended"}
-                    </p>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border/80">
+                      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, attendance?.summary.attendancePercentage ?? 0)}%` }} />
+                    </div>
                   </div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-indigo-200/70 dark:bg-indigo-400/20">
-                    <div className="h-full rounded-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${Math.min(100, attendance?.summary.attendancePercentage ?? 0)}%` }} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <AttendanceCount label="Present" value={attendance?.summary.present ?? 0} tone="emerald" />
+                    <AttendanceCount label="Absent" value={attendance?.summary.absent ?? 0} tone="rose" />
+                    <AttendanceCount label="Late" value={attendance?.summary.late ?? 0} tone="amber" />
+                    <AttendanceCount label="Leave" value={attendance?.summary.leave ?? 0} tone="sky" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <AttendanceCount label="Present" value={attendance?.summary.present ?? 0} tone="emerald" />
-                  <AttendanceCount label="Absent" value={attendance?.summary.absent ?? 0} tone="rose" />
-                  <AttendanceCount label="Late" value={attendance?.summary.late ?? 0} tone="amber" />
-                  <AttendanceCount label="Leave" value={attendance?.summary.leave ?? 0} tone="sky" />
+              ) : (
+                <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/25 p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/15">
+                      <CalendarCheck className="size-4.5" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">
+                        Today&apos;s attendance hasn&apos;t been marked yet
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {incompleteSessions > 0
+                          ? `${incompleteSessions.toLocaleString("en-IN")} incomplete session${incompleteSessions === 1 ? "" : "s"} · Goal ${data.analyticsSettings.attendanceTarget}%`
+                          : `Goal ${data.analyticsSettings.attendanceTarget}% · Open register to start marking`}
+                      </p>
+                    </div>
+                  </div>
+                  <Button asChild size="sm" className="shrink-0">
+                    <Link href={`/${school.slug}/attendance`}>
+                      Mark now <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  </Button>
                 </div>
-              </div>
+              )}
 
               {attendance?.topClasses?.length ? (
-                <div className="border-t border-border/70 pt-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Top 3 classes today</p>
-                    <p className="text-[11px] text-muted-foreground">Highest attendance</p>
+                <div className={hasTodayAttendance ? "border-t border-border/70 pt-3.5" : "pt-1"}>
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground uppercase">Top 3 classes</p>
+                    <p className="text-[11px] text-muted-foreground">Highest attendance rate</p>
                   </div>
-                  <div className="grid gap-2 md:grid-cols-3">
+                  <div className="grid gap-2.5 md:grid-cols-3">
                     {attendance.topClasses.map((item, index) => (
-                      <div key={item.classId} className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/35 px-3 py-2">
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-[11px] font-black text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20">
-                          {index + 1}
+                      <div key={item.classId} className="rounded-xl border border-border/70 bg-muted/25 p-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary ring-1 ring-inset ring-primary/15">
+                            {index + 1}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-foreground">{item.className}</p>
+                            <p className="text-[11px] tabular-nums text-muted-foreground">{item.present}/{item.totalStudents} present</p>
+                          </div>
+                          <span className="shrink-0 text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            {item.attendancePercentage}%
+                          </span>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-semibold text-foreground">{item.className}</p>
-                          <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">{item.present}/{item.totalStudents} present</p>
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/80">
+                          <div
+                            className="h-full rounded-full bg-emerald-500 transition-all"
+                            style={{ width: `${Math.min(100, Math.max(0, item.attendancePercentage))}%` }}
+                          />
                         </div>
-                        <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          {item.attendancePercentage}%
-                        </span>
                       </div>
                     ))}
                   </div>
                 </div>
-              ) : <EmptyState text="No class attendance has been recorded for today yet." />}
+              ) : null}
             </CardContent>
           </Card>)}]:[]),
-{id:"inbox",title:"Action inbox",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-          <CardHeader className="border-b border-border/70 bg-card px-4 py-3.5 sm:px-5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-amber-600 uppercase dark:text-amber-400">Needs Attention</p>
-                <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">Action inbox</CardTitle>
-              </div>
-              <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300">
-                {loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent className="divide-y divide-border/60 p-2">
-            {loading ? <p className="px-3 py-3 text-sm text-muted-foreground" role="status">Loading actions…</p> : error ? <p className="px-3 py-3 text-sm text-muted-foreground">Actions unavailable. Refresh to retry.</p> : actionItems.map((item) => (
-              <Link key={item.title} href={item.href} className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60">
-                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
-                  item.tone === "danger" ? "bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25" :
-                  item.tone === "warning" ? "bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" :
-                  item.tone === "success" ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25" :
-                  "bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25"
-                }`}>
-                  {item.tone === "success" ? <CheckCircle2 className="size-3.5" /> : <CircleAlert className="size-3.5" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.description}</p>
-                </div>
-                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>)},
 ...(role !== "TEACHER" ? [{id:"priority-ops",title:"Priority operations review",wide:true,content:<UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}] : []),
 {id:"operations",title:"Quick operations",wide:true,content:(<section className="premium-card overflow-hidden rounded-2xl bg-card">
-        <div className="flex flex-col gap-3 bg-indigo-50/45 px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between dark:bg-indigo-400/5">
+        <div className="flex flex-col gap-3 border-b border-border/70 bg-card px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Today&apos;s Operations</p>
+            <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">Today&apos;s Operations</p>
             <h3 className="mt-0.5 text-base font-bold text-foreground">Move directly into the work</h3>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
-                <Button key={action.label} asChild variant="outline" size="sm" className="h-8 w-full justify-start rounded-xl border-border/80 bg-background text-xs font-medium transition-colors hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 sm:w-auto dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300">
-                  <Link href={action.href}><Icon className="size-3.5 text-indigo-600 dark:text-indigo-400" />{action.label}</Link>
+                <Button key={action.label} asChild variant="outline" size="sm" className="h-8 w-full justify-start rounded-xl border-border/80 bg-card text-xs font-medium shadow-[0_1px_2px_rgb(15_23_42/0.03)] transition-colors hover:border-primary/35 hover:bg-primary/[0.05] hover:text-primary sm:w-auto">
+                  <Link href={action.href}><Icon className="size-3.5 text-primary" />{action.label}</Link>
                 </Button>
               );
             })}
@@ -879,11 +1145,11 @@ export default function DashboardPage() {
           <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" tone="emerald" />
         </div>
       </section>)},
-...(canReadFees?[{id:"collections",title:"Fee collections",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
+...(canReadFees?[{id:"collections",title:"Fee collections",wide:false,content:(<Card className="premium-card flex h-full flex-col overflow-hidden rounded-2xl bg-card">
+            <CardHeader className="border-b border-border/80 bg-card px-4 py-3.5 sm:px-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
+                  <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
                     Fee position
                   </p>
                   <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
@@ -897,58 +1163,65 @@ export default function DashboardPage() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="space-y-2.5 p-4 sm:p-5">
-              <Metric
-                label="Collected today"
-                value={fees ? formatCurrency(fees.collection.today) : "—"}
-                hint={
-                  fees ? `${fees.collection.todayPaymentCount} payments` : "—"
-                }
-                tone="emerald"
-              />
-              <Metric
-                label="Collected this month"
-                value={fees ? formatCurrency(fees.collection.thisMonth) : "—"}
-                hint={
-                  fees
-                    ? data.analyticsSettings.monthlyCollectionTarget > 0
-                      ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of ${formatCurrency(data.analyticsSettings.monthlyCollectionTarget)} target`
-                      : `${fees.collection.thisMonthPaymentCount} payments`
-                    : "—"
-                }
-                tone="indigo"
-              />
-              <Metric
-                label="Outstanding"
-                value={fees ? formatCurrency(fees.summary.outstanding) : "—"}
-                hint={
-                  fees
-                    ? `${fees.summary.pendingCount.toLocaleString("en-IN")} pending installments`
-                    : "—"
-                }
-                tone="rose"
-              />
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <Metric
+                  label="Today"
+                  value={fees ? formatCurrency(fees.collection.today) : "—"}
+                  hint={fees ? `${fees.collection.todayPaymentCount} payments` : "—"}
+                  tone="emerald"
+                />
+                <Metric
+                  label="This month"
+                  value={fees ? formatCurrency(fees.collection.thisMonth) : "—"}
+                  hint={
+                    fees
+                      ? data.analyticsSettings.monthlyCollectionTarget > 0
+                        ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of target`
+                        : `${fees.collection.thisMonthPaymentCount} payments`
+                      : "—"
+                  }
+                  tone="indigo"
+                />
+                <Metric
+                  label="Outstanding"
+                  value={fees ? formatCurrency(fees.summary.outstanding) : "—"}
+                  hint={fees ? `${fees.summary.pendingCount.toLocaleString("en-IN")} pending` : "—"}
+                  tone="rose"
+                />
+              </div>
               {fees && (
-                <div className="pt-1">
-                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-muted-foreground">Academic year collection progress</span>
-                    <span className="font-semibold tabular-nums text-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-foreground">Academic year collection progress</span>
+                    <span className="font-bold tabular-nums text-foreground">
                       {formatCurrency(fees.summary.totalPaid)} / {formatCurrency(fees.summary.totalPayable)}
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-2 overflow-hidden rounded-full bg-border/80">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-all dark:bg-indigo-400"
+                      className="h-full rounded-full bg-primary transition-all"
                       style={{ width: `${Math.min(100, Math.max(0, fees.summary.collectionEfficiency))}%` }}
                     />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>
+                      Monthly expenses: <strong className="tabular-nums text-foreground">{formatCurrency(fees.collection.thisMonthExpenses)}</strong>
+                    </span>
+                    <span>
+                      Net cash flow:{" "}
+                      <strong className={`tabular-nums ${fees.collection.netCashFlow >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+                        {formatCurrency(fees.collection.netCashFlow)}
+                      </strong>
+                    </span>
                   </div>
                 </div>
               )}
             </CardContent>
-          </Card>)},{id:"receipts",title:"Recent fee receipts",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/45 px-4 py-3.5 sm:px-5 dark:border-emerald-500/15 dark:bg-emerald-500/5">
+          </Card>)},{id:"receipts",title:"Recent fee receipts",wide:false,content:(<Card className="premium-card flex h-full flex-col overflow-hidden rounded-2xl bg-card">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/80 bg-card px-4 py-3.5 sm:px-5">
               <div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-emerald-700 uppercase dark:text-emerald-300">
+                <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-400">
                   Recent activity
                 </p>
                 <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
@@ -964,36 +1237,40 @@ export default function DashboardPage() {
             <CardContent className="p-2 sm:p-3">
               {fees?.recentPayments?.length ? (
                 <div className="divide-y divide-border/60">
-                  {fees.recentPayments.slice(0, 5).map((payment) => (
-                    <div
-                      key={payment.id}
-                      className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-emerald-50/60 dark:hover:bg-emerald-500/8"
-                    >
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
-                        <IndianRupee className="size-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {payment.studentEnrollment.student.fullName}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {payment.studentEnrollment.class.name} -{" "}
-                          {payment.studentEnrollment.section.name} ·{" "}
-                          {formatDate(payment.paymentDate)}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-sm font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
-                          {formatCurrency(payment.amount)}
-                        </p>
-                        {payment.paymentMode && (
-                          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                            {payment.paymentMode}
+                  {fees.recentPayments.slice(0, 5).map((payment) => {
+                    const name = payment.studentEnrollment.student.fullName;
+                    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "S";
+                    return (
+                      <div
+                        key={payment.id}
+                        className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/50"
+                      >
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-300">
+                          {initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {name}
                           </p>
-                        )}
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {payment.studentEnrollment.class.name} -{" "}
+                            {payment.studentEnrollment.section.name} ·{" "}
+                            {formatDate(payment.paymentDate)}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            {formatCurrency(payment.amount)}
+                          </p>
+                          {payment.paymentMode && (
+                            <span className="mt-0.5 inline-flex rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              {payment.paymentMode}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="p-2">
@@ -1002,20 +1279,20 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>)}]:[]),
-...(isAdministrator?[{id:"birthdays",title:"Birthdays",wide:false,content:(data.birthdays.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-violet-100 bg-violet-50/55 px-4 py-3.5 sm:px-5 dark:border-violet-400/15 dark:bg-violet-400/5">
+...(isAdministrator?[{id:"birthdays",title:"Birthdays",wide:false,content:(data.birthdays.length>0?<Card className="premium-card flex h-full flex-col overflow-hidden rounded-2xl bg-card">
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/80 bg-card px-5 py-3.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15">
                       <Cake className="size-4" />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold tracking-[0.18em] text-violet-600 uppercase dark:text-violet-400">
+                      <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
                         Today
                       </p>
                       <CardTitle className="mt-0.5 text-base font-bold">Birthdays</CardTitle>
                     </div>
                   </div>
-                  <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-violet-600 hover:bg-violet-50 hover:text-violet-700 dark:text-violet-400 dark:hover:bg-violet-500/15">
+                  <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-primary hover:bg-primary/[0.08]">
                     <Link href={`/${school.slug}/birthdays`}>
                       View all <ArrowRight className="size-3.5" />
                     </Link>
@@ -1047,24 +1324,24 @@ export default function DashboardPage() {
                     );
                   })}
                 </CardContent>
-              </Card>:<div className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">No birthdays today.</div>)},{id:"houses",title:"House strength",wide:false,content:(data.houses.length>0?(() => {
+              </Card>:<div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">No birthdays today.</div>)},{id:"houses",title:"House strength",wide:false,content:(data.houses.length>0?(() => {
                 const totalHouseStudents = data.houses.reduce((sum, h) => sum + h._count.students, 0);
                 return (
-                  <Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
+                  <Card className="premium-card flex h-full flex-col overflow-hidden rounded-2xl bg-card">
+                    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/80 bg-card px-5 py-3.5">
                       <div>
-                        <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
+                        <p className="text-[11px] font-bold tracking-[0.14em] text-primary uppercase">
                           Student houses
                         </p>
                         <CardTitle className="mt-0.5 text-base font-bold">House strength</CardTitle>
                       </div>
-                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
+                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-primary hover:bg-primary/[0.08]">
                         <Link href={`/${school.slug}/student-houses`}>
                           Manage <ArrowRight className="size-3.5" />
                         </Link>
                       </Button>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-2.5 p-4 sm:p-5">
+                    <CardContent className="grid flex-1 grid-cols-2 gap-3 p-4 sm:p-5">
                       {data.houses.slice(0, 4).map((house, idx) => {
                         const share = totalHouseStudents > 0 ? Math.round((house._count.students / totalHouseStudents) * 100) : 0;
                         const accent = resolveHouseAccent(house.name, house.color, idx);
@@ -1072,11 +1349,7 @@ export default function DashboardPage() {
                           <Link
                             key={house.id}
                             href={`/${school.slug}/student-houses?houseId=${encodeURIComponent(house.id)}`}
-                            className="group rounded-xl border p-3.5 transition-[border-color,box-shadow] hover:shadow-sm"
-                            style={{
-                              borderColor: `color-mix(in srgb, ${accent} 24%, var(--border))`,
-                              backgroundColor: `color-mix(in srgb, ${accent} 6%, var(--card))`,
-                            }}
+                            className="group flex flex-col justify-between rounded-xl border border-border/80 bg-muted/25 p-3.5 transition-[border-color,background-color,box-shadow] hover:border-primary/30 hover:bg-card hover:shadow-sm"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2">
@@ -1085,14 +1358,14 @@ export default function DashboardPage() {
                                   {house.name}
                                 </p>
                               </div>
-                              <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">
+                              <span className="rounded-md bg-card px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground ring-1 ring-border/70">
                                 {share}%
                               </span>
                             </div>
-                            <p className="mt-2 text-2xl font-black tracking-tight tabular-nums text-foreground">
+                            <p className="mt-2.5 text-2xl font-black tracking-tight tabular-nums text-foreground">
                               {house._count.students.toLocaleString("en-IN")}
                             </p>
-                            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-border/80">
                               <div
                                 className="h-full rounded-full transition-all"
                                 style={{ width: `${Math.min(100, share)}%`, backgroundColor: accent }}
@@ -1104,7 +1377,7 @@ export default function DashboardPage() {
                     </CardContent>
                   </Card>
                 );
-              })():<div className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">No houses available.</div>)}]:[])
+              })():<div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">No houses available.</div>)}]:[])
       ]} />
     </div>
   );
@@ -1122,47 +1395,6 @@ function resolveHouseAccent(name: string, color: string | null, index: number) {
   if (normalized.includes("emerald") || normalized.includes("green")) return "#059669";
   if (normalized.includes("topaz") || normalized.includes("yellow") || normalized.includes("gold")) return "#d97706";
   return HOUSE_FALLBACK_COLORS[index % HOUSE_FALLBACK_COLORS.length];
-}
-
-function ExecutiveKpiTile({
-  href,
-  icon: Icon,
-  tone,
-  label,
-  value,
-  detail,
-}: {
-  href: string;
-  icon: typeof GraduationCap;
-  tone: "indigo" | "emerald" | "violet" | "rose" | "amber";
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  const toneStyles = {
-    indigo: "bg-primary/10 text-primary ring-primary/15",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25",
-    violet: "bg-primary/10 text-primary ring-primary/15",
-    rose: "bg-rose-50 text-rose-600 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25",
-    amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25",
-  }[tone];
-
-  return (
-    <Link
-      href={href}
-      className="group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-colors hover:border-primary/35 hover:bg-primary/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-    >
-      <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${toneStyles}`}>
-        <Icon className="size-4.5" strokeWidth={2} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">{label}</p>
-        <p className="mt-0.5 truncate text-xl font-bold tracking-tight tabular-nums text-foreground">{value}</p>
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{detail}</p>
-      </div>
-      <ArrowRight className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-    </Link>
-  );
 }
 
 function AttendanceCount({
@@ -1205,14 +1437,14 @@ function OperationMetric({
   tone: "indigo" | "amber" | "rose" | "emerald";
 }) {
   const colors = {
-    indigo: "border-indigo-100 bg-indigo-50/45 text-indigo-600 dark:border-indigo-400/15 dark:bg-indigo-400/7 dark:text-indigo-300",
-    amber: "border-amber-100 bg-amber-50/50 text-amber-600 dark:border-amber-400/15 dark:bg-amber-400/7 dark:text-amber-300",
-    rose: "border-rose-100 bg-rose-50/50 text-rose-600 dark:border-rose-400/15 dark:bg-rose-400/7 dark:text-rose-300",
-    emerald: "border-emerald-100 bg-emerald-50/50 text-emerald-600 dark:border-emerald-400/15 dark:bg-emerald-400/7 dark:text-emerald-300",
+    indigo: "border-t-primary text-primary",
+    amber: "border-t-amber-500 text-amber-600 dark:text-amber-400",
+    rose: "border-t-rose-500 text-rose-600 dark:text-rose-400",
+    emerald: "border-t-emerald-500 text-emerald-600 dark:text-emerald-400",
   }[tone];
-  const dots = { indigo: "bg-indigo-500", amber: "bg-amber-500", rose: "bg-rose-500", emerald: "bg-emerald-500" }[tone];
+  const dots = { indigo: "bg-primary", amber: "bg-amber-500", rose: "bg-rose-500", emerald: "bg-emerald-500" }[tone];
   return (
-    <div className={`border-t-2 px-4 py-3.5 sm:px-5 ${colors}`}>
+    <div className={`border-t-2 bg-card px-4 py-3.5 sm:px-5 ${colors}`}>
       <div className="flex items-center gap-2">
         <span className={`size-2 shrink-0 rounded-full ${dots}`} />
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
@@ -1238,21 +1470,22 @@ function Metric({
   hint: string;
   tone: "emerald" | "indigo" | "rose";
 }) {
-  const accent = {
-    emerald: "border-l-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10",
-    indigo: "border-l-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10",
-    rose: "border-l-rose-500 bg-rose-50/70 dark:bg-rose-500/10",
+  const dot = {
+    emerald: "bg-emerald-500",
+    indigo: "bg-primary",
+    rose: "bg-rose-500",
   }[tone];
 
   return (
-    <div className={`flex items-center justify-between gap-4 rounded-xl border border-border/75 border-l-4 px-3.5 py-3 ${accent}`}>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-foreground">{label}</p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
-      </div>
-      <p className="shrink-0 text-lg font-black tracking-tight tabular-nums text-foreground">
+    <div className="min-w-0 rounded-xl border border-border/80 bg-muted/30 px-3.5 py-3">
+      <p className="flex items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+        {label}
+      </p>
+      <p className="mt-1.5 truncate text-lg font-bold tracking-tight tabular-nums text-foreground">
         {value}
       </p>
+      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</p>
     </div>
   );
 }

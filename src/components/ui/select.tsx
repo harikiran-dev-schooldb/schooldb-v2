@@ -45,7 +45,7 @@ function SelectTrigger({
       {children}
 
       <SelectPrimitive.Icon asChild>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200" />
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -100,8 +100,8 @@ function SelectContent({
         position={position}
         className={cn(
           "relative z-50 max-h-80 min-w-[8rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl",
-          "border border-border/70 bg-popover text-popover-foreground",
-          "shadow-lg",
+          "border border-border/80 bg-popover/95 text-popover-foreground backdrop-blur-xl",
+          "shadow-[0_20px_50px_-12px_rgb(15_23_42/0.18),0_4px_12px_-4px_rgb(15_23_42/0.06)] ring-1 ring-black/[0.03] dark:shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)] dark:ring-white/[0.06]",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -157,6 +157,7 @@ function SelectItem({
         "relative flex w-full cursor-default select-none items-center gap-2 rounded-lg py-2.5 pr-8 pl-2.5 min-h-11 sm:min-h-9",
         "text-sm font-medium outline-none transition-colors",
         "focus:bg-primary/[0.08] focus:text-primary",
+        "data-[state=checked]:font-semibold data-[state=checked]:text-primary",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}

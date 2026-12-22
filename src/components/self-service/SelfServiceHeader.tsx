@@ -36,7 +36,7 @@ export function SelfServiceHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg print:hidden">
+    <header className="sticky top-0 z-40 border-b border-border/80 bg-card/85 pt-[env(safe-area-inset-top)] shadow-[0_1px_2px_rgb(15_23_42/0.03)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/80 print:hidden">
       <div className="mx-auto flex min-h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-16 sm:px-5 lg:px-7 2xl:px-10">
         <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <SchoolLogo

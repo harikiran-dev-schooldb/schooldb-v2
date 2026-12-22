@@ -4,6 +4,7 @@ import {
   BookOpen,
   Building2,
   ChevronDown,
+  ChevronRight,
   LogOut,
   Menu,
   Repeat2,
@@ -27,20 +28,39 @@ import { navigation } from "@/lib/navigation";
 import { isRouteAllowed } from "@/lib/route-access";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
-function currentPageTitle(pathname: string, schoolSlug: string) {
+function currentPageContext(pathname: string, schoolSlug: string) {
   const route = pathname.replace(new RegExp(`^/${schoolSlug}/?`), "").replace(/\/$/, "");
   const matches = navigation.flatMap((item) =>
     item.children?.length
-      ? item.children.map((child) => ({ title: child.title, href: child.href }))
-      : [{ title: item.title, href: item.href }],
-  ).filter((entry): entry is { title: string; href: string } => Boolean(entry.href));
+      ? item.children.map((child) => ({ group: item.title, title: child.title, href: child.href }))
+      : [{ group: undefined as string | undefined, title: item.title, href: item.href }],
+  ).filter((entry): entry is { group: string | undefined; title: string; href: string } => Boolean(entry.href));
   const match = matches
     .filter(({ href }) => route === href || route.startsWith(`${href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
 
-  if (match) return match.title;
-  if (!route) return "Dashboard";
-  return route.split("/").at(-1)?.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "Workspace";
+  if (match) {
+    const rest = route.slice(match.href.length).replace(/^\//, "");
+    const segment = rest.split("/").at(-1);
+    const isReadableSegment =
+      Boolean(segment) &&
+      segment!.length <= 24 &&
+      !/\d/.test(segment!) &&
+      !/^[a-z0-9]{20,}$/i.test(segment!);
+    return {
+      group: match.group,
+      title: match.title,
+      detail: isReadableSegment
+        ? segment!.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+        : undefined,
+    };
+  }
+  if (!route) return { group: undefined, title: "Dashboard", detail: undefined };
+  return {
+    group: undefined,
+    title: route.split("/").at(-1)?.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "Workspace",
+    detail: undefined,
+  };
 }
 
 function formatRole(role: string) {
@@ -62,7 +82,8 @@ export function AppHeader({ onMenuClick }: Props) {
 
   const params = useParams<{ schoolSlug: string }>();
   const schoolSlug = params.schoolSlug;
-  const pageTitle = currentPageTitle(pathname, schoolSlug);
+  const pageContext = currentPageContext(pathname, schoolSlug);
+  const pageTitle = pageContext.title;
 
   const initials =
     `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` || "U";
@@ -72,7 +93,7 @@ export function AppHeader({ onMenuClick }: Props) {
   };
 
   return (
-    <header className="border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg">
+    <header className="border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] shadow-[0_1px_2px_rgb(15_23_42/0.03)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/85">
       <div className="mx-auto flex min-h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-16 sm:px-5 lg:px-7 2xl:px-10">
         {/* Workspace context */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -88,13 +109,26 @@ export function AppHeader({ onMenuClick }: Props) {
           </Button>
 
           <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary text-primary min-[420px]:flex">
+            <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-secondary text-primary shadow-[0_2px_8px_-2px_rgba(67,56,202,0.22)] ring-1 ring-inset ring-primary/10 min-[420px]:flex">
               <Building2 className="size-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-primary">{school.name}</p>
+              <div className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <span className="truncate text-primary">{school.name}</span>
+                {pageContext.group ? (
+                  <>
+                    <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground/60 sm:block" aria-hidden="true" />
+                    <span className="hidden truncate sm:block">{pageContext.group}</span>
+                  </>
+                ) : null}
+              </div>
               <p className="max-w-[46vw] truncate text-sm font-extrabold tracking-[-0.025em] text-foreground sm:max-w-[480px] sm:text-base">
                 {pageTitle}
+                {pageContext.detail && pageContext.detail.length <= 24 ? (
+                  <span className="ml-1.5 hidden text-xs font-medium text-muted-foreground lg:inline">
+                    / {pageContext.detail}
+                  </span>
+                ) : null}
               </p>
               <p className="hidden text-[11px] font-medium text-muted-foreground 2xl:block">{formatRole(role)} portal</p>
             </div>
@@ -118,6 +152,7 @@ export function AppHeader({ onMenuClick }: Props) {
               <Button
                 type="button"
                 variant="ghost"
+                aria-label={`Account menu for ${[user.firstName, user.lastName].filter(Boolean).join(" ") || "current user"}`}
                 className="h-auto gap-2 rounded-xl px-1.5 py-1.5 hover:bg-muted/70 hover:shadow-sm sm:gap-3 sm:px-2"
               >
                 <Avatar className="size-9 border border-border bg-muted">
@@ -147,7 +182,7 @@ export function AppHeader({ onMenuClick }: Props) {
             <DropdownMenuContent
               align="end"
               sideOffset={8}
-              className="w-56 rounded-2xl border-border/70 bg-background/95 p-2 shadow-xl backdrop-blur-xl"
+              className="w-60 rounded-2xl p-2"
             >
               {/* User information */}
               <div className="px-3 py-2">

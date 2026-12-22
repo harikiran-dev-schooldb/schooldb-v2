@@ -111,7 +111,7 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial }: P
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <label className="space-y-1.5 text-sm font-medium xl:col-span-1">
           Academic year
           <AcademicYearSelect
@@ -167,7 +167,7 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial }: P
         </label>
         <div className="flex items-end">
           <Button
-            className="w-full"
+            className="w-full whitespace-nowrap px-6 xl:w-auto"
             disabled={!academicYearId || !from || !to}
             onClick={applyFilters}
           >

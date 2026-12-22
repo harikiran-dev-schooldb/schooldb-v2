@@ -117,18 +117,18 @@ export function PublicAdmissionForm({
 
   if (applicationNo) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-center shadow-sm">
-        <CheckCircle2 className="mx-auto size-14 text-emerald-600" />
-        <h2 className="mt-5 text-2xl font-black text-slate-950">
+      <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-center shadow-sm dark:border-emerald-800/60 dark:bg-emerald-950/35">
+        <CheckCircle2 className="mx-auto size-14 text-emerald-600 dark:text-emerald-400" />
+        <h2 className="mt-5 text-2xl font-black text-foreground">
           Application submitted
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           Save this application number for future communication.
         </p>
-        <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-emerald-200 bg-white px-5 py-4 text-xl font-black tracking-wider text-emerald-700">
+        <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-emerald-200 bg-card px-5 py-4 text-xl font-black tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:text-emerald-300">
           {applicationNo}
         </div>
-        <p className="mt-5 text-xs text-slate-500">
+        <p className="mt-5 text-xs text-muted-foreground">
           The school will contact you on the registered parent or guardian
           mobile number.
         </p>
@@ -157,7 +157,7 @@ export function PublicAdmissionForm({
               }}
               required
             >
-              <SelectTrigger className="h-12 bg-white">
+              <SelectTrigger className="h-12 bg-card">
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent>
@@ -175,7 +175,7 @@ export function PublicAdmissionForm({
               onValueChange={setSectionId}
               disabled={!classId}
             >
-              <SelectTrigger className="h-12 bg-white">
+              <SelectTrigger className="h-12 bg-card">
                 <SelectValue placeholder="School may assign later" />
               </SelectTrigger>
               <SelectContent>
@@ -195,10 +195,10 @@ export function PublicAdmissionForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Student full name" required>
-            <Input name="studentName" required className="h-12 bg-white" />
+            <Input name="studentName" required className="h-12 bg-card" />
           </Field>
           <Field label="Date of birth" required>
-            <Input name="dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} required className="h-12 bg-white" />
+            <Input name="dob" type="date" value={dob} onChange={(event) => setDob(event.target.value)} required className="h-12 bg-card" />
             {exactAge && <p className="text-xs text-slate-600">Age: {exactAge.years}y {exactAge.months}m {exactAge.days}d · Eligible classes: {eligibleClasses.map(c=>c.name).join(", ") || "No matching configured rule"}</p>}
             {dob && classId && agePolicy && eligibility.status !== "UNCONFIGURED" && (
               <p role="status" className={eligibility.status === "ELIGIBLE" ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-rose-700"}>
@@ -209,7 +209,7 @@ export function PublicAdmissionForm({
           </Field>
           <Field label="Gender" required>
             <Select value={gender} onValueChange={setGender}>
-              <SelectTrigger className="h-12 bg-white">
+              <SelectTrigger className="h-12 bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -220,18 +220,18 @@ export function PublicAdmissionForm({
             </Select>
           </Field>
           <Field label="Previous school (optional)">
-            <Input name="previousSchool" className="h-12 bg-white" />
+            <Input name="previousSchool" className="h-12 bg-card" />
           </Field>
           <Field label="Aadhaar number (optional)">
             <Input
               name="studentAadhar"
               inputMode="numeric"
               maxLength={12}
-              className="h-12 bg-white"
+              className="h-12 bg-card"
             />
           </Field>
           <Field label="APAAR ID (optional)">
-            <Input name="apaarId" className="h-12 bg-white" />
+            <Input name="apaarId" className="h-12 bg-card" />
           </Field>
         </div>
       </FormSection>
@@ -241,7 +241,7 @@ export function PublicAdmissionForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Father name">
-            <Input name="fatherName" className="h-12 bg-white" />
+            <Input name="fatherName" className="h-12 bg-card" />
           </Field>
           <Field label="Father mobile">
             <Input
@@ -249,11 +249,11 @@ export function PublicAdmissionForm({
               type="tel"
               inputMode="numeric"
               maxLength={10}
-              className="h-12 bg-white"
+              className="h-12 bg-card"
             />
           </Field>
           <Field label="Mother name">
-            <Input name="motherName" className="h-12 bg-white" />
+            <Input name="motherName" className="h-12 bg-card" />
           </Field>
           <Field label="Mother mobile">
             <Input
@@ -261,11 +261,11 @@ export function PublicAdmissionForm({
               type="tel"
               inputMode="numeric"
               maxLength={10}
-              className="h-12 bg-white"
+              className="h-12 bg-card"
             />
           </Field>
           <Field label="Guardian name">
-            <Input name="guardianName" className="h-12 bg-white" />
+            <Input name="guardianName" className="h-12 bg-card" />
           </Field>
           <Field label="Guardian mobile">
             <Input
@@ -273,14 +273,14 @@ export function PublicAdmissionForm({
               type="tel"
               inputMode="numeric"
               maxLength={10}
-              className="h-12 bg-white"
+              className="h-12 bg-card"
             />
           </Field>
           <Field label="Guardian relationship">
-            <Input name="guardianRelation" className="h-12 bg-white" />
+            <Input name="guardianRelation" className="h-12 bg-card" />
           </Field>
           <Field label="Email (optional)">
-            <Input name="email" type="email" className="h-12 bg-white" />
+            <Input name="email" type="email" className="h-12 bg-card" />
           </Field>
         </div>
       </FormSection>
@@ -290,30 +290,30 @@ export function PublicAdmissionForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Address">
-            <Textarea name="address" className="min-h-24 bg-white" />
+            <Textarea name="address" className="min-h-24 bg-card" />
           </Field>
           <Field label="Medical conditions (optional)">
-            <Textarea name="medicalConditions" className="min-h-24 bg-white" />
+            <Textarea name="medicalConditions" className="min-h-24 bg-card" />
           </Field>
           <Field label="City">
-            <Input name="city" className="h-12 bg-white" />
+            <Input name="city" className="h-12 bg-card" />
           </Field>
           <Field label="District">
-            <Input name="district" className="h-12 bg-white" />
+            <Input name="district" className="h-12 bg-card" />
           </Field>
           <Field label="State">
-            <Input name="state" className="h-12 bg-white" />
+            <Input name="state" className="h-12 bg-card" />
           </Field>
           <Field label="PIN code">
             <Input
               name="pincode"
               inputMode="numeric"
               maxLength={6}
-              className="h-12 bg-white"
+              className="h-12 bg-card"
             />
           </Field>
         </div>
-        <label className="mt-5 flex items-center gap-3 rounded-xl border bg-white p-4 text-sm font-medium">
+        <label className="mt-5 flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-sm font-medium">
           <Checkbox
             checked={transportRequired}
             onCheckedChange={(value) => setTransportRequired(value === true)}
@@ -327,7 +327,7 @@ export function PublicAdmissionForm({
         tabIndex={-1}
         autoComplete="off"
       />
-      <label className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-6 text-slate-700">
+      <label className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-6 text-foreground dark:border-indigo-800/50 dark:bg-indigo-950/35">
         <Checkbox
           checked={applicationConsent}
           onCheckedChange={(value) => setApplicationConsent(value === true)}
@@ -337,7 +337,7 @@ export function PublicAdmissionForm({
           and reviewing them for this admission application. <strong>Required</strong>
         </span>
       </label>
-      <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+      <label className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
         <Checkbox
           checked={whatsappOptIn}
           onCheckedChange={(value) => setWhatsappOptIn(value === true)}
@@ -350,7 +350,7 @@ export function PublicAdmissionForm({
       {error && (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
           {error}
         </p>
@@ -389,9 +389,9 @@ function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
-      <h2 className="text-lg font-black text-slate-950">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+    <section className="rounded-3xl border border-border bg-muted/35 p-5 sm:p-6">
+      <h2 className="text-lg font-black text-foreground">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       <div className="mt-5">{children}</div>
     </section>
   );

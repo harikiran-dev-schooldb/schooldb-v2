@@ -50,11 +50,11 @@ export function DataGridPagination({
             onClick={() => onPageChange(page - 1)}
             className="h-9 w-full rounded-xl px-3 sm:w-auto"
           >
-            <ChevronLeft className="mr-1 size-4" />
+            <ChevronLeft className="mr-1 size-4" aria-hidden="true" />
             Previous
           </Button>
 
-          <span aria-current="page" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold tabular-nums text-primary">{page} / {totalPages}</span>
+          <span aria-current="page" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold tabular-nums text-primary ring-1 ring-inset ring-primary/15">{page} / {totalPages}</span>
           <Button
             type="button"
             variant="outline"
@@ -64,7 +64,7 @@ export function DataGridPagination({
             className="h-9 w-full rounded-xl px-3 sm:w-auto"
           >
             Next
-            <ChevronRight className="ml-1 size-4" />
+            <ChevronRight className="ml-1 size-4" aria-hidden="true" />
           </Button>
         </div>
       )}

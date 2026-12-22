@@ -124,9 +124,9 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
       className="premium-card overflow-hidden rounded-2xl bg-card"
       aria-label="Unified operations review"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-card px-5 py-3.5">
         <div>
-          <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
+          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
             Live Signals
           </p>
           <h2 className="mt-0.5 text-base font-bold text-foreground">
@@ -199,7 +199,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
 
             {current.data.financeAllowed &&
               (current.data.finance ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/55 px-3.5 py-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 border-l-[3px] border-l-emerald-500 bg-card px-4 py-3 shadow-[0_1px_2px_rgb(15_23_42/0.03)]">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
                       <IndianRupee className="size-3.5" />
@@ -230,7 +230,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
-                className="inline-flex rounded-xl border border-border/80 bg-muted/40 p-1"
+                className="inline-flex rounded-xl border border-border/80 bg-muted/70 p-0.5"
                 role="group"
                 aria-label="Review priority"
               >
@@ -238,9 +238,9 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                   type="button"
                   aria-pressed={filter === "all"}
                   onClick={() => changeFilter("all")}
-                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     filter === "all"
-                      ? "bg-indigo-600 text-white shadow-xs"
+                      ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -250,9 +250,9 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                   type="button"
                   aria-pressed={filter === "urgent"}
                   onClick={() => changeFilter("urgent")}
-                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     filter === "urgent"
-                      ? "bg-rose-600 text-white shadow-xs"
+                      ? "bg-card text-rose-700 shadow-sm ring-1 ring-rose-200/80 dark:text-rose-300 dark:ring-rose-500/30"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -276,13 +276,13 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                       key={s.key}
                       aria-haspopup="dialog"
                       onClick={() => setSelectedKey(s.key)}
-                      className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow] hover:shadow-sm ${isUrgent ? "border-rose-200/85 bg-rose-50/55 hover:border-rose-300 dark:border-rose-500/20 dark:bg-rose-500/8 dark:hover:border-rose-400/35" : "border-indigo-200/80 bg-indigo-50/45 hover:border-indigo-300 dark:border-indigo-400/20 dark:bg-indigo-400/7 dark:hover:border-indigo-400/35"}`}
+                      className={`group flex items-start gap-3 rounded-xl border border-border/80 border-l-[3px] bg-card p-3.5 text-left shadow-[0_1px_2px_rgb(15_23_42/0.03)] transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgb(15_23_42/0.2)] ${isUrgent ? "border-l-rose-500" : "border-l-primary"}`}
                     >
                       <span
                         className={
                           isUrgent
-                            ? "flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25"
-                            : "flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25"
+                            ? "flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-700 ring-1 ring-inset ring-rose-500/20 dark:text-rose-300"
+                            : "flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-inset ring-primary/15"
                         }
                       >
                         {isUrgent ? (
@@ -300,13 +300,13 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                             {s.label}
                           </h3>
                           <span
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-black tabular-nums ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 ring-inset ${
                               isUrgent
-                                ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-                                : "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200"
+                                ? "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-300"
+                                : "bg-primary/[0.08] text-primary ring-primary/15"
                             }`}
                           >
-                            {s.count ?? "—"}
+                            {s.count !== null ? s.count.toLocaleString("en-IN") : "—"}
                           </span>
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -389,18 +389,15 @@ function SummaryTile({
   tone: "emerald" | "amber" | "rose" | "slate";
 }) {
   const styles = {
-    emerald:
-      "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300",
-    amber:
-      "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/12 dark:text-amber-300",
-    rose: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/12 dark:text-rose-300",
-    slate:
-      "border-border/75 bg-muted/35 text-muted-foreground",
+    emerald: "border-l-emerald-500 text-emerald-700 dark:text-emerald-400",
+    amber: "border-l-amber-500 text-amber-700 dark:text-amber-400",
+    rose: "border-l-rose-500 text-rose-700 dark:text-rose-400",
+    slate: "border-l-slate-400 text-muted-foreground dark:border-l-slate-600",
   }[tone];
 
   return (
-    <div className={`rounded-xl border px-3.5 py-2.5 ${styles}`}>
-      <p className="text-[11px] font-semibold opacity-90">{label}</p>
+    <div className={`rounded-xl border border-border/80 border-l-[3px] bg-card px-3.5 py-3 shadow-[0_1px_2px_rgb(15_23_42/0.03)] ${styles}`}>
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-xl font-black tracking-tight tabular-nums text-foreground">
         {value.toLocaleString("en-IN")}
       </p>

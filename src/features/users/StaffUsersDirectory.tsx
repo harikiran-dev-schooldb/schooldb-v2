@@ -94,7 +94,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
               {account.isCurrentUser ? (
                 <Badge
                   variant="outline"
-                  className="border-indigo-200 bg-indigo-50 text-[10px] font-bold text-indigo-700"
+                  className="border-indigo-200 bg-indigo-50 text-[11px] font-bold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300"
                 >
                   You
                 </Badge>
@@ -400,15 +400,15 @@ function roleLabel(role: string) {
 function roleBadgeClass(role: string) {
   switch (role) {
     case "SUPER_ADMIN":
-      return "border-violet-200 bg-violet-50 font-semibold text-violet-700";
+      return "border-violet-200 bg-violet-50 font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
     case "SCHOOL_ADMIN":
-      return "border-indigo-200 bg-indigo-50 font-semibold text-indigo-700";
+      return "border-indigo-200 bg-indigo-50 font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300";
     case "TEACHER":
-      return "border-blue-200 bg-blue-50 font-semibold text-blue-700";
+      return "border-blue-200 bg-blue-50 font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300";
     case "ACCOUNTANT":
-      return "border-amber-200 bg-amber-50 font-semibold text-amber-700";
+      return "border-amber-200 bg-amber-50 font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";
     case "RECEPTIONIST":
-      return "border-slate-200 bg-slate-50 font-semibold text-slate-700";
+      return "border-slate-200 bg-slate-50 font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300";
     default:
       return "font-semibold";
   }

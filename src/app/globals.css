@@ -8,9 +8,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
-  --font-heading: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-heading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -71,7 +71,8 @@
      Application
      ------------------------------------------------------------------------ */
 
-  --background: #F1F4FA;
+  --background: #EAEEF5;
+  --background-soft: #F3F5F8;
   --foreground: #0F172A;
 
   /* ------------------------------------------------------------------------
@@ -88,27 +89,27 @@
      Brand
      ------------------------------------------------------------------------ */
 
-  --primary: #4F46E5;
+  --primary: #4338CA;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #EAEFFF;
+  --secondary: #EEF2FF;
   --secondary-foreground: #312E81;
 
-  --muted: #EDF1F8;
+  --muted: #F0F2F6;
   --muted-foreground: #475569;
 
-  --accent: #DFF5EF;
-  --accent-foreground: #086B58;
+  --accent: #ECFDF5;
+  --accent-foreground: #047857;
 
-  --destructive: #CF2D3A;
+  --destructive: #C81E2B;
 
   /* ------------------------------------------------------------------------
      Borders / Inputs
      ------------------------------------------------------------------------ */
 
-  --border: #DCE3EF;
-  --input: #C5CFE1;
-  --ring: #4F46E5;
+  --border: #E2E7F0;
+  --input: #CBD4E2;
+  --ring: #4338CA;
 
   /* ------------------------------------------------------------------------
      Charts
@@ -121,20 +122,20 @@
   --chart-5: oklch(0.68 0.17 65);
 
   /* ------------------------------------------------------------------------
-     LIGHT SIDEBAR
+     CRISP LIGHT SIDEBAR
      ------------------------------------------------------------------------ */
 
   --sidebar: #FFFFFF;
   --sidebar-foreground: #0F172A;
 
-  --sidebar-primary: #4F46E5;
+  --sidebar-primary: #4338CA;
   --sidebar-primary-foreground: #FFFFFF;
 
-  --sidebar-accent: #EAEFFF;
+  --sidebar-accent: #EEF2FF;
   --sidebar-accent-foreground: #312E81;
 
-  --sidebar-border: #DCE3EF;
-  --sidebar-ring: #4F46E5;
+  --sidebar-border: #E2E7F0;
+  --sidebar-ring: #4338CA;
 }
 
 /* ==========================================================================
@@ -379,21 +380,28 @@
   }
 
   .premium-card {
-    @apply rounded-2xl border border-border/70 bg-card;
+    @apply rounded-2xl border bg-card;
+    border-color: rgb(15 23 42 / 0.085);
     box-shadow: var(--workspace-panel-shadow,
-      0 3px 12px rgb(15 23 42 / 0.045),
-      0 1px 2px rgb(15 23 42 / 0.025));
+      0 1px 2px rgb(15 23 42 / 0.05),
+      0 10px 26px -14px rgb(15 23 42 / 0.14),
+      inset 0 1px 0 rgb(255 255 255 / 0.9));
+  }
+
+  .dark .premium-card {
+    border-color: var(--border);
   }
 
   .premium-card-hover {
-    @apply transition-all duration-200 ease-out;
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out;
   }
 
   .premium-card-hover:hover {
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
     box-shadow:
-      0 18px 45px rgb(15 23 42 / 0.08),
-      0 3px 8px rgb(15 23 42 / 0.035);
+      0 20px 44px -18px rgb(15 23 42 / 0.22),
+      0 6px 14px -6px rgb(15 23 42 / 0.08);
   }
 
   .glass-panel {
@@ -418,36 +426,56 @@
       --workspace-panel-radius: 1.25rem;
       --workspace-control-radius: 0.875rem;
       --workspace-table-heading: color-mix(in oklab, var(--background) 85%, var(--border));
-      --workspace-panel-shadow: 0 1px 2px rgb(15 23 42 / 0.045), 0 12px 30px -22px rgb(15 23 42 / 0.28);
+      --workspace-panel-shadow:
+        0 1px 2px rgb(15 23 42 / 0.04),
+        0 12px 32px -22px rgb(15 23 42 / 0.24),
+        inset 0 1px 0 rgb(255 255 255 / 0.75);
+      --workspace-overlay-shadow:
+        0 24px 64px -16px rgb(15 23 42 / 0.22),
+        0 4px 16px -4px rgb(15 23 42 / 0.08);
     }
 
     .schooldb-workspace .workspace-main {
-      background-image: linear-gradient(180deg, color-mix(in oklab, var(--secondary) 18%, var(--background)), var(--background) 20rem);
+      background-image:
+        radial-gradient(ellipse 90% 45% at 50% -12%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 62%),
+        linear-gradient(180deg, color-mix(in oklab, var(--secondary) 28%, var(--background)), var(--background) 24rem);
     }
 
     .dark .schooldb-workspace {
-      --workspace-panel-shadow: 0 5px 16px rgb(0 0 0 / 0.16);
+      --workspace-panel-shadow:
+        0 1px 2px rgb(0 0 0 / 0.28),
+        0 12px 28px -18px rgb(0 0 0 / 0.55),
+        inset 0 1px 0 rgb(255 255 255 / 0.04);
+      --workspace-overlay-shadow:
+        0 28px 72px -16px rgb(0 0 0 / 0.65),
+        0 0 0 1px rgb(255 255 255 / 0.04);
     }
 
     .schooldb-workspace .workspace-page-header {
-      @apply relative overflow-hidden border border-border bg-card px-4 py-4 sm:px-6 sm:py-5;
+      @apply relative overflow-hidden border bg-card px-5 py-4 sm:px-6 sm:py-5;
+      border-color: rgb(15 23 42 / 0.085);
       border-radius: var(--workspace-panel-radius);
-      background-image: linear-gradient(115deg, color-mix(in oklab, var(--secondary) 34%, var(--card)), var(--card) 72%);
+      background-image:
+        radial-gradient(circle at 96% 12%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 36%),
+        linear-gradient(125deg, color-mix(in oklab, var(--secondary) 48%, var(--card)), var(--card) 68%);
       box-shadow: var(--workspace-panel-shadow);
+    }
+
+    .dark .schooldb-workspace .workspace-page-header {
+      border-color: var(--border);
     }
 
     .schooldb-workspace .workspace-page-header::before {
       content: "";
       position: absolute;
-      inset: 1rem auto 1rem 0;
-      width: 3px;
-      border-radius: 0 999px 999px 0;
-      background: var(--primary);
-      opacity: 0.72;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--primary), #6366F1 60%, #8B5CF6);
     }
 
     .schooldb-workspace [data-slot="card"] > [data-slot="card-header"]:not(:last-child) {
-      border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+      border-bottom: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+      background-image: linear-gradient(180deg, color-mix(in oklab, var(--muted) 42%, var(--card)), var(--card));
       padding-bottom: 0.875rem;
     }
 

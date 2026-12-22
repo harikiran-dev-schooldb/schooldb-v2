@@ -103,7 +103,7 @@ function StudentCard({
                 {student.fullName || "Unnamed Student"}
               </p>
               {showDate && (
-                <Badge variant="outline" className="rounded-full border-indigo-100 bg-indigo-50/70 text-[10px] font-bold text-indigo-700">{birthdayDate(student)}</Badge>
+                <Badge variant="outline" className="rounded-full border-indigo-100 bg-indigo-50/70 text-[11px] font-bold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">{birthdayDate(student)}</Badge>
               )}
             </div>
 
@@ -118,7 +118,7 @@ function StudentCard({
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {student.whatsappOptIn ? (
-                <Badge variant="secondary" className="rounded-full bg-emerald-50 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-50">
+                <Badge variant="secondary" className="rounded-full bg-emerald-50 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/20">
                   <CheckCircle2 className="mr-1 size-3" />
                   WhatsApp enabled
                 </Badge>
@@ -140,7 +140,7 @@ function StudentCard({
                 event.stopPropagation();
                 onWish(student);
               }}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50 px-3 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             >
               {sending ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -240,7 +240,7 @@ export default function BirthdaysPage() {
               <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.birthdays.length}</p>
               <p className="mt-1 text-[11px] text-slate-500">Celebrating today</p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
               <Cake className="size-4.5" />
             </div>
           </CardContent>
@@ -253,7 +253,7 @@ export default function BirthdaysPage() {
               <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.next7.length}</p>
               <p className="mt-1 text-[11px] text-slate-500">Coming up soon</p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
               <Clock3 className="size-4.5" />
             </div>
           </CardContent>
@@ -266,7 +266,7 @@ export default function BirthdaysPage() {
               <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.thisMonth.length}</p>
               <p className="mt-1 text-xs text-slate-500">Monthly celebrations</p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
               <CalendarDays className="size-4.5" />
             </div>
           </CardContent>
@@ -282,7 +282,7 @@ export default function BirthdaysPage() {
         <>
           <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-100"><PartyPopper className="size-4" /></div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-100 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25"><PartyPopper className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-600">Celebrate Today</p>
               <h2 className="mt-0.5 text-lg font-bold text-slate-950">Today&apos;s Birthdays</h2>
               <p className="text-xs text-slate-500">Students celebrating today.</p></div>
@@ -314,7 +314,7 @@ export default function BirthdaysPage() {
 
           <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><Clock3 className="size-4" /></div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25"><Clock3 className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-600">Coming Up</p>
               <h2 className="mt-0.5 text-lg font-bold text-slate-950">This Week</h2>
               <p className="text-xs text-slate-500">Birthdays coming up in the next seven days.</p></div>
@@ -347,7 +347,7 @@ export default function BirthdaysPage() {
 
           <section className="premium-card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 md:px-7">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100"><Users className="size-4" /></div>
+              <div className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25"><Users className="size-4" /></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">Monthly View</p>
               <h2 className="mt-0.5 text-lg font-bold text-slate-950">This Month</h2>
               <p className="text-xs text-slate-500">All student birthdays in the current month.</p></div>

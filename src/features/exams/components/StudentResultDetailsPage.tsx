@@ -377,8 +377,8 @@ export function StudentResultDetailsPage({
             <div
               className={
                 isPass
-                  ? "rounded-2xl border border-emerald-200 bg-emerald-50 px-6 py-4 text-center"
-                  : "rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-center"
+                  ? "rounded-2xl border border-emerald-200 bg-emerald-50 px-6 py-4 text-center dark:border-emerald-500/30 dark:bg-emerald-500/15"
+                  : "rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-center dark:border-red-500/30 dark:bg-red-500/15"
               }
             >
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -437,8 +437,8 @@ export function StudentResultDetailsPage({
         <Card
           className={
             isPass
-              ? "border-emerald-200 bg-emerald-50 shadow-sm"
-              : "border-red-200 bg-red-50 shadow-sm"
+              ? "border-emerald-200 bg-emerald-50 shadow-sm dark:border-emerald-500/30 dark:bg-emerald-500/15"
+              : "border-red-200 bg-red-50 shadow-sm dark:border-red-500/30 dark:bg-red-500/15"
           }
         >
           <CardContent className="p-5">

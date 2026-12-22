@@ -63,16 +63,16 @@ function getPaymentModeLabel(mode: string) {
 function getStatusClasses(status: string) {
   switch (status) {
     case "SUCCESS":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300";
 
     case "VOID":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300";
 
     case "REFUNDED":
-      return "border-violet-200 bg-violet-50 text-violet-700";
+      return "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
 
     case "PENDING":
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";
 
     default:
       return "border-border bg-muted text-muted-foreground";
@@ -294,14 +294,14 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 rounded-lg text-destructive hover:bg-red-50 hover:text-destructive"
+                            className="h-8 rounded-lg text-destructive hover:bg-red-50 hover:text-destructive dark:hover:bg-red-500/15"
                             onClick={() => onVoid(payment)}
                           >
                             {payment.cashfree ? "Refund" : "Void"}
                           </Button>
                         )}
                         {payment.cashfree?.refundStatus === "PENDING" ? (
-                          <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+                          <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
                             Refund pending
                           </Badge>
                         ) : null}

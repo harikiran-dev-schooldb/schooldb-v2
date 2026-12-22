@@ -292,7 +292,7 @@ function StaffQrFlow({
         />
         <div className="flex flex-col items-center rounded-3xl border border-indigo-100 bg-gradient-to-b from-indigo-50/80 to-white p-6 text-center">
           {paid ? (
-            <span className="flex size-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+            <span className="flex size-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
               <CheckCircle2 className="size-8" />
             </span>
           ) : (
@@ -348,7 +348,7 @@ function StaffQrFlow({
         ) : null}
 
         {order.publicUrl.includes("localhost") ? (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
             A physical phone cannot reach localhost. For phone testing, set NEXT_PUBLIC_BASE_URL to a public HTTPS tunnel or deployed preview.
           </p>
         ) : null}
@@ -358,7 +358,7 @@ function StaffQrFlow({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/10">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-white"><CreditCard className="size-5" /></span>
           <div>

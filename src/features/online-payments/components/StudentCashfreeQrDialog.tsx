@@ -176,9 +176,9 @@ export function StudentCashfreeQrDialog({
         </DialogHeader>
 
         <div className="space-y-5">
-          <div className="flex flex-col items-center rounded-3xl border border-indigo-100 bg-indigo-50/50 p-5 text-center">
+          <div className="flex flex-col items-center rounded-3xl border border-indigo-100 bg-indigo-50/50 p-5 text-center dark:border-indigo-500/25 dark:bg-indigo-500/10">
             {paid ? (
-              <span className="flex size-52 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <span className="flex size-52 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <CheckCircle2 className="size-16" />
               </span>
             ) : (
@@ -195,7 +195,7 @@ export function StudentCashfreeQrDialog({
           </div>
 
           {paid ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-500/30 dark:bg-emerald-500/15">
               <p className="font-semibold text-emerald-900">Payment successful</p>
               <p className="mt-1 text-sm text-emerald-800">
                 The receipt and student ledger were updated automatically.

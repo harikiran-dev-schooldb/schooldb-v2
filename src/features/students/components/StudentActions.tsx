@@ -34,9 +34,9 @@ export function StudentActions({ studentId }: Props) {
 
         <DropdownMenuItem
           onClick={() => setEditOpen(true)}
-          className="group cursor-pointer rounded-lg px-3 py-2.5 font-medium focus:bg-blue-50 focus:text-blue-700"
+          className="group cursor-pointer rounded-lg px-3 py-2.5 font-medium focus:bg-blue-50 focus:text-blue-700 dark:focus:bg-blue-500/15 dark:focus:text-blue-300"
         >
-          <div className="mr-3 flex size-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition-transform group-hover:scale-105">
+          <div className="mr-3 flex size-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition-transform group-hover:scale-105 dark:bg-blue-500/15 dark:text-blue-300">
             <Pencil className="size-3.5" />
           </div>
           <span>Edit Student</span>
@@ -44,9 +44,9 @@ export function StudentActions({ studentId }: Props) {
 
         <DropdownMenuItem
           onClick={() => setStatusOpen(true)}
-          className="group cursor-pointer rounded-lg px-3 py-2.5 font-medium focus:bg-amber-50 focus:text-amber-700"
+          className="group cursor-pointer rounded-lg px-3 py-2.5 font-medium focus:bg-amber-50 focus:text-amber-700 dark:focus:bg-amber-500/15 dark:focus:text-amber-300"
         >
-          <div className="mr-3 flex size-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600 transition-transform group-hover:scale-105">
+          <div className="mr-3 flex size-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600 transition-transform group-hover:scale-105 dark:bg-amber-500/15 dark:text-amber-300">
             <RefreshCw className="size-3.5 transition-transform duration-300 group-hover:rotate-180" />
           </div>
           <span>Change Status</span>

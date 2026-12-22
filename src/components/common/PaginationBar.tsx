@@ -84,9 +84,10 @@ export function PaginationBar({
               <button
                 key={size}
                 type="button"
+                aria-pressed={safePageSize === size}
                 onClick={() => onPageSizeChange(size)}
                 className={cn(
-                  "rounded-lg px-2 py-1 text-[11px] font-bold tabular-nums transition",
+                  "rounded-lg px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors",
                   safePageSize === size
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -144,7 +145,7 @@ export function PaginationBar({
                   href={buildHref(item)}
                   aria-current={item === safePage ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-8 min-w-8 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition",
+                    "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
                     item === safePage
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "border border-border bg-card text-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary",
@@ -159,7 +160,7 @@ export function PaginationBar({
                   onClick={() => onPageChange?.(item)}
                   aria-current={item === safePage ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-8 min-w-8 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition",
+                    "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
                     item === safePage
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "border border-border bg-card text-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary",

@@ -341,7 +341,7 @@ function TransportWorkspace({
                 >
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                      <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
                         <BusFront className="size-5" />
                       </div>
                       <Badge variant={vehicle.active ? "success" : "outline"}>
@@ -745,7 +745,7 @@ function TransportWorkspace({
 }
 
 function TransportReadOnly({ data }: { data: TransportDashboardData }) {
-  return <div className="space-y-6 p-4 sm:p-6"><div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm text-indigo-950"><p className="font-semibold">View-only transport access</p><p className="mt-1 text-indigo-800">You can review vehicles, routes and assignments. A transport manager is required to make changes.</p></div><div className="grid gap-4 md:grid-cols-3">{data.vehicles.map((vehicle) => <Card key={vehicle.id}><CardHeader><CardTitle>{vehicle.registrationNo}</CardTitle><CardDescription>{vehicle.name || vehicle.type}</CardDescription></CardHeader><CardContent className="text-sm text-muted-foreground">{vehicle.driverName} · {vehicle.capacity} seats</CardContent></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{data.routes.map((route) => <RouteCard key={route.id} route={route} />)}</div><Card><CardHeader><CardTitle>Student assignments</CardTitle><CardDescription>{data.assignments.length} active transport records</CardDescription></CardHeader><CardContent className="space-y-3">{data.assignments.map((assignment) => <div key={assignment.id} className="rounded-xl border p-3"><p className="font-semibold">{assignment.studentEnrollment.student.fullName || assignment.studentEnrollment.student.admissionNo}</p><p className="mt-1 text-xs text-muted-foreground">{assignment.route.code} · {assignment.studentEnrollment.class.name} {assignment.studentEnrollment.section.name}</p></div>)}</CardContent></Card></div>;
+  return <div className="space-y-6 p-4 sm:p-6"><div className="rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-4 text-sm text-indigo-950 dark:border-indigo-800/50 dark:bg-indigo-950/40 dark:text-indigo-100"><p className="font-semibold">View-only transport access</p><p className="mt-1 text-indigo-800 dark:text-indigo-200">You can review vehicles, routes and assignments. A transport manager is required to make changes.</p></div><div className="grid gap-4 md:grid-cols-3">{data.vehicles.map((vehicle) => <Card key={vehicle.id}><CardHeader><CardTitle>{vehicle.registrationNo}</CardTitle><CardDescription>{vehicle.name || vehicle.type}</CardDescription></CardHeader><CardContent className="text-sm text-muted-foreground">{vehicle.driverName} · {vehicle.capacity} seats</CardContent></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{data.routes.map((route) => <RouteCard key={route.id} route={route} />)}</div><Card><CardHeader><CardTitle>Student assignments</CardTitle><CardDescription>{data.assignments.length} active transport records</CardDescription></CardHeader><CardContent className="space-y-3">{data.assignments.map((assignment) => <div key={assignment.id} className="rounded-xl border p-3"><p className="font-semibold">{assignment.studentEnrollment.student.fullName || assignment.studentEnrollment.student.admissionNo}</p><p className="mt-1 text-xs text-muted-foreground">{assignment.route.code} · {assignment.studentEnrollment.class.name} {assignment.studentEnrollment.section.name}</p></div>)}</CardContent></Card></div>;
 }
 
 function Metric({
@@ -758,10 +758,10 @@ function Metric({
   label: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm">
-      <Icon className="size-5 text-indigo-600" />
-      <p className="mt-3 text-3xl font-black text-slate-950">{value}</p>
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
+    <div className="rounded-2xl border border-border/80 bg-card/85 p-4 shadow-sm backdrop-blur-sm">
+      <Icon className="size-5 text-primary" />
+      <p className="mt-3 text-3xl font-black text-foreground tabular-nums">{value}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -803,7 +803,7 @@ function Toggle({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border bg-slate-50/70 px-4 py-3">
+    <div className="flex items-center justify-between rounded-xl border bg-muted/40 px-4 py-3">
       <Label>{label}</Label>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
     </div>
@@ -838,7 +838,7 @@ function RouteCard({
     <Card className={!route.active ? "opacity-60" : ""}>
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300">
             <Route className="size-5" />
           </div>
           <div className="flex gap-2">
