@@ -186,7 +186,9 @@ export function ExamList({ schoolSlug, academicYearId, onCreate, onEdit, onDelet
             <h3 className="text-base font-semibold">No examinations for this academic year</h3>
 
             <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-              Select another academic year or create an examination to manage schedules, marks and results.
+              {onCreate
+                ? "Select another academic year or create an examination to manage schedules, marks and results."
+                : "Select another academic year to review available schedules and results."}
             </p>
           </div>
 
@@ -211,7 +213,7 @@ export function ExamList({ schoolSlug, academicYearId, onCreate, onEdit, onDelet
           </p>
 
           <p className="text-xs text-muted-foreground">
-            Manage your school&apos;s examination cycles.
+            {onCreate ? "Manage your school's examination cycles." : "Review examinations available to your role."}
           </p>
         </div>
 

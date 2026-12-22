@@ -13,7 +13,8 @@ import { hasModuleAccess } from "@/lib/staff-permissions";
 export default function ExamsPage() {
   const params = useParams<{ schoolSlug: string }>();
   const { membership } = useSchool();
-  const canManageExams = hasModuleAccess(membership, "LEARNING", "MANAGE");
+  const canManageExams = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)
+    && hasModuleAccess(membership, "LEARNING", "MANAGE");
 
   const schoolSlug = params.schoolSlug;
 
@@ -29,7 +30,9 @@ export default function ExamsPage() {
     <div className="space-y-8">
       <PageHeader
         title="Exams"
-        description="Plan examinations, schedules, marks and results."
+        description={canManageExams
+          ? "Plan examinations, schedules, marks and results."
+          : "Review examination schedules and enter permitted results."}
         action={canManageExams ? (
           <button
             type="button"

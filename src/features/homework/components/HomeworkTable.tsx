@@ -3,7 +3,9 @@
 import { CalendarDays, GraduationCap } from "lucide-react";
 
 import { ClearFiltersButton, CrudToolbar } from "@/components/common/crud";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
 
@@ -46,6 +48,7 @@ export function HomeworkTable({ className }: Props) {
   const {
     data,
     loading,
+    error,
     search,
     setSearch,
     syllabusId,
@@ -53,6 +56,11 @@ export function HomeworkTable({ className }: Props) {
     branchId,
     setBranchId,
     total,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    reload,
   } = useHomeworkTable();
 
   return (
@@ -66,7 +74,7 @@ export function HomeworkTable({ className }: Props) {
             </span>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review, edit, publish, or archive class assignments.
+            Review, edit, publish, or archive class assignments. Use search or filters to narrow the list.
           </p>
         </div>
 
@@ -102,18 +110,23 @@ export function HomeworkTable({ className }: Props) {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {loading ? (
           Array.from({ length: 3 }, (_, index) => (
             <div
               key={index}
-              className="h-44 animate-pulse rounded-2xl border bg-card"
+              className="h-32 animate-pulse rounded-2xl border bg-card"
             />
           ))
+        ) : error ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
+            <p className="text-sm text-muted-foreground">{error}</p>
+            <Button type="button" variant="outline" onClick={reload}>Try again</Button>
+          </div>
         ) : data.length === 0 ? (
           <div className="rounded-2xl border bg-card p-8 text-center text-muted-foreground">
-            {search
-              ? "No homework matches your search."
+            {search || syllabusId || branchId
+              ? "No homework matches these filters."
               : "No homework yet. Create your first assignment above."}
           </div>
         ) : (
@@ -123,10 +136,10 @@ export function HomeworkTable({ className }: Props) {
             return (
               <article
                 key={item.id}
-                className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
               >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 space-y-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">
                         <GraduationCap className="mr-1 size-3" />
@@ -139,10 +152,10 @@ export function HomeworkTable({ className }: Props) {
                     </div>
 
                     <div>
-                      <h3 className="break-words text-base font-bold sm:text-lg">
+                      <h3 className="break-words text-base font-bold">
                         {item.title}
                       </h3>
-                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/85">
+                      <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm leading-5 text-foreground/85" title={item.description || undefined}>
                         {item.description || "No additional instructions."}
                       </p>
                     </div>
@@ -151,7 +164,7 @@ export function HomeworkTable({ className }: Props) {
                   <HomeworkActions homeworkId={item.id} />
                 </div>
 
-                <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <CalendarDays className="size-3.5" />
                     <span>Assigned {formatDate(item.assignedDate)}</span>
@@ -170,6 +183,18 @@ export function HomeworkTable({ className }: Props) {
           })
         )}
       </div>
+      {!loading && !error && total > 0 && (
+        <PaginationBar
+          className="mt-5"
+          page={page}
+          pageSize={pageSize}
+          totalItems={total}
+          itemLabel="assignments"
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={[10, 20, 50]}
+        />
+      )}
     </section>
   );
 }

@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useSchool } from "@/contexts/school-context";
 
 import {
   AlertDialog,
@@ -87,6 +88,8 @@ function getStatusClass(status: string) {
 
 export function ExamDetailsPage({ schoolSlug, examId }: Props) {
   const router = useRouter();
+  const { membership } = useSchool();
+  const canManageExamSetup = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
   const [exam, setExam] = useState<Exam | null>(null);
   const [schedules, setSchedules] = useState<ExamSchedule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -380,10 +383,10 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Manage subjects, classes, dates and marks.
+              {canManageExamSetup ? "Manage subjects, classes, dates and marks." : "Review schedules and enter permitted marks."}
             </p>
           </div>
-          <Button
+          {canManageExamSetup && <Button
             variant="outline"
             size="sm"
             className="rounded-xl"
@@ -391,19 +394,19 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
           >
             <Plus className="mr-2 size-3.5" />
             Add Schedule
-          </Button>
+          </Button>}
         </div>
         {schedules.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <CalendarDays className="size-6 text-primary" />
             <h3 className="mt-4 font-semibold">No schedules yet</h3>
-            <Button
+            {canManageExamSetup && <Button
               className="mt-5 rounded-xl"
               onClick={() => setScheduleOpen(true)}
             >
               <Plus className="mr-2 size-4" />
               Add First Schedule
-            </Button>
+            </Button>}
           </div>
         ) : (
           <>
@@ -459,20 +462,20 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
                             <ClipboardPenLine className="mr-1.5 size-3.5" />
                             {schedule.assessmentType === "GRADE" ? "Grades" : "Marks"}
                           </Button>
-                          <Button
+                          {canManageExamSetup && <Button
                             variant="outline"
                             size="icon-sm"
                             onClick={() => handleEditSchedule(schedule)}
                           >
                             <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
+                          </Button>}
+                          {canManageExamSetup && <Button
                             variant="outline"
                             size="icon-sm"
                             onClick={() => handleDeleteSchedule(schedule)}
                           >
                             <Trash2 className="size-3.5" />
-                          </Button>
+                          </Button>}
                         </div>
                       </td>
                     </tr>
@@ -511,20 +514,20 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
                       <ClipboardPenLine className="mr-2 size-4" />
                       Enter {schedule.assessmentType === "GRADE" ? "Grades" : "Marks"}
                     </Button>
-                    <Button
+                    {canManageExamSetup && <Button
                       variant="outline"
                       size="icon"
                       onClick={() => handleEditSchedule(schedule)}
                     >
                       <Pencil className="size-4" />
-                    </Button>
-                    <Button
+                    </Button>}
+                    {canManageExamSetup && <Button
                       variant="outline"
                       size="icon"
                       onClick={() => handleDeleteSchedule(schedule)}
                     >
                       <Trash2 className="size-4" />
-                    </Button>
+                    </Button>}
                   </div>
                 </div>
               ))}
@@ -533,7 +536,7 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
         )}
       </Card>
 
-      <CreateExamScheduleDialog
+      {canManageExamSetup && <CreateExamScheduleDialog
         academicYearId={exam.academicYear.id}
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
@@ -542,8 +545,8 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
         startDate={exam.startDate}
         endDate={exam.endDate}
         onSuccess={() => void loadData()}
-      />
-      <EditExamScheduleDialog
+      />}
+      {canManageExamSetup && <EditExamScheduleDialog
         open={editScheduleOpen}
         onOpenChange={setEditScheduleOpen}
         examId={examId}
@@ -551,8 +554,8 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
         startDate={exam.startDate}
         endDate={exam.endDate}
         onSuccess={() => void loadData()}
-      />
-      <AlertDialog
+      />}
+      {canManageExamSetup && <AlertDialog
         open={deleteScheduleOpen}
         onOpenChange={(open) => {
           if (deleting) return;
@@ -581,7 +584,7 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog>}
     </div>
   );
 }

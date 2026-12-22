@@ -118,7 +118,7 @@ export default async function TeacherDashboardPage({
           },
           ...(teacher.feeAccess ? [{
             title: "Class Fee View",
-            description: "Review outstanding fees for your class (read only).",
+            description: "Review outstanding fees for your assigned classes (read only).",
             href: `/${schoolSlug}/fees/outstanding`,
             icon: CircleDollarSign,
           }] : []),

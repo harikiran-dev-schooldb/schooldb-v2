@@ -53,7 +53,9 @@ export default async function OutstandingFeesPage({
               Outstanding Fees
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review pending installments, collect payments, and follow up on dues.
+              {canManageFees
+                ? "Review pending installments, collect payments, and follow up on dues."
+                : "Review pending installments for your assigned classes and sections."}
             </p>
           </div>
         </div>

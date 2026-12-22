@@ -7,6 +7,7 @@ import {
 import { homeworkRepository } from "../repositories/homework.repository";
 import { classRepository } from "@/features/classes/repositories/class.repository";
 import { sectionRepository } from "@/features/sections/repositories/section.repository";
+import { homeworkListWhere } from "../homework-list-filter";
 
 async function validateHomeworkTarget(
   schoolId: string,
@@ -70,60 +71,7 @@ export const homeworkService = {
     const skip =
       (query.page - 1) * query.pageSize;
 
-    const where: Prisma.HomeworkWhereInput = {
-      schoolId,
-      ...(query.assignedFrom ? { assignedDate: { gte: new Date(`${query.assignedFrom}T00:00:00.000Z`) } } : {}),
-      ...(query.branchId || query.syllabusId
-        ? {
-            class: {
-              ...(query.branchId ? { branchId: query.branchId } : {}),
-              ...(query.syllabusId
-                ? { branch: { syllabusId: query.syllabusId } }
-                : {}),
-            },
-          }
-        : {}),
-
-      ...(query.teacherScope && {
-        OR: query.teacherScope.map((scope) => ({
-          classId: scope.classId,
-          OR: [{ sectionId: scope.sectionId }, { sectionId: null }],
-        })),
-      }),
-
-      ...(query.search && {
-        OR: [
-          {
-            title: {
-              contains: query.search,
-              mode: "insensitive",
-            },
-          },
-          {
-            description: {
-              contains: query.search,
-              mode: "insensitive",
-            },
-          },
-          {
-            class: {
-              name: {
-                contains: query.search,
-                mode: "insensitive",
-              },
-            },
-          },
-          {
-            section: {
-              name: {
-                contains: query.search,
-                mode: "insensitive",
-              },
-            },
-          },
-        ],
-      }),
-    };
+    const where = homeworkListWhere({ schoolId, ...query });
 
     const [data, total] =
       await Promise.all([

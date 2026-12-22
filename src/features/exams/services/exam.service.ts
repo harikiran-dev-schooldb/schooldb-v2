@@ -73,7 +73,17 @@ export const examService = {
 
         _count: {
           select: {
-            schedules: true,
+            schedules: teacherScope
+              ? {
+                  where: {
+                    schoolId,
+                    OR: teacherScope.map((item) => ({
+                      ...assignedExamScheduleFilter(item),
+                      exam: { academicYearId: item.academicYearId },
+                    })),
+                  },
+                }
+              : true,
           },
         },
       },
