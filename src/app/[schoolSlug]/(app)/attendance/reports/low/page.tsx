@@ -13,7 +13,7 @@ export default async function LowAttendancePage({ params }: Props) {
   await requireTenant();
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="min-w-0">
       <LowAttendanceReport schoolSlug={schoolSlug} />
     </div>
   );

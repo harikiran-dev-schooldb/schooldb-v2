@@ -486,7 +486,12 @@ export async function provisionTeacherLogin(
     externalId: `schooldb:${schoolId}:teacher:${teacher.id}`,
     displayName: teacher.fullName,
     phone,
-    email: teacher.email,
+    // A teacher can share contact details with another SchoolDB role. The
+    // verified SchoolDB account picker selects the role before issuing a
+    // Clerk ticket; Clerk identifiers must remain unique within an instance.
+    email: null,
+    clerkPhone: null,
+    phoneIdentifierMode: "SCHOOLDB_OTP",
     existingClerkUserId: teacher.clerkId,
   });
   await prisma.teacher.update({

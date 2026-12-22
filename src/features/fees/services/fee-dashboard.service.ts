@@ -188,6 +188,7 @@ export async function getFeeDashboard(
   }
 
   return {
+    academicYearId,
     summary: {
       totalAmount,
       totalRteWaiver,

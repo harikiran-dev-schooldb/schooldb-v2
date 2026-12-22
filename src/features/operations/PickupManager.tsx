@@ -121,7 +121,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
           </div>
         </header>
 
-        <div className="grid border-b border-border/70 bg-muted/30 sm:grid-cols-3">
+        <div className="grid grid-cols-3 border-b border-border/70 bg-muted/30">
           <SummaryItem
             icon={ShieldCheck}
             label="Active passes"
@@ -421,7 +421,7 @@ function SummaryItem({
   }[tone];
 
   return (
-    <div className="flex items-center gap-3 border-b border-slate-200/70 px-5 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-6">
+    <div className="flex min-w-0 flex-col items-start gap-1.5 border-r border-border/70 px-2.5 py-3 last:border-r-0 sm:flex-row sm:items-center sm:gap-3 sm:px-6">
       <span
         className={cn(
           "flex size-9 items-center justify-center rounded-xl ring-1",
@@ -431,8 +431,8 @@ function SummaryItem({
         <Icon className="size-4" />
       </span>
       <div>
-        <p className="text-lg font-black leading-none text-slate-950">{value}</p>
-        <p className="mt-1 text-xs font-medium text-slate-500">{label}</p>
+        <p className="text-base font-bold leading-none text-foreground sm:text-lg">{value}</p>
+        <p className="mt-1 text-[11px] leading-tight font-medium text-muted-foreground">{label}</p>
       </div>
     </div>
   );

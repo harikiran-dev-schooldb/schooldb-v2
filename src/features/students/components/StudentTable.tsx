@@ -177,8 +177,8 @@ export function StudentTable() {
   return (
     <div className="space-y-3.5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
+        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 sm:flex dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
             <UsersRound className="size-4" />
           </div>
           <div className="min-w-0">
@@ -194,8 +194,8 @@ export function StudentTable() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 sm:flex dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
             <UserRound className="size-4" />
           </div>
           <div className="min-w-0">
@@ -216,8 +216,8 @@ export function StudentTable() {
         </div>
 
         {summary?.attendance && (
-          <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
+          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 sm:flex dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
               <CalendarCheck2 className="size-4" />
             </div>
             <div className="min-w-0">
@@ -235,15 +235,15 @@ export function StudentTable() {
         )}
 
         {summary?.fees && (
-          <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/25">
+          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/70 sm:flex dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/25">
               <IndianRupee className="size-4" />
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
                 Fees Paid
               </p>
-              <p className="mt-0.5 truncate text-lg font-black tracking-tight tabular-nums text-foreground">
+              <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.paid)}
               </p>
               <p className="truncate text-[10px] text-muted-foreground">
@@ -254,15 +254,15 @@ export function StudentTable() {
         )}
 
         {summary?.fees && (
-          <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25">
+          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl border border-border/80 bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 sm:flex dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25">
               <WalletCards className="size-4" />
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
                 Outstanding
               </p>
-              <p className="mt-0.5 truncate text-lg font-black tracking-tight tabular-nums text-foreground">
+              <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.outstanding)}
               </p>
               <p className="truncate text-[10px] text-muted-foreground">

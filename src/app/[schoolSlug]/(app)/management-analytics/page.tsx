@@ -207,7 +207,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         overview={
           <>
             <section className="rounded-2xl border border-border/80 bg-card px-4 py-3.5 sm:px-5 sm:py-4 print:bg-white print:shadow-none">
-              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
                     Reporting scope
@@ -219,24 +219,6 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                     {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
                     {shortDate(report.scope.from)} – {shortDate(report.scope.to)}
                   </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <HeroMetric
-                    label="Students"
-                    value={report.students.total.toLocaleString("en-IN")}
-                  />
-                  <HeroMetric
-                    label="Attendance"
-                    value={`${report.attendance.percentage}%`}
-                  />
-                  <HeroMetric
-                    label="Collected"
-                    value={currency(report.fees.collected)}
-                  />
-                  <HeroMetric
-                    label="Exam average"
-                    value={`${report.academics.averagePercentage}%`}
-                  />
                 </div>
               </div>
             </section>
@@ -708,17 +690,6 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         <span>{membership.school.name}</span>
       </footer>
     </PageContainer>
-  );
-}
-
-function HeroMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-28 rounded-xl border border-border/80 bg-muted/30 px-3.5 py-2.5">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-0.5 text-base font-black tracking-tight tabular-nums text-foreground">{value}</p>
-    </div>
   );
 }
 

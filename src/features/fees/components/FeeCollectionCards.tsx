@@ -123,14 +123,14 @@ export function FeeCollectionCards({
   ];
 
   return (
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <section className="grid grid-cols-2 gap-3 xl:grid-cols-3">
       {cards.map((card) => {
         const Icon = card.icon;
 
         return (
           <div
             key={card.title}
-            className={`flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xs ring-1 ${card.ringClass}`}
+            className={`flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-border/70 bg-card px-3 py-3 shadow-xs ring-1 sm:flex-row sm:items-center sm:gap-3 sm:px-4 ${card.ringClass}`}
           >
             <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${card.iconClass}`}>
               <Icon className="size-4.5" />
@@ -139,10 +139,10 @@ export function FeeCollectionCards({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {card.title}
               </p>
-              <p className={`mt-1 text-xl font-bold tracking-tight tabular-nums ${card.valueClass}`}>
+              <p className={`mt-1 break-all text-[clamp(0.95rem,4vw,1.25rem)] leading-tight font-bold tracking-tight tabular-nums sm:break-normal sm:text-xl ${card.valueClass}`}>
                 {card.value}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
                 {card.description}
               </p>
             </div>

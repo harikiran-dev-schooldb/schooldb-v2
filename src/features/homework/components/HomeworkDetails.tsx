@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  ArrowLeft,
   CalendarDays,
   ClipboardList,
   GraduationCap,
@@ -15,6 +17,7 @@ import { HomeworkDetails as HomeworkDetailsType } from "../types";
 
 type Props = {
   homeworkId: string;
+  schoolSlug: string;
 };
 
 function formatDate(value: string | null | undefined) {
@@ -61,7 +64,7 @@ function getDueStatus(value: string | null | undefined) {
   };
 }
 
-export function HomeworkDetails({ homeworkId }: Props) {
+export function HomeworkDetails({ homeworkId, schoolSlug }: Props) {
   const [data, setData] = useState<HomeworkDetailsType | null>(null);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -119,7 +122,7 @@ export function HomeworkDetails({ homeworkId }: Props) {
 
   if (!data) {
     return (
-      <div className="rounded-xl border bg-card p-10 text-center">
+      <div className="rounded-2xl border border-border/70 bg-card p-10 text-center">
         <ClipboardList className="mx-auto size-10 text-muted-foreground" />
 
         <p className="mt-3 font-semibold">Homework not found</p>
@@ -127,6 +130,9 @@ export function HomeworkDetails({ homeworkId }: Props) {
         <p className="mt-1 text-sm text-muted-foreground">
           The homework may have been deleted or is no longer available.
         </p>
+        <Link href={`/${schoolSlug}/homework`} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Back to homework
+        </Link>
       </div>
     );
   }
@@ -156,6 +162,9 @@ export function HomeworkDetails({ homeworkId }: Props) {
       <div className="workspace-page-header rounded-2xl border bg-card p-6 shadow-sm">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
+            <Link href={`/${schoolSlug}/homework`} className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary">
+              <ArrowLeft className="size-3.5" aria-hidden="true" /> Homework
+            </Link>
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
               <ClipboardList className="size-4" />
               Homework Assignment

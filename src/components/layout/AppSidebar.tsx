@@ -279,7 +279,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/40 transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
+              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/55 shadow-[0_1px_2px_rgb(15_23_42_/_0.04)] transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
               collapsed ? "justify-center p-2" : "gap-2.5 p-2.5",
             )}
           >
@@ -382,7 +382,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
         <nav
           className={cn(
-            "flex-1 overscroll-contain overflow-y-auto py-4 sm:py-5",
+            "flex-1 overscroll-contain overflow-y-auto py-3 sm:py-4",
             "[scrollbar-width:thin]",
             "[scrollbar-color:rgba(100,116,139,0.15)_transparent]",
             collapsed ? "px-2" : "px-3",
@@ -519,7 +519,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                       )}
                     >
                       <div className="min-h-0 overflow-hidden">
-                        <div className="ml-[21px] border-l border-slate-200 pl-3 pt-1 dark:border-slate-800">
+                        <div className="ml-[21px] border-l border-sidebar-border pl-3 pt-1">
                           <div className="space-y-0.5">
                             {item.children!.map((child) => {
                               const href = `/${school.slug}/${child.href}`;
@@ -538,7 +538,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   onClick={handleNavigation}
                                   className={cn(
                                     "group relative flex items-center gap-2.5",
-                                    "rounded-lg px-3 py-2",
+                                    "rounded-lg px-3 py-2.5",
                                     "text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
                                     "transition-all duration-200",
                                     active

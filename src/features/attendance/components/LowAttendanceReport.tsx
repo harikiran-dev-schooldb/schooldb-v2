@@ -163,7 +163,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
   );
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
+    <div className="space-y-5 pb-10">
       {/* Header */}
       <div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">

@@ -207,7 +207,18 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
   return (
     <>
       {!selectedStudent ? (
-        <div className="w-full space-y-3"><div className="rounded-xl border bg-card p-3 text-sm"><p className="font-semibold">1. Find student · 2. Review dues · 3. Record payment</p><p className="mt-1 text-muted-foreground">Select the student before collecting. All receipts use the existing payment confirmation workflow.</p></div>
+        <div className="w-full space-y-3">
+          <div className="rounded-2xl border border-indigo-200/70 bg-indigo-50/50 p-3.5 sm:p-4 dark:border-indigo-400/20 dark:bg-indigo-400/8">
+            <ol className="grid gap-2 text-xs font-semibold text-indigo-900 sm:grid-cols-3 dark:text-indigo-200">
+              {["Find student", "Review dues", "Record payment"].map((step, index) => (
+                <li key={step} className="flex items-center gap-2">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-600 text-[11px] font-bold text-white dark:bg-indigo-400 dark:text-indigo-950">{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-2.5 text-xs leading-5 text-muted-foreground">Select a student to begin. Every receipt uses the existing payment confirmation workflow.</p>
+          </div>
           <StudentFeeSearch onSelectStudent={student=>void selectStudent(student)} />
         </div>
       ) : (

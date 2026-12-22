@@ -5,7 +5,7 @@ export default async function StudentAttendanceReportPage() {
   await requireTenant();
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="min-w-0">
       <StudentAttendanceReport />
     </div>
   );

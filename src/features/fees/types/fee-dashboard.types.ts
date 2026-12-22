@@ -1,4 +1,5 @@
 export type FeeDashboardData = {
+  academicYearId: string;
   summary: {
     totalAmount: number;
     totalRteWaiver: number;

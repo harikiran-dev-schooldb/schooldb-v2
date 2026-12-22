@@ -14,18 +14,15 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-dashed border-border bg-card/70 px-6 py-16 text-center shadow-sm backdrop-blur-sm sm:px-10 sm:py-20">
-      {/* Subtle background decoration */}
-      <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-80 -translate-x-1/2 rounded-full bg-primary/[0.04] blur-3xl" />
-
-      <div className="relative mx-auto flex max-w-md flex-col items-center">
+    <div className="rounded-2xl border border-dashed border-border bg-card/75 px-6 py-12 text-center shadow-sm sm:px-10 sm:py-14">
+      <div className="mx-auto flex max-w-md flex-col items-center">
         {icon && (
-          <div className="flex size-16 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.08] text-primary shadow-sm">
+          <div className="flex size-12 items-center justify-center rounded-xl border border-primary/10 bg-primary/[0.08] text-primary">
             {icon}
           </div>
         )}
 
-        <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground">
+        <h2 className="mt-4 text-lg font-bold tracking-tight text-foreground">
           {title}
         </h2>
 

@@ -228,17 +228,17 @@ export default function BirthdaysPage() {
         description={
           loading
             ? "Today's celebrations and upcoming student birthdays."
-            : `Today's celebrations and upcoming student birthdays · ${data.total} active students.`
+            : `Today's celebrations and upcoming student birthdays · ${data.birthdays.length} ${data.birthdays.length === 1 ? "birthday" : "birthdays"} today.`
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="premium-card">
           <CardContent className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Today</p>
               <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.birthdays.length}</p>
-              <p className="mt-1 text-xs text-slate-500">Celebrating today</p>
+              <p className="mt-1 text-[11px] text-slate-500">Celebrating today</p>
             </div>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
               <Cake className="size-4.5" />
@@ -251,7 +251,7 @@ export default function BirthdaysPage() {
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">This Week</p>
               <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{loading ? "—" : data.next7.length}</p>
-              <p className="mt-1 text-xs text-slate-500">Coming up soon</p>
+              <p className="mt-1 text-[11px] text-slate-500">Coming up soon</p>
             </div>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Clock3 className="size-4.5" />
@@ -259,7 +259,7 @@ export default function BirthdaysPage() {
           </CardContent>
         </Card>
 
-        <Card className="premium-card">
+        <Card className="premium-card col-span-2 sm:col-span-1">
           <CardContent className="flex items-center justify-between gap-3 p-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">This Month</p>

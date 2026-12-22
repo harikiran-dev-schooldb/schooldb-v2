@@ -8,11 +8,11 @@ type Props = {
 };
 
 export default async function HomeworkDetailsPage({ params }: Props) {
-  const { id } = await params;
+  const { id, schoolSlug } = await params;
 
   return (
-    <div className="container mx-auto py-6">
-      <HomeworkDetails homeworkId={id} />
+    <div className="min-w-0">
+      <HomeworkDetails homeworkId={id} schoolSlug={schoolSlug} />
     </div>
   );
 }

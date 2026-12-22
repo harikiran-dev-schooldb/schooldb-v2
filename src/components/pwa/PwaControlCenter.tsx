@@ -179,7 +179,7 @@ export function PwaControlCenter({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><BellRing className="size-5 text-primary" /> Notifications</CardTitle>

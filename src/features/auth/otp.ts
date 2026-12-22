@@ -171,6 +171,28 @@ export async function resolveEmailOtpAccounts(schoolId: string, email: string) {
     select: { id: true },
   });
 
+  // Managed teacher identities keep an internal Clerk email so a contact
+  // shared with an administrator can still reach both roles in SchoolDB.
+  const matchingTeachers = await prisma.teacher.findMany({
+    where: {
+      schoolId,
+      active: true,
+      clerkId: { not: null },
+      email: { equals: email, mode: "insensitive" },
+    },
+    select: { clerkId: true },
+  });
+  const teacherClerkIds = matchingTeachers.flatMap((teacher) => teacher.clerkId ? [teacher.clerkId] : []);
+  const teacherUsers = teacherClerkIds.length
+    ? await prisma.user.findMany({
+        where: {
+          clerkUserId: { in: teacherClerkIds },
+          memberships: { some: { schoolId, isActive: true, role: "TEACHER" } },
+        },
+        select: { id: true },
+      })
+    : [];
+
   const matchingStudents = await prisma.student.findMany({
     where: {
       schoolId,
@@ -224,6 +246,7 @@ export async function resolveEmailOtpAccounts(schoolId: string, email: string) {
   const candidateIds = [
     ...new Set([
       ...staffUsers.map((user) => user.id),
+      ...teacherUsers.map((user) => user.id),
       ...studentUsers.map((user) => user.id),
       ...parentLinks.map((link) => link.parentUserId),
     ]),

@@ -13,18 +13,21 @@ export default async function PwaSettingsPage({ params }: { params: Promise<{ sc
   const backHref = isSelfServiceRole(membership.role) ? `/${schoolSlug}/my` : `/${schoolSlug}`;
 
   return (
-    <PageContainer>
-      <div className="mb-3">
-        <Button asChild variant="ghost" size="sm"><Link href={backHref}><ArrowLeft className="size-4" /> Back</Link></Button>
+    <main className="schooldb-workspace min-h-screen bg-background px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px]">
+        <PageContainer>
+          <PageHeader
+            eyebrow="Device settings"
+            title="App & notification settings"
+            description="Notifications, app updates, sharing, and device diagnostics."
+            actions={<Button asChild variant="outline" size="sm"><Link href={backHref}><ArrowLeft className="size-4" /> Back to workspace</Link></Button>}
+          />
+          <PwaControlCenter
+            schoolSlug={schoolSlug}
+            canViewDeliveryReports={["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)}
+          />
+        </PageContainer>
       </div>
-      <PageHeader
-        title="App & notification settings"
-        description="Notifications, app updates, sharing, and device diagnostics."
-      />
-      <PwaControlCenter
-        schoolSlug={schoolSlug}
-        canViewDeliveryReports={["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role)}
-      />
-    </PageContainer>
+    </main>
   );
 }

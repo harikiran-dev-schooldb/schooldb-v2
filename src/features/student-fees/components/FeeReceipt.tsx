@@ -260,7 +260,7 @@ export function FeeReceipt({ paymentId }: Props) {
 
           <Button
             onClick={() => window.print()}
-            className="w-full rounded-xl bg-slate-950 px-5 shadow-lg shadow-slate-900/15 hover:bg-slate-800 sm:w-auto"
+            className="w-full rounded-xl bg-indigo-600 px-5 shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 sm:w-auto"
           >
             <Printer className="mr-2 size-4" />
             Print Receipt
@@ -273,22 +273,16 @@ export function FeeReceipt({ paymentId }: Props) {
           id="fee-receipt"
           className="theme-force-light mx-auto max-w-4xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl shadow-slate-200/50 print:max-w-none print:rounded-none print:border-0 print:shadow-none"
         >
-          {/* PREMIUM HEADER */}
-          <div className="relative overflow-hidden bg-slate-950 px-6 py-7 text-white md:px-10 md:py-9">
-            <div className="absolute inset-0 opacity-30">
-              <div className="absolute -right-16 -top-16 size-64 rounded-full bg-teal-400 blur-3xl" />
-              <div className="absolute -bottom-24 left-1/4 size-64 rounded-full bg-indigo-500 blur-3xl" />
-            </div>
-
-            <div className="relative flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+          <div className="border-b border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-teal-50/60 px-6 py-6 text-slate-900 md:px-10 md:py-8">
+            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               <div>
                 <div className="flex items-center gap-3">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
-                    <GraduationCap className="size-6 text-teal-300" />
+                  <div className="flex size-11 items-center justify-center rounded-2xl border border-indigo-100 bg-white text-indigo-600 shadow-sm">
+                    <GraduationCap className="size-6" />
                   </div>
 
                   <div>
-                    <p className="text-[9px] font-bold tracking-[0.2em] text-slate-400 uppercase">
+                    <p className="text-[9px] font-bold tracking-[0.2em] text-indigo-600 uppercase">
                       Official Fee Receipt
                     </p>
 
@@ -298,14 +292,14 @@ export function FeeReceipt({ paymentId }: Props) {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center gap-2 text-xs text-slate-300">
-                  <BadgeCheck className="size-4 text-emerald-400" />
+                <div className="mt-4 flex items-center gap-2 text-xs text-slate-600">
+                  <BadgeCheck className="size-4 text-emerald-600" />
                   Payment successfully recorded
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm md:min-w-[220px]">
-                <p className="text-[9px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+              <div className="rounded-2xl border border-indigo-100 bg-white/85 p-4 shadow-sm md:min-w-[220px]">
+                <p className="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">
                   Receipt Number
                 </p>
 
@@ -313,8 +307,8 @@ export function FeeReceipt({ paymentId }: Props) {
                   {payment.receiptNo}
                 </p>
 
-                <div className="mt-3 border-t border-white/10 pt-3">
-                  <p className="text-[9px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <p className="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">
                     Payment Date
                   </p>
 

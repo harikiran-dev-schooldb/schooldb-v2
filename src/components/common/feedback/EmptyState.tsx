@@ -16,8 +16,8 @@ export function EmptyState({
   icon,
 }: Props) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-primary/25 bg-card/55 py-14 text-center">
-      <div className="mb-4 rounded-2xl bg-primary/10 p-3 text-primary">{icon ?? <Inbox className="h-7 w-7" />}</div>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/75 px-6 py-12 text-center">
+      <div className="mb-4 rounded-xl bg-primary/10 p-3 text-primary">{icon ?? <Inbox className="size-5" />}</div>
 
       <h3 className="text-lg font-semibold">{title}</h3>
 

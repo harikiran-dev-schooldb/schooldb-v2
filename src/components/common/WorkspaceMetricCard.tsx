@@ -18,14 +18,14 @@ export function WorkspaceMetricCard({ icon: Icon, label, value, helper, tone = "
       <div className="min-w-0">
         <p className="text-xs font-semibold text-muted-foreground">{label}</p>
         <p className="mt-0.5 break-words text-xl font-bold leading-tight tracking-tight tabular-nums sm:text-2xl">{value}</p>
-        {helper != null && <div className="mt-1 truncate text-[11px] leading-4 text-muted-foreground">{helper}</div>}
+        {helper != null && <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted-foreground">{helper}</div>}
       </div>
     </article>;
   }
-  return <article className={cn("premium-card min-w-0 rounded-2xl p-4 transition-colors hover:border-primary/25 sm:p-5", className)}>
-    <div className={cn("grid size-10 place-items-center rounded-xl", tones[tone])}><Icon className="size-5" aria-hidden="true"/></div>
-    <p className="mt-4 text-xs font-semibold text-muted-foreground">{label}</p>
-    <p className="mt-1 break-words text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums">{value}</p>
-    {helper != null && <div className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</div>}
+  return <article className={cn("premium-card min-w-0 rounded-2xl p-4 transition-colors hover:border-primary/25", className)}>
+    <div className={cn("grid size-9 place-items-center rounded-xl", tones[tone])}><Icon className="size-4.5" aria-hidden="true"/></div>
+    <p className="mt-3 text-xs font-semibold text-muted-foreground">{label}</p>
+    <p className="mt-1 break-words text-2xl leading-tight font-bold tracking-tight tabular-nums">{value}</p>
+    {helper != null && <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-muted-foreground">{helper}</div>}
   </article>;
 }

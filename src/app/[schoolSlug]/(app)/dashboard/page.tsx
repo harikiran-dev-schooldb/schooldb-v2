@@ -637,7 +637,7 @@ export default function DashboardPage() {
     <div className="space-y-4 pb-8 sm:space-y-5 sm:pb-10">
       <PageHeader
         title="School Command Center"
-        description={`${school.name ?? "School"} · ${data.academicYear?.name ?? "No active academic year"}${data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : ""}`}
+        description={`${school.name ?? "School"} · ${data.academicYear?.name ?? (loading ? "Loading school overview" : "No active academic year")}${data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : ""}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {canOpenConfidentialCare && (
@@ -856,7 +856,7 @@ export default function DashboardPage() {
         </Card>)},
 ...(role !== "TEACHER" ? [{id:"priority-ops",title:"Priority operations review",wide:true,content:<UnifiedOperationsPanel key={dashboardCacheKey} schoolSlug={school.slug} />}] : []),
 {id:"operations",title:"Quick operations",wide:true,content:(<section className="premium-card overflow-hidden rounded-2xl bg-card">
-        <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 bg-indigo-50/45 px-4 py-3.5 sm:px-5 md:flex-row md:items-center md:justify-between dark:bg-indigo-400/5">
           <div>
             <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">Today&apos;s Operations</p>
             <h3 className="mt-0.5 text-base font-bold text-foreground">Move directly into the work</h3>
@@ -873,14 +873,14 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className={`grid divide-y divide-border/70 border-t border-border/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0 ${canReadFees ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-          <OperationMetric label="Attendance sessions" value={attendance ? attendance.recentSessions.length.toString() : "—"} hint={`${incompleteSessions} need marking`} dotClass="bg-indigo-500" />
-          <OperationMetric label="Low attendance" value={data.lowAttendanceCount.toLocaleString("en-IN")} hint={`Below ${attendance?.alerts.threshold ?? 75}%`} dotClass="bg-amber-500" />
-          {canReadFees && <OperationMetric label="Outstanding items" value={data.outstandingCount.toLocaleString("en-IN")} hint={formatCurrency(totalOutstanding)} dotClass="bg-rose-500" />}
-          <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" dotClass="bg-emerald-500" />
+          <OperationMetric label="Attendance sessions" value={attendance ? attendance.recentSessions.length.toString() : "—"} hint={`${incompleteSessions} need marking`} tone="indigo" />
+          <OperationMetric label="Low attendance" value={data.lowAttendanceCount.toLocaleString("en-IN")} hint={`Below ${attendance?.alerts.threshold ?? 75}%`} tone="amber" />
+          {canReadFees && <OperationMetric label="Outstanding items" value={data.outstandingCount.toLocaleString("en-IN")} hint={formatCurrency(totalOutstanding)} tone="rose" />}
+          <OperationMetric label="Classes" value={data.classes.toLocaleString("en-IN")} hint="Active structure" tone="emerald" />
         </div>
       </section>)},
 ...(canReadFees?[{id:"collections",title:"Fee collections",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="border-b border-border/70 px-4 py-3.5 sm:px-5">
+            <CardHeader className="border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
@@ -946,16 +946,16 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>)},{id:"receipts",title:"Recent fee receipts",wide:false,content:(<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/45 px-4 py-3.5 sm:px-5 dark:border-emerald-500/15 dark:bg-emerald-500/5">
               <div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
+                <p className="text-[10px] font-bold tracking-[0.18em] text-emerald-700 uppercase dark:text-emerald-300">
                   Recent activity
                 </p>
                 <CardTitle className="mt-0.5 text-base font-bold text-card-foreground">
                   Latest fee receipts
                 </CardTitle>
               </div>
-              <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-500/15">
+              <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-emerald-700 hover:bg-emerald-100/70 hover:text-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-500/15">
                 <Link href={`/${school.slug}/fees/dashboard`}>
                   Fee dashboard <ArrowRight className="size-3.5" />
                 </Link>
@@ -967,7 +967,7 @@ export default function DashboardPage() {
                   {fees.recentPayments.slice(0, 5).map((payment) => (
                     <div
                       key={payment.id}
-                      className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/50"
+                      className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-emerald-50/60 dark:hover:bg-emerald-500/8"
                     >
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
                         <IndianRupee className="size-3.5" />
@@ -983,7 +983,7 @@ export default function DashboardPage() {
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-bold tabular-nums text-foreground">
+                        <p className="text-sm font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
                           {formatCurrency(payment.amount)}
                         </p>
                         {payment.paymentMode && (
@@ -1003,7 +1003,7 @@ export default function DashboardPage() {
             </CardContent>
           </Card>)}]:[]),
 ...(isAdministrator?[{id:"birthdays",title:"Birthdays",wide:false,content:(data.birthdays.length>0?<Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+                <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-violet-100 bg-violet-50/55 px-4 py-3.5 sm:px-5 dark:border-violet-400/15 dark:bg-violet-400/5">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
                       <Cake className="size-4" />
@@ -1028,7 +1028,7 @@ export default function DashboardPage() {
                       <Link
                         key={student.id}
                         href={`/${school.slug}/students/${student.id}`}
-                        className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/60"
+                        className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-violet-50/70 dark:hover:bg-violet-500/8"
                       >
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-sm font-bold text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
                           {student.fullName?.charAt(0) || "S"}
@@ -1051,7 +1051,7 @@ export default function DashboardPage() {
                 const totalHouseStudents = data.houses.reduce((sum, h) => sum + h._count.students, 0);
                 return (
                   <Card className="premium-card overflow-hidden rounded-2xl bg-card">
-                    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+                    <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
                       <div>
                         <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
                           Student houses
@@ -1072,7 +1072,11 @@ export default function DashboardPage() {
                           <Link
                             key={house.id}
                             href={`/${school.slug}/student-houses?houseId=${encodeURIComponent(house.id)}`}
-                            className="group rounded-xl border border-border/70 bg-muted/20 p-3.5 transition-all hover:border-indigo-300/70 hover:bg-muted/45 dark:hover:border-indigo-400/30"
+                            className="group rounded-xl border p-3.5 transition-[border-color,box-shadow] hover:shadow-sm"
+                            style={{
+                              borderColor: `color-mix(in srgb, ${accent} 24%, var(--border))`,
+                              backgroundColor: `color-mix(in srgb, ${accent} 6%, var(--card))`,
+                            }}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2">
@@ -1193,17 +1197,24 @@ function OperationMetric({
   label,
   value,
   hint,
-  dotClass,
+  tone,
 }: {
   label: string;
   value: string;
   hint: string;
-  dotClass: string;
+  tone: "indigo" | "amber" | "rose" | "emerald";
 }) {
+  const colors = {
+    indigo: "border-indigo-100 bg-indigo-50/45 text-indigo-600 dark:border-indigo-400/15 dark:bg-indigo-400/7 dark:text-indigo-300",
+    amber: "border-amber-100 bg-amber-50/50 text-amber-600 dark:border-amber-400/15 dark:bg-amber-400/7 dark:text-amber-300",
+    rose: "border-rose-100 bg-rose-50/50 text-rose-600 dark:border-rose-400/15 dark:bg-rose-400/7 dark:text-rose-300",
+    emerald: "border-emerald-100 bg-emerald-50/50 text-emerald-600 dark:border-emerald-400/15 dark:bg-emerald-400/7 dark:text-emerald-300",
+  }[tone];
+  const dots = { indigo: "bg-indigo-500", amber: "bg-amber-500", rose: "bg-rose-500", emerald: "bg-emerald-500" }[tone];
   return (
-    <div className="px-4 py-3.5 sm:px-5">
+    <div className={`border-t-2 px-4 py-3.5 sm:px-5 ${colors}`}>
       <div className="flex items-center gap-2">
-        <span className={`size-2 shrink-0 rounded-full ${dotClass}`} />
+        <span className={`size-2 shrink-0 rounded-full ${dots}`} />
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
       </div>
       <p className="mt-1.5 text-xl font-black tracking-tight tabular-nums text-foreground">{value}</p>
@@ -1228,9 +1239,9 @@ function Metric({
   tone: "emerald" | "indigo" | "rose";
 }) {
   const accent = {
-    emerald: "border-l-emerald-500 bg-emerald-50/35 dark:bg-emerald-500/8",
-    indigo: "border-l-indigo-500 bg-indigo-50/35 dark:bg-indigo-500/8",
-    rose: "border-l-rose-500 bg-rose-50/35 dark:bg-rose-500/8",
+    emerald: "border-l-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10",
+    indigo: "border-l-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10",
+    rose: "border-l-rose-500 bg-rose-50/70 dark:bg-rose-500/10",
   }[tone];
 
   return (

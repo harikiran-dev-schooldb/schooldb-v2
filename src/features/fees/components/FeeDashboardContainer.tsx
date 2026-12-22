@@ -190,7 +190,7 @@ export function FeeDashboardContainer() {
   return (
     <div className="schooldb-page-enter space-y-6 pb-10">
       <FeeDashboardHeader
-        academicYearId={academicYearId}
+        academicYearId={academicYearId || data.academicYearId}
         onAcademicYearChange={setAcademicYearId}
       />
 

@@ -219,7 +219,7 @@ export const teacherService = {
     const emailChanged = teacherEmailNeedsRegistration(
       input.email,
       teacher.email,
-      linked ? staffEmailDisplay(linked).email : null,
+      linked ? staffEmailDisplay(linked).email || teacher.email : null,
     );
     if(actor && emailChanged && (!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role) || linked?.userId===actor.userId)) throw new ApiError(403,"Only another authorized administrator can change a login email.");
     if(actor && emailChanged) await assertStaffEmailAvailable(schoolId,input.email,linked?.id);

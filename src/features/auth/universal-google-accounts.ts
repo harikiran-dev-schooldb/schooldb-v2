@@ -17,6 +17,7 @@ export async function resolveUniversalGoogleAccounts(email: string) {
       { students: { some: { status: "ACTIVE", clerkId: { not: null }, OR: [
         { email: match }, { fatherEmail: match }, { motherEmail: match },
       ] } } },
+      { teachers: { some: { active: true, clerkId: { not: null }, email: match } } },
     ] },
     select: { id: true, slug: true, name: true, privacyPolicy: true },
     orderBy: { slug: "asc" },

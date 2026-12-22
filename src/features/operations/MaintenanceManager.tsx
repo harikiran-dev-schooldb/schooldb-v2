@@ -135,7 +135,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
           </div>
         </header>
 
-        <div className="grid border-b border-border/70 bg-muted/30 sm:grid-cols-4">
+        <div className="grid grid-cols-2 border-b border-border/70 bg-muted/30 sm:grid-cols-4">
           <SummaryItem icon={Wrench} label="Open tickets" value={open} tone="amber" />
           <SummaryItem
             icon={AlertOctagon}

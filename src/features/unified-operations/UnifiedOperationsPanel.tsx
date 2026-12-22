@@ -124,7 +124,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
       className="premium-card overflow-hidden rounded-2xl bg-card"
       aria-label="Unified operations review"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-indigo-50/45 px-4 py-3.5 sm:px-5 dark:border-indigo-400/15 dark:bg-indigo-400/5">
         <div>
           <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400">
             Live Signals
@@ -199,7 +199,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
 
             {current.data.financeAllowed &&
               (current.data.finance ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/75 bg-muted/30 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/55 px-3.5 py-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
                       <IndianRupee className="size-3.5" />
@@ -276,7 +276,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                       key={s.key}
                       aria-haspopup="dialog"
                       onClick={() => setSelectedKey(s.key)}
-                      className="group flex items-start gap-3 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition-all hover:border-indigo-300/70 hover:bg-muted/40 dark:hover:border-indigo-400/30"
+                      className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow] hover:shadow-sm ${isUrgent ? "border-rose-200/85 bg-rose-50/55 hover:border-rose-300 dark:border-rose-500/20 dark:bg-rose-500/8 dark:hover:border-rose-400/35" : "border-indigo-200/80 bg-indigo-50/45 hover:border-indigo-300 dark:border-indigo-400/20 dark:bg-indigo-400/7 dark:hover:border-indigo-400/35"}`}
                     >
                       <span
                         className={
@@ -303,7 +303,7 @@ export function UnifiedOperationsPanel({ schoolSlug }: { schoolSlug: string }) {
                             className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-black tabular-nums ${
                               isUrgent
                                 ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-                                : "bg-muted text-foreground"
+                                : "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200"
                             }`}
                           >
                             {s.count ?? "—"}
@@ -390,10 +390,10 @@ function SummaryTile({
 }) {
   const styles = {
     emerald:
-      "border-emerald-200/70 bg-emerald-50/50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300",
+      "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300",
     amber:
-      "border-amber-200/70 bg-amber-50/50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300",
-    rose: "border-rose-200/70 bg-rose-50/50 text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300",
+      "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/12 dark:text-amber-300",
+    rose: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/12 dark:text-rose-300",
     slate:
       "border-border/75 bg-muted/35 text-muted-foreground",
   }[tone];

@@ -23,11 +23,11 @@ const badgeVariants = cva(
           "border border-destructive/15 bg-destructive/10 text-destructive",
 
         success:
-          "border border-emerald-500/15 bg-emerald-500/10 text-emerald-700",
+          "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300",
 
-        warning: "border border-amber-500/15 bg-amber-500/10 text-amber-700",
+        warning: "border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300",
 
-        info: "border border-blue-500/15 bg-blue-500/10 text-blue-700",
+        info: "border border-blue-500/20 bg-blue-500/10 text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/15 dark:text-blue-300",
       },
     },
 

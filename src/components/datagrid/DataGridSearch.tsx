@@ -24,7 +24,7 @@ export function DataGridSearch({
         value={value ?? ""}
         placeholder={placeholder}
         onChange={(event) => onSearch?.(event.target.value)}
-        className="h-10 rounded-xl border-border/70 bg-background pl-10 pr-10 shadow-sm transition-all placeholder:text-muted-foreground/70 focus-visible:border-primary/40 focus-visible:ring-primary/15"
+        className="h-10 rounded-xl border-border/80 bg-card pl-10 pr-10 shadow-sm transition-all placeholder:text-muted-foreground/70 focus-visible:border-primary/50 focus-visible:ring-primary/15"
       />
 
       {value && onSearch ? (

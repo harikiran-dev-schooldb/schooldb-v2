@@ -22,7 +22,7 @@ export default async function FeeCollectionPage({ params }: Props) {
   return (
     <div className="w-full space-y-5 pb-8">
       {/* Page Header */}
-      <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
+      <div className="workspace-page-header">
         <div className="flex items-start gap-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
             <ReceiptIndianRupee className="size-5" />
@@ -39,7 +39,7 @@ export default async function FeeCollectionPage({ params }: Props) {
       </div>
 
       {/* Fee Collection Workspace */}
-      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
+      <section className="space-y-3">
         <FeeCollectionContainer
           schoolSlug={schoolSlug}
           allowCashfreePayments={allowCashfreePayments}

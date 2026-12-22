@@ -82,7 +82,7 @@ export function AppShell({ children }: Props) {
           </div>
 
           <WorkspaceConnectionBanner />
-          <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1">
+          <main id="workspace-main" tabIndex={-1} className="workspace-main min-w-0 flex-1">
             <div className="mx-auto w-full max-w-[1920px] px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:px-7 xl:py-6 2xl:px-10 print:max-w-none print:p-0">
               {children}
             </div>

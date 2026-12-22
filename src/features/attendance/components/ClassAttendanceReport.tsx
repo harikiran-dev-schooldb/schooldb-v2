@@ -180,13 +180,11 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
   }
 
   return (
-    <div className="space-y-6 p-4 pb-10 sm:p-6">
+    <div className="space-y-5 pb-10">
       {/* ================================================================ */}
       {/* Page Header                                                       */}
       {/* ================================================================ */}
       <section className="workspace-page-header relative overflow-hidden rounded-2xl border bg-card shadow-sm p-0 sm:p-0">
-        <div className="absolute inset-y-0 left-0 w-1 bg-primary" />
-
         <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

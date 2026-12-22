@@ -47,7 +47,7 @@ export default async function SelfServiceLayout({
         showStudentPicker={students.length > 1}
         unreadCount={unreadCount}
       />
-      <main id="workspace-main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1920px] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:px-7 xl:pt-6 2xl:px-10 print:max-w-none print:p-0">
+      <main id="workspace-main" tabIndex={-1} className="workspace-main mx-auto w-full min-w-0 max-w-[1920px] px-3 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:px-7 xl:pt-6 2xl:px-10 print:max-w-none print:p-0">
         {children}
       </main>
     </div>

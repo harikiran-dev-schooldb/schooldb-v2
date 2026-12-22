@@ -43,7 +43,7 @@ export default async function OutstandingFeesPage({
 
   return (
     <div className="space-y-5 pb-8">
-      <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
+      <div className="workspace-page-header">
         <div className="flex items-start gap-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
             <CircleDollarSign className="size-5" />
