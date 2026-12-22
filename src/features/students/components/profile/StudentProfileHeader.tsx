@@ -76,58 +76,54 @@ export function StudentProfileHeader({ student, actions }: Props) {
     : "Unassigned";
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border bg-card shadow-sm">
-      {/* Subtle luminous top accent bar & soft light-native ambient tint */}
-      <div className="h-1 w-full bg-gradient-to-r from-indigo-600 via-violet-500 to-sky-500" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-indigo-500/[0.07] blur-3xl dark:bg-indigo-500/15"
-      />
+    <section className="premium-card relative overflow-hidden rounded-2xl border border-primary/20">
+      {/* Single-hue cobalt optical top accent bar */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
 
-      {/* Primary Hero Content */}
-      <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+      {/* Primary Profile Content with fine architectural dot grid */}
+      <div className="relative flex flex-col gap-4 bg-[radial-gradient(color-mix(in_oklab,var(--primary)_10%,transparent)_1px,transparent_1px),linear-gradient(125deg,color-mix(in_oklab,var(--secondary)_52%,var(--card))_0%,var(--card)_62%)] [background-size:16px_16px,100%_100%] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
           <div className="relative shrink-0">
             {student.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={student.imageUrl}
                 alt={student.fullName || "Student"}
-                className="size-16 rounded-2xl object-cover shadow-md ring-2 ring-indigo-500/15 sm:size-20"
+                className="size-15 rounded-2xl object-cover shadow-[0_6px_18px_-6px_rgb(11_18_32/0.25)] ring-2 ring-card ring-offset-2 ring-offset-primary/25 sm:size-18"
               />
             ) : (
-              <div className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-xl font-bold tracking-tight text-white shadow-md shadow-indigo-500/20 ring-4 ring-indigo-500/10 sm:size-20 sm:text-2xl">
+              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-lg font-bold tracking-tight text-white shadow-[0_8px_20px_-6px_rgb(35_69_200/0.5),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:size-18 sm:text-xl">
                 {initials}
               </div>
             )}
             <span
               title={student.status.replaceAll("_", " ")}
-              className="absolute -bottom-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-card ring-1 ring-border"
+              className="absolute -bottom-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-card shadow-xs ring-1 ring-border"
             >
               <span className={`size-2.5 rounded-full ${statusStyle.dot}`} />
             </span>
           </div>
 
-          <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-md border bg-muted/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-muted-foreground">
+              <span className="inline-flex items-center rounded-md border border-border/90 bg-card/90 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-foreground/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.75)] dark:shadow-none">
                 {admissionDisplay}
                 {admissionSuffix}
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${statusStyle.pill}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] dark:shadow-none ${statusStyle.pill}`}
               >
                 <span className={`size-1.5 rounded-full ${statusStyle.dot}`} />
                 {student.status.replaceAll("_", " ")}
               </span>
             </div>
 
-            <h1 className="truncate text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="truncate text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">
               {student.fullName || "Student name not provided"}
             </h1>
 
-            <p className="text-xs text-muted-foreground sm:text-sm">
-              Student profile
+            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
+              Student 360° profile
               {enrollment?.academicYear
                 ? ` · Academic Session ${enrollment.academicYear.name}`
                 : ""}
@@ -136,20 +132,20 @@ export function StudentProfileHeader({ student, actions }: Props) {
         </div>
 
         {actions ? (
-          <div className="flex flex-wrap items-center gap-2 border-t pt-4 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0 print:hidden">
             {actions}
           </div>
         ) : null}
       </div>
 
-      {/* Integrated Light-Native Quick-Stats Ribbon */}
-      <div className="relative grid grid-cols-2 divide-y border-t bg-muted/25 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="flex items-center gap-3 px-5 py-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+      {/* Compact Quick-Stats Ribbon */}
+      <div className="relative grid grid-cols-2 divide-y divide-border/70 border-t border-border/80 bg-muted/20 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
             <GraduationCap className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Class &amp; Section
             </p>
             <p className="truncate text-sm font-semibold text-foreground">
@@ -158,12 +154,12 @@ export function StudentProfileHeader({ student, actions }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 px-5 py-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
             <Hash className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Roll Number
             </p>
             <p className="truncate text-sm font-semibold tabular-nums text-foreground">
@@ -172,19 +168,19 @@ export function StudentProfileHeader({ student, actions }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 px-5 py-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div
+            className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none"
+            style={house?.color ? { backgroundColor: `${house.color}1A`, color: house.color } : undefined}
+          >
             {house?.iconUrl ? (
               <HouseIcon src={house.iconUrl} />
             ) : (
-              <Shield
-                className="size-4"
-                style={{ color: house?.color || "#10b981" }}
-              />
+              <Shield className="size-4" />
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               School House
             </p>
             <p className="truncate text-sm font-semibold text-foreground">
@@ -193,12 +189,12 @@ export function StudentProfileHeader({ student, actions }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 px-5 py-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300">
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
             <CalendarDays className="size-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Academic Year
             </p>
             <p className="truncate text-sm font-semibold tabular-nums text-foreground">

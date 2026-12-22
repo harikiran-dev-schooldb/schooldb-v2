@@ -181,7 +181,7 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
             <div className={`absolute inset-y-0 left-0 w-1.5 ${request.status === "APPROVED" ? "bg-emerald-400" : request.status === "PENDING" ? "bg-amber-400" : request.status === "REJECTED" ? "bg-rose-400" : "bg-slate-300"}`} />
             <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
               <div className="flex gap-4">
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-100 font-black text-indigo-700 ring-1 ring-indigo-100">{studentName.split(" ").slice(0,2).map((part) => part[0]).join("")}</div>
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary font-black text-primary">{studentName.split(" ").slice(0,2).map((part) => part[0]).join("")}</div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold">{studentName}</h3>
@@ -190,8 +190,8 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">Admission {request.student.admissionNo} · {request.enrollment.class.name} {request.enrollment.section.name}{request.enrollment.rollNo ? ` · Roll ${request.enrollment.rollNo}` : ""}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
-                    <span className="flex items-center gap-2"><CalendarDays className="size-4 text-indigo-500" />{formatDate(request.startDate)}{request.endDate.getTime() !== request.startDate.getTime() ? ` – ${formatDate(request.endDate)}` : ""}</span>
-                    {time && <span className="flex items-center gap-2 text-violet-700"><Clock3 className="size-4" />{time}</span>}
+                    <span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />{formatDate(request.startDate)}{request.endDate.getTime() !== request.startDate.getTime() ? ` – ${formatDate(request.endDate)}` : ""}</span>
+                    {time && <span className="flex items-center gap-2 text-primary"><Clock3 className="size-4" />{time}</span>}
                   </div>
                 </div>
               </div>

@@ -383,7 +383,7 @@ internal fun AdminPaymentHistoryScreen(
                             "$todayCount ${if (todayCount == 1) "receipt" else "receipts"}"
                         },
                         icon = Lucide.WalletCards,
-                        accent = Color(0xFF4F46E5),
+                        accent = Color(0xFF2345C8),
                     )
                 }
             }

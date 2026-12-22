@@ -43,43 +43,38 @@ function getModeStyle(mode: string) {
     case "UPI":
       return {
         icon: Smartphone,
-        badge:
-          "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
-        bar: "from-indigo-500 to-violet-500",
+        badge: "bg-secondary text-primary",
+        bar: "bg-primary",
       };
     case "CARD":
       return {
         icon: CreditCard,
-        badge:
-          "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
-        bar: "from-violet-500 to-fuchsia-500",
+        badge: "bg-secondary text-primary",
+        bar: "bg-primary/80",
       };
     case "BANK_TRANSFER":
       return {
         icon: Landmark,
-        badge:
-          "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
-        bar: "from-sky-500 to-indigo-500",
+        badge: "bg-secondary text-primary",
+        bar: "bg-primary/70",
       };
     case "CHEQUE":
       return {
         icon: Building2,
-        badge:
-          "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
-        bar: "from-amber-500 to-orange-500",
+        badge: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+        bar: "bg-amber-500",
       };
     case "ONLINE":
       return {
         icon: ReceiptIndianRupee,
-        badge:
-          "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
-        bar: "from-teal-500 to-emerald-500",
+        badge: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+        bar: "bg-emerald-600",
       };
     default:
       return {
         icon: WalletCards,
         badge: "bg-muted text-muted-foreground",
-        bar: "from-indigo-500 to-sky-500",
+        bar: "bg-primary/60",
       };
   }
 }
@@ -175,7 +170,7 @@ export function PaymentModesCard({ paymentModes }: Props) {
                   {/* Payment mode proportion */}
                   <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={`h-full rounded-full bg-gradient-to-r transition-all ${style.bar}`}
+                      className={`h-full rounded-full transition-all ${style.bar}`}
                       style={{
                         width: `${Math.min(percentage, 100)}%`,
                       }}

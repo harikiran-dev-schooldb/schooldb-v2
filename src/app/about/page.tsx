@@ -114,16 +114,17 @@ export default function AboutPage() {
         </ContentCard>
       </div>
 
-      <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-[0_18px_45px_rgba(15,23,42,0.15)] sm:p-8">
-        <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_12px_30px_-14px_rgba(35,69,200,0.14)] sm:p-8">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
+        <div className="grid gap-6 pl-2 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-300">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-primary">
               See SchoolDB in action
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
               Explore how SchoolDB fits your school&apos;s workflow.
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               Try the interactive sandbox right away or schedule a personalised
               walkthrough tailored to your academic structure and modules.
             </p>
@@ -131,13 +132,13 @@ export default function AboutPage() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               href="/#demo"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90"
             >
               Request a demo <ArrowRight className="size-4" />
             </Link>
             <Link
               href="/marketing/demo"
-              className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary/30 bg-secondary px-5 py-3 text-sm font-bold text-secondary-foreground transition hover:bg-secondary/80"
             >
               Try interactive demo
             </Link>

@@ -72,7 +72,7 @@ export function AccountSettingsPage({
       <section className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
         <div className="space-y-5">
           <Card className="overflow-hidden">
-            <div className="h-24 bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600" />
+            <div className="h-24 bg-primary" />
             <CardContent className="-mt-12 pb-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <Avatar className="size-24 border-4 border-background shadow-lg">

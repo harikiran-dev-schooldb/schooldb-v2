@@ -21,13 +21,13 @@ export async function StudentJourneyPanel({
       className="mx-auto my-4 max-w-6xl overflow-hidden rounded-2xl border bg-card shadow-sm print:hidden"
       aria-label="Student academic journey"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <Compass className="size-4.5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
               Multi-Year Progression
             </p>
             <h2 className="text-base font-bold tracking-tight">

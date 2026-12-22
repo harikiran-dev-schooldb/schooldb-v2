@@ -38,10 +38,10 @@ export function StudentEnrollmentTab({ student }: Props) {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border bg-card shadow-xs md:block">
-            <div className="flex items-center justify-between border-b bg-muted/20 px-5 py-3.5">
+          <div className="premium-card hidden overflow-hidden rounded-2xl border border-border/85 md:block">
+            <div className="flex items-center justify-between border-b border-border/75 bg-muted/30 px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                <div className="flex size-8.5 items-center justify-center rounded-lg bg-secondary text-primary">
                   <GraduationCap className="size-4" />
                 </div>
                 <div>
@@ -51,7 +51,7 @@ export function StudentEnrollmentTab({ student }: Props) {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border bg-background px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="rounded-full border border-primary/25 bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-foreground/80">
                 {enrollments.length}{" "}
                 {enrollments.length === 1 ? "year" : "years"}
               </span>
@@ -59,46 +59,46 @@ export function StudentEnrollmentTab({ student }: Props) {
 
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
-                  <th className="px-5 py-3 text-left font-semibold">
+                <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
+                  <th className="px-5 py-2.5 text-left font-bold">
                     Academic Year
                   </th>
-                  <th className="px-5 py-3 text-left font-semibold">Class</th>
-                  <th className="px-5 py-3 text-left font-semibold">Section</th>
-                  <th className="px-5 py-3 text-left font-semibold">Roll No</th>
+                  <th className="px-5 py-2.5 text-left font-bold">Class</th>
+                  <th className="px-5 py-2.5 text-left font-bold">Section</th>
+                  <th className="px-5 py-2.5 text-left font-bold">Roll No</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-border/70">
                 {enrollments.map((item, index) => (
                   <tr
                     key={item.id}
-                    className="transition-colors hover:bg-muted/30"
+                    className="transition-colors odd:bg-card even:bg-muted/20 hover:bg-secondary/30"
                   >
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-2.5">
-                        <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
+                        <CalendarDays className="size-4 text-primary" />
                         <span className="font-semibold tabular-nums">
                           {item.academicYear.name}
                         </span>
                         {index === 0 && (
-                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                          <span className="rounded-full border border-emerald-300/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Latest
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300">
+                    <td className="px-5 py-3">
+                      <span className="inline-flex items-center rounded-lg border border-primary/25 bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
                         {item.class.name}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
                         <UsersRound className="size-3.5 text-muted-foreground" />
                         <span className="font-medium">{item.section.name}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5 tabular-nums">
                         <Hash className="size-3.5 text-muted-foreground" />
                         <span className="font-medium">
@@ -117,15 +117,15 @@ export function StudentEnrollmentTab({ student }: Props) {
             {enrollments.map((item, index) => (
               <div
                 key={item.id}
-                className="rounded-2xl border bg-card p-4 shadow-xs"
+                className="premium-card rounded-2xl border border-border/85 border-l-[3.5px] border-l-primary p-3.5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                    <div className="flex size-8.5 items-center justify-center rounded-lg bg-secondary text-primary">
                       <CalendarDays className="size-4" />
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
                         Academic Year
                       </p>
                       <div className="flex items-center gap-2">
@@ -133,31 +133,31 @@ export function StudentEnrollmentTab({ student }: Props) {
                           {item.academicYear.name}
                         </p>
                         {index === 0 && (
-                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                          <span className="rounded-full border border-emerald-300/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Latest
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
-                  <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300">
+                  <span className="rounded-lg border border-primary/25 bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
                     {item.class.name}
                   </span>
                 </div>
 
-                <div className="mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
+                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border/75 pt-3">
                   <div>
                     <p className="text-xs text-muted-foreground">Section</p>
                     <div className="mt-1 flex items-center gap-1.5">
                       <UsersRound className="size-3.5 text-muted-foreground" />
-                      <p className="text-sm font-medium">{item.section.name}</p>
+                      <p className="text-sm font-semibold">{item.section.name}</p>
                     </div>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Roll Number</p>
                     <div className="mt-1 flex items-center gap-1.5 tabular-nums">
                       <Hash className="size-3.5 text-muted-foreground" />
-                      <p className="text-sm font-medium">
+                      <p className="text-sm font-semibold">
                         {item.rollNo ?? "—"}
                       </p>
                     </div>

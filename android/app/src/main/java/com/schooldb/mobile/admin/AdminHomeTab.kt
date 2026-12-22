@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +52,8 @@ import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.MessageSquareText
 import com.composables.icons.lucide.UserRoundPlus
 import com.schooldb.mobile.teacher.MobileContext
+import com.schooldb.mobile.ui.PremiumIconBadge
+import com.schooldb.mobile.ui.SchoolDbNavIcons
 import java.text.NumberFormat
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -138,15 +142,13 @@ internal fun AdminHomeTab(
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(
-                            modifier = Modifier.size(38.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 0.11f else 0.22f),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Lucide.Activity, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                            }
-                        }
+                        PremiumIconBadge(
+                            icon = Lucide.Activity,
+                            accent = MaterialTheme.colorScheme.primary,
+                            size = 40.dp,
+                            iconSize = 19.dp,
+                            cornerRadius = 11.dp,
+                        )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Your school today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             val updated = dashboard.dataAsOf?.let(::dashboardTime)
@@ -172,7 +174,7 @@ internal fun AdminHomeTab(
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (allowed("students")) {
                             DashboardValue(
                                 label = "Students",
@@ -181,7 +183,7 @@ internal fun AdminHomeTab(
                                     else if (allowed("classes")) "${dashboardNumber(dashboard.classes)} classes" else null,
                                 icon = Lucide.GraduationCap,
                                 accent = primaryAccent,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { onSection("students") },
                             )
                         }
@@ -196,22 +198,26 @@ internal fun AdminHomeTab(
                                     else -> "No sessions yet"
                                 },
                                 icon = Lucide.CalendarCheck,
-                                accent = if (pct != null && pct >= 85.0) Color(0xFF059669) else warningAccent,
+                                accent = when {
+                                    pct == null -> primaryAccent
+                                    pct >= 85.0 -> Color(0xFF047857)
+                                    else -> warningAccent
+                                },
                                 mutedValue = pct == null,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { onSection("attendance") },
                             )
                         }
                     }
                     if (allowed("fees")) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             DashboardValue(
                                 label = "Collected (month)",
                                 value = dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
                                 detail = dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
                                 icon = Lucide.BadgeIndianRupee,
-                                accent = Color(0xFF059669),
-                                modifier = Modifier.weight(1f),
+                                accent = Color(0xFF047857),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { onSection("fees") },
                             )
                             DashboardValue(
@@ -220,7 +226,7 @@ internal fun AdminHomeTab(
                                 detail = dashboard.collections?.let { "${formatPercent(it.efficiency)} collected" },
                                 icon = Lucide.CircleAlert,
                                 accent = warningAccent,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { onSection("fee-collection") },
                             )
                         }
@@ -291,7 +297,7 @@ internal fun AdminHomeTab(
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 ) {
                                     Row(
@@ -299,9 +305,13 @@ internal fun AdminHomeTab(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                            Icon(icon, null, Modifier.padding(7.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                                        }
+                                        PremiumIconBadge(
+                                            icon = icon,
+                                            accent = MaterialTheme.colorScheme.primary,
+                                            size = 32.dp,
+                                            iconSize = 16.dp,
+                                            cornerRadius = 9.dp,
+                                        )
                                         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
@@ -388,45 +398,30 @@ private fun DashboardValue(
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
     val content: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            accent.copy(alpha = if (isLight) 0.055f else 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
-                        ),
-                    ),
+                    .height(2.5.dp)
+                    .background(accent),
             )
-            Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     if (icon != null) {
-                        Surface(
-                            modifier = Modifier.size(28.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            color = accent.copy(alpha = if (isLight) 0.12f else 0.22f),
-                            contentColor = accent,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(icon, null, Modifier.size(15.dp))
-                            }
-                        }
+                        PremiumIconBadge(
+                            icon = icon,
+                            accent = accent,
+                            size = 30.dp,
+                            iconSize = 15.dp,
+                            cornerRadius = 9.dp,
+                        )
                     }
                     Text(
                         label,
@@ -438,28 +433,34 @@ private fun DashboardValue(
                         modifier = Modifier.weight(1f),
                     )
                     if (onClick != null) {
-                        Icon(Lucide.ArrowRight, null, Modifier.size(13.dp), tint = accent.copy(alpha = 0.75f))
+                        Icon(SchoolDbNavIcons.ChevronRight, null, Modifier.size(15.dp), tint = accent.copy(alpha = 0.78f))
                     }
                 }
-                Text(
-                    value,
-                    style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall).copy(
-                        fontFeatureSettings = "tnum",
-                        letterSpacing = if (mutedValue) 0.sp else (-0.5).sp,
-                    ),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                detail?.let {
+                Column(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
+                        value,
+                        style = (if (mutedValue) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(
+                            fontSize = if (mutedValue) 16.sp else 20.sp,
+                            fontFeatureSettings = "tnum",
+                            letterSpacing = if (mutedValue) 0.sp else (-0.4).sp,
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (mutedValue) colors.onSurfaceVariant else colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    detail?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -473,14 +474,16 @@ private fun DashboardValue(
             modifier = modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             color = colors.surface,
-            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
+            shadowElevation = if (isLight) 2.dp else 0.dp,
+            border = BorderStroke(1.dp, colors.outlineVariant),
         ) { content() }
     } else {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             color = colors.surface,
-            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
+            shadowElevation = if (isLight) 2.dp else 0.dp,
+            border = BorderStroke(1.dp, colors.outlineVariant),
         ) { content() }
     }
 }

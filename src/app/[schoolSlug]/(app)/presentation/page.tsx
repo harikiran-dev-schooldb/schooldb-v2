@@ -196,16 +196,16 @@ export default async function PresentationModePage({
   ] as const;
 
   return (
-    <main className="min-h-screen overflow-y-auto bg-[radial-gradient(circle_at_top_left,rgba(15,118,110,0.13),transparent_34%),linear-gradient(to_bottom,#f8fafc,#ffffff)] text-foreground dark:bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.12),transparent_34%),linear-gradient(to_bottom,#070B14,#0D1420)]">
+    <main className="min-h-screen overflow-y-auto bg-background text-foreground">
       <div className="mx-auto min-h-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
-        <header className="flex flex-col gap-4 rounded-[28px] border border-border/80 bg-card/90 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.10)] backdrop-blur dark:shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <header className="flex flex-col gap-4 rounded-[28px] border border-border/80 bg-card/95 p-5 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-lg shadow-teal-900/15">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
               <MonitorPlay className="size-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-black uppercase tracking-[0.22em] text-teal-700">
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-primary">
                   SchoolDB presentation
                 </p>
                 <Badge variant="success">Privacy-safe</Badge>
@@ -364,20 +364,20 @@ export default async function PresentationModePage({
               <DemoStep number="06" title="Privacy & safety" text="Show aggregate evidence only. Do not use real contact details, send messages, collect payments or reset live records." />
             </div>
             {isRouteAllowed(membership.school, "management-analytics") && isMemberRouteAllowed(membership, "management-analytics") && hasModuleAccess(membership, "REPORTS", "VIEW") && (
-              <p className="mt-5 text-sm text-slate-600">After ending screen sharing, authorized staff can open <Link href={`/${schoolSlug}/management-analytics`} className="font-semibold text-teal-800 underline">School Decision Intelligence</Link> for internal review. That workspace is not presentation-only.</p>
+              <p className="mt-5 text-sm text-muted-foreground">After ending screen sharing, authorized staff can open <Link href={`/${schoolSlug}/management-analytics`} className="font-semibold text-primary underline">School Decision Intelligence</Link> for internal review. That workspace is not presentation-only.</p>
             )}
           </section>
         )}
         <section className="mt-8 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
-          <Card className="border-0 bg-teal-700 text-white shadow-xl shadow-teal-950/15">
+          <Card className="border border-primary/25 bg-secondary/45 text-foreground shadow-sm">
             <CardHeader>
-              <LockKeyhole className="mb-3 size-8 text-teal-200" />
-              <CardTitle className="text-xl text-white">Designed for a safe school visit</CardTitle>
-              <CardDescription className="text-teal-50/80">
+              <LockKeyhole className="mb-3 size-8 text-primary" />
+              <CardTitle className="text-xl text-foreground">Designed for a safe school visit</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Keep this full-screen view open during external demonstrations. Exit only after the meeting.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm text-teal-50/90">
+            <CardContent className="space-y-3 text-sm text-foreground/90">
               <SafetyLine text="Aggregate operational evidence" />
               <SafetyLine text="No personally identifiable information" />
               <SafetyLine text="No live external side effects" />

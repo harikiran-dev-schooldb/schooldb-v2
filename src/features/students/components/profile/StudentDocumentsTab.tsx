@@ -149,11 +149,11 @@ export function StudentDocumentsTab({ student }: { student: StudentProfileData }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-center gap-3.5">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-            <ShieldCheck className="size-5" />
+    <div className="space-y-3.5">
+      <div className="premium-card flex flex-col gap-3 rounded-2xl border border-border/85 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+            <ShieldCheck className="size-4.5" />
           </div>
           <div>
             <h2 className="text-sm font-semibold">Documents &amp; certificates</h2>
@@ -162,35 +162,41 @@ export function StudentDocumentsTab({ student }: { student: StudentProfileData }
             </p>
           </div>
         </div>
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
+        <Button size="sm" className="h-11 sm:h-8" onClick={() => setDialogOpen(true)}>
           <Plus className="size-4" /> Add document
         </Button>
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="border-b bg-muted/20 py-3.5">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <FileCheck2 className="size-4 text-indigo-600 dark:text-indigo-400" /> Secure student records
+            <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+              <FileCheck2 className="size-3.5" />
+            </span>
+            Secure student records
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="grid gap-4 p-5 md:grid-cols-2">{[1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-xl bg-muted" />)}</div>
+            <div className="grid gap-3.5 p-4 md:grid-cols-2">{[1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-xl bg-slate-200/90 dark:bg-slate-800/80" />)}</div>
           ) : documents.length === 0 ? (
-            <div className="px-6 py-9 text-center">
-              <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-muted">
-                <FileText className="size-5 text-muted-foreground" />
+            <div className="px-6 py-8 text-center">
+              <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-secondary text-primary">
+                <FileText className="size-5" />
               </div>
               <p className="mt-3 text-sm font-semibold">No documents uploaded</p>
               <p className="mt-1 text-xs text-muted-foreground">Add Aadhaar, birth certificate, or previous-school records.</p>
             </div>
           ) : (
-            <div className="grid gap-4 p-4 lg:grid-cols-2">
+            <div className="grid gap-3 p-3.5 lg:grid-cols-2">
               {documents.map((document) => (
-                <div key={document.id} className="group rounded-2xl border bg-card p-4 transition hover:border-indigo-500/30 hover:shadow-sm">
+                <div
+                  key={document.id}
+                  className="group rounded-2xl border border-border/80 bg-card p-3.5 transition hover:border-primary/35 hover:shadow-sm"
+                >
                   <div className="flex gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-                      <FileText className="size-5" />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                      <FileText className="size-4.5" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -198,17 +204,17 @@ export function StudentDocumentsTab({ student }: { student: StudentProfileData }
                         {document.visibleToFamily && <Badge variant="success">Family visible</Badge>}
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{documentTypeLabel(document.type)} · {bytesLabel(document.sizeBytes)} · {new Date(document.createdAt).toLocaleDateString("en-IN")}</p>
-                      {document.notes && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{document.notes}</p>}
+                      {document.notes && <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{document.notes}</p>}
                     </div>
                   </div>
-                  <div className="mt-3.5 flex flex-wrap items-center gap-3 border-t pt-3">
-                    <label className="mr-auto flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/75 pt-2.5">
+                    <label className="mr-auto flex min-h-11 items-center gap-2 text-xs font-medium text-muted-foreground sm:min-h-8">
                       <Switch checked={document.visibleToFamily} disabled={updatingId === document.id} onCheckedChange={(checked) => void updateFamilyVisibility(document, checked)} /> Family access
                     </label>
-                    <Button asChild size="sm" variant="outline">
+                    <Button asChild size="sm" variant="outline" className="h-11 sm:h-8">
                       <a href={`/api/v1/students/${student.id}/documents/${document.id}/download`} target="_blank" rel="noreferrer"><Download className="size-3.5" /> Open</a>
                     </Button>
-                    <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={deletingId === document.id} onClick={() => setDocumentToDelete(document)}>
+                    <Button size="sm" variant="ghost" className="h-11 text-destructive hover:text-destructive sm:h-8" disabled={deletingId === document.id} onClick={() => setDocumentToDelete(document)}>
                       {deletingId === document.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} Delete
                     </Button>
                   </div>
@@ -220,7 +226,7 @@ export function StudentDocumentsTab({ student }: { student: StudentProfileData }
       </Card>
 
       <div>
-        <div className="mb-3">
+        <div className="mb-2.5">
           <h3 className="text-sm font-semibold">Generate certificates</h3>
           <p className="text-xs text-muted-foreground">Open a print-ready document using the latest student and enrollment details.</p>
         </div>
@@ -228,24 +234,16 @@ export function StudentDocumentsTab({ student }: { student: StudentProfileData }
           {certificates.map((certificate) => {
             const disabled = certificate.type === "transfer" && student.status !== "TC_ISSUED";
             const Icon = certificate.icon;
-            const iconTone =
-              certificate.type === "id-card"
-                ? "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
-                : certificate.type === "bonafide"
-                  ? "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
-                  : certificate.type === "study"
-                    ? "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300"
-                    : "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300";
             const content = (
               <>
-                <div className={`flex size-10 items-center justify-center rounded-xl ${iconTone}`}>
-                  <Icon className="size-5" />
+                <div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <Icon className="size-4.5" />
                 </div>
-                <p className="mt-3 text-sm font-semibold">{certificate.label}</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">{certificate.detail}</p>
+                <p className="mt-2.5 text-sm font-semibold">{certificate.label}</p>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{certificate.detail}</p>
               </>
             );
-            const className = `rounded-2xl border bg-card p-4 shadow-xs transition ${disabled ? "cursor-not-allowed opacity-50" : "hover:-translate-y-0.5 hover:border-indigo-500/30 hover:shadow-md"}`;
+            const className = `premium-card rounded-2xl border border-border/85 p-3.5 transition ${disabled ? "cursor-not-allowed opacity-50" : "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"}`;
 
             return disabled ? (
               <div key={certificate.type} aria-disabled="true" className={className}>{content}</div>

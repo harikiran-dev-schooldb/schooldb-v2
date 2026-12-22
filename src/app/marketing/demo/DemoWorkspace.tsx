@@ -17,15 +17,16 @@ export function DemoWorkspace() {
   const changeCount = Object.keys(changes).length;
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.12)]">
-      <div className="border-b border-slate-200 bg-slate-950 px-4 py-4 text-white sm:px-6">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_60px_-20px_rgba(11,18,32,0.16)]">
+      <div className="relative border-b border-border bg-secondary/40 px-4 py-4 sm:px-6">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-primary" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">Sample school · Live preview</p>
-            <p className="mt-1 text-sm font-semibold text-slate-200">Choose a team workspace</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">Sample school · Live preview</p>
+            <p className="mt-0.5 text-sm font-bold text-foreground">Choose a team workspace</p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200">
+            <span className="size-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
             Interactive sandbox
           </span>
         </div>
@@ -41,7 +42,7 @@ export function DemoWorkspace() {
                 aria-selected={selected}
                 aria-controls="demo-panel"
                 onClick={() => setView(index)}
-                className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition ${selected ? "border-indigo-400 bg-indigo-500 text-white shadow-lg shadow-indigo-950/30" : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"}`}
+                className={`flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-bold transition ${selected ? "border-primary bg-primary text-primary-foreground shadow-[0_8px_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]" : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-secondary/60"}`}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.name}</span>

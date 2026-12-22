@@ -494,7 +494,7 @@ function AuthorizationCard({
       <div className="p-4 pl-5 sm:p-5 sm:pl-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-600 ring-1 ring-indigo-100">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
               <UserRoundCheck className="size-5" />
             </div>
             <div className="min-w-0">

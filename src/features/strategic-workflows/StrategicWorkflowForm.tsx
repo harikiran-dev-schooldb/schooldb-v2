@@ -39,7 +39,7 @@ export function StrategicWorkflowForm({
 
   if (!expanded) {
     return (
-      <section className="flex flex-col gap-4 rounded-3xl border border-indigo-200/70 bg-gradient-to-r from-indigo-50/75 via-card to-violet-50/60 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-indigo-500/20 dark:from-indigo-500/10 dark:to-violet-500/[0.06]">
+      <section className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-secondary/35 p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-bold">Start accountable work</h2>
           <p className="mt-1 text-sm text-muted-foreground">Assign an owner, deadline and linked student or teacher only when needed.</p>

@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
+import com.schooldb.mobile.ui.PremiumIconBadge
+import com.schooldb.mobile.ui.SchoolDbNavIcons
 
 /** Scoped to the admin route, including its forms and detail destinations. */
 @Composable
@@ -147,14 +149,21 @@ internal fun AdminHeading(title: String, description: String? = null, modifier: 
 @Composable
 internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: Boolean = false) {
     val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > .5f
     val tone = when {
         isError || label.uppercase() in setOf("FAIL", "OVERDUE", "REJECTED", "CANCELLED", "ABSENT") -> colors.error
-        label.uppercase() in setOf("PAID", "ACTIVE", "APPROVED", "COMPLETED", "PRESENT", "PASS", "RESOLVED") -> if (colors.surface.luminance() > .5f) Color(0xFF087F66) else Color(0xFF6EDBD1)
-        label.uppercase() in setOf("PENDING", "OPEN", "UPCOMING", "IN PROGRESS") -> if (colors.surface.luminance() > .5f) Color(0xFF986109) else Color(0xFFF4CC7C)
+        label.uppercase() in setOf("PAID", "ACTIVE", "APPROVED", "COMPLETED", "PRESENT", "PASS", "RESOLVED") -> if (isLight) Color(0xFF047857) else Color(0xFF6EE7B7)
+        label.uppercase() in setOf("PENDING", "OPEN", "UPCOMING", "IN PROGRESS") -> if (isLight) Color(0xFFB45309) else Color(0xFFFCD34D)
         else -> colors.primary
     }
-    Surface(modifier, shape = RoundedCornerShape(7.dp), color = tone.copy(alpha = .09f), contentColor = tone) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+    Surface(
+        modifier,
+        shape = RoundedCornerShape(8.dp),
+        color = tone.copy(alpha = if (isLight) .13f else .22f),
+        contentColor = tone,
+        border = BorderStroke(1.dp, tone.copy(alpha = if (isLight) .28f else .40f)),
+    ) {
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -180,8 +189,6 @@ internal fun AdminActionRow(
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val containerColor = accent.copy(alpha = if (isLight) 0.11f else 0.22f)
     Row(
         Modifier
             .fillMaxWidth()
@@ -189,16 +196,18 @@ internal fun AdminActionRow(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .heightIn(min = 66.dp)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(modifier = Modifier.size(38.dp), shape = RoundedCornerShape(11.dp), color = containerColor) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(18.dp), tint = accent)
-            }
-        }
+        PremiumIconBadge(
+            icon = icon,
+            accent = accent,
+            size = 40.dp,
+            iconSize = 19.dp,
+            cornerRadius = 11.dp,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
@@ -218,10 +227,10 @@ internal fun AdminActionRow(
             }
         }
         Icon(
-            Lucide.ArrowRight,
+            SchoolDbNavIcons.ChevronRight,
             null,
-            Modifier.size(15.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         )
     }
 }
@@ -253,10 +262,8 @@ internal fun <T> AdminNavigation(
             ) {
                 destinations.forEach { destination ->
                     val isSelected = selected == destination.key
-                    val pillColor = if (isSelected) {
-                        primary.copy(alpha = if (isLight) 0.11f else 0.24f)
-                    } else Color.Transparent
-                    val contentColor = if (isSelected) primary else inactiveColor
+                    val pillColor = if (isSelected) primary else Color.Transparent
+                    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else inactiveColor
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -266,21 +273,12 @@ internal fun <T> AdminNavigation(
                                 onSelect(destination.key)
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .width(if (isSelected) 24.dp else 0.dp)
-                                .height(2.5.dp)
-                                .background(
-                                    color = if (isSelected) primary else Color.Transparent,
-                                    shape = RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp),
-                                ),
-                        )
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier.padding(bottom = 6.dp),
+                            modifier = Modifier.padding(vertical = 4.dp),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -298,9 +296,9 @@ internal fun <T> AdminNavigation(
                                     },
                                 ) {
                                     Icon(
-                                        destination.icon,
+                                        if (isSelected) SchoolDbNavIcons.filledFor(destination.label, destination.icon) else destination.icon,
                                         contentDescription = destination.label,
-                                        modifier = Modifier.size(if (isSelected) 21.dp else 20.dp),
+                                        modifier = Modifier.size(if (isSelected) 21.dp else 19.dp),
                                         tint = contentColor,
                                     )
                                 }
@@ -309,7 +307,7 @@ internal fun <T> AdminNavigation(
                                 text = destination.label,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = contentColor,
+                                color = if (isSelected) primary else inactiveColor,
                                 maxLines = 1,
                             )
                         }
@@ -331,9 +329,9 @@ internal fun AdminRootHeader(
 ) {
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val primary = MaterialTheme.colorScheme.primary
-    val headerBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+    val headerBrush = Brush.horizontalGradient(
         colors = if (isLight) {
-            listOf(primary.copy(alpha = 0.06f), MaterialTheme.colorScheme.surface)
+            listOf(Color(0xFFEAF0FF), MaterialTheme.colorScheme.surface)
         } else {
             listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surface)
         },
@@ -348,7 +346,7 @@ internal fun AdminRootHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -408,7 +406,17 @@ internal fun AdminRootHeader(
                 }
                 Box(contentAlignment = Alignment.Center, content = actions)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.5.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
+                            else listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF)),
+                        ),
+                    ),
+            )
         }
     }
 }

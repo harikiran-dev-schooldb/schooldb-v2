@@ -81,8 +81,10 @@ export function StudentWorkspaceNav({ base, alumni }: { base: string; alumni: bo
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-10 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  active ? "bg-primary/[0.08] font-semibold text-primary ring-1 ring-primary/20 ring-inset shadow-[inset_3px_0_var(--primary)]" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                  "flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-9",
+                  active
+                    ? "bg-primary font-semibold text-primary-foreground shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
+                    : "text-slate-600 hover:bg-secondary/70 hover:text-secondary-foreground dark:text-slate-300",
                 )}
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />

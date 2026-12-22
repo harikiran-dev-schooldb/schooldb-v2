@@ -107,7 +107,7 @@ export default function SecurityPage() {
         </div>
       }
     >
-      <section className="overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 p-6 shadow-[0_12px_38px_rgba(79,70,229,0.08)] sm:p-8">
+      <section className="overflow-hidden rounded-2xl border border-primary/15 bg-card p-6 shadow-[0_12px_38px_rgba(35,69,200,0.06)] sm:p-8">
         <div className="flex items-start gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_10px_24px_rgba(79,70,229,0.22)]">
             <ShieldCheck className="size-6" />
@@ -258,29 +258,34 @@ export default function SecurityPage() {
         </ol>
       </section>
 
-      <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-[0_18px_45px_rgba(15,23,42,0.15)] sm:p-8">
-        <LockKeyhole className="size-6 text-indigo-300" />
-        <h2 className="mt-4 text-2xl font-bold tracking-tight">
-          Report a privacy or security concern
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-          Contact us with the school name, a clear description and a safe way
-          to reach you. Do not email passwords, OTPs, UPI PINs or unnecessary
-          student records.
-        </p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a
-            href={`mailto:${publicBusiness.email}?subject=SchoolDB%20security%20concern`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-400"
-          >
-            Email security concern <ArrowRight className="size-4" />
-          </a>
-          <Link
-            href="/faq"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/15"
-          >
-            Read common questions
-          </Link>
+      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_12px_30px_-14px_rgba(35,69,200,0.14)] sm:p-8">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
+        <div className="pl-2">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <LockKeyhole className="size-5" />
+          </div>
+          <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+            Report a privacy or security concern
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Contact us with the school name, a clear description and a safe way
+            to reach you. Do not email passwords, OTPs, UPI PINs or unnecessary
+            student records.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={`mailto:${publicBusiness.email}?subject=SchoolDB%20security%20concern`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90"
+            >
+              Email security concern <ArrowRight className="size-4" />
+            </a>
+            <Link
+              href="/faq"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:border-primary/40 hover:bg-secondary/60"
+            >
+              Read common questions
+            </Link>
+          </div>
         </div>
       </section>
 

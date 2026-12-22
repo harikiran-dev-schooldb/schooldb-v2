@@ -25,10 +25,10 @@ export function StudentContextHeader({
     .join("");
 
   return (
-    <section aria-label="Current student" className="premium-card p-4">
+    <section aria-label="Current student" className="premium-card overflow-hidden border-t-[3px] border-t-primary p-3.5">
       <div className="flex min-w-0 items-start gap-3">
         <div
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary bg-cover bg-center font-bold text-secondary-foreground"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary bg-cover bg-center text-sm font-extrabold text-primary-foreground shadow-sm"
           style={student.imageUrl ? { backgroundImage: `url(${JSON.stringify(student.imageUrl)})` } : undefined}
           role={student.imageUrl ? "img" : undefined}
           aria-label={student.imageUrl ? `${student.fullName || "Student"} profile photo` : undefined}

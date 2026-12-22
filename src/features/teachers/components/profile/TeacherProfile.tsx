@@ -229,7 +229,7 @@ function EmptyState({ icon: Icon, title, description }: { icon: React.ElementTyp
 function ProfileHeader({ teacher }: { teacher: TeacherProfileData }) {
   return (
     <Card className="overflow-hidden">
-      <div className="h-1 bg-gradient-to-r from-primary via-violet-500 to-blue-500" />
+      <div className="h-[3px] bg-primary" />
       <CardContent className="p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Avatar className="size-20 rounded-2xl border-primary/10 shadow-sm sm:size-24">

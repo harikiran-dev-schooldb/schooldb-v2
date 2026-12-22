@@ -242,7 +242,7 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                LearningMetric("Plans", data.optInt("plans"), Color(0xFF4F46E5), Modifier.weight(1f).fillMaxHeight())
+                                LearningMetric("Plans", data.optInt("plans"), Color(0xFF2345C8), Modifier.weight(1f).fillMaxHeight())
                                 LearningMetric("Reassessed", data.optInt("reassessed"), Color(0xFF2563EB), Modifier.weight(1f).fillMaxHeight())
                             }
                             Row(
@@ -250,7 +250,7 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 LearningMetric("Improved", data.optInt("improved"), Color(0xFF059669), Modifier.weight(1f).fillMaxHeight())
-                                LearningMetric("Target met", data.optInt("targetMet"), Color(0xFF7C3AED), Modifier.weight(1f).fillMaxHeight())
+                                LearningMetric("Target met", data.optInt("targetMet"), Color(0xFF2345C8), Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }

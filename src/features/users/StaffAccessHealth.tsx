@@ -25,11 +25,11 @@ export function StaffAccessHealth({ records }: { records: readonly StaffAccessRe
           <div key={label} className="relative overflow-hidden rounded-2xl border border-border/70 bg-muted/[0.18] p-5">
             <div className="absolute -right-6 -top-8 size-24 rounded-full bg-indigo-500/[0.05] blur-2xl" />
             <div className="flex items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex size-8 items-center justify-center rounded-xl bg-background text-indigo-600 shadow-sm dark:text-indigo-300"><Icon className="size-4" aria-hidden="true" /></span>{label}</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-primary"><Icon className="size-4" aria-hidden="true" /></span>{label}</p>
               <p className="text-2xl font-black tracking-tight tabular-nums">{value === null ? "—" : value + "%"}</p>
             </div>
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500 shadow-[0_0_12px_rgba(99,102,241,0.3)]" style={{ width: (value ?? 0) + "%" }} />
+              <div className="h-full rounded-full bg-primary" style={{ width: (value ?? 0) + "%" }} />
             </div>
             <p className="mt-2.5 text-xs font-medium text-muted-foreground">{count} of {health.active} active accounts protected</p>
           </div>

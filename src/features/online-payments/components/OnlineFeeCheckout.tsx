@@ -160,19 +160,19 @@ export function OnlineFeeCheckout({
           strategy="afterInteractive"
         />
       ) : null}
-      <Card className="overflow-hidden border-indigo-200/70 bg-card/95 shadow-[0_20px_60px_rgba(79,70,229,0.10)] dark:border-indigo-900/50 dark:shadow-none">
-        <div className="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-5 py-5 text-white sm:px-6">
+      <Card className="overflow-hidden border-primary/20 bg-card shadow-sm">
+        <div className="border-b border-border bg-secondary/45 px-5 py-4 text-foreground sm:px-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                 <CreditCard className="size-5" />
               </span>
               <div>
                 <p className="text-lg font-bold">Pay fees online</p>
-                <p className="mt-0.5 text-sm text-indigo-100">Select installments and choose Direct UPI or Cashfree.</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Select installments and choose Direct UPI or Cashfree.</p>
               </div>
             </div>
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/20 bg-card px-3 py-1 text-xs font-semibold text-primary">
               <ShieldCheck className="size-3.5" /> School payment options
             </span>
           </div>

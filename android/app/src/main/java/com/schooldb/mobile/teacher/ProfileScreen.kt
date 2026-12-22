@@ -157,7 +157,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
                     value = profile.classCount.toString(),
                     description = "Assigned sections",
                     icon = Icons.Outlined.Groups,
-                    accent = Color(0xFF4F46E5),
+                    accent = Color(0xFF2345C8),
                     modifier = Modifier.weight(1f),
                 )
                 WorkspaceMetric(

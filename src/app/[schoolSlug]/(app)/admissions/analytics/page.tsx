@@ -71,7 +71,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <AdmissionPanel title="Class-wise conversion" description="Converted students compared with all applications">
         <div className="space-y-5">{classes.map((item) => { const rows = applications.filter((row) => row.applyingClassId === item.id); const count = rows.reduce((sum, row) => sum + row._count._all, 0); const done = rows.filter((row) => row.status === "CONVERTED").reduce((sum, row) => sum + row._count._all, 0); const rate = count ? Math.round(done / count * 100) : 0; return <div key={item.id}>
           <div className="mb-2 flex items-end justify-between gap-3"><div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{done} converted from {count} applications</p></div><span className="text-sm font-black tabular-nums">{rate}%</span></div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-violet-500 transition-[width]" style={{ width: `${rate}%` }} /></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${rate}%` }} /></div>
         </div>; })}</div>
       </AdmissionPanel>
       <AdmissionPanel title="Enquiry sources" description="Where parent interest begins">

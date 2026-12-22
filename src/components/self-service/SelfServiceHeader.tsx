@@ -36,8 +36,9 @@ export function SelfServiceHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-card/85 pt-[env(safe-area-inset-top)] shadow-[0_1px_2px_rgb(15_23_42/0.03)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/80 print:hidden">
-      <div className="mx-auto flex min-h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-16 sm:px-5 lg:px-7 2xl:px-10">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/96 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(11_18_32/0.06),0_8px_22px_-16px_rgb(11_18_32/0.24)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/88 print:hidden">
+      <div aria-hidden="true" className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+      <div className="mx-auto flex min-h-[3.25rem] w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-14 sm:px-5 lg:px-7 2xl:px-10">
         <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <SchoolLogo
             src={schoolLogo}
@@ -54,7 +55,7 @@ export function SelfServiceHeader({
         </Link>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-          <Badge variant="secondary" className="hidden md:inline-flex">
+          <Badge className="hidden md:inline-flex">
             {parent ? "Parent" : "Student"}
           </Badge>
           {showStudentPicker && (

@@ -82,7 +82,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
 
       return (
         <div className="flex min-w-56 items-center gap-3">
-          <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 to-violet-500/10 text-xs font-black text-indigo-700 ring-1 ring-inset ring-indigo-500/15 dark:text-indigo-300">
+          <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-xs font-black text-primary">
             {initials}
             <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card ${account.isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
           </div>

@@ -134,14 +134,14 @@ export function FeeSummaryCard({
               Collection Progress
             </span>
 
-            <span className="text-sm font-bold text-indigo-600 tabular-nums dark:text-indigo-400">
+            <span className="text-sm font-bold text-primary tabular-nums">
               {collectionPercentage}%
             </span>
           </div>
 
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-teal-500 transition-all"
+              className="h-full rounded-full bg-primary transition-all"
               style={{
                 width: `${Math.min(collectionPercentage, 100)}%`,
               }}

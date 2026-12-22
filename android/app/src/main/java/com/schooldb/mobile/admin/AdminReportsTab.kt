@@ -230,7 +230,7 @@ internal fun AdminReportsTab(
                             label = "Students",
                             value = report.students.toString(),
                             subtitle = "${report.classes.size} classes tracked",
-                            accent = Color(0xFF4F46E5),
+                            accent = Color(0xFF2345C8),
                             modifier = Modifier.weight(1f),
                         )
                         ReportKpiTile(
@@ -281,7 +281,7 @@ internal fun AdminReportsTab(
                 ReportCard("School health snapshot", "Key performance benchmarks for ${report.academicYear}") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         HealthProgressRow("Attendance rate", report.attendancePercentage, attendanceAccent)
-                        HealthProgressRow("Fee collection", feeCollectionPct, Color(0xFF4F46E5))
+                        HealthProgressRow("Fee collection", feeCollectionPct, Color(0xFF2345C8))
                         HealthProgressRow("Exam pass rate", report.passRate, passAccent)
                     }
                 }
@@ -473,7 +473,7 @@ internal fun AdminReportsTab(
                             val share = ((it.value.toDouble() / totalEnrolled) * 100.0).roundToLong()
                             Triple(it.name, it.value.toDouble(), "${it.value} ($share%)")
                         },
-                        colorFor = { Color(0xFF4F46E5) },
+                        colorFor = { Color(0xFF2345C8) },
                     )
                 }
             }
@@ -535,7 +535,7 @@ internal fun AdminReportsTab(
                                 )
                             }
                         }
-                        ReportProgressBar(feeCollectionPct / 100.0, listOf(Color(0xFF4F46E5), Color(0xFF059669)))
+                        ReportProgressBar(feeCollectionPct / 100.0, listOf(Color(0xFF2345C8), Color(0xFF2345C8)))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MiniStatPill("Outstanding", formatReportCompactMoney(report.feesOutstanding), Color(0xFFD97706), Modifier.weight(1f))
                             MiniStatPill("Payments", report.feePayments.toString(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
@@ -577,7 +577,7 @@ internal fun AdminReportsTab(
                         label = "Exam average",
                         value = formatPercent(report.examAverage),
                         subtitle = "${report.subjects.size} subjects",
-                        accent = Color(0xFF4F46E5),
+                        accent = Color(0xFF2345C8),
                         modifier = Modifier.weight(1f),
                     )
                     ReportKpiTile(
@@ -608,7 +608,7 @@ internal fun AdminReportsTab(
                             colorFor = { score ->
                                 when {
                                     score >= 75.0 -> Color(0xFF059669)
-                                    score >= 60.0 -> Color(0xFF4F46E5)
+                                    score >= 60.0 -> Color(0xFF2345C8)
                                     else -> Color(0xFFD97706)
                                 }
                             },
@@ -838,7 +838,7 @@ private fun UpgradedAbsenceChart(days: List<ReportDay>) {
                                 .background(
                                     when {
                                         isPeak -> Brush.verticalGradient(listOf(Color(0xFFDC2626), Color(0xFFF87171)))
-                                        day.absent > 0 -> Brush.verticalGradient(listOf(Color(0xFF4F46E5), Color(0xFF818CF8)))
+                                        day.absent > 0 -> Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF818CF8)))
                                         else -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                                     },
                                 ),

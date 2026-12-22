@@ -458,11 +458,7 @@ private fun SignInScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF2563EB)),
-                            ),
-                        )
+                        .background(MaterialTheme.colorScheme.primary)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -780,9 +776,9 @@ private fun AuthPage(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xFF4F46E5).copy(alpha = 0.09f),
+                        colors.primary.copy(alpha = 0.08f),
                         colors.background,
-                        Color(0xFF7C3AED).copy(alpha = 0.07f),
+                        colors.background,
                     ),
                 ),
             ),
@@ -793,7 +789,7 @@ private fun AuthPage(
                 .align(Alignment.TopStart)
                 .offset(x = (-90).dp, y = (-70).dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF6366F1).copy(alpha = 0.16f), Color.Transparent)),
+                    Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent)),
                     CircleShape,
                 ),
         )
@@ -803,7 +799,7 @@ private fun AuthPage(
                 .align(Alignment.BottomEnd)
                 .offset(x = 80.dp, y = 70.dp)
                 .background(
-                    Brush.radialGradient(listOf(Color(0xFF8B5CF6).copy(alpha = 0.14f), Color.Transparent)),
+                    Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.08f), Color.Transparent)),
                     CircleShape,
                 ),
         )

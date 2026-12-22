@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,11 +60,11 @@ internal fun WorkspaceBadge(label: String, modifier: Modifier = Modifier, isErro
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = if (isError) colors.error.copy(alpha = 0.10f) else colors.primaryContainer,
+        color = if (isError) colors.error.copy(alpha = 0.14f) else colors.primaryContainer,
         contentColor = if (isError) colors.error else colors.onPrimaryContainer,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        border = BorderStroke(1.dp, if (isError) colors.error.copy(alpha = 0.35f) else colors.primary.copy(alpha = 0.25f)),
     ) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -101,37 +99,26 @@ internal fun WorkspaceMetric(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.22f else 0.34f)),
-        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.24f else 0.36f)),
+        shadowElevation = if (isLight) 3.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            accent.copy(alpha = if (isLight) 0.055f else 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
+                    .height(2.5.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.28f)),
+                            listOf(accent, accent.copy(alpha = 0.6f)),
                         ),
                     ),
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -139,16 +126,13 @@ internal fun WorkspaceMetric(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (icon != null) {
-                        Surface(
-                            modifier = Modifier.size(30.dp),
-                            shape = RoundedCornerShape(9.dp),
-                            color = accent.copy(alpha = if (isLight) 0.12f else 0.22f),
-                            contentColor = accent,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                            }
-                        }
+                        PremiumIconBadge(
+                            icon = icon,
+                            accent = accent,
+                            size = 30.dp,
+                            iconSize = 16.dp,
+                            cornerRadius = 9.dp,
+                        )
                     }
                     Text(
                         text = label,
@@ -201,8 +185,8 @@ internal fun WorkspaceActionRow(icon: ImageVector, title: String, description: S
             }
         }
         Icon(
-            Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp),
+            SchoolDbNavIcons.ChevronRight, contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -290,14 +274,12 @@ private fun WorkspaceIcon(
     modifier: Modifier = Modifier,
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Surface(
-        modifier = modifier.size(38.dp),
-        shape = RoundedCornerShape(11.dp),
-        color = accent.copy(alpha = 0.10f),
-        contentColor = accent,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-    }
+    PremiumIconBadge(
+        icon = icon,
+        modifier = modifier,
+        accent = accent,
+        size = 38.dp,
+        iconSize = 19.dp,
+        cornerRadius = 11.dp,
+    )
 }

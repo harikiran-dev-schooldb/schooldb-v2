@@ -578,7 +578,7 @@ export function TenantOtpSignIn({
                     <button
                       type="submit"
                       disabled={isSending || signInStatus === "fetching"}
-                      className="schooldb-primary-action group relative flex h-[54px] w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 px-5 text-sm font-extrabold text-white shadow-[0_16px_40px_rgba(79,70,229,.25)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_48px_rgba(79,70,229,.24)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                      className="schooldb-primary-action group relative flex h-[54px] w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary px-5 text-sm font-extrabold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                     >
                       {isSending ? (
                         <LoaderCircle className="size-5 animate-spin" />
@@ -676,7 +676,7 @@ export function TenantOtpSignIn({
                       disabled={
                         isSending || (pendingVerification && otpCode.length !== 6)
                       }
-                      className="schooldb-primary-action group relative flex h-[54px] w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 px-5 text-sm font-extrabold text-white shadow-[0_16px_40px_rgba(79,70,229,.25)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_48px_rgba(79,70,229,.24)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                      className="schooldb-primary-action group relative flex h-[54px] w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary px-5 text-sm font-extrabold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                     >
                       {isSending ? (
                         <LoaderCircle className="size-5 animate-spin" />

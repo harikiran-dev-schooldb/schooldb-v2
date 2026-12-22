@@ -207,8 +207,8 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
 
   if (!verificationToken) return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-        {(["create", "track"] as const).map((item) => <button key={item} type="button" disabled={sendingOtp || verifyingOtp} aria-pressed={mode === item} onClick={() => { setMode(item); setError(""); }} className={"rounded-lg px-3 py-2 text-sm font-semibold " + (mode === item ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600")}>{item === "create" ? "New query" : "Track queries"}</button>)}
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-muted/60 p-1">
+        {(["create", "track"] as const).map((item) => <button key={item} type="button" disabled={sendingOtp || verifyingOtp} aria-pressed={mode === item} onClick={() => { setMode(item); setError(""); }} className={"min-h-11 rounded-lg px-3 py-2 text-sm font-bold transition-colors sm:min-h-9 " + (mode === item ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground")}>{item === "create" ? "New query" : "Track queries"}</button>)}
       </div>
       <div>
         <h2 className="text-lg font-bold">Verify your registered number</h2>

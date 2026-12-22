@@ -29,19 +29,19 @@ function formatDate(value: string | null | undefined) {
 }
 
 function dueLabel(item: HomeworkListItem) {
-  if (!item.active) return { label: "Archived", variant: "outline" as const };
-  if (!item.dueDate) return { label: "Open", variant: "secondary" as const };
+  if (!item.active) return { label: "Archived", variant: "outline" as const, rail: "border-l-slate-400" };
+  if (!item.dueDate) return { label: "Open", variant: "info" as const, rail: "border-l-primary/60" };
 
   const due = new Date(item.dueDate);
   const today = new Date();
   due.setHours(0, 0, 0, 0);
   today.setHours(0, 0, 0, 0);
 
-  if (due < today) return { label: "Overdue", variant: "destructive" as const };
+  if (due < today) return { label: "Overdue", variant: "destructive" as const, rail: "border-l-red-600" };
   if (due.getTime() === today.getTime()) {
-    return { label: "Due today", variant: "secondary" as const };
+    return { label: "Due today", variant: "warning" as const, rail: "border-l-amber-500" };
   }
-  return { label: "Upcoming", variant: "outline" as const };
+  return { label: "Upcoming", variant: "success" as const, rail: "border-l-primary" };
 }
 
 export function HomeworkTable({ className }: Props) {
@@ -88,14 +88,14 @@ export function HomeworkTable({ className }: Props) {
               allowAll
               value={syllabusId}
               onChange={setSyllabusId}
-              triggerClassName="h-10 w-full bg-background sm:w-40"
+              triggerClassName="h-11 w-full bg-background sm:h-10 sm:w-40"
             />
             <AcademicBranchSelect
               allowAll
               syllabusId={syllabusId}
               value={branchId}
               onChange={setBranchId}
-              triggerClassName="h-10 w-full bg-background sm:w-44"
+              triggerClassName="h-11 w-full bg-background sm:h-10 sm:w-44"
             />
             {search || syllabusId || branchId ? (
               <ClearFiltersButton
@@ -136,7 +136,7 @@ export function HomeworkTable({ className }: Props) {
             return (
               <article
                 key={item.id}
-                className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+                className={`premium-card space-y-2.5 border-l-[4px] p-3.5 transition-all hover:border-primary/40 ${due.rail}`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-2">

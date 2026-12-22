@@ -127,29 +127,35 @@ const tabs = [
 
 function StudentProfileSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="motion-safe:animate-pulse p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="size-20 shrink-0 rounded-2xl bg-muted" />
-            <div className="flex-1 space-y-3">
-              <div className="h-6 w-56 rounded bg-muted" />
-              <div className="h-4 w-40 rounded bg-muted" />
-              <div className="h-4 w-72 max-w-full rounded bg-muted" />
+    <div className="space-y-4 sm:space-y-5">
+      <div className="h-11 w-40 animate-pulse rounded-full bg-slate-200/90 sm:h-8 dark:bg-slate-800/80" />
+      <div className="premium-card overflow-hidden rounded-2xl">
+        <div className="h-[3px] w-full bg-primary/70" />
+        <div className="motion-safe:animate-pulse p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="size-16 shrink-0 rounded-2xl bg-slate-200/90 sm:size-20 dark:bg-slate-800/80" />
+            <div className="flex-1 space-y-2.5">
+              <div className="flex gap-2">
+                <div className="h-5 w-24 rounded-md bg-slate-200/90 dark:bg-slate-800/80" />
+                <div className="h-5 w-16 rounded-full bg-slate-200/90 dark:bg-slate-800/80" />
+              </div>
+              <div className="h-7 w-56 rounded bg-slate-200/90 dark:bg-slate-800/80" />
+              <div className="h-4 w-44 max-w-full rounded bg-slate-200/90 dark:bg-slate-800/80" />
             </div>
           </div>
         </div>
-        <div className="grid motion-safe:animate-pulse border-t sm:grid-cols-3">
-          <div className="h-20 border-b bg-muted/30 p-4 sm:border-b-0 sm:border-r" />
-          <div className="h-20 border-b bg-muted/20 p-4 sm:border-b-0 sm:border-r" />
-          <div className="h-20 bg-muted/30 p-4" />
+        <div className="grid motion-safe:animate-pulse grid-cols-2 border-t border-border/80 sm:grid-cols-4 sm:divide-x">
+          <div className="h-16 border-b bg-muted/35 p-3.5 sm:border-b-0" />
+          <div className="h-16 border-b bg-muted/25 p-3.5 sm:border-b-0" />
+          <div className="h-16 bg-muted/35 p-3.5" />
+          <div className="h-16 bg-muted/25 p-3.5" />
         </div>
       </div>
-      <div className="space-y-4">
-        <div className="h-12 motion-safe:animate-pulse rounded-xl bg-muted" />
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-32 motion-safe:animate-pulse rounded-xl bg-muted" />
-          <div className="h-32 motion-safe:animate-pulse rounded-xl bg-muted" />
+      <div className="space-y-3">
+        <div className="h-12 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="h-32 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
+          <div className="h-32 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
         </div>
       </div>
     </div>
@@ -230,12 +236,12 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
     <>
       <StudentOverallReport studentId={studentId} compact />
       {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && (
-        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg px-3 text-xs">
+        <Button asChild variant="outline" size="sm" className="h-11 rounded-lg px-3.5 text-xs font-semibold sm:h-8 sm:px-3">
           <Link href={`/${school.slug}/compliance?studentId=${encodeURIComponent(studentId)}`}>APAAR &amp; compliance</Link>
         </Button>
       )}
       {["ACTIVE", "ALUMNI"].includes(student.status) && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/alumni`, school.slug) && (
-        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg px-3 text-xs">
+        <Button asChild variant="outline" size="sm" className="h-11 rounded-lg px-3.5 text-xs font-semibold sm:h-8 sm:px-3">
           <Link href={`/${school.slug}/alumni?studentId=${encodeURIComponent(studentId)}`}>Alumni lifecycle</Link>
         </Button>
       )}
@@ -243,23 +249,23 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
   ) : null;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <Button asChild variant="outline" size="sm" className="h-8 rounded-full px-3 text-xs font-medium shadow-xs">
-        <Link href={`/${school.slug}/students`}><ArrowLeft className="size-3.5" /> Student directory</Link>
+    <div className="space-y-3.5 sm:space-y-4">
+      <Button asChild variant="outline" size="sm" className="h-11 rounded-full border-border/80 bg-card px-4 text-xs font-semibold shadow-xs hover:border-primary/40 hover:bg-secondary/60 sm:h-8 sm:px-3">
+        <Link href={`/${school.slug}/students`}><ArrowLeft className="size-3.5 text-primary" /> Student directory</Link>
       </Button>
       <StudentProfileHeader student={student} actions={headerActions} />
       {student.contactPrivacyPreview && <ProtectedStudentContacts studentId={studentId} />}
       <Tabs key={visibleTabs.map(tab => tab.value).join(":")} defaultValue={selectedTab} className="w-full">
-        <div className="sticky top-0 z-10 -mx-1 bg-background/90 px-1 py-1.5 backdrop-blur-md">
-          <div className="overflow-x-auto">
-            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-sm">
+        <div className="sticky top-0 z-10 -mx-1 bg-background/92 px-1 py-1.5 backdrop-blur-md">
+          <div className="overflow-x-auto pb-0.5">
+            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-2xl border border-border/85 bg-card p-1.5 shadow-sm">
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="group relative min-h-10 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-violet-600 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-indigo-500/25 sm:text-sm"
+                    className="group relative min-h-11 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-secondary/60 hover:text-foreground data-[state=active]:bg-gradient-to-b data-[state=active]:from-[#2E54E4] data-[state=active]:to-[#1E3BB5] data-[state=active]:text-white data-[state=active]:shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.48),inset_0_1px_0_rgb(255_255_255/0.24)] dark:data-[state=active]:from-[#8AA9FF] dark:data-[state=active]:to-[#6F95FF] dark:data-[state=active]:text-[#0B1542] sm:min-h-9 sm:text-[13px]"
                   >
                     <Icon className="size-4" />
                     <span>{tab.label}</span>

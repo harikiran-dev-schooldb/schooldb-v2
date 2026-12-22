@@ -388,24 +388,20 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Financial Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl border bg-card shadow-sm">
-        <div className="h-1 w-full bg-gradient-to-r from-teal-500 via-indigo-500 to-violet-500" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-teal-500/[0.07] blur-3xl dark:bg-teal-500/15"
-        />
+      {/* Financial Summary Header */}
+      <section className="premium-card relative overflow-hidden rounded-2xl border border-border/85">
+        <div className="h-[3px] w-full bg-primary" />
 
-        <div className="relative p-5 sm:p-6">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-indigo-600 text-xl font-black text-white shadow-md shadow-teal-500/20 ring-4 ring-teal-500/10 sm:size-16 sm:text-2xl">
+        <div className="relative p-4 sm:p-5">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-sm ring-4 ring-primary/10 sm:size-14 sm:text-xl">
                 {studentInitial}
               </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-400">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-primary">
                     Student Financial Profile
                   </p>
                   <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -445,7 +441,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-xl"
+                className="h-11 rounded-xl sm:h-8"
                 onClick={() => void loadLedgers()}
                 disabled={loading}
               >
@@ -456,7 +452,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                 size="sm"
                 disabled={paymentCandidates.length === 0}
                 onClick={() => openPaymentDialog()}
-                className="rounded-xl bg-indigo-600 px-4 font-semibold text-white shadow-sm hover:bg-indigo-700"
+                className="h-11 rounded-xl px-4 font-semibold shadow-sm sm:h-8"
               >
                 <CreditCard className="mr-1.5 size-4" />
                 Record Payment
@@ -497,98 +493,98 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
 
       {/* 5 Executive Financial KPIs */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-slate-500/10">
+        <div className="premium-card rounded-2xl border border-border/85 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Total Fee
               </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums">
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums">
                 {money(summary.total)}
               </p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-              <Wallet className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Wallet className="size-4" />
             </div>
           </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             Assigned plans in year
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-emerald-500/15">
+        <div className="premium-card rounded-2xl border border-border/85 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 RTE Waiver
               </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-foreground">
                 {money(summary.rteWaiver)}
               </p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <GraduationCap className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <GraduationCap className="size-4" />
             </div>
           </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             RTE fee entitlement
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-indigo-500/15">
+        <div className="premium-card rounded-2xl border border-border/85 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Concession
               </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-indigo-600 dark:text-indigo-400">
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-primary">
                 {money(summary.concession)}
               </p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-              <Gift className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Gift className="size-4" />
             </div>
           </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             Total fee reduction
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-emerald-500/20">
+        <div className="premium-card rounded-2xl border border-border/85 border-t-[3px] border-t-emerald-600 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Amount Paid
               </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-400">
                 {money(summary.paid)}
               </p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <CheckCircle2 className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+              <CheckCircle2 className="size-4" />
             </div>
           </div>
-          <p className="mt-2.5 flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             <TrendingUp className="size-3.5" />
             {collectionPercentage}% collected
           </p>
         </div>
 
-        <div className="rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-rose-500/20">
+        <div className="premium-card rounded-2xl border border-border/85 border-t-[3px] border-t-rose-600 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Outstanding
               </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
+              <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-rose-700 dark:text-rose-400">
                 {money(summary.outstanding)}
               </p>
             </div>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
-              <AlertCircle className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+              <AlertCircle className="size-4" />
             </div>
           </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             {unpaidInstallments.length === 0
               ? "All installments settled"
               : `${unpaidInstallments.length} installment${
@@ -599,17 +595,17 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
       </div>
 
       {/* Collection Progress Bar Card */}
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardContent className="p-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300">
-                <TrendingUp className="size-5" />
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                <TrendingUp className="size-4.5" />
               </div>
               <div>
                 <p className="text-sm font-semibold">Collection Progress</p>
                 <div className="mt-0.5 flex items-baseline gap-2">
-                  <span className="text-2xl font-black tracking-tight tabular-nums">
+                  <span className="text-2xl font-bold tracking-tight tabular-nums">
                     {collectionPercentage}%
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -622,7 +618,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
             <div className="flex-1 lg:max-w-2xl">
               <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-teal-500 via-cyan-500 to-indigo-500 transition-all duration-700"
+                  className="h-full rounded-full bg-primary transition-all duration-700"
                   style={{ width: `${collectionPercentage}%` }}
                 />
               </div>
@@ -671,12 +667,12 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
       </Card>
 
       {/* Consolidated Installment Ledger */}
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="border-b bg-muted/20 px-5 py-4">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 px-4 py-3 sm:px-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300">
-                <Banknote className="size-4.5" />
+              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                <Banknote className="size-4" />
               </div>
               <div>
                 <CardTitle className="text-sm font-semibold">
@@ -716,22 +712,22 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1150px] text-sm">
               <thead>
-                <tr className="border-b bg-muted/20 text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-5 py-3 text-left font-semibold">Fee Plan</th>
-                  <th className="px-5 py-3 text-left font-semibold">
+                <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
+                  <th className="px-5 py-2.5 text-left font-bold">Fee Plan</th>
+                  <th className="px-5 py-2.5 text-left font-bold">
                     Installment
                   </th>
-                  <th className="px-5 py-3 text-left font-semibold">Due Date</th>
-                  <th className="px-5 py-3 text-left font-semibold">Progress</th>
-                  <th className="px-5 py-3 text-right font-semibold">Payable</th>
-                  <th className="px-5 py-3 text-right font-semibold">Paid</th>
-                  <th className="px-5 py-3 text-right font-semibold">Balance</th>
-                  <th className="px-5 py-3 text-center font-semibold">Status</th>
-                  <th className="px-5 py-3 text-right font-semibold">Action</th>
+                  <th className="px-5 py-2.5 text-left font-bold">Due Date</th>
+                  <th className="px-5 py-2.5 text-left font-bold">Progress</th>
+                  <th className="px-5 py-2.5 text-right font-bold">Payable</th>
+                  <th className="px-5 py-2.5 text-right font-bold">Paid</th>
+                  <th className="px-5 py-2.5 text-right font-bold">Balance</th>
+                  <th className="px-5 py-2.5 text-center font-bold">Status</th>
+                  <th className="px-5 py-2.5 text-right font-bold">Action</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-border/70">
                 {visibleInstallments.length === 0 && (
                   <tr>
                     <td
@@ -813,7 +809,7 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
                           {money(installment.payableAmount)}
                         </div>
                         {installment.concession > 0 && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                          <p className="mt-0.5 text-[11px] font-semibold text-primary">
                             − {money(installment.concession)}
                           </p>
                         )}
@@ -923,11 +919,11 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
       </Card>
 
       {/* Payment History */}
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="border-b bg-muted/20 px-5 py-4">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <History className="size-4.5" />
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <History className="size-4" />
             </div>
             <div>
               <CardTitle className="text-sm font-semibold">
@@ -971,30 +967,30 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] text-sm">
                   <thead>
-                    <tr className="border-b bg-muted/20 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      <th className="px-5 py-3 text-left font-semibold">
+                    <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
+                      <th className="px-5 py-2.5 text-left font-bold">
                         Receipt
                       </th>
-                      <th className="px-5 py-3 text-left font-semibold">
+                      <th className="px-5 py-2.5 text-left font-bold">
                         Fee Plan
                       </th>
-                      <th className="px-5 py-3 text-left font-semibold">Date</th>
-                      <th className="px-5 py-3 text-left font-semibold">
+                      <th className="px-5 py-2.5 text-left font-bold">Date</th>
+                      <th className="px-5 py-2.5 text-left font-bold">
                         Payment Mode
                       </th>
-                      <th className="px-5 py-3 text-left font-semibold">
+                      <th className="px-5 py-2.5 text-left font-bold">
                         Allocation
                       </th>
-                      <th className="px-5 py-3 text-right font-semibold">
+                      <th className="px-5 py-2.5 text-right font-bold">
                         Amount
                       </th>
-                      <th className="px-5 py-3 text-right font-semibold">
+                      <th className="px-5 py-2.5 text-right font-bold">
                         Receipt
                       </th>
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-border/70">
                     {paginatedPayments.map((payment) => (
                       <tr
                         key={payment.id}

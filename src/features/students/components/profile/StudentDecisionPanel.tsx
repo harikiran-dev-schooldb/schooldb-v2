@@ -133,89 +133,89 @@ export async function StudentDecisionPanel(props: Props) {
     pct === null
       ? {
           text: "text-foreground",
-          ring: "ring-border",
+          border: "border-t-[3px] border-t-border",
           icon: "bg-muted text-muted-foreground",
           bar: "bg-slate-400",
         }
       : pct >= 85
         ? {
-            text: "text-emerald-600 dark:text-emerald-400",
-            ring: "ring-emerald-500/20",
-            icon: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-            bar: "bg-gradient-to-r from-emerald-500 to-teal-400",
+            text: "text-emerald-700 dark:text-emerald-400",
+            border: "border-t-[3px] border-t-emerald-600",
+            icon: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+            bar: "bg-emerald-600",
           }
         : pct >= 75
           ? {
-              text: "text-amber-600 dark:text-amber-400",
-              ring: "ring-amber-500/20",
-              icon: "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
-              bar: "bg-gradient-to-r from-amber-500 to-orange-400",
+              text: "text-amber-700 dark:text-amber-400",
+              border: "border-t-[3px] border-t-amber-500",
+              icon: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+              bar: "bg-amber-500",
             }
           : {
-              text: "text-rose-600 dark:text-rose-400",
-              ring: "ring-rose-500/20",
-              icon: "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
-              bar: "bg-gradient-to-r from-rose-500 to-pink-500",
+              text: "text-rose-700 dark:text-rose-400",
+              border: "border-t-[3px] border-t-rose-600",
+              icon: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+              bar: "bg-rose-600",
             };
 
   const deltaTone =
     delta === null || delta === 0
       ? {
           text: "text-foreground",
-          ring: "ring-indigo-500/15",
-          icon: "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+          border: "border-t-[3px] border-t-primary",
+          icon: "bg-secondary text-primary",
         }
       : delta > 0
         ? {
-            text: "text-emerald-600 dark:text-emerald-400",
-            ring: "ring-emerald-500/20",
-            icon: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+            text: "text-emerald-700 dark:text-emerald-400",
+            border: "border-t-[3px] border-t-emerald-600",
+            icon: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
           }
         : {
-            text: "text-rose-600 dark:text-rose-400",
-            ring: "ring-rose-500/20",
-            icon: "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+            text: "text-rose-700 dark:text-rose-400",
+            border: "border-t-[3px] border-t-rose-600",
+            icon: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
           };
 
   return (
     <section
       aria-label="Student intervention evidence"
-      className="mb-4 overflow-hidden rounded-2xl border bg-card shadow-sm print:hidden"
+      className="premium-card mb-3.5 overflow-hidden rounded-2xl border border-border/85 print:hidden"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 bg-muted/30 px-4 py-3.5 sm:px-5">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
             <Sparkles className="size-4.5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-primary">
               Student overview
             </p>
-            <h2 className="text-base font-bold tracking-tight">
+            <h2 className="text-sm font-bold tracking-tight sm:text-base">
               Learning &amp; Attendance Evidence
             </h2>
           </div>
         </div>
-        <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+        <span className="rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-semibold text-muted-foreground">
           {enrollment.academicYear.name} · Staff review only
         </span>
       </div>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-4 p-4 sm:p-5">
         {/* Top Executive KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {props.attendance && (
             <div
-              className={`rounded-2xl border bg-card p-4 shadow-xs ring-1 ${attendanceTone.ring}`}
+              className={`rounded-xl border border-border/80 bg-card p-3.5 shadow-xs ${attendanceTone.border}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Attendance Rate
                   </h3>
                   <p
-                    className={`mt-1.5 text-3xl font-black tracking-tight tabular-nums ${attendanceTone.text}`}
+                    className={`mt-1 text-2xl font-black tracking-tight tabular-nums sm:text-3xl ${attendanceTone.text}`}
                   >
                     {attendance?.total
                       ? `${attendance.attendancePercentage.toFixed(1)}%`
@@ -223,20 +223,20 @@ export async function StudentDecisionPanel(props: Props) {
                   </p>
                 </div>
                 <div
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${attendanceTone.icon}`}
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs ${attendanceTone.icon}`}
                 >
-                  <CalendarCheck2 className="size-5" />
+                  <CalendarCheck2 className="size-4.5" />
                 </div>
               </div>
               {pct !== null && (
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full ${attendanceTone.bar}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
               )}
-              <p className="mt-2.5 text-xs text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {attendance?.total
                   ? `${attendance.absent} absent · ${attendance.late} late · ${attendance.total} marked opportunities`
                   : "No usable attendance evidence"}
@@ -246,15 +246,15 @@ export async function StudentDecisionPanel(props: Props) {
 
           {props.academics && (
             <div
-              className={`rounded-2xl border bg-card p-4 shadow-xs ring-1 ${deltaTone.ring}`}
+              className={`rounded-xl border border-border/80 bg-card p-3.5 shadow-xs ${deltaTone.border}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Numeric Score Trend
                   </h3>
                   <p
-                    className={`mt-1.5 text-3xl font-black tracking-tight tabular-nums ${deltaTone.text}`}
+                    className={`mt-1 text-2xl font-black tracking-tight tabular-nums sm:text-3xl ${deltaTone.text}`}
                   >
                     {delta === null
                       ? "N/A"
@@ -262,16 +262,16 @@ export async function StudentDecisionPanel(props: Props) {
                   </p>
                 </div>
                 <div
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${deltaTone.icon}`}
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs ${deltaTone.icon}`}
                 >
                   {delta !== null && delta < 0 ? (
-                    <TrendingDown className="size-5" />
+                    <TrendingDown className="size-4.5" />
                   ) : (
-                    <TrendingUp className="size-5" />
+                    <TrendingUp className="size-4.5" />
                   )}
                 </div>
               </div>
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
                 First to latest comparable complete exam; subjects and difficulty
                 may differ.
               </p>
@@ -365,11 +365,11 @@ export async function StudentDecisionPanel(props: Props) {
 
         {/* Remedial Plans & Open Interventions */}
         {(props.followUps || (props.academics && props.followUps)) && (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3.5 lg:grid-cols-2">
             {props.academics && props.followUps && (
-              <div className="rounded-2xl border bg-muted/15 p-4">
+              <div className="rounded-xl border border-border/80 bg-muted/20 p-3.5 sm:p-4">
                 <div className="flex items-center gap-2">
-                  <BookOpenCheck className="size-4 text-indigo-600 dark:text-indigo-400" />
+                  <BookOpenCheck className="size-4 text-primary" />
                   <h3 className="text-sm font-semibold">
                     Remedial Learning Plans
                   </h3>
@@ -387,7 +387,7 @@ export async function StudentDecisionPanel(props: Props) {
                     plans.map((p) => (
                       <div
                         key={p.id}
-                        className="rounded-xl border bg-card p-3 text-xs"
+                        className="rounded-xl border border-border/75 bg-card p-3 text-xs"
                       >
                         <p className="font-semibold text-foreground">
                           {p.subject} · {p.status}
@@ -411,17 +411,17 @@ export async function StudentDecisionPanel(props: Props) {
             )}
 
             {props.followUps && (
-              <div className="flex flex-col justify-between rounded-2xl border bg-muted/15 p-4">
+              <div className="flex flex-col justify-between rounded-xl border border-border/80 bg-muted/20 p-3.5 sm:p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <ClipboardList className="size-4 text-violet-600 dark:text-violet-400" />
+                      <ClipboardList className="size-4 text-primary" />
                       <h3 className="text-sm font-semibold">
                         Open Interventions
                       </h3>
                     </div>
                     {tasks && tasks.length > 0 && (
-                      <span className="rounded-full bg-indigo-500/12 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                      <span className="rounded-full border border-primary/25 bg-secondary px-2 py-0.5 text-[11px] font-bold tabular-nums text-secondary-foreground">
                         {tasks.length} open
                       </span>
                     )}
@@ -439,7 +439,7 @@ export async function StudentDecisionPanel(props: Props) {
                       tasks.map((t) => (
                         <div
                           key={t.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-card px-3 py-2 text-xs"
                         >
                           <span className="font-medium text-foreground">
                             {t.source === "EXAM_FAILURE"
@@ -464,7 +464,7 @@ export async function StudentDecisionPanel(props: Props) {
                 <div className="mt-4 pt-2">
                   <Link
                     href={`/${props.schoolSlug}/student-follow-ups`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-secondary/70 sm:min-h-8 sm:px-3"
                   >
                     Review follow-up workspace
                     <ArrowRight className="size-3.5" />

@@ -7,27 +7,28 @@ const badgeVariants = cva(
   [
     "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1",
     "text-[11px] font-semibold leading-none tracking-[0.015em]",
+    "shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] dark:shadow-none",
     "transition-[color,background-color,border-color,box-shadow] duration-150",
   ].join(" "),
   {
     variants: {
       variant: {
-        default: "border border-primary/15 bg-primary/10 text-primary",
+        default: "border border-primary/25 bg-secondary text-secondary-foreground font-bold",
 
         secondary:
-          "border border-secondary/60 bg-secondary text-secondary-foreground",
+          "border border-border bg-muted text-foreground",
 
-        outline: "border border-border bg-transparent text-muted-foreground",
+        outline: "border border-border bg-card text-foreground",
 
         destructive:
-          "border border-destructive/15 bg-destructive/10 text-destructive",
+          "border border-red-300 bg-red-100 text-red-800 dark:border-red-500/35 dark:bg-red-500/20 dark:text-red-200",
 
         success:
-          "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300",
+          "border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-400/35 dark:bg-emerald-500/20 dark:text-emerald-200",
 
-        warning: "border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300",
+        warning: "border border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/20 dark:text-amber-200",
 
-        info: "border border-blue-500/20 bg-blue-500/10 text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/15 dark:text-blue-300",
+        info: "border border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-400/35 dark:bg-blue-500/20 dark:text-blue-200",
       },
     },
 

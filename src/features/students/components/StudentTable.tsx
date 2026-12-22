@@ -195,7 +195,7 @@ export function StudentTable() {
         </div>
 
         <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
-          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 ring-1 ring-inset ring-violet-500/20 sm:flex dark:text-violet-300">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary sm:flex">
             <UserRound className="size-4" />
           </div>
           <div className="min-w-0">
@@ -238,7 +238,7 @@ export function StudentTable() {
 
         {summary?.fees && (
           <div className="premium-card flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3">
-            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-700 ring-1 ring-inset ring-sky-500/20 sm:flex dark:text-sky-300">
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 sm:flex dark:text-emerald-300">
               <IndianRupee className="size-4" />
             </div>
             <div className="min-w-0">
@@ -281,7 +281,7 @@ export function StudentTable() {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 rounded-lg px-2.5 text-xs"
+            className="h-11 rounded-lg px-3 text-xs sm:h-7 sm:px-2.5"
             onClick={saveFilters}
           >
             <Bookmark className="size-3" />
@@ -291,7 +291,7 @@ export function StudentTable() {
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 rounded-lg px-2.5 text-xs"
+            className="h-11 rounded-lg px-3 text-xs sm:h-7 sm:px-2.5"
             onClick={restoreFilters}
           >
             <RotateCcw className="size-3" />
@@ -301,7 +301,7 @@ export function StudentTable() {
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 rounded-lg px-2.5 text-xs text-muted-foreground"
+            className="h-11 rounded-lg px-3 text-xs text-muted-foreground sm:h-7 sm:px-2.5"
             onClick={() => {
               try {
                 window.localStorage.removeItem(filterKey);

@@ -1317,7 +1317,7 @@ internal fun AdminSectionScreen(
                                 val badgeColor = when {
                                     row.status.equals("TODAY", ignoreCase = true) -> Color(0xFFE11D48)
                                     row.status.equals("TOMORROW", ignoreCase = true) -> Color(0xFFD97706)
-                                    else -> Color(0xFF7C3AED)
+                                    else -> Color(0xFF2345C8)
                                 }
                                 val datePretty = formatSectionDateRange(row.detail)
                                 Row(

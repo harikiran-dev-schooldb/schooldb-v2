@@ -106,10 +106,10 @@ export function StudentFeeTab({ studentId }: { studentId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="premium-card flex flex-col gap-3 rounded-2xl border border-border/85 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-            <CalendarDays className="size-5" />
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+            <CalendarDays className="size-4.5" />
           </div>
           <div>
             <p className="text-sm font-semibold">Academic year</p>
@@ -119,7 +119,7 @@ export function StudentFeeTab({ studentId }: { studentId: string }) {
           </div>
         </div>
         <Select value={yearId} onValueChange={(id) => setSelected({ studentId, yearId: id })}>
-          <SelectTrigger aria-label="Fee academic year" className="w-full sm:w-56">
+          <SelectTrigger aria-label="Fee academic year" className="h-11 w-full sm:h-9 sm:w-56">
             <SelectValue placeholder="Select academic year" />
           </SelectTrigger>
           <SelectContent>

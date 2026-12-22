@@ -130,8 +130,8 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
                 href={item.href}
                 className={`rounded-xl px-3.5 py-2 transition-all duration-200 ${
                   isActive
-                    ? "bg-indigo-50 text-indigo-700 shadow-xs"
-                    : "hover:bg-slate-50 hover:text-indigo-600"
+                    ? "bg-[#DCE6FF] text-[#172B7A] shadow-xs"
+                    : "hover:bg-slate-100 hover:text-[#2345C8]"
                 }`}
               >
                 {item.label}
@@ -156,7 +156,7 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
           </Link>
           <a
             href="#demo"
-            className="group hidden items-center gap-2 rounded-xl bg-[#4338ca] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700 sm:inline-flex"
+            className="group hidden items-center gap-2 rounded-xl bg-[#2345C8] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(35,69,200,0.28)] transition hover:bg-[#1B37A6] sm:inline-flex"
           >
             Book a demo{" "}
             <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -167,7 +167,7 @@ export function ScrollSpyHeader({ whatsappDemo }: { whatsappDemo: string }) {
       <div className="h-[2.5px] w-full bg-transparent">
         <div
           style={{ transform: `scaleX(${progress})` }}
-          className="h-full origin-left bg-gradient-to-r from-indigo-600 via-violet-500 to-blue-500 transition-transform duration-150 ease-out"
+          className="h-full origin-left bg-[#2345C8] transition-transform duration-150 ease-out"
         />
       </div>
     </header>
@@ -281,14 +281,14 @@ function MetricIcon({ kind }: { kind: "users" | "calendar" | "rupee" | "book" | 
 const schoolBrandThemes = [
   {
     id: "indigo",
-    label: "Indigo",
-    swatch: "#4338ca",
-    badgeBg: "linear-gradient(135deg, #4338ca, #6d28d9)",
-    panelBg: "linear-gradient(135deg, #ffffff, #eef2ff 55%, #f5f3ff)",
-    border: "#e0e7ff",
-    softBg: "#eef2ff",
-    text: "#4338ca",
-    ping: "#818cf8",
+    label: "Cobalt",
+    swatch: "#2345C8",
+    badgeBg: "linear-gradient(135deg, #2345C8, #0F766E)",
+    panelBg: "linear-gradient(135deg, #ffffff, #DCE6FF 52%, #CCFBF1)",
+    border: "#B9CCF7",
+    softBg: "#DCE6FF",
+    text: "#172B7A",
+    ping: "#2345C8",
   },
   {
     id: "emerald",
@@ -962,7 +962,7 @@ export function InteractiveMobileShowcase({
           <div className="pt-2">
             <Link
               href="/contact"
-              className="group inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.2)] transition hover:bg-indigo-700"
+              className="group inline-flex items-center gap-2 rounded-xl bg-[#2345C8] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(35,69,200,0.28)] transition hover:bg-[#1B37A6]"
             >
               Ask about app access{" "}
               <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -974,7 +974,7 @@ export function InteractiveMobileShowcase({
         <div
           onMouseMove={handleStageMove}
           onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-          className="relative flex flex-col items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-indigo-50/90 via-slate-50 to-violet-50/80 p-6 sm:p-8"
+          className="relative flex flex-col items-center justify-center rounded-[1.75rem] border border-slate-200 bg-slate-50/90 p-6 sm:p-8"
         >
           <div className="pointer-events-none absolute inset-6 rounded-full bg-indigo-200/30 blur-3xl" />
           <div
@@ -1086,7 +1086,7 @@ export function AnimatedOnboardingTimeline({
       >
         <div
           style={{ transform: `scaleY(${fillRatio})` }}
-          className="h-full w-full origin-top bg-gradient-to-b from-indigo-600 via-violet-500 to-indigo-400 transition-transform duration-200 ease-out"
+          className="h-full w-full origin-top bg-[#2345C8] transition-transform duration-200 ease-out"
         />
       </div>
 

@@ -78,12 +78,12 @@ function DetailItem({
   const rendered = display(value);
   const empty = isEmpty(rendered);
   return (
-    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 transition-colors hover:bg-muted/35">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+    <div className="min-w-0 rounded-xl border border-border/75 bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+      <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
         {label}
       </p>
       <div
-        className={`mt-1 break-words text-sm font-semibold ${
+        className={`mt-0.5 break-words text-sm font-semibold ${
           empty ? "text-muted-foreground/55" : "text-foreground"
         } ${mono ? "font-mono tabular-nums" : "tabular-nums"}`}
       >
@@ -94,14 +94,11 @@ function DetailItem({
 }
 
 const sectionIconTones = {
-  indigo:
-    "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
-  emerald:
-    "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-  sky: "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
-  rose: "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
-  amber:
-    "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+  indigo: "bg-secondary text-primary",
+  emerald: "bg-secondary text-primary",
+  sky: "bg-secondary text-primary",
+  rose: "bg-secondary text-primary",
+  amber: "bg-secondary text-primary",
   slate: "bg-muted text-muted-foreground",
 } as const;
 
@@ -119,13 +116,13 @@ function DetailSection({
   children: ReactNode;
 }) {
   return (
-    <Card className="overflow-hidden rounded-2xl border shadow-xs">
-      <CardHeader className="border-b bg-muted/20 py-3.5">
+    <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+      <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
         <div className="flex items-center gap-3">
           <div
-            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${sectionIconTones[tone]}`}
+            className={`flex size-8.5 shrink-0 items-center justify-center rounded-lg ${sectionIconTones[tone]}`}
           >
-            <Icon className="size-4.5" />
+            <Icon className="size-4" />
           </div>
           <div>
             <CardTitle className="text-sm font-semibold">{title}</CardTitle>
@@ -133,7 +130,7 @@ function DetailSection({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
+      <CardContent className="grid gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
         {children}
       </CardContent>
     </Card>
@@ -142,7 +139,7 @@ function DetailSection({
 
 export function StudentDetailsTab({ student }: Props) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <StudentContactVaultCard studentId={student.id} />
 
       <DetailSection

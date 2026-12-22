@@ -93,8 +93,9 @@ export function AppHeader({ onMenuClick }: Props) {
   };
 
   return (
-    <header className="border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] shadow-[0_1px_2px_rgb(15_23_42/0.03)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/85">
-      <div className="mx-auto flex min-h-14 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-16 sm:px-5 lg:px-7 2xl:px-10">
+    <header className="border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(11_18_32/0.06),0_8px_22px_-16px_rgb(11_18_32/0.24)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/88">
+      <div aria-hidden="true" className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+      <div className="mx-auto flex min-h-[3.25rem] w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:min-h-14 sm:px-5 lg:px-7 2xl:px-10">
         {/* Workspace context */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button
@@ -109,8 +110,8 @@ export function AppHeader({ onMenuClick }: Props) {
           </Button>
 
           <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-secondary text-primary shadow-[0_2px_8px_-2px_rgba(67,56,202,0.22)] ring-1 ring-inset ring-primary/10 min-[420px]:flex">
-              <Building2 className="size-5" aria-hidden="true" />
+            <div className="hidden size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-secondary text-primary shadow-xs min-[420px]:flex">
+              <Building2 className="size-4.5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
@@ -160,7 +161,7 @@ export function AppHeader({ onMenuClick }: Props) {
                     src={user.imageUrl ?? undefined}
                     alt={`${user.firstName ?? "User"} profile`}
                   />
-                  <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                  <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
                     {initials}
                   </AvatarFallback>
                 </Avatar>

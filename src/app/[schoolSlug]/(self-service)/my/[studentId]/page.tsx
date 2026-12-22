@@ -38,10 +38,10 @@ const quickLinks = [
 ];
 
 const agendaStyle: Record<FamilyAgendaKind, { label: string; icon: typeof CalendarDays; tone: string }> = {
-  HOMEWORK: { label: "Homework", icon: BookOpenCheck, tone: "bg-secondary text-secondary-foreground" },
-  EXAM: { label: "Exam", icon: ClipboardList, tone: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
-  EVENT: { label: "School event", icon: CalendarDays, tone: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  FEE: { label: "Fee installment", icon: IndianRupee, tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  HOMEWORK: { label: "Homework", icon: BookOpenCheck, tone: "bg-secondary text-primary" },
+  EXAM: { label: "Exam", icon: ClipboardList, tone: "bg-secondary text-primary" },
+  EVENT: { label: "School event", icon: CalendarDays, tone: "bg-secondary text-primary" },
+  FEE: { label: "Fee installment", icon: IndianRupee, tone: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
 };
 
 const balanceFormatter = new Intl.NumberFormat("en-IN", {
@@ -152,20 +152,20 @@ export default async function StudentOverviewPage({
         }
       />
 
-      <section aria-labelledby="student-today" className="premium-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <section aria-labelledby="student-today" className="premium-card overflow-hidden border-l-[4px] border-l-primary bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <GraduationCap aria-hidden="true" className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
                 {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(today)}
               </p>
-              <h2 id="student-today" className="mt-1 break-words text-xl font-bold tracking-tight sm:text-2xl">
+              <h2 id="student-today" className="mt-0.5 break-words text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
                 {membership.role === "PARENT" ? `${firstName}’s school day` : `${dayGreeting()}, ${firstName}.`}
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-0.5 text-xs font-medium text-muted-foreground">
                 {agenda.dueToday === 0
                   ? "No deadlines or events on the agenda today."
                   : `${agenda.dueToday} ${agenda.dueToday === 1 ? "item" : "items"} on today’s agenda.`}
@@ -205,7 +205,7 @@ export default async function StudentOverviewPage({
           />
         </MetricLink>
         <MetricLink href={`${base}/exams`}>
-          <WorkspaceMetricCard compact label="Next exam" value={nextExam ? dateLabel(nextExam.examDate) : "—"} helper={nextExam?.subject.name ?? "No exam scheduled"} icon={ClipboardList} className="h-full" />
+          <WorkspaceMetricCard compact tone="violet" label="Next exam" value={nextExam ? dateLabel(nextExam.examDate) : "—"} helper={nextExam?.subject.name ?? "No exam scheduled"} icon={ClipboardList} className="h-full" />
         </MetricLink>
       </section>
 

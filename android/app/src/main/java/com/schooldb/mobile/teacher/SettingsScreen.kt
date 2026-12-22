@@ -20,14 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,7 +49,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.House
+import com.composables.icons.lucide.Info
+import com.composables.icons.lucide.Lock
+import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RotateCcw
 import com.schooldb.mobile.BuildConfig
 import com.schooldb.mobile.preferences.AppPreferences
 import com.schooldb.mobile.preferences.StartTabPreference
@@ -118,8 +116,8 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     SettingsHeader(
-                        icon = Icons.Outlined.Home,
-                        accent = Color(0xFF4F46E5),
+                        icon = Lucide.House,
+                        accent = Color(0xFF2345C8),
                         title = "Open SchoolDB on",
                         subtitle = "Used the next time the app starts",
                     )
@@ -138,7 +136,7 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     ToggleRow(
-                        icon = Icons.Outlined.Notifications,
+                        icon = Lucide.Bell,
                         accent = Color(0xFF2563EB),
                         title = "Unread notice badge",
                         subtitle = "Show the unread count on the Notices tab",
@@ -151,7 +149,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth().padding(15.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SettingsIconTile(Icons.Outlined.Notifications, MaterialTheme.colorScheme.error)
+                            SettingsIconTile(Lucide.Bell, MaterialTheme.colorScheme.error)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text("Push notifications are disabled", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
@@ -174,7 +172,7 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     ToggleRow(
-                        icon = Icons.Outlined.Lock,
+                        icon = Lucide.Lock,
                         accent = Color(0xFF059669),
                         title = "Secure app re-entry",
                         subtitle = "Use your device lock after leaving SchoolDB",
@@ -188,8 +186,8 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     SettingsHeader(
-                        icon = Icons.Outlined.Info,
-                        accent = Color(0xFF4F46E5),
+                        icon = Lucide.Info,
+                        accent = Color(0xFF2345C8),
                         title = "SchoolDB for Android",
                         subtitle = "Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}",
                     )
@@ -198,7 +196,7 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth().padding(15.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SettingsIconTile(Icons.Outlined.RestartAlt, Color(0xFF7C3AED))
+                        SettingsIconTile(Lucide.RotateCcw, Color(0xFF2345C8))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text("Reset app preferences", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
@@ -226,7 +224,7 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, danger.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(19.dp))
+                    Icon(Lucide.LogOut, contentDescription = null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Sign out", fontWeight = FontWeight.SemiBold)
                 }
@@ -281,15 +279,13 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 
 @Composable
 private fun SettingsIconTile(icon: ImageVector, accent: Color) {
-    Surface(
-        modifier = Modifier.size(38.dp),
-        shape = RoundedCornerShape(11.dp),
-        color = accent.copy(alpha = 0.11f),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-        }
-    }
+    com.schooldb.mobile.ui.PremiumIconBadge(
+        icon = icon,
+        accent = accent,
+        size = 38.dp,
+        iconSize = 18.dp,
+        cornerRadius = 11.dp,
+    )
 }
 
 @Composable

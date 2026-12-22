@@ -70,7 +70,7 @@ export function AnimatedBarChart({ heights }: { heights: readonly number[] }) {
             height: mounted ? `${height}%` : "12%",
             transitionDelay: `${index * 45}ms`,
           }}
-          className="flex-1 rounded-t bg-gradient-to-t from-indigo-600 to-violet-500 transition-[height] duration-700 ease-out motion-reduce:transition-none"
+          className="flex-1 rounded-t bg-[#2345C8] transition-[height] duration-700 ease-out motion-reduce:transition-none"
         />
       ))}
     </div>

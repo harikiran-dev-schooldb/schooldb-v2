@@ -852,10 +852,10 @@ private fun AdminWorkspaceContent(
                             }
                             if (unread > 0) {
                                 Surface(
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp),
+                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp),
                                     shape = CircleShape,
                                     color = Color(0xFFDC2626),
-                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
                                 ) {
                                     Text(
                                         text = if (unread > 99) "99+" else unread.toString(),
@@ -874,13 +874,13 @@ private fun AdminWorkspaceContent(
                         modifier = Modifier.size(40.dp),
                         shape = CircleShape,
                         color = Color.Transparent,
-                        border = BorderStroke(1.5.dp, Color(0xFF4F46E5).copy(alpha = 0.28f)),
+                        border = BorderStroke(1.5.dp, Color(0xFF2345C8).copy(alpha = 0.28f)),
                     ) {
                         StudentAvatar(
                             name = school.userName,
                             imageUrl = null,
                             size = 40.dp,
-                            backgroundColor = Color(0xFF4F46E5),
+                            backgroundColor = Color(0xFF2345C8),
                             contentColor = Color.White,
                         )
                     }
@@ -1032,7 +1032,15 @@ private fun PremiumAdminNavigation(
         }
     }
     WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.key, it.label, it.icon, 0) },
+        destinations = items.map {
+            WorkspaceDestination(
+                key = it.key,
+                label = it.label,
+                icon = it.icon,
+                badge = 0,
+                activeIcon = com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(it.label, it.icon),
+            )
+        },
         selected = selectedTab, onSelect = onSelect,
     )
 }
@@ -1499,31 +1507,31 @@ private fun MoreTab(
         return
     }
     val tools = listOf(
-        AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences & status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
-        AdminTool("Students", "PEOPLE", "Profiles & enrollment", Lucide.UserRoundSearch, "students", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
-        AdminTool("Teachers", "TEAM", "Faculty & allocations", Lucide.BriefcaseBusiness, "teachers", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Classes", "ACADEMICS", "Sections & strength", Lucide.School, "classes", listOf(Color(0xFF67E8F9), Color(0xFF0284C7))),
-        AdminTool("Homework", "ACADEMICS", "Classwork & tasks", Lucide.BookOpenCheck, "homework", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Payment history", "FINANCE", "Payments & receipts", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
-        AdminTool("Leave", "APPROVALS", "Requests to review", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFFDE68A), Color(0xFFD97706))),
-        AdminTool("Timetable", "PLANNING", "Live class schedule", Lucide.CalendarClock, "timetable", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
-        AdminTool("Exams", "ASSESSMENT", "Schedules & results", Lucide.GraduationCap, "exams", listOf(Color(0xFFF0ABFC), Color(0xFF9333EA))),
-        AdminTool("Calendar", "SCHOOL LIFE", "Events & holidays", Lucide.CalendarRange, "calendar", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
-        AdminTool("Announcements", "COMMUNICATION", "Targeted school updates", Lucide.Megaphone, "announcements", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Outstanding fees", "COLLECTIONS", "Pending dues & follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFFFDA4AF), Color(0xFFE11D48))),
-        AdminTool("Admissions", "GROWTH", "Applications & onboarding", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
-        AdminTool("Library", "RESOURCES", "Books, copies & shelves", Lucide.Library, "library", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
-        AdminTool("Transport", "OPERATIONS", "Routes, vehicles & stops", Lucide.Bus, "transport", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
-        AdminTool("Inventory", "ASSETS", "Stock & reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))),
-        AdminTool("Birthdays", "SCHOOL LIFE", "Student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFFF0ABFC), Color(0xFFA21CAF))),
-        AdminTool("Command centre", "LIVE REVIEW", "Approvals & interventions", Lucide.Sparkles, "command-centre", listOf(Color(0xFF818CF8), Color(0xFF4338CA))),
-        AdminTool("Workflows", "ACTION CENTER", "Deadlines & follow-ups", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))),
-        AdminTool("Staff & attendance", "STAFF", "Today’s staff register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))),
-        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.UserRoundSearch, "visitors", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))),
-        AdminTool("Student health", "FRONT OFFICE", "Clinic visits & follow-up", Lucide.Activity, "health", listOf(Color(0xFFFDA4AF), Color(0xFFE11D48))),
-        AdminTool("Student pickup", "FRONT OFFICE", "Authorized pickups & codes", Lucide.Bus, "pickup", listOf(Color(0xFF86EFAC), Color(0xFF059669))),
-        AdminTool("Maintenance tickets", "FRONT OFFICE", "Facility & equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFFDE68A), Color(0xFFD97706))),
-        AdminTool("Queries", "SUPPORT", "Parent & school support", Lucide.MessageSquareText, "queries", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))),
+        AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences & status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Students", "PEOPLE", "Profiles & enrollment", Lucide.UserRoundSearch, "students", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Teachers", "TEAM", "Faculty & allocations", Lucide.BriefcaseBusiness, "teachers", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Classes", "ACADEMICS", "Sections & strength", Lucide.School, "classes", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Homework", "ACADEMICS", "Classwork & tasks", Lucide.BookOpenCheck, "homework", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Payment history", "FINANCE", "Payments & receipts", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF047857), Color(0xFF047857))),
+        AdminTool("Leave", "APPROVALS", "Requests to review", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFB45309), Color(0xFFB45309))),
+        AdminTool("Timetable", "PLANNING", "Live class schedule", Lucide.CalendarClock, "timetable", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Exams", "ASSESSMENT", "Schedules & results", Lucide.GraduationCap, "exams", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Calendar", "SCHOOL LIFE", "Events & holidays", Lucide.CalendarRange, "calendar", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Announcements", "COMMUNICATION", "Targeted school updates", Lucide.Megaphone, "announcements", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Outstanding fees", "COLLECTIONS", "Pending dues & follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFFB91C1C), Color(0xFFB91C1C))),
+        AdminTool("Admissions", "GROWTH", "Applications & onboarding", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF047857), Color(0xFF047857))),
+        AdminTool("Library", "RESOURCES", "Books, copies & shelves", Lucide.Library, "library", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Transport", "OPERATIONS", "Routes, vehicles & stops", Lucide.Bus, "transport", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Inventory", "ASSETS", "Stock & reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFB45309), Color(0xFFB45309))),
+        AdminTool("Birthdays", "SCHOOL LIFE", "Student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Command centre", "LIVE REVIEW", "Approvals & interventions", Lucide.Sparkles, "command-centre", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Workflows", "ACTION CENTER", "Deadlines & follow-ups", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFB45309), Color(0xFFB45309))),
+        AdminTool("Staff & attendance", "STAFF", "Today’s staff register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.UserRoundSearch, "visitors", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Student health", "FRONT OFFICE", "Clinic visits & follow-up", Lucide.Activity, "health", listOf(Color(0xFFB91C1C), Color(0xFFB91C1C))),
+        AdminTool("Student pickup", "FRONT OFFICE", "Authorized pickups & codes", Lucide.Bus, "pickup", listOf(Color(0xFF047857), Color(0xFF047857))),
+        AdminTool("Maintenance tickets", "FRONT OFFICE", "Facility & equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFB45309), Color(0xFFB45309))),
+        AdminTool("Queries", "SUPPORT", "Parent & school support", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
     )
     val enabledTools = tools.filter { adminToolAllowed(it.destination, school.staffModules, true) }
     val coreGroups = listOf(
@@ -1544,7 +1552,7 @@ private fun MoreTab(
             if (dashboard.teachers > 0) put("teachers", dashboard.teachers.toString() to Color(0xFF64748B))
             if (dashboard.classes > 0) put("classes", dashboard.classes.toString() to Color(0xFF64748B))
             (dashboard.pendingAdmissions ?: 0).takeIf { it > 0 }?.let { put("admissions", "$it review" to Color(0xFF059669)) }
-            if (dashboard.unreadAnnouncements > 0) put("announcements", "${dashboard.unreadAnnouncements} unread" to Color(0xFF4F46E5))
+            if (dashboard.unreadAnnouncements > 0) put("announcements", "${dashboard.unreadAnnouncements} unread" to Color(0xFF2345C8))
             val activeQueries = dashboard.openTickets + dashboard.inProgressTickets
             if (activeQueries > 0) put("queries", "$activeQueries open" to Color(0xFFE11D48))
         }
@@ -1800,16 +1808,16 @@ private fun StaffToolsTab(
             add(AdminTool("Fee payments", "FINANCE", "Review payment and receipt history", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
             add(AdminTool("Fee follow-up", "COLLECTIONS", "Pending installments and balances", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFF6EE7B7), Color(0xFF047857))))
         }
-        if ("STAFF" in modules) add(AdminTool("Staff & attendance", "PAYROLL", "Today’s staff attendance register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))))
+        if ("STAFF" in modules) add(AdminTool("Staff & attendance", "PAYROLL", "Today’s staff attendance register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFF2345C8), Color(0xFF2345C8))))
         if ("INVENTORY" in modules) add(AdminTool("Inventory", "ASSETS", "Stock, condition and reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
-        if ("ADMISSIONS" in modules) add(AdminTool("Admissions", "FRONT DESK", "Applications awaiting front-office follow-up", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF4F46E5))))
+        if ("ADMISSIONS" in modules) add(AdminTool("Admissions", "FRONT DESK", "Applications awaiting front-office follow-up", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF2345C8))))
         if ("FRONT_OFFICE" in modules) {
             add(AdminTool("Visitors", "SECURITY", "Gate passes and visitor check-in status", Lucide.UserRoundSearch, "visitors", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))))
             add(AdminTool("Student health", "CARE", "Clinic visits and follow-up records", Lucide.Activity, "health", listOf(Color(0xFFFDA4AF), Color(0xFFE11D48))))
             add(AdminTool("Student pickup", "SAFETY", "Authorized pickup people and codes", Lucide.Bus, "pickup", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
             add(AdminTool("Maintenance", "FACILITIES", "Open facility and equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
         }
-        if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(Color(0xFFC4B5FD), Color(0xFF7C3AED))))
+        if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))))
         if ("SUPPORT" in modules) add(AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))))
     }
     LazyColumn(
@@ -1872,7 +1880,7 @@ private fun AdminAccountActions(
                         name = school.userName,
                         imageUrl = null,
                         size = 40.dp,
-                        backgroundColor = Color(0xFF4F46E5),
+                        backgroundColor = Color(0xFF2345C8),
                         contentColor = Color.White,
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1886,14 +1894,14 @@ private fun AdminAccountActions(
                         )
                         Surface(
                             shape = RoundedCornerShape(7.dp),
-                            color = Color(0xFF4F46E5).copy(alpha = if (isLight) 0.10f else 0.22f),
+                            color = Color(0xFF2345C8).copy(alpha = if (isLight) 0.10f else 0.22f),
                         ) {
                             Text(
                                 school.role.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF4F46E5),
+                                color = Color(0xFF2345C8),
                             )
                         }
                     }
@@ -1996,18 +2004,18 @@ private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
             Box(Modifier.size(120.dp).align(Alignment.TopEnd).offset(x = 42.dp, y = (-45).dp)
                 .background(Color(0xFF818CF8).copy(alpha = .09f), CircleShape))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(19.dp), color = Color(0xFF4F46E5),
+                Surface(shape = RoundedCornerShape(19.dp), color = Color(0xFF2345C8),
                     shadowElevation = 5.dp) {
                     Icon(tool.icon, null, tint = Color.White, modifier = Modifier.padding(15.dp).size(30.dp))
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(tool.eyebrow, color = Color(0xFF4F46E5), fontSize = 9.sp,
+                    Text(tool.eyebrow, color = Color(0xFF2345C8), fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                     Text(tool.label, color = Color(0xFF0F172A), fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold)
                     Text(tool.description, color = Color(0xFF64748B), fontSize = 11.sp)
                 }
-                Icon(Lucide.ArrowRight, null, tint = Color(0xFF4F46E5), modifier = Modifier.size(22.dp))
+                Icon(Lucide.ArrowRight, null, tint = Color(0xFF2345C8), modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -2150,7 +2158,7 @@ private fun DailyAbsenceChart(days: List<ReportDay>) {
                                 .height((72.dp * animatedRatio).coerceAtLeast(6.dp))
                                 .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                 .background(
-                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF4F46E5), Color(0xFF818CF8)))
+                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF818CF8)))
                                     else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                                 ),
                         )
@@ -2201,7 +2209,7 @@ private fun ProgressBar(fraction: Double) {
     Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.primaryContainer,
         RoundedCornerShape(50))) {
         Box(Modifier.fillMaxWidth(animatedFraction).height(8.dp)
-            .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF38BDF8))),
+            .background(MaterialTheme.colorScheme.primary,
                 RoundedCornerShape(50)))
     }
 }

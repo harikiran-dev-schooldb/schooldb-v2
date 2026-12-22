@@ -12,38 +12,38 @@ const statusConfig: Record<
 > = {
   ACTIVE: {
     label: "Active",
-    className: "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300",
-    dotClassName: "bg-emerald-500 dark:bg-emerald-400",
+    className: "border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-200",
+    dotClassName: "bg-emerald-600 dark:bg-emerald-400",
   },
 
   NOT_COMING: {
     label: "Not Coming",
-    className: "border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
-    dotClassName: "bg-amber-500 dark:bg-amber-400",
+    className: "border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200",
+    dotClassName: "bg-amber-600 dark:bg-amber-400",
   },
 
   INACTIVE: {
     label: "Inactive",
-    className: "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300",
-    dotClassName: "bg-slate-400 dark:bg-slate-500",
+    className: "border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200",
+    dotClassName: "bg-slate-500 dark:bg-slate-400",
   },
 
   TC_ISSUED: {
     label: "TC Issued",
-    className: "border-orange-200/70 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300",
-    dotClassName: "bg-orange-500 dark:bg-orange-400",
+    className: "border-orange-300 bg-orange-100 text-orange-900 dark:border-orange-500/35 dark:bg-orange-500/20 dark:text-orange-200",
+    dotClassName: "bg-orange-600 dark:bg-orange-400",
   },
 
   DROPPED: {
     label: "Dropped",
-    className: "border-red-200/70 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300",
-    dotClassName: "bg-red-500 dark:bg-red-400",
+    className: "border-red-300 bg-red-100 text-red-900 dark:border-red-500/35 dark:bg-red-500/20 dark:text-red-200",
+    dotClassName: "bg-red-600 dark:bg-red-400",
   },
 
   ALUMNI: {
     label: "Alumni",
-    className: "border-blue-200/70 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300",
-    dotClassName: "bg-blue-500 dark:bg-blue-400",
+    className: "border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-500/35 dark:bg-blue-500/20 dark:text-blue-200",
+    dotClassName: "bg-blue-600 dark:bg-blue-400",
   },
 };
 

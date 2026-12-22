@@ -22,7 +22,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
     <thead
       data-slot="table-header"
       className={cn(
-        "border-b border-border/60 bg-muted/35 [&_tr]:border-b-0",
+        "border-b-2 border-primary/25 bg-[var(--workspace-table-heading,#DFE6F2)] backdrop-blur-xs [&_tr]:border-b-0",
         className,
       )}
       {...props}
@@ -45,7 +45,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t border-border/60 bg-muted/25 font-medium",
+        "border-t border-border bg-muted/50 font-semibold",
         className,
       )}
       {...props}
@@ -58,9 +58,9 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-border/45 transition-colors",
-        "hover:bg-primary/[0.025]",
-        "data-[state=selected]:bg-primary/[0.06]",
+        "border-b border-border/70 transition-colors duration-100",
+        "hover:bg-secondary/35",
+        "data-[state=selected]:bg-secondary/75",
         className,
       )}
       {...props}
@@ -73,8 +73,8 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 whitespace-nowrap px-3 sm:px-4 text-left align-middle",
-        "text-xs font-semibold text-muted-foreground",
+        "h-9 whitespace-nowrap px-3 text-left align-middle sm:px-4",
+        "text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/80",
         "[&:has([role=checkbox])]:pr-0",
         className,
       )}
@@ -88,7 +88,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "whitespace-nowrap px-3 py-2.5 sm:px-4 align-middle text-sm tabular-nums text-foreground",
+        "whitespace-nowrap px-3 py-2 align-middle text-sm tabular-nums text-foreground sm:px-4",
         "[&:has([role=checkbox])]:pr-0",
         className,
       )}

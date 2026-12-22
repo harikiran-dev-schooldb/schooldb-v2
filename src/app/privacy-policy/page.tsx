@@ -191,28 +191,33 @@ export default function PrivacyPolicyPage() {
             </p>
           </ContentCard>
 
-          <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-[0_18px_45px_rgba(15,23,42,0.15)] sm:p-8">
-            <LockKeyhole className="size-6 text-indigo-300" />
-            <h2 className="mt-4 text-2xl font-bold tracking-tight">
-              Questions about privacy or school data?
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-              Reach out directly for privacy requests, consent withdrawal, or
-              institutional data handling questions.
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <a
-                href={`mailto:${publicBusiness.email}?subject=SchoolDB%20privacy%20enquiry`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
-              >
-                Email privacy team <ArrowRight className="size-4" />
-              </a>
-              <Link
-                href="/security"
-                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
-              >
-                Review Data Security &amp; Trust
-              </Link>
+          <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_12px_30px_-14px_rgba(35,69,200,0.14)] sm:p-8">
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
+            <div className="pl-2">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                <LockKeyhole className="size-5" />
+              </div>
+              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+                Questions about privacy or school data?
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                Reach out directly for privacy requests, consent withdrawal, or
+                institutional data handling questions.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={`mailto:${publicBusiness.email}?subject=SchoolDB%20privacy%20enquiry`}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90"
+                >
+                  Email privacy team <ArrowRight className="size-4" />
+                </a>
+                <Link
+                  href="/security"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:border-primary/40 hover:bg-secondary/60"
+                >
+                  Review Data Security &amp; Trust
+                </Link>
+              </div>
             </div>
           </section>
         </div>

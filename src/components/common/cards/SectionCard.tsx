@@ -35,8 +35,8 @@ export function SectionCard({
     return (
       <Card
         className={cn(
-          "rounded-2xl border-border/80 bg-card shadow-[0_1px_3px_rgb(15_23_42/0.04)] dark:shadow-none",
-          flush ? "overflow-hidden p-0" : "p-5 sm:p-6",
+          "border-border bg-card",
+          flush ? "overflow-hidden p-0" : "p-4 sm:p-5",
           className,
         )}
       >
@@ -48,25 +48,25 @@ export function SectionCard({
   return (
     <Card
       className={cn(
-        "overflow-hidden rounded-2xl border-border/80 bg-card shadow-[0_1px_3px_rgb(15_23_42/0.04)] dark:shadow-none",
+        "overflow-hidden border-border bg-card",
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-muted/25 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-gradient-to-r from-secondary/50 via-muted/40 to-card px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           {Icon ? (
-            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
               <Icon className="size-4" aria-hidden="true" />
             </span>
           ) : null}
           <div className="min-w-0">
             {eyebrow ? (
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
                 {eyebrow}
               </p>
             ) : null}
             {title ? (
-              <h2 className="text-base font-bold tracking-tight text-foreground">
+              <h2 className="text-[15px] font-extrabold tracking-tight text-foreground">
                 {title}
               </h2>
             ) : null}
@@ -79,7 +79,7 @@ export function SectionCard({
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      <CardContent className={cn(flush ? "p-0" : "p-5 sm:p-6", contentClassName)}>
+      <CardContent className={cn(flush ? "p-0" : "p-4 sm:p-5", contentClassName)}>
         {children}
       </CardContent>
     </Card>

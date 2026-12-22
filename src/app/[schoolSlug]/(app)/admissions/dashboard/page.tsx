@@ -161,8 +161,8 @@ function PulseCard({ icon: Icon, label, value, helper, href, tone }: { icon: typ
 }
 
 function FunnelStep({ label, value, detail, tone = "primary" }: { label: string; value: number; detail: string; tone?: "primary" | "violet" | "emerald" }) {
-  const colors = { primary: "from-primary to-blue-500", violet: "from-violet-600 to-indigo-500", emerald: "from-emerald-600 to-teal-500" };
-  return <div className="rounded-2xl border border-border/60 bg-muted/15 p-4"><div className="flex items-center justify-between gap-4"><div><p className="text-sm font-semibold">{label}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div><p className="text-3xl font-black tabular-nums">{value}</p></div><div className={`mt-3 h-1.5 rounded-full bg-gradient-to-r ${colors[tone]}`} /></div>;
+  const colors = { primary: "bg-primary", violet: "bg-primary/70", emerald: "bg-emerald-600" };
+  return <div className="rounded-2xl border border-border/60 bg-muted/15 p-4"><div className="flex items-center justify-between gap-4"><div><p className="text-sm font-semibold">{label}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div><p className="text-3xl font-black tabular-nums">{value}</p></div><div className={`mt-3 h-1.5 rounded-full ${colors[tone]}`} /></div>;
 }
 
 function formatDate(value: Date) {

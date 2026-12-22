@@ -79,7 +79,7 @@ export function StudentToolbar({
             value={status}
             onValueChange={(value) => onStatusChange(value as StudentStatus)}
           >
-            <SelectTrigger className="h-9 rounded-xl text-xs">
+            <SelectTrigger className="h-11 rounded-xl text-xs sm:h-9">
               <SelectValue placeholder="Student status" />
             </SelectTrigger>
 
@@ -98,8 +98,8 @@ export function StudentToolbar({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-muted/30 p-2">
-        <div className="flex shrink-0 items-center gap-1.5 px-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/15 bg-secondary/35 p-2">
+        <div className="flex shrink-0 items-center gap-1.5 px-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary">
           <Filter className="size-3.5 text-primary" />
           Filters
         </div>
@@ -109,7 +109,7 @@ export function StudentToolbar({
             value={syllabusId}
             onChange={onSyllabusChange}
             allowAll
-            triggerClassName="h-9 w-full rounded-xl bg-card text-xs"
+            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
           />
         </div>
 
@@ -119,7 +119,7 @@ export function StudentToolbar({
             value={branchId}
             onChange={onBranchChange}
             allowAll
-            triggerClassName="h-9 w-full rounded-xl bg-card text-xs"
+            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
           />
         </div>
 
@@ -131,7 +131,7 @@ export function StudentToolbar({
             onChange={onClassChange}
             allowAll
             placeholder="All Classes"
-            triggerClassName="h-9 w-full rounded-xl bg-card text-xs"
+            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
           />
         </div>
 
@@ -141,7 +141,7 @@ export function StudentToolbar({
             value={sectionId}
             onChange={onSectionChange}
             placeholder="All Sections"
-            triggerClassName="h-9 w-full rounded-xl bg-card text-xs"
+            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
           />
         </div>
 
@@ -152,7 +152,7 @@ export function StudentToolbar({
               onGenderChange(value as "ALL" | "MALE" | "FEMALE" | "OTHER")
             }
           >
-            <SelectTrigger className="h-9 w-full rounded-xl bg-card text-xs">
+            <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
               <SelectValue placeholder="All genders" />
             </SelectTrigger>
             <SelectContent>
@@ -171,7 +171,7 @@ export function StudentToolbar({
               onRteFilterChange(value as "ALL" | "RTE" | "NON_RTE")
             }
           >
-            <SelectTrigger aria-label="RTE filter" className="h-9 w-full rounded-xl bg-card text-xs">
+            <SelectTrigger aria-label="RTE filter" className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
               <SelectValue placeholder="RTE status" />
             </SelectTrigger>
             <SelectContent>

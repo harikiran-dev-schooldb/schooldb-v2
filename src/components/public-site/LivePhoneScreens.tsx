@@ -148,30 +148,30 @@ function KpiCard({
 }) {
   const toneMap = {
     indigo: {
-      bar: "from-indigo-500 to-violet-500",
-      border: "border-indigo-200/80",
-      badge: "bg-indigo-50 text-indigo-600",
+      bar: "bg-[#2345C8]",
+      border: "border-[#2345C8]/20",
+      badge: "bg-[#DCE6FF] text-[#2345C8]",
     },
     emerald: {
-      bar: "from-emerald-500 to-teal-500",
+      bar: "bg-emerald-600",
       border: "border-emerald-200/80",
-      badge: "bg-emerald-50 text-emerald-600",
+      badge: "bg-emerald-50 text-emerald-700",
     },
     violet: {
-      bar: "from-violet-500 to-indigo-500",
-      border: "border-violet-200/80",
-      badge: "bg-violet-50 text-violet-600",
+      bar: "bg-[#2345C8]/75",
+      border: "border-[#2345C8]/20",
+      badge: "bg-[#DCE6FF] text-[#2345C8]",
     },
     amber: {
-      bar: "from-amber-500 to-orange-500",
+      bar: "bg-amber-500",
       border: "border-amber-200/80",
-      badge: "bg-amber-50 text-amber-600",
+      badge: "bg-amber-50 text-amber-700",
     },
   }[tone];
 
   return (
     <div className={`relative overflow-hidden rounded-2xl border ${toneMap.border} bg-white p-2.5 shadow-xs`}>
-      <div className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${toneMap.bar}`} />
+      <div className={`absolute inset-x-0 top-0 h-[3px] ${toneMap.bar}`} />
       <div className="flex items-center gap-1.5 pt-0.5">
         <span className={`flex size-6 items-center justify-center rounded-lg ${toneMap.badge}`}>
           <Icon className="size-3.5" />

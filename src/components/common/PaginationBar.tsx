@@ -61,7 +61,7 @@ export function PaginationBar({
     <nav
       aria-label="Pagination"
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-2.5 shadow-sm sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function PaginationBar({
                 aria-pressed={safePageSize === size}
                 onClick={() => onPageSizeChange(size)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-bold tabular-nums transition-colors sm:min-h-7 sm:min-w-8",
                   safePageSize === size
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -104,12 +104,12 @@ export function PaginationBar({
         <div className="flex flex-wrap items-center gap-1.5">
           {buildHref ? (
             prevDisabled ? (
-              <Button variant="outline" size="sm" disabled className="h-8 rounded-xl px-2.5 text-xs">
+              <Button variant="outline" size="sm" disabled className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5">
                 <ChevronLeft className="size-3.5" />
                 Prev
               </Button>
             ) : (
-              <Button asChild variant="outline" size="sm" className="h-8 rounded-xl px-2.5 text-xs">
+              <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5">
                 <Link href={buildHref(safePage - 1)}>
                   <ChevronLeft className="size-3.5" />
                   Prev
@@ -123,7 +123,7 @@ export function PaginationBar({
               size="sm"
               disabled={prevDisabled}
               onClick={() => onPageChange?.(safePage - 1)}
-              className="h-8 rounded-xl px-2.5 text-xs"
+              className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5"
             >
               <ChevronLeft className="size-3.5" />
               Prev
@@ -145,7 +145,7 @@ export function PaginationBar({
                   href={buildHref(item)}
                   aria-current={item === safePage ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
+                    "inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
                     item === safePage
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "border border-border bg-card text-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary",
@@ -160,7 +160,7 @@ export function PaginationBar({
                   onClick={() => onPageChange?.(item)}
                   aria-current={item === safePage ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
+                    "inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold tabular-nums transition-colors sm:h-8 sm:min-w-8",
                     item === safePage
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "border border-border bg-card text-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary",
@@ -174,12 +174,12 @@ export function PaginationBar({
 
           {buildHref ? (
             nextDisabled ? (
-              <Button variant="outline" size="sm" disabled className="h-8 rounded-xl px-2.5 text-xs">
+              <Button variant="outline" size="sm" disabled className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5">
                 Next
                 <ChevronRight className="size-3.5" />
               </Button>
             ) : (
-              <Button asChild variant="outline" size="sm" className="h-8 rounded-xl px-2.5 text-xs">
+              <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5">
                 <Link href={buildHref(safePage + 1)}>
                   Next
                   <ChevronRight className="size-3.5" />
@@ -193,7 +193,7 @@ export function PaginationBar({
               size="sm"
               disabled={nextDisabled}
               onClick={() => onPageChange?.(safePage + 1)}
-              className="h-8 rounded-xl px-2.5 text-xs"
+              className="h-11 rounded-xl px-3 text-xs sm:h-8 sm:px-2.5"
             >
               Next
               <ChevronRight className="size-3.5" />

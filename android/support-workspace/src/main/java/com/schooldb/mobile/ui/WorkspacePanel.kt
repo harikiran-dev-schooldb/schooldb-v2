@@ -19,10 +19,17 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun WorkspacePanel(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     colors: CardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     elevation: CardElevation = workspacePanelElevation(),
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+    border: BorderStroke? = BorderStroke(
+        1.dp,
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            MaterialTheme.colorScheme.outlineVariant
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+        },
+    ),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(modifier = modifier, shape = shape, colors = colors, elevation = elevation,
@@ -35,10 +42,17 @@ fun WorkspacePanel(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     colors: CardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     elevation: CardElevation = workspacePanelElevation(),
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+    border: BorderStroke? = BorderStroke(
+        1.dp,
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            MaterialTheme.colorScheme.outlineVariant
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+        },
+    ),
     interactionSource: MutableInteractionSource? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -49,5 +63,5 @@ fun WorkspacePanel(
 
 @Composable
 private fun workspacePanelElevation(): CardElevation = CardDefaults.cardElevation(
-    defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 1.dp else 0.dp,
+    defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 2.dp else 0.dp,
 )

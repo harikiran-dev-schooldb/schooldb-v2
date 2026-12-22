@@ -141,10 +141,9 @@ function getActivityConfig(type: ActivityType) {
                 ? "Promotion"
                 : "Exam Result",
         icon: GraduationCap,
-        className:
-          "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+        className: "bg-secondary text-primary",
         badgeClassName:
-          "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300",
+          "border-primary/25 bg-secondary text-secondary-foreground",
       };
 
     case "ATTENDANCE_MARKED":
@@ -398,11 +397,13 @@ export function StudentActivityTab({ studentId }: Props) {
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border shadow-xs">
-      <CardHeader className="flex-col gap-3 border-b bg-muted/20 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+      <CardHeader className="flex-col gap-3 border-b border-border/75 bg-muted/30 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <Activity className="size-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Activity className="size-3.5" />
+            </span>
             Activity History
           </CardTitle>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -421,7 +422,7 @@ export function StudentActivityTab({ studentId }: Props) {
             setActivityFilter(event.target.value);
             setPage(1);
           }}
-          className="h-9 w-full rounded-lg border border-input bg-card px-3 text-xs font-medium sm:w-56"
+          className="h-11 w-full rounded-lg border border-input bg-card px-3 text-xs font-semibold sm:h-9 sm:w-56"
         >
           <option value="ALL">All loaded activity</option>
           {types.map((type) => (
@@ -461,12 +462,12 @@ export function StudentActivityTab({ studentId }: Props) {
                 return (
                   <div
                     key={activity.id}
-                    className="flex gap-3.5 px-4 py-3.5 transition-colors hover:bg-muted/25 sm:px-5"
+                    className="flex gap-3 px-4 py-3 transition-colors odd:bg-card even:bg-muted/15 hover:bg-secondary/25 sm:px-5"
                   >
                     <div
-                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${config.className}`}
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${config.className}`}
                     >
-                      <Icon className="size-4.5" />
+                      <Icon className="size-4" />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -563,6 +564,7 @@ export function StudentActivityTab({ studentId }: Props) {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-11 sm:h-8"
                   disabled={loadingMore}
                   onClick={() => void loadMore()}
                 >

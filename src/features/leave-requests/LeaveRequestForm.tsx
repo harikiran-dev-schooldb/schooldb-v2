@@ -48,15 +48,13 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
 
   return (
     <form ref={formRef} action={action} onSubmit={() => setConfirmationOpen(false)} className="relative overflow-hidden rounded-[28px] border border-border/60 bg-card/95 shadow-[0_24px_70px_rgba(79,70,229,0.12)]">
-      <div className="relative overflow-hidden border-b border-indigo-100 bg-gradient-to-br from-white via-indigo-50 to-violet-100 px-5 py-6 text-slate-950 sm:px-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 size-40 rounded-full bg-indigo-300/20 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 left-1/3 size-36 rounded-full bg-cyan-300/20 blur-2xl" />
+      <div className="relative overflow-hidden border-b border-border bg-secondary/35 px-5 py-5 text-foreground sm:px-7">
         <div className="relative flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-indigo-200 backdrop-blur-sm"><CalendarRange className="size-6" /></div>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><CalendarRange className="size-5" /></div>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600"><Sparkles className="size-3.5" />Quick request</div>
-            <h2 className="mt-2 text-xl font-bold tracking-[-0.02em]">Leave & permission request</h2>
-            <p className="mt-1.5 text-sm leading-6 text-slate-600">Tell the school whether the student needs leave, late arrival, early departure, half day or short permission.</p>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-primary"><Sparkles className="size-3.5" />Quick request</div>
+            <h2 className="mt-1.5 text-xl font-bold tracking-[-0.02em]">Leave & permission request</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">Tell the school whether the student needs leave, late arrival, early departure, half day or short permission.</p>
           </div>
         </div>
       </div>
@@ -114,7 +112,7 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-5 sm:col-span-2">
           <p className="text-xs leading-5 text-muted-foreground">The school will notify you after reviewing this request.</p>
-          <Button type="button" size="lg" className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 shadow-[0_10px_24px_rgba(79,70,229,0.24)] hover:from-indigo-700 hover:to-violet-700" disabled={pending} onClick={() => { if (formRef.current?.reportValidity()) setConfirmationOpen(true); }}>
+          <Button type="button" size="lg" className="rounded-xl px-6 shadow-sm" disabled={pending} onClick={() => { if (formRef.current?.reportValidity()) setConfirmationOpen(true); }}>
             <Send className="size-4" />{pending ? "Submitting…" : "Submit request"}
           </Button>
         </div>

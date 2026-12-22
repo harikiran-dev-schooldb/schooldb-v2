@@ -25,6 +25,7 @@ data class WorkspaceDestination<T>(
     val label: String,
     val icon: ImageVector,
     val badge: Int = 0,
+    val activeIcon: ImageVector? = null,
 )
 
 /** One permission-aware navigation presentation for every role. Destinations are owned by the caller. */
@@ -49,18 +50,18 @@ fun <T> WorkspaceNavigation(
             destinations.forEach { item ->
                 val active = selected == item.key
                 val tabShape = MaterialTheme.shapes.medium
-                val textColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
-                val border = if (active) Modifier.border(1.dp, colors.outlineVariant, tabShape) else Modifier
+                val textColor = if (active) colors.onPrimary else colors.onSurfaceVariant
+                val border = if (active) Modifier else Modifier.border(0.dp, colors.surface, tabShape)
                 Column(
                     Modifier.weight(1f).clip(tabShape)
-                        .background(if (active) colors.primaryContainer else colors.surface)
+                        .background(if (active) colors.primary else colors.surface)
                         .then(border)
                         .selectable(selected = active, role = Role.Tab) {
                             if (!active) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(item.key)
                             }
-                        }.heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+                        }.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -71,7 +72,12 @@ fun <T> WorkspaceNavigation(
                         BadgedBox(badge = {
                             if (item.badge > 0) Badge { Text(if (item.badge > 99) "99+" else item.badge.toString()) }
                         }) {
-                            Icon(item.icon, contentDescription = null, tint = textColor, modifier = Modifier.size(22.dp))
+                            Icon(
+                                if (active) item.activeIcon ?: item.icon else item.icon,
+                                contentDescription = null,
+                                tint = textColor,
+                                modifier = Modifier.size(if (active) 22.dp else 21.dp),
+                            )
                         }
                     }
                     Spacer(Modifier.height(4.dp))

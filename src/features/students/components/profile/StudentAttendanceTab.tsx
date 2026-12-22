@@ -149,19 +149,19 @@ function getStatus(status: string) {
 
 const kpiToneStyles = {
   emerald: {
-    card: "ring-1 ring-emerald-500/15",
-    icon: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-    value: "text-emerald-600 dark:text-emerald-400",
+    card: "border-t-[3px] border-t-emerald-600",
+    icon: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+    value: "text-emerald-700 dark:text-emerald-400",
   },
   rose: {
-    card: "ring-1 ring-rose-500/15",
-    icon: "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
-    value: "text-rose-600 dark:text-rose-400",
+    card: "border-t-[3px] border-t-rose-600",
+    icon: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+    value: "text-rose-700 dark:text-rose-400",
   },
   amber: {
-    card: "ring-1 ring-amber-500/15",
-    icon: "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
-    value: "text-amber-600 dark:text-amber-400",
+    card: "border-t-[3px] border-t-amber-500",
+    icon: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+    value: "text-amber-700 dark:text-amber-400",
   },
 } as const;
 
@@ -181,21 +181,21 @@ function SummaryCard({
   const styles = kpiToneStyles[tone];
   return (
     <div
-      className={`flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ${styles.card}`}
+      className={`premium-card flex items-start justify-between gap-3 rounded-2xl border border-border/85 p-3.5 ${styles.card}`}
     >
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
           {title}
         </p>
-        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${styles.value}`}>
+        <p className={`mt-1 text-2xl font-bold tabular-nums ${styles.value}`}>
           {value}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </div>
       <div
-        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${styles.icon}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs ${styles.icon}`}
       >
-        <Icon className="size-5" />
+        <Icon className="size-4.5" />
       </div>
     </div>
   );
@@ -378,10 +378,12 @@ export function StudentAttendanceTab({ studentId }: Props) {
       </div>
 
       {/* Monthly Summary */}
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="border-b bg-muted/20 py-3.5">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+              <CalendarDays className="size-3.5" />
+            </span>
             Monthly Attendance
           </CardTitle>
         </CardHeader>
@@ -395,41 +397,41 @@ export function StudentAttendanceTab({ studentId }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[650px] text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
-                    <th className="px-5 py-3 text-left font-semibold">Month</th>
-                    <th className="px-5 py-3 text-center font-semibold">Working</th>
-                    <th className="px-5 py-3 text-center font-semibold">Present</th>
-                    <th className="px-5 py-3 text-center font-semibold">Absent</th>
-                    <th className="px-5 py-3 text-center font-semibold">Late</th>
-                    <th className="px-5 py-3 text-right font-semibold">%</th>
+                  <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
+                    <th className="px-5 py-2.5 text-left font-bold">Month</th>
+                    <th className="px-5 py-2.5 text-center font-bold">Working</th>
+                    <th className="px-5 py-2.5 text-center font-bold">Present</th>
+                    <th className="px-5 py-2.5 text-center font-bold">Absent</th>
+                    <th className="px-5 py-2.5 text-center font-bold">Late</th>
+                    <th className="px-5 py-2.5 text-right font-bold">%</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-border/70">
                   {data.monthly.map((month) => (
                     <tr
                       key={month.month}
-                      className="transition-colors hover:bg-muted/30"
+                      className="transition-colors odd:bg-card even:bg-muted/20 hover:bg-secondary/30"
                     >
-                      <td className="px-5 py-3.5 font-medium">
+                      <td className="px-5 py-3 font-medium">
                         {formatMonth(month.month)}
                       </td>
-                      <td className="px-5 py-3.5 text-center tabular-nums">
+                      <td className="px-5 py-3 text-center tabular-nums">
                         {month.workingDays}
                       </td>
-                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="px-5 py-3 text-center font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         {month.presentDays}
                       </td>
-                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                      <td className="px-5 py-3 text-center font-semibold tabular-nums text-rose-700 dark:text-rose-400">
                         {month.absentDays}
                       </td>
-                      <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                      <td className="px-5 py-3 text-center font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                         {month.lateDays}
                       </td>
                       <td
-                        className={`px-5 py-3.5 text-right font-bold tabular-nums ${
+                        className={`px-5 py-3 text-right font-bold tabular-nums ${
                           month.percentage >= 75
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
                         }`}
                       >
                         {month.percentage}%
@@ -444,11 +446,13 @@ export function StudentAttendanceTab({ studentId }: Props) {
       </Card>
 
       {/* Attendance Records */}
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="gap-4 border-b bg-muted/20 pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="gap-4 border-b border-border/75 bg-muted/30 pb-3.5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+                <CalendarDays className="size-3.5" />
+              </span>
               Attendance History
             </CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -503,16 +507,16 @@ export function StudentAttendanceTab({ studentId }: Props) {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] text-sm">
                   <thead>
-                    <tr className="border-b bg-muted/20 text-xs uppercase tracking-wider text-muted-foreground">
-                      <th className="px-5 py-3 text-left font-semibold">Date</th>
-                      <th className="px-5 py-3 text-left font-semibold">Class</th>
-                      <th className="px-5 py-3 text-left font-semibold">Section</th>
-                      <th className="px-5 py-3 text-left font-semibold">Subject</th>
-                      <th className="px-5 py-3 text-left font-semibold">Period</th>
-                      <th className="px-5 py-3 text-center font-semibold">Status</th>
+                    <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
+                      <th className="px-5 py-2.5 text-left font-bold">Date</th>
+                      <th className="px-5 py-2.5 text-left font-bold">Class</th>
+                      <th className="px-5 py-2.5 text-left font-bold">Section</th>
+                      <th className="px-5 py-2.5 text-left font-bold">Subject</th>
+                      <th className="px-5 py-2.5 text-left font-bold">Period</th>
+                      <th className="px-5 py-2.5 text-center font-bold">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-border/70">
                     {paginatedRecords.map((record) => {
                       const status = getStatus(record.status);
                       const StatusIcon = status.icon;
@@ -520,7 +524,7 @@ export function StudentAttendanceTab({ studentId }: Props) {
                       return (
                         <tr
                           key={record.id}
-                          className="transition-colors hover:bg-muted/30"
+                          className="transition-colors odd:bg-card even:bg-muted/20 hover:bg-secondary/30"
                         >
                           <td className="px-5 py-3.5 whitespace-nowrap font-medium tabular-nums">
                             {formatDate(record.session.attendanceDate)}

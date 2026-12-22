@@ -217,7 +217,7 @@ export default function ChooseSchoolPage() {
           <button
             type="submit"
             disabled={!schoolSlug.trim() || isCheckingSchool || isTransitioning}
-            className="schooldb-choose-action group relative mt-6 flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 bg-[length:200%_100%] px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(79,70,229,.22)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(79,70,229,.25)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+            className="schooldb-choose-action group relative mt-6 flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
           >
             {isCheckingSchool ? (
               <>

@@ -48,7 +48,7 @@ export function DataGridPagination({
             size="sm"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="h-9 w-full rounded-xl px-3 sm:w-auto"
+            className="h-11 w-full rounded-xl px-3 sm:h-9 sm:w-auto"
           >
             <ChevronLeft className="mr-1 size-4" aria-hidden="true" />
             Previous
@@ -61,7 +61,7 @@ export function DataGridPagination({
             size="sm"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="h-9 w-full rounded-xl px-3 sm:w-auto"
+            className="h-11 w-full rounded-xl px-3 sm:h-9 sm:w-auto"
           >
             Next
             <ChevronRight className="ml-1 size-4" aria-hidden="true" />

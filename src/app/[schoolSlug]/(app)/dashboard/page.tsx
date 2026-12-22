@@ -640,21 +640,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4 pb-8 sm:space-y-5 sm:pb-10">
-      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#312E81] px-5 py-5 text-white shadow-[0_18px_42px_-20px_rgba(15,23,42,0.55)] sm:px-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-indigo-400/20 blur-3xl" aria-hidden="true" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
+      <header className="workspace-page-header relative overflow-hidden rounded-2xl px-4 py-4 sm:px-5 sm:py-4">
+        <div className="relative flex flex-wrap items-center justify-between gap-3.5 pl-1.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-[-0.025em] text-white sm:text-2xl">
+              <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">
                 School Command Center
               </h1>
               {data.academicYear?.name ? (
-                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90 backdrop-blur-sm">
+                <span className="rounded-full border border-primary/25 bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
                   {data.academicYear.name}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-xs font-medium text-slate-300 sm:text-sm">
+            <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
               {school.name ?? "School"}
               {data.dataAsOf ? ` · Updated ${formatDateTime(data.dataAsOf)}` : loading ? " · Loading overview…" : ""}
             </p>
@@ -663,16 +662,16 @@ export default function DashboardPage() {
             {canReadAttendance && (
               <Link
                 href={`/${school.slug}/attendance`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/50 sm:h-9 sm:px-3"
               >
-                <CalendarCheck className="size-3.5" aria-hidden="true" />
+                <CalendarCheck className="size-3.5 text-primary" aria-hidden="true" />
                 Attendance
               </Link>
             )}
             {canReadFees && (
               <Link
                 href={`/${school.slug}/fees/dashboard`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#1E1B4B] shadow-sm transition-colors hover:bg-indigo-50"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-xs transition-colors hover:opacity-90 sm:h-9 sm:px-3"
               >
                 <IndianRupee className="size-3.5" aria-hidden="true" />
                 Fees
@@ -682,9 +681,9 @@ export default function DashboardPage() {
               <Link
                 prefetch={false}
                 href={`/${school.slug}/students/care`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20 print:hidden"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/50 sm:h-9 sm:px-3 print:hidden"
               >
-                <ShieldAlert className="size-3.5" aria-hidden="true" />
+                <ShieldAlert className="size-3.5 text-primary" aria-hidden="true" />
                 Care
               </Link>
             )}
@@ -692,7 +691,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => void loadDashboard()}
               disabled={loading || refreshing}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/12 px-3 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-primary/35 hover:bg-secondary/50 disabled:opacity-50 sm:h-9 sm:px-3"
             >
               <RefreshCw
                 className={refreshing ? "size-3.5 animate-spin" : "size-3.5"}
@@ -866,8 +865,8 @@ export default function DashboardPage() {
                 />
               ) : null}
 
-              <section className={`premium-card flex min-w-0 flex-col justify-between divide-y divide-border/70 rounded-2xl ${canReadFees ? "lg:col-span-3" : "lg:col-span-12"}`}>
-                <div className="p-5">
+              <section className={`premium-card flex min-w-0 flex-col justify-between divide-y divide-border overflow-hidden border-t-[3px] border-t-primary ${canReadFees ? "lg:col-span-3" : "lg:col-span-12"}`}>
+                <div className="p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
                       Enrollment
@@ -915,7 +914,7 @@ export default function DashboardPage() {
                 </div>
 
                 {canReadAttendance ? (
-                  <div className="flex items-center justify-between gap-3 p-5">
+                  <div className="flex items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
                       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                         {hasTodayAttendance ? "Today" : "Last Session"}
@@ -956,7 +955,7 @@ export default function DashboardPage() {
                     ? [{
                         id: "attendance",
                         label: "Attendance",
-                        color: "#4338CA",
+                        color: "#2345C8",
                         points: attendancePoints,
                         emptyText: "Mark at least 2 class sessions to unlock the attendance trend chart.",
                       }]
@@ -984,7 +983,7 @@ export default function DashboardPage() {
                         Action inbox
                       </CardTitle>
                     </div>
-                    <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300">
+                  <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200">
                       {loading || error ? "—" : actionItems.filter(item => item.tone !== "success").length} items
                     </span>
                   </div>
@@ -1305,9 +1304,9 @@ export default function DashboardPage() {
                       <Link
                         key={student.id}
                         href={`/${school.slug}/students/${student.id}`}
-                        className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-violet-50/70 dark:hover:bg-violet-500/8"
+                        className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-secondary/40"
                       >
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-sm font-bold text-violet-600 ring-1 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-primary">
                           {student.fullName?.charAt(0) || "S"}
                         </div>
                         <div className="min-w-0 flex-1">

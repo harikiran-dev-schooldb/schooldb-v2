@@ -74,7 +74,7 @@ internal fun RegisteredEmailCard() {
                 failed -> "Unavailable" to Color(0xFFDC2626)
                 status == "VERIFIED" -> "Verified" to Color(0xFF059669)
                 status == "PENDING" -> "Pending" to Color(0xFFD97706)
-                status == "EXISTING" -> "Active" to Color(0xFF4F46E5)
+                status == "EXISTING" -> "Active" to Color(0xFF2345C8)
                 status == "NOT_REGISTERED" -> "Not set" to MaterialTheme.colorScheme.onSurfaceVariant
                 else -> "Checking" to MaterialTheme.colorScheme.primary
             }

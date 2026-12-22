@@ -291,8 +291,8 @@ export function PwaRegistration() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-48 overflow-hidden rounded-t-[inherit]"
           >
-            <div className="absolute inset-0 bg-linear-to-bl from-primary/15 via-primary/5 to-transparent" />
-            <div className="absolute -right-20 -top-36 h-72 w-96 -rotate-12 rounded-[45%] border border-primary/10 bg-linear-to-br from-indigo-500/15 to-violet-500/10" />
+            <div className="absolute inset-0 bg-primary/5" />
+            <div className="absolute -right-20 -top-36 h-72 w-96 -rotate-12 rounded-[45%] border border-primary/10 bg-primary/8" />
           </div>
           <DialogClose asChild>
             <Button
@@ -307,7 +307,7 @@ export function PwaRegistration() {
           </DialogClose>
           <DialogHeader className="gap-0 pr-0 text-left">
             <div className="mb-5 flex min-w-0 items-center gap-3 pr-12 sm:mb-6 sm:gap-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-600 to-violet-700 text-white shadow-lg shadow-indigo-600/25 sm:size-16">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm sm:size-16">
                 <BellRing className="size-7" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -343,7 +343,7 @@ export function PwaRegistration() {
               type="button"
               disabled={pushBusy || pushState !== "available"}
               aria-busy={pushBusy}
-              className="min-h-11 rounded-full bg-linear-to-r from-indigo-600 to-violet-700 px-5 text-white shadow-lg shadow-indigo-600/20 hover:brightness-110"
+              className="min-h-11 rounded-full bg-primary px-5 text-primary-foreground shadow-sm hover:opacity-95"
               onClick={() => void enableNotifications()}
             >
               {pushBusy && <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />}

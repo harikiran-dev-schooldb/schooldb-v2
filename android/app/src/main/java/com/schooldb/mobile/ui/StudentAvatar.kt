@@ -29,7 +29,7 @@ fun StudentAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     backgroundColor: Color = Color(0xFFEEF2FF),
-    contentColor: Color = Color(0xFF4F46E5),
+    contentColor: Color = Color(0xFF2345C8),
 ) {
     var failed by remember(imageUrl) { mutableStateOf(false) }
     val initials = remember(name) {

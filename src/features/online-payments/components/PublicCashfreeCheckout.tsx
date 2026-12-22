@@ -59,17 +59,17 @@ export function PublicCashfreeCheckout({
         strategy="afterInteractive"
         onLoad={() => setSdkReady(true)}
       />
-      <Card className="w-full max-w-md overflow-hidden border-white/80 bg-white/95 shadow-[0_28px_90px_rgba(30,41,59,0.16)]">
-        <div className="bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 px-6 py-7 text-white">
+      <Card className="w-full max-w-md overflow-hidden border-border bg-card shadow-lg">
+        <div className="border-b border-border bg-secondary/45 px-6 py-6 text-foreground">
           <div className="flex items-center justify-between gap-3">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-              <CreditCard className="size-6" />
+            <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+              <CreditCard className="size-5" />
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-card px-3 py-1 text-xs font-semibold text-primary">
               <ShieldCheck className="size-3.5" /> Secure payment
             </span>
           </div>
-          <p className="mt-6 text-sm text-indigo-100">Fee payment for</p>
+          <p className="mt-5 text-sm text-muted-foreground">Fee payment for</p>
           <h1 className="mt-1 text-xl font-bold tracking-tight">{schoolName}</h1>
         </div>
         <CardContent className="p-6">

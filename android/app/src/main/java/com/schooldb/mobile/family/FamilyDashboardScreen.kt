@@ -132,7 +132,7 @@ import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
 import com.schooldb.mobile.preferences.AppPreferences
 
-private val FamilyIndigo = Color(0xFF4F46E5)
+private val FamilyIndigo = Color(0xFF2345C8)
 private val FamilyGreen = Color(0xFF059669)
 private val FamilyRed = Color(0xFFDC2626)
 private val FamilyAmber = Color(0xFFD97706)
@@ -291,7 +291,7 @@ private fun StudentPremiumNavigation(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = item.icon,
+                                    imageVector = if (active) com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(item.tab.label, item.icon) else item.icon,
                                     contentDescription = item.tab.label,
                                     modifier = Modifier.size(if (active) 21.dp else 20.dp),
                                     tint = contentColor,
@@ -2110,7 +2110,7 @@ private fun StudentMoreTab(
     modifier: Modifier,
 ) {
     val blue = Color(0xFF2563EB)
-    val violet = Color(0xFF7C3AED)
+    val violet = Color(0xFF2345C8)
     val slate = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -2788,7 +2788,7 @@ private fun LibraryTab(
 ) = DetailList(modifier, dashboard, student, "My library", state, onSelect, onRefresh, onBack) { details ->
     val active = details.libraryLoans.filter { it.returnedAt == null }
     val history = details.libraryLoans.filter { it.returnedAt != null }
-    val libraryViolet = Color(0xFF7C3AED)
+    val libraryViolet = Color(0xFF2345C8)
     item {
         WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(
@@ -3928,7 +3928,7 @@ private fun statusColor(status: String) = when (status) {
 
 private fun calendarColor(category: String) = when (category) {
     "HOLIDAY" -> FamilyGreen
-    "EXAM" -> Color(0xFF7C3AED)
+    "EXAM" -> Color(0xFF2345C8)
     "FEE_DEADLINE" -> FamilyAmber
     "PARENT_MEETING" -> Color(0xFFDB2777)
     "HOMEWORK" -> FamilyIndigo

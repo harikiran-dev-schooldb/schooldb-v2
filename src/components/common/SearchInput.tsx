@@ -27,7 +27,7 @@ export function SearchInput({
         placeholder={placeholder}
         aria-label={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="pl-10 pr-9 [&::-webkit-search-cancel-button]:hidden"
+        className="pl-10 pr-12 sm:pr-9 [&::-webkit-search-cancel-button]:hidden"
       />
 
       {value ? (
@@ -35,7 +35,7 @@ export function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:right-2 sm:size-7"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

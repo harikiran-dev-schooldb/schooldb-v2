@@ -1,10 +1,10 @@
 import { Banknote, CalendarCheck, GraduationCap, School, Sparkles, Users } from "lucide-react";
 
 const highlights = [
-  { label: "Attendance", detail: "Daily overview", icon: CalendarCheck, position: "left-[2%] top-[5%]", accent: "bg-blue-500/10 text-primary" },
-  { label: "Fees & receipts", detail: "Payment history", icon: Banknote, position: "right-[2%] top-[5%]", accent: "bg-violet-500/10 text-primary" },
-  { label: "Results", detail: "Academic progress", icon: GraduationCap, position: "bottom-0 left-[2%]", accent: "bg-indigo-500/10 text-primary" },
-  { label: "Student records", detail: "Connected profiles", icon: Users, position: "bottom-0 right-[2%]", accent: "bg-emerald-500/10 text-primary" },
+  { label: "Attendance", detail: "Daily overview", icon: CalendarCheck, position: "left-[2%] top-[5%]", accent: "bg-secondary text-primary", bar: "bg-primary" },
+  { label: "Fees & receipts", detail: "Payment history", icon: Banknote, position: "right-[2%] top-[5%]", accent: "bg-secondary text-primary", bar: "bg-primary" },
+  { label: "Results", detail: "Academic progress", icon: GraduationCap, position: "bottom-0 left-[2%]", accent: "bg-secondary text-primary", bar: "bg-primary" },
+  { label: "Student records", detail: "Connected profiles", icon: Users, position: "bottom-0 right-[2%]", accent: "bg-secondary text-primary", bar: "bg-primary" },
 ];
 
 export function AuthOrbitHero() {
@@ -30,17 +30,17 @@ export function AuthOrbitHero() {
           <path className="schooldb-data-path schooldb-data-path-delay" d="M145 325 C245 305 275 250 370 220" />
           <path className="schooldb-data-path" d="M625 320 C500 300 495 250 390 220" />
         </svg>
-        <div className="schooldb-core absolute left-1/2 top-1/2 flex size-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-primary/25 bg-card text-center shadow-xl shadow-primary/10">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><School className="size-7" /></span>
+        <div className="schooldb-core absolute left-1/2 top-1/2 flex size-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-primary/30 bg-card text-center shadow-xl shadow-primary/15">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md"><School className="size-7" /></span>
           <p className="mt-3 text-sm font-extrabold text-card-foreground">SchoolDB</p>
           <p className="mt-1 text-xs font-semibold text-muted-foreground">Connected workspace</p>
         </div>
-        {highlights.map(({ label, detail, icon: Icon, position, accent }, index) => (
-          <div key={label} className={"schooldb-float-card absolute w-[30%] rounded-[22px] border border-border bg-card p-3 shadow-lg shadow-primary/10 2xl:p-4 " + position} style={{ animationDelay: `${index * -1.35}s` }}>
-            <span className={"flex size-10 items-center justify-center rounded-2xl " + accent}><Icon className="size-5" /></span>
-            <p className="mt-3 text-sm font-bold text-card-foreground">{label}</p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">{detail}</p>
-            <span className="mt-3 block h-1 overflow-hidden rounded-full bg-muted"><span className="schooldb-card-progress block h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" /></span>
+        {highlights.map(({ label, detail, icon: Icon, position, accent, bar }, index) => (
+          <div key={label} className={"schooldb-float-card absolute w-[30%] rounded-[20px] border border-border bg-card p-3 shadow-lg shadow-slate-900/10 2xl:p-4 " + position} style={{ animationDelay: `${index * -1.35}s` }}>
+            <span className={"flex size-10 items-center justify-center rounded-xl shadow-sm " + accent}><Icon className="size-5" /></span>
+            <p className="mt-3 text-sm font-extrabold text-card-foreground">{label}</p>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">{detail}</p>
+            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-muted"><span className={"schooldb-card-progress block h-full rounded-full " + bar} /></span>
           </div>
         ))}
       </div>

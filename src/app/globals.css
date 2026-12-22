@@ -32,6 +32,17 @@
 
   --color-destructive: var(--destructive);
 
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -60,8 +71,8 @@
 }
 
 /* ==========================================================================
-   SCHOOLDB — PREMIUM LIGHT THEME
-   Indigo / Violet / Sapphire
+   SCHOOLDB — SAPPHIRE INK & PORCELAIN LIGHT THEME
+   Cobalt Sapphire / Deep Teal / Warm Amber / Crimson
    ========================================================================== */
 
 :root {
@@ -71,71 +82,86 @@
      Application
      ------------------------------------------------------------------------ */
 
-  --background: #EAEEF5;
-  --background-soft: #F3F5F8;
-  --foreground: #0F172A;
+  --background: #E5EAF2;
+  --background-soft: #EDF1F7;
+  --foreground: #0B1220;
 
   /* ------------------------------------------------------------------------
      Surfaces
      ------------------------------------------------------------------------ */
 
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #0B1220;
 
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
+  --popover-foreground: #0B1220;
 
   /* ------------------------------------------------------------------------
      Brand
      ------------------------------------------------------------------------ */
 
-  --primary: #4338CA;
+  --primary: #2345C8;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #EEF2FF;
-  --secondary-foreground: #312E81;
+  --secondary: #DCE6FF;
+  --secondary-foreground: #172B7A;
 
-  --muted: #F0F2F6;
+  --muted: #EBF0F6;
   --muted-foreground: #475569;
 
-  --accent: #ECFDF5;
-  --accent-foreground: #047857;
+  --accent: #CCFBF1;
+  --accent-foreground: #0F766E;
 
-  --destructive: #C81E2B;
+  --destructive: #B91C1C;
+
+  /* ------------------------------------------------------------------------
+     Purposeful Status & Module Accents
+     ------------------------------------------------------------------------ */
+
+  --success: #047857;
+  --success-soft: #D1FAE5;
+  --warning: #B45309;
+  --warning-soft: #FEF3C7;
+  --info: #1D4ED8;
+  --info-soft: #DBEAFE;
+  --teal: #0F766E;
+  --teal-soft: #CCFBF1;
+  --violet: #6D28D9;
+  --violet-soft: #EDE9FE;
 
   /* ------------------------------------------------------------------------
      Borders / Inputs
      ------------------------------------------------------------------------ */
 
-  --border: #E2E7F0;
-  --input: #CBD4E2;
-  --ring: #4338CA;
+  --border: #C9D3E2;
+  --input: #B2BFCF;
+  --ring: #2345C8;
 
   /* ------------------------------------------------------------------------
      Charts
      ------------------------------------------------------------------------ */
 
-  --chart-1: oklch(0.57 0.20 274);
-  --chart-2: oklch(0.62 0.18 303);
-  --chart-3: oklch(0.62 0.16 225);
-  --chart-4: oklch(0.68 0.16 155);
-  --chart-5: oklch(0.68 0.17 65);
+  --chart-1: #2345C8;
+  --chart-2: #0D9488;
+  --chart-3: #6D28D9;
+  --chart-4: #D97706;
+  --chart-5: #059669;
 
   /* ------------------------------------------------------------------------
-     CRISP LIGHT SIDEBAR
+     CRISP ANCHORED LIGHT SIDEBAR
      ------------------------------------------------------------------------ */
 
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
+  --sidebar: #F8FAFE;
+  --sidebar-foreground: #0B1220;
 
-  --sidebar-primary: #4338CA;
+  --sidebar-primary: #2345C8;
   --sidebar-primary-foreground: #FFFFFF;
 
-  --sidebar-accent: #EEF2FF;
-  --sidebar-accent-foreground: #312E81;
+  --sidebar-accent: #2345C8;
+  --sidebar-accent-foreground: #FFFFFF;
 
-  --sidebar-border: #E2E7F0;
-  --sidebar-ring: #4338CA;
+  --sidebar-border: #C9D3E2;
+  --sidebar-ring: #2345C8;
 }
 
 /* ==========================================================================
@@ -145,49 +171,61 @@
 .dark {
   color-scheme: dark;
   --background: #070B14;
-  --foreground: #E7EBF5;
+  --background-soft: #0B1220;
+  --foreground: #EBF0F9;
 
-  --card: #0D1420;
-  --card-foreground: #E7EBF5;
+  --card: #0F1726;
+  --card-foreground: #EBF0F9;
 
-  --popover: #172231;
-  --popover-foreground: #E7EBF5;
+  --popover: #162033;
+  --popover-foreground: #EBF0F9;
 
-  --primary: #A9B4FF;
-  --primary-foreground: #17205F;
+  --primary: #7FA2FF;
+  --primary-foreground: #0B1542;
 
-  --secondary: #27336F;
-  --secondary-foreground: #E0E5FF;
+  --secondary: #1D2D66;
+  --secondary-foreground: #DCE6FF;
 
-  --muted: #172231;
-  --muted-foreground: #A8B4C7;
+  --muted: #162033;
+  --muted-foreground: #A6B3C9;
 
-  --accent: #163B40;
-  --accent-foreground: #6EDBD1;
+  --accent: #13383B;
+  --accent-foreground: #5EEAD4;
 
-  --destructive: #FFB4AB;
+  --destructive: #FCA5A5;
 
-  --border: #273349;
-  --input: #536078;
-  --ring: #A9B4FF;
+  --success: #6EE7B7;
+  --success-soft: #0F352B;
+  --warning: #FCD34D;
+  --warning-soft: #3B280D;
+  --info: #93C5FD;
+  --info-soft: #172B54;
+  --teal: #5EEAD4;
+  --teal-soft: #113537;
+  --violet: #C4B5FD;
+  --violet-soft: #2B1C54;
 
-  --chart-1: oklch(0.68 0.20 274);
-  --chart-2: oklch(0.70 0.18 303);
-  --chart-3: oklch(0.70 0.16 225);
-  --chart-4: oklch(0.72 0.16 155);
-  --chart-5: oklch(0.75 0.17 65);
+  --border: #2B3952;
+  --input: #4A5A75;
+  --ring: #7FA2FF;
 
-  --sidebar: #0D1420;
-  --sidebar-foreground: #E7EBF5;
+  --chart-1: #7FA2FF;
+  --chart-2: #2DD4BF;
+  --chart-3: #A78BFA;
+  --chart-4: #FBBF24;
+  --chart-5: #34D399;
 
-  --sidebar-primary: #A9B4FF;
-  --sidebar-primary-foreground: #17205F;
+  --sidebar: #0D1422;
+  --sidebar-foreground: #EBF0F9;
 
-  --sidebar-accent: #27336F;
-  --sidebar-accent-foreground: #E0E5FF;
+  --sidebar-primary: #7FA2FF;
+  --sidebar-primary-foreground: #0B1542;
 
-  --sidebar-border: #273349;
-  --sidebar-ring: #A9B4FF;
+  --sidebar-accent: #7FA2FF;
+  --sidebar-accent-foreground: #0B1542;
+
+  --sidebar-border: #2B3952;
+  --sidebar-ring: #7FA2FF;
 }
 
 /* ==========================================================================
@@ -381,15 +419,16 @@
 
   .premium-card {
     @apply rounded-2xl border bg-card;
-    border-color: rgb(15 23 42 / 0.085);
+    border-color: color-mix(in oklab, var(--border) 92%, var(--foreground));
     box-shadow: var(--workspace-panel-shadow,
-      0 1px 2px rgb(15 23 42 / 0.05),
-      0 10px 26px -14px rgb(15 23 42 / 0.14),
-      inset 0 1px 0 rgb(255 255 255 / 0.9));
+      0 1px 1px rgb(11 18 32 / 0.04),
+      0 4px 10px -4px rgb(11 18 32 / 0.08),
+      0 18px 36px -22px rgb(11 18 32 / 0.18),
+      inset 0 1px 0 rgb(255 255 255 / 0.96));
   }
 
   .dark .premium-card {
-    border-color: var(--border);
+    border-color: color-mix(in oklab, var(--border) 95%, white 4%);
   }
 
   .premium-card-hover {
@@ -398,21 +437,30 @@
 
   .premium-card-hover:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
+    border-color: color-mix(in oklab, var(--primary) 46%, var(--border));
     box-shadow:
-      0 20px 44px -18px rgb(15 23 42 / 0.22),
-      0 6px 14px -6px rgb(15 23 42 / 0.08);
+      0 1px 2px rgb(11 18 32 / 0.05),
+      0 12px 28px -14px rgb(35 69 200 / 0.24),
+      0 4px 12px -6px rgb(11 18 32 / 0.10),
+      inset 0 1px 0 rgb(255 255 255 / 0.96);
+  }
+
+  .dark .premium-card-hover:hover {
+    box-shadow:
+      0 12px 28px -14px rgb(0 0 0 / 0.65),
+      0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.08);
   }
 
   .glass-panel {
-    @apply border border-white/70 bg-white/80 backdrop-blur-xl;
+    @apply border border-white/80 bg-white/88 backdrop-blur-xl;
     box-shadow:
-      0 12px 35px rgb(15 23 42 / 0.06),
-      inset 0 1px rgb(255 255 255 / 0.8);
+      0 12px 32px rgb(11 18 32 / 0.08),
+      inset 0 1px rgb(255 255 255 / 0.9);
   }
 
   .text-gradient {
-    @apply bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 bg-clip-text text-transparent;
+    @apply text-primary;
   }
 }
 
@@ -423,46 +471,63 @@
 @layer components {
   @media screen {
     .schooldb-workspace {
-      --workspace-panel-radius: 1.25rem;
-      --workspace-control-radius: 0.875rem;
-      --workspace-table-heading: color-mix(in oklab, var(--background) 85%, var(--border));
+      --workspace-panel-radius: 0.95rem;
+      --workspace-control-radius: 0.7rem;
+      --workspace-table-heading: #DFE6F2;
       --workspace-panel-shadow:
-        0 1px 2px rgb(15 23 42 / 0.04),
-        0 12px 32px -22px rgb(15 23 42 / 0.24),
-        inset 0 1px 0 rgb(255 255 255 / 0.75);
+        0 1px 1px rgb(11 18 32 / 0.04),
+        0 4px 10px -4px rgb(11 18 32 / 0.08),
+        0 18px 36px -22px rgb(11 18 32 / 0.18),
+        inset 0 1px 0 rgb(255 255 255 / 0.96);
       --workspace-overlay-shadow:
-        0 24px 64px -16px rgb(15 23 42 / 0.22),
-        0 4px 16px -4px rgb(15 23 42 / 0.08);
+        0 28px 68px -18px rgb(11 18 32 / 0.28),
+        0 6px 18px -6px rgb(11 18 32 / 0.12),
+        inset 0 1px 0 rgb(255 255 255 / 0.9);
     }
 
     .schooldb-workspace .workspace-main {
+      background-color: var(--background);
       background-image:
-        radial-gradient(ellipse 90% 45% at 50% -12%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 62%),
-        linear-gradient(180deg, color-mix(in oklab, var(--secondary) 28%, var(--background)), var(--background) 24rem);
+        radial-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(180deg, color-mix(in oklab, var(--secondary) 28%, var(--background)) 0%, var(--background) 18rem);
+      background-size: 22px 22px, 100% 100%;
     }
 
     .dark .schooldb-workspace {
+      --workspace-table-heading: #162236;
       --workspace-panel-shadow:
-        0 1px 2px rgb(0 0 0 / 0.28),
-        0 12px 28px -18px rgb(0 0 0 / 0.55),
-        inset 0 1px 0 rgb(255 255 255 / 0.04);
+        0 1px 2px rgb(0 0 0 / 0.36),
+        0 12px 28px -18px rgb(0 0 0 / 0.65),
+        inset 0 1px 0 rgb(255 255 255 / 0.06);
       --workspace-overlay-shadow:
-        0 28px 72px -16px rgb(0 0 0 / 0.65),
-        0 0 0 1px rgb(255 255 255 / 0.04);
+        0 28px 72px -16px rgb(0 0 0 / 0.72),
+        0 0 0 1px rgb(255 255 255 / 0.07);
+    }
+
+    .dark .schooldb-workspace .workspace-main {
+      background-image:
+        radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px),
+        radial-gradient(ellipse 80% 34% at 15% -8%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 58%);
+      background-size: 22px 22px, 100% 100%;
     }
 
     .schooldb-workspace .workspace-page-header {
-      @apply relative overflow-hidden border bg-card px-5 py-4 sm:px-6 sm:py-5;
-      border-color: rgb(15 23 42 / 0.085);
+      @apply relative overflow-hidden border bg-card px-4 py-3.5 sm:px-5 sm:py-4;
+      border-color: color-mix(in oklab, var(--primary) 22%, var(--border));
       border-radius: var(--workspace-panel-radius);
       background-image:
-        radial-gradient(circle at 96% 12%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 36%),
-        linear-gradient(125deg, color-mix(in oklab, var(--secondary) 48%, var(--card)), var(--card) 68%);
+        radial-gradient(color-mix(in oklab, var(--primary) 10%, transparent) 1px, transparent 1px),
+        linear-gradient(125deg, color-mix(in oklab, var(--secondary) 52%, var(--card)) 0%, var(--card) 62%);
+      background-size: 16px 16px, 100% 100%;
       box-shadow: var(--workspace-panel-shadow);
     }
 
     .dark .schooldb-workspace .workspace-page-header {
-      border-color: var(--border);
+      border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
+      background-image:
+        radial-gradient(color-mix(in oklab, var(--primary) 11%, transparent) 1px, transparent 1px),
+        linear-gradient(125deg, color-mix(in oklab, var(--secondary) 42%, var(--card)) 0%, var(--card) 62%);
+      background-size: 16px 16px, 100% 100%;
     }
 
     .schooldb-workspace .workspace-page-header::before {
@@ -470,13 +535,55 @@
       position: absolute;
       inset: 0 auto 0 0;
       width: 4px;
-      background: linear-gradient(180deg, var(--primary), #6366F1 60%, #8B5CF6);
+      background: linear-gradient(180deg, #2E54E4 0%, #1E3BB5 100%);
+    }
+
+    .dark .schooldb-workspace .workspace-page-header::before {
+      background: linear-gradient(180deg, #8AA9FF 0%, #6F95FF 100%);
+    }
+
+    /* Elevated optical depth on active sidebar links without altering semantic class names */
+    .schooldb-workspace a[aria-current="page"],
+    .schooldb-workspace [data-sidebar-active="true"] {
+      box-shadow:
+        0 1px 2px rgb(11 18 32 / 0.14),
+        0 6px 14px -5px color-mix(in oklab, var(--primary) 55%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 0.24);
+    }
+
+    /* Subtle cobalt left indicator on hovered table rows */
+    .schooldb-workspace table tbody tr:hover td:first-child {
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    /* Refined thin scrollbars for workspace density */
+    .schooldb-workspace ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .schooldb-workspace ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .schooldb-workspace ::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: color-mix(in oklab, var(--border) 95%, var(--muted-foreground));
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    .schooldb-workspace ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in oklab, var(--primary) 42%, var(--muted-foreground));
+      border: 2px solid transparent;
+      background-clip: padding-box;
     }
 
     .schooldb-workspace [data-slot="card"] > [data-slot="card-header"]:not(:last-child) {
-      border-bottom: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
-      background-image: linear-gradient(180deg, color-mix(in oklab, var(--muted) 42%, var(--card)), var(--card));
-      padding-bottom: 0.875rem;
+      border-bottom: 1px solid var(--border);
+      background-image: linear-gradient(180deg, color-mix(in oklab, var(--secondary) 28%, var(--card)), color-mix(in oklab, var(--muted) 35%, var(--card)));
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
     }
 
     .schooldb-workspace [data-slot="card-title"] {
@@ -488,47 +595,54 @@
     }
 
     .schooldb-workspace [data-slot="card"] > [data-slot="card-header"] + [data-slot="card-content"] {
-      padding-top: 1rem;
+      padding-top: 0.875rem;
     }
 
     .schooldb-workspace a > [data-slot="card"] {
-      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
     }
 
     .schooldb-workspace a:is(:hover, :focus-visible) > [data-slot="card"] {
-      border-color: color-mix(in oklab, var(--primary) 22%, var(--border));
-      box-shadow: 0 12px 30px -22px rgb(15 23 42 / 0.35), 0 2px 5px rgb(15 23 42 / 0.05);
+      border-color: color-mix(in oklab, var(--primary) 42%, var(--border));
+      box-shadow: 0 12px 26px -18px rgb(35 69 200 / 0.35), 0 2px 6px rgb(11 18 32 / 0.06);
       transform: translateY(-1px);
     }
 
     /* Shared by admin, staff and family routes; print layouts retain their own geometry. */
     .schooldb-workspace [data-slot="table-header"] {
       background-color: var(--workspace-table-heading);
+      border-bottom: 2px solid color-mix(in oklab, var(--primary) 24%, var(--border));
     }
 
     .schooldb-workspace [data-slot="table-head"] {
-      @apply uppercase tracking-wider;
+      @apply uppercase tracking-[0.06em] font-bold;
+      color: color-mix(in oklab, var(--foreground) 78%, var(--muted-foreground));
+      font-size: 0.6875rem;
+    }
+
+    .schooldb-workspace [data-slot="table-body"] [data-slot="table-row"]:nth-child(even) {
+      background-color: color-mix(in oklab, var(--muted) 38%, var(--card));
     }
 
     .schooldb-workspace [data-slot="table-body"] [data-slot="table-row"]:focus-within {
-      background-color: color-mix(in oklab, var(--primary) 5%, var(--card));
+      background-color: color-mix(in oklab, var(--primary) 8%, var(--card));
     }
 
     .schooldb-workspace [data-slot="tabs-list"] {
-      @apply border border-border/70 bg-card p-1 shadow-sm;
+      @apply border border-border bg-card p-1 shadow-sm;
     }
 
     .schooldb-workspace [data-slot="tabs-trigger"][data-state="active"] {
-      @apply bg-secondary text-secondary-foreground ring-primary/25;
+      @apply bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/30;
     }
 
     .schooldb-workspace [data-slot="table-container"] {
-      scrollbar-color: color-mix(in oklab, var(--muted-foreground) 32%, transparent) transparent;
+      scrollbar-color: color-mix(in oklab, var(--primary) 28%, var(--muted-foreground)) transparent;
       scrollbar-width: thin;
     }
 
     .schooldb-workspace [data-slot="table-body"] [data-slot="table-row"]:hover {
-      background-color: color-mix(in oklab, var(--primary) 4%, var(--card));
+      background-color: color-mix(in oklab, var(--primary) 7%, var(--card));
     }
   }
 
@@ -761,10 +875,12 @@
 
 .schooldb-auth-scene {
   isolation: isolate;
+  background-color: #E7EDF7;
   background-image:
-    radial-gradient(circle at 12% 18%, rgb(99 102 241 / 0.12), transparent 30%),
-    radial-gradient(circle at 82% 22%, rgb(139 92 246 / 0.10), transparent 28%),
-    linear-gradient(145deg, #f8faff 0%, #f2f5ff 48%, #f8f7ff 100%);
+    radial-gradient(circle at 12% 16%, rgb(35 69 200 / 0.19), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgb(13 148 136 / 0.15), transparent 34%),
+    radial-gradient(circle at 60% 90%, rgb(109 40 217 / 0.11), transparent 36%),
+    linear-gradient(145deg, #E8EFFC 0%, #EEF2F9 48%, #E6F5F3 100%);
 }
 
 .schooldb-workspace-launch,

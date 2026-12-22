@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -398,36 +401,52 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, colors.outlineVariant),
             ) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Brush.linearGradient(listOf(colors.primaryContainer.copy(alpha = .35f), colors.surface)))
-                        .padding(18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    StudentAvatar(
-                        name = student.name,
-                        imageUrl = student.imageUrl,
-                        size = 54.dp,
-                        backgroundColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                Column(Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    if (colors.surface.luminance() > 0.5f) {
+                                        listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
+                                    } else {
+                                        listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF))
+                                    },
+                                ),
+                            ),
                     )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(student.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(student.admissionNo, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (student.status.isNotBlank()) AdminBadge(student.status.replace('_', ' '))
-                            val enrollment = listOf(student.className, student.sectionName).filter(String::isNotBlank)
-                            if (enrollment.isNotEmpty()) {
-                                AdminBadge(enrollment.joinToString(" · "))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Brush.horizontalGradient(listOf(colors.primaryContainer.copy(alpha = .32f), colors.surface)))
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        StudentAvatar(
+                            name = student.name,
+                            imageUrl = student.imageUrl,
+                            size = 52.dp,
+                            backgroundColor = colors.primary,
+                            contentColor = colors.onPrimary,
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(student.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(student.admissionNo, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (student.status.isNotBlank()) AdminBadge(student.status.replace('_', ' '))
+                                val enrollment = listOf(student.className, student.sectionName).filter(String::isNotBlank)
+                                if (enrollment.isNotEmpty()) {
+                                    AdminBadge(enrollment.joinToString(" · "))
+                                }
                             }
-                        }
-                        if (student.academicYear.isNotBlank()) {
-                            Text(student.academicYear, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            if (student.academicYear.isNotBlank()) {
+                                Text(student.academicYear, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
@@ -441,7 +460,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
             AdminCard(Modifier.fillMaxWidth()) {
                 PrimaryScrollableTabRow(
                     selectedTabIndex = tabs.indexOf(currentTab),
-                    edgePadding = 4.dp,
+                    edgePadding = 6.dp,
                     containerColor = colors.surface,
                     indicator = {},
                     divider = {},
@@ -455,13 +474,14 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                                 selectedTab = tab
                             },
                             modifier = Modifier
-                                .padding(vertical = 4.dp)
+                                .padding(horizontal = 2.dp, vertical = 5.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) colors.primaryContainer else colors.surface),
-                            selectedContentColor = colors.primary,
+                                .background(if (selected) colors.primary else colors.surface),
+                            selectedContentColor = colors.onPrimary,
                             unselectedContentColor = colors.onSurfaceVariant,
                             text = {
-                                Text(tab.label, style = MaterialTheme.typography.labelLarge)
+                                Text(tab.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             },
                         )
                     }

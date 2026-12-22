@@ -287,7 +287,7 @@ internal fun PrincipalCommandCentre(
                                 count = counts.optInt("admissions"),
                                 subtitle = "Applications in review",
                                 icon = Lucide.UserRoundPlus,
-                                accent = Color(0xFF7C3AED),
+                                accent = Color(0xFF2345C8),
                                 destination = "admissions",
                             ),
                         )

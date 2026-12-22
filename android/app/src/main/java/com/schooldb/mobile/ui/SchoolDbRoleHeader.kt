@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,9 +40,9 @@ fun SchoolDbRoleHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
-    val headerBrush = Brush.verticalGradient(
+    val headerBrush = Brush.horizontalGradient(
         colors = if (isLight) {
-            listOf(colors.primary.copy(alpha = 0.06f), colors.surface)
+            listOf(Color(0xFFEAF0FF), colors.surface)
         } else {
             listOf(colors.surfaceContainerHigh, colors.surface)
         },
@@ -55,7 +57,7 @@ fun SchoolDbRoleHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -65,14 +67,14 @@ fun SchoolDbRoleHeader(
                     shadowElevation = 2.dp,
                     border = BorderStroke(
                         1.dp,
-                        colors.primary.copy(alpha = if (isLight) 0.22f else 0.35f),
+                        colors.primary.copy(alpha = if (isLight) 0.30f else 0.42f),
                     ),
                 ) {
                     Box(
-                        modifier = Modifier.size(42.dp).padding(4.dp),
+                        modifier = Modifier.size(40.dp).padding(4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        SchoolLogo(schoolName, schoolLogoUrl, size = 32.dp)
+                        SchoolLogo(schoolName, schoolLogoUrl, size = 30.dp)
                     }
                 }
                 Column(
@@ -99,7 +101,17 @@ fun SchoolDbRoleHeader(
                 }
                 Box(contentAlignment = Alignment.Center, content = actions)
             }
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.5.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
+                            else listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF)),
+                        ),
+                    ),
+            )
         }
     }
 }

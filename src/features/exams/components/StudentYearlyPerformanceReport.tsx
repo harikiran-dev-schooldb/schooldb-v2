@@ -81,17 +81,17 @@ export function StudentYearlyPerformanceReport({
         </Card>
       ) : (
         <article className="yearly-performance-print theme-force-light mx-auto max-w-6xl overflow-hidden rounded-[28px] border bg-white text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.12)] print:rounded-none print:border-black print:shadow-none">
-          <header className="relative overflow-hidden border-b border-indigo-100 bg-gradient-to-br from-white via-indigo-50/70 to-violet-50/80 px-5 py-6 text-slate-950 print:border-b-2 print:border-black print:bg-white sm:px-10 sm:py-7">
+          <header className="relative overflow-hidden border-b border-slate-200 bg-slate-50/80 px-5 py-6 text-slate-950 print:border-b-2 print:border-black print:bg-white sm:px-10 sm:py-7">
             <div className="relative flex flex-wrap items-center justify-between gap-5">
               <div className="flex min-w-0 items-center gap-4">
-                <SchoolLogo src={logoUrl} schoolName={student.school.name} className="size-14 shrink-0 rounded-2xl ring-1 ring-indigo-200 print:ring-black" />
+                <SchoolLogo src={logoUrl} schoolName={student.school.name} className="size-14 shrink-0 rounded-2xl ring-1 ring-slate-200 print:ring-black" />
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-600 print:text-black">Annual academic performance</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary print:text-black">Annual academic performance</p>
                   <h1 className="mt-1 break-words text-xl font-bold tracking-tight sm:text-3xl">{student.school.name}</h1>
                   <p className="mt-1 text-sm text-slate-600">Academic year {enrollment.academicYear.name}</p>
                 </div>
               </div>
-              <div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-2xl font-black text-white shadow-md shadow-indigo-500/20 ring-4 ring-indigo-500/15 print:rounded-full print:border-2 print:border-black print:bg-white print:text-black print:shadow-none print:ring-0">
+              <div className="flex size-20 items-center justify-center rounded-2xl bg-primary text-2xl font-black text-primary-foreground shadow-sm ring-4 ring-primary/10 print:rounded-full print:border-2 print:border-black print:bg-white print:text-black print:shadow-none print:ring-0">
                 {summary.grade}
               </div>
             </div>

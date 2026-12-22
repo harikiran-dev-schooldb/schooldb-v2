@@ -165,28 +165,33 @@ export default function FrequentlyAskedQuestionsPage() {
     >
       <InteractiveFaqExplorer groups={faqGroups} email={publicBusiness.email} />
 
-      <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-[0_18px_45px_rgba(15,23,42,0.15)] sm:p-8">
-        <MessageSquareText className="size-6 text-indigo-300" />
-        <h2 className="mt-4 text-2xl font-bold tracking-tight">
-          Have a question specific to your school?
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-          Tell us about your academic structure, current system and priorities.
-          We will answer directly and shape the demonstration around your needs.
-        </p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a
-            href={`mailto:${publicBusiness.email}?subject=SchoolDB%20question`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
-          >
-            Ask SchoolDB <ArrowRight className="size-4" />
-          </a>
-          <Link
-            href="/security"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
-          >
-            Review data security
-          </Link>
+      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_12px_30px_-14px_rgba(35,69,200,0.14)] sm:p-8">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
+        <div className="pl-2">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <MessageSquareText className="size-5" />
+          </div>
+          <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+            Have a question specific to your school?
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Tell us about your academic structure, current system and priorities.
+            We will answer directly and shape the demonstration around your needs.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={`mailto:${publicBusiness.email}?subject=SchoolDB%20question`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90"
+            >
+              Ask SchoolDB <ArrowRight className="size-4" />
+            </a>
+            <Link
+              href="/security"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:border-primary/40 hover:bg-secondary/60"
+            >
+              Review data security
+            </Link>
+          </div>
         </div>
       </section>
     </PublicPage>

@@ -824,13 +824,13 @@ export function RoleUserGuide({
         </section>
       )}
 
-      <section className="overflow-hidden rounded-[30px] border border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 via-background to-violet-50/70 shadow-sm dark:border-indigo-900/50 dark:from-indigo-950/20 dark:to-violet-950/20">
+      <section className="overflow-hidden rounded-3xl border border-primary/20 bg-secondary/30 shadow-sm">
         <div className="grid gap-0 lg:grid-cols-[280px_1fr]">
-          <div className="border-b border-indigo-200/60 p-6 lg:border-b-0 lg:border-r lg:p-8 dark:border-indigo-900/50">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
+          <div className="border-b border-border p-6 lg:border-b-0 lg:border-r lg:p-8">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
               <ShieldCheck className="size-5" />
             </span>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-indigo-700 dark:text-indigo-300">
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-primary">
               Role-aware security
             </p>
             <h2 className="mt-2 text-2xl font-black tracking-tight">

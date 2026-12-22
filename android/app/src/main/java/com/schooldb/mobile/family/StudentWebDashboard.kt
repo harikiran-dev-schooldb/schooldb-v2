@@ -106,7 +106,7 @@ internal fun StudentWebDashboard(
     val agenda = studentCurrentAgenda(details?.agenda, today)
     val classes = classesOn(details?.timetable.orEmpty(), today)
     val green = Color(0xFF059669)
-    val violet = Color(0xFF7C3AED)
+    val violet = Color(0xFF2345C8)
     val blue = Color(0xFF2563EB)
     val amber = Color(0xFFB45309)
     val tools = listOf(

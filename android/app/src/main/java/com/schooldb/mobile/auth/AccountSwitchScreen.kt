@@ -134,7 +134,7 @@ fun AccountSwitchScreen(
                         roleUpper.contains("ADMIN") || roleUpper.contains("PRINCIPAL") -> Lucide.Shield to MaterialTheme.colorScheme.primary
                         roleUpper.contains("TEACHER") || roleUpper.contains("STAFF") -> Lucide.Briefcase to Color(0xFF059669)
                         roleUpper.contains("PARENT") -> Lucide.Users to Color(0xFFD97706)
-                        else -> Lucide.GraduationCap to Color(0xFF7C3AED)
+                        else -> Lucide.GraduationCap to Color(0xFF2345C8)
                     }
                     val roleLabel = account.role.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
                     WorkspacePanel(

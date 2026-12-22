@@ -99,12 +99,12 @@ export function DataGrid<TData>({
         <div className="border-b border-border/60 bg-card/50">{toolbar}</div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3 py-2 sm:px-5 print:hidden">
-        <span className="text-xs font-medium text-muted-foreground" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/55 px-3 py-2 sm:px-4 print:hidden">
+        <span className="text-xs font-semibold text-foreground/75" aria-live="polite">{loading ? "Loading records…" : `${rows.length} records on this page`}</span>
         <div role="group" aria-label="Table display" className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center rounded-lg border bg-background p-0.5">
-            <Button type="button" size="sm" variant={compact ? "secondary" : "ghost"} className="h-8 rounded-md px-2.5 text-xs sm:h-7" aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
-            <Button type="button" size="sm" variant={!compact ? "secondary" : "ghost"} className="h-8 rounded-md px-2.5 text-xs sm:h-7" aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
+          <div className="inline-flex items-center rounded-lg border border-border bg-card p-0.5 shadow-xs">
+            <Button type="button" size="sm" variant={compact ? "default" : "ghost"} className="h-11 rounded-md px-3 text-xs sm:h-7 sm:px-2.5" aria-pressed={compact} onClick={() => setCompact(true)}>Compact</Button>
+            <Button type="button" size="sm" variant={!compact ? "default" : "ghost"} className="h-11 rounded-md px-3 text-xs sm:h-7 sm:px-2.5" aria-pressed={!compact} onClick={() => setCompact(false)}>Comfortable</Button>
           </div>
           {viewStorageKey && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm">Saved view</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-48"><DropdownMenuLabel>Save current view</DropdownMenuLabel>{[1,2,3].map(slot=><DropdownMenuItem key={"save"+slot} onSelect={()=>saveView(slot)}>Save to slot {slot}</DropdownMenuItem>)}<DropdownMenuSeparator /><DropdownMenuLabel>Restore saved view</DropdownMenuLabel>{[1,2,3].map(slot=><DropdownMenuItem key={"restore"+slot} onSelect={()=>restoreView(slot)}>Restore slot {slot}</DropdownMenuItem>)}<DropdownMenuSeparator /><DropdownMenuItem onSelect={() => { setCompact(true); setPinFirst(false); setColumnVisibility({}); try { for(const slot of [1,2,3])window.localStorage.removeItem(slot===1?viewStorageKey:viewStorageKey+":slot-"+slot); setViewMessage("Saved view cleared."); } catch { setViewMessage("Display reset; browser storage unavailable."); } }}>Reset display</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
           {columnControls&&flatHeaders&&<Button type="button" size="sm" variant={pinFirst?"secondary":"outline"} aria-pressed={pinFirst} onClick={()=>setPinFirst(v=>!v)}>Pin first column</Button>}
@@ -122,18 +122,18 @@ export function DataGrid<TData>({
       {/* Table */}
       <div className="w-full min-w-0" aria-busy={loading}>
         <Table className="min-w-max" containerClassName="max-h-[65dvh] overflow-auto [scrollbar-width:thin] print:max-h-none print:overflow-visible">
-          <TableHeader className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm dark:bg-slate-900/95 print:static">
+          <TableHeader className="sticky top-0 z-10 bg-[var(--workspace-table-heading)] backdrop-blur-sm print:static">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
-                className="border-border/60 hover:bg-transparent"
+                className="border-b-0 hover:bg-transparent"
               >
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
                     aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
-                    className={`h-10 whitespace-nowrap px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground sm:px-4 md:px-5 ${header.column.id===pinnedId?pinClass+" z-20":""}`}
+                    className={`h-9 whitespace-nowrap px-3 text-[11px] font-bold uppercase tracking-[0.06em] sm:px-4 ${header.column.id===pinnedId?pinClass+" z-20":""}`}
                   >
                     {header.isPlaceholder
                       ? null

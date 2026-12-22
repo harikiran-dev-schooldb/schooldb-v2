@@ -19,15 +19,14 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
     <main className="schooldb-auth-scene relative min-h-screen overflow-hidden bg-background">
       {/* Background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-indigo-100 blur-3xl dark:bg-indigo-950/50" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-violet-100 blur-3xl dark:bg-violet-950/50" />
-        <div className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-50 blur-3xl dark:bg-cyan-950/30" />
+        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-primary/8 blur-3xl" />
       </div>
 
       <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-8">
         <div className="grid w-full max-w-6xl overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-slate-200/60 dark:shadow-none lg:grid-cols-2">
           {/* Left side */}
-          <section className="hidden flex-col justify-between bg-muted/40 p-10 lg:flex xl:p-14">
+          <section className="hidden flex-col justify-between border-r border-border bg-secondary/35 p-10 lg:flex xl:p-14">
             <div>
               {/* Logo */}
               <div className="mb-12 flex items-center gap-3">
@@ -124,7 +123,7 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
                 fallbackRedirectUrl={dashboardUrl}
                 appearance={{
                   variables: {
-                    colorPrimary: "#4338ca",
+                    colorPrimary: "#2345C8",
                     colorBackground: "var(--card)",
                     colorForeground: "var(--foreground)",
                     colorMutedForeground: "var(--muted-foreground)",

@@ -948,7 +948,7 @@ export default function StudentPromotionPage() {
       </Card>}
 
       {scope === "SCHOOL" && (
-        <Card className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.08] via-card to-violet-500/[0.06]">
+        <Card className="overflow-hidden rounded-2xl border border-primary/20 bg-secondary/35">
           <CardContent className="flex flex-col items-start justify-between gap-5 p-6 md:flex-row md:items-center">
             <div className="flex items-start gap-4">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">

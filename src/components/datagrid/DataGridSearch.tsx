@@ -26,7 +26,7 @@ export function DataGridSearch({
         placeholder={placeholder}
         aria-label={placeholder}
         onChange={(event) => onSearch?.(event.target.value)}
-        className="h-10 rounded-xl pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 rounded-xl pl-10 pr-12 sm:h-10 sm:pr-10 [&::-webkit-search-cancel-button]:hidden"
       />
 
       {value && onSearch ? (
@@ -36,7 +36,7 @@ export function DataGridSearch({
           size="icon"
           aria-label="Clear search"
           onClick={() => onSearch("")}
-          className="absolute right-1 top-1/2 size-8 -translate-y-1/2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute right-0 top-1/2 size-11 -translate-y-1/2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:right-1 sm:size-8"
         >
           <X className="size-4" aria-hidden="true" />
         </Button>

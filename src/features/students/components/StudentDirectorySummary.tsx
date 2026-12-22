@@ -149,14 +149,14 @@ export function StudentDirectorySummary({
       value: number(summary.activeStudents),
       description: "Active enrollments in this report",
       icon: Users,
-      iconClass: "bg-indigo-500/10 text-indigo-600",
+      iconClass: "bg-secondary text-primary",
     },
     {
       title: "Gender split",
       value: `${number(summary.genderCounts.female)} / ${number(summary.genderCounts.male)}`,
       description: `Female / Male${summary.genderCounts.other ? ` · ${number(summary.genderCounts.other)} other` : ""}`,
       icon: UserRound,
-      iconClass: "bg-violet-500/10 text-violet-600",
+      iconClass: "bg-secondary text-primary",
     },
     ...(summary.attendance
       ? [{
@@ -164,7 +164,7 @@ export function StudentDirectorySummary({
           value: `${summary.attendance.percentage}%`,
           description: `${number(summary.attendance.present)} present of ${number(summary.attendance.marked)} marked`,
           icon: CalendarCheck2,
-          iconClass: "bg-emerald-500/10 text-emerald-600",
+          iconClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
         }]
       : []),
     ...(summary.fees
@@ -174,14 +174,14 @@ export function StudentDirectorySummary({
             value: money(summary.fees.paid),
             description: summary.academicYearName ?? "Active academic year",
             icon: IndianRupee,
-            iconClass: "bg-sky-500/10 text-sky-600",
+            iconClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
           },
           {
             title: "Outstanding fees",
             value: money(summary.fees.outstanding),
             description: "Remaining amount to collect",
             icon: WalletCards,
-            iconClass: "bg-orange-500/10 text-orange-600",
+            iconClass: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
           },
         ]
       : []),
@@ -193,22 +193,22 @@ export function StudentDirectorySummary({
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.title} className="border-border/60 shadow-sm">
-              <CardContent className="p-4 sm:p-5">
+            <Card key={card.title} className="premium-card border-border/80">
+              <CardContent className="p-3.5 sm:p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-muted-foreground">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
                       {card.title}
                     </p>
-                    <p className="mt-2 truncate text-2xl font-bold tracking-tight">
+                    <p className="mt-1.5 truncate text-2xl font-bold tracking-tight tabular-nums">
                       {card.value}
                     </p>
                   </div>
-                  <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${card.iconClass}`}>
-                    <Icon className="size-5" />
+                  <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${card.iconClass}`}>
+                    <Icon className="size-4.5" />
                   </div>
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   {card.description}
                 </p>
               </CardContent>
@@ -217,8 +217,8 @@ export function StudentDirectorySummary({
         })}
       </section>
 
-      <Card className="overflow-hidden border-border/60 shadow-sm">
-        <div className="flex flex-col gap-1 border-b border-border/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <Card className="premium-card overflow-hidden border-border/80">
+        <div className="flex flex-col gap-1 border-b border-border/75 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <h3 className="font-bold tracking-tight">Class-wise summary</h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -267,10 +267,10 @@ export function StudentDirectorySummary({
                   )}
                   {summary.fees && (
                     <>
-                      <TableCell className="text-right text-emerald-700">
+                      <TableCell className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
                         {money(item.feesPaid)}
                       </TableCell>
-                      <TableCell className="text-right font-semibold text-orange-700">
+                      <TableCell className="text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400">
                         {money(item.feesOutstanding)}
                       </TableCell>
                     </>

@@ -1,10 +1,14 @@
 package com.schooldb.mobile.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /** One layout and typography for detail, form and settings pages across roles. */
@@ -15,11 +19,17 @@ internal fun WorkspacePageHeader(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    val headerBrush = Brush.horizontalGradient(
+        if (isLight) listOf(Color(0xFFEAF0FF), colors.surface)
+        else listOf(colors.surfaceContainerHigh, colors.surface),
+    )
     Column(modifier.fillMaxWidth()) {
-        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-            Column {
+        Surface(color = colors.surface, shadowElevation = 2.dp) {
+            Column(Modifier.background(headerBrush)) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -29,7 +39,17 @@ internal fun WorkspacePageHeader(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))
+                                else listOf(Color(0xFF6F95FF), Color(0xFF8AA9FF), Color(0xFF6F95FF)),
+                            ),
+                        ),
+                )
             }
         }
         OfflineDataBanner()

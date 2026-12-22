@@ -26,9 +26,9 @@ import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
-// One selection treatment for all workspace navigation, including standalone links.
+// Distinct, high-contrast selection treatments for workspace navigation.
 const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground";
-const ACTIVE_NAV_ICON_CLASS = "text-primary";
+const ACTIVE_NAV_ICON_CLASS = "text-sidebar-accent-foreground";
 const ACTIVE_NAV_INDICATOR_CLASS = "bg-primary";
 
 /* ==========================================================================
@@ -72,7 +72,7 @@ function setSidebarCollapsed(collapsed: boolean) {
 
 function PendingNavIndicator() {
   const { pending } = useLinkStatus();
-  return pending ? <LoaderCircle aria-label="Loading page" className="ml-auto size-3.5 shrink-0 animate-spin text-indigo-600 dark:text-indigo-300" /> : null;
+  return pending ? <LoaderCircle aria-label="Loading page" className="ml-auto size-3.5 shrink-0 animate-spin opacity-90" /> : null;
 }
 
 function isRouteActive(pathname: string, href: string, exact = false) {
@@ -258,10 +258,10 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
       <div
         className={cn(
           "flex h-full flex-col overflow-hidden",
-          mobile ? "rounded-none" : "rounded-[20px]",
-          "border border-sidebar-border",
+          mobile ? "rounded-none" : "rounded-[18px]",
+          "border border-sidebar-border border-t-[3px] border-t-primary",
           "bg-sidebar text-sidebar-foreground",
-          "shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_32px_-16px_rgb(15_23_42/0.14),inset_0_1px_0_rgb(255_255_255/0.9)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.3),0_12px_28px_-18px_rgb(0_0_0/0.5),inset_0_1px_0_rgb(255_255_255/0.04)]",
+          "shadow-[0_1px_2px_rgb(11_18_32/0.06),0_12px_28px_-16px_rgb(11_18_32/0.18),inset_0_1px_0_rgb(255_255_255/0.9)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.35),0_12px_28px_-18px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.05)]",
         )}
       >
         {/* ==================================================================
@@ -279,7 +279,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-xl border border-sidebar-border bg-gradient-to-br from-secondary/70 to-card shadow-[0_1px_2px_rgb(15_23_42/0.05)] transition-colors hover:border-primary/25 hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              "group flex min-w-0 items-center rounded-xl border border-primary/20 bg-secondary/50 shadow-[0_2px_6px_-2px_rgb(35_69_200/0.12)] transition-colors hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
               collapsed ? "justify-center p-2" : "gap-2.5 p-2.5",
             )}
           >
@@ -475,15 +475,15 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                       onClick={() => toggleMenu(item.title, isOpen)}
                       aria-expanded={isOpen}
                       className={cn(
-                        "group flex w-full items-center gap-3",
-                        "rounded-xl px-3 py-2.5",
+                        "group flex min-h-11 w-full items-center gap-3 xl:min-h-0",
+                        "rounded-xl px-3 py-2",
                         "text-[13px] font-medium",
-                        "transition-all duration-200",
+                        "transition-all duration-150",
                         childIsActive
                           ? ACTIVE_NAV_CLASS
                           : [
                               "text-slate-700 dark:text-slate-300",
-                              "hover:bg-muted/70",
+                              "hover:bg-muted/85",
                               "hover:text-sidebar-foreground",
                             ],
                       )}
@@ -493,7 +493,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                           "size-[17px] shrink-0",
                           childIsActive
                             ? ACTIVE_NAV_ICON_CLASS
-                            : "text-muted-foreground group-hover:text-sidebar-foreground",
+                            : "text-muted-foreground group-hover:text-primary",
                         )}
                         strokeWidth={2}
                       />
@@ -537,16 +537,16 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                   aria-current={active ? "page" : undefined}
                                   onClick={handleNavigation}
                                   className={cn(
-                                    "group relative flex items-center gap-2.5",
-                                    "rounded-lg px-3 py-2.5",
-                                    "text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40",
-                                    "transition-all duration-200",
+                                    "group relative flex min-h-11 items-center gap-2.5 xl:min-h-0",
+                                    "rounded-lg px-3 py-2",
+                                    "text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                                    "transition-all duration-150",
                                     active
                                       ? ACTIVE_NAV_CLASS
                                       : [
                                           "text-slate-600 dark:text-slate-400",
-                                          "hover:bg-muted/70",
-                                          "hover:text-sidebar-foreground",
+                                          "hover:bg-secondary/60",
+                                          "hover:text-secondary-foreground",
                                         ],
                                   )}
                                 >
@@ -558,8 +558,8 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     className={cn(
                                       "size-1.5 shrink-0 rounded-full transition-all duration-200",
                                       active
-                                        ? "bg-primary shadow-[0_0_7px_rgba(67,56,202,0.45)]"
-                                        : "bg-slate-300 group-hover:bg-slate-500 dark:bg-slate-700 dark:group-hover:bg-slate-400",
+                                        ? "bg-primary-foreground shadow-[0_0_6px_rgba(255,255,255,0.65)]"
+                                        : "bg-slate-400 group-hover:bg-primary dark:bg-slate-600 dark:group-hover:bg-primary",
                                     )}
                                   />
 
@@ -651,29 +651,25 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   aria-current={active ? "page" : undefined}
                   onClick={handleNavigation}
                   className={cn(
-                    "group relative flex items-center gap-3",
-                    "rounded-xl px-3 py-2.5",
+                    "group relative flex min-h-11 items-center gap-3 xl:min-h-0",
+                    "rounded-xl px-3 py-2",
                     "text-[13px] font-medium",
-                    "transition-all duration-200",
+                    "transition-all duration-150",
                     active
                       ? ACTIVE_NAV_CLASS
                       : [
                           "text-slate-700 dark:text-slate-300",
-                          "hover:bg-muted/70",
+                          "hover:bg-muted/85",
                           "hover:text-sidebar-foreground",
                         ],
                   )}
                 >
-                  {active && (
-                    <span aria-hidden="true" className={cn("absolute -left-1 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />
-                  )}
-
                   <item.icon
                     className={cn(
                       "size-[17px] shrink-0",
                       active
                         ? ACTIVE_NAV_ICON_CLASS
-                        : "text-muted-foreground group-hover:text-sidebar-foreground",
+                        : "text-muted-foreground group-hover:text-primary",
                     )}
                     strokeWidth={2}
                   />
@@ -682,7 +678,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <PendingNavIndicator />
 
                   {active && (
-                    <span aria-hidden="true" className={cn("ml-auto size-1.5 shrink-0 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />
+                    <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-primary-foreground" />
                   )}
                 </Link>
               );
@@ -738,7 +734,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   aria-current={settingsActive ? "page" : undefined}
                   onClick={handleNavigation}
                   className={cn(
-                    "flex flex-1 items-center gap-2",
+                    "flex min-h-11 flex-1 items-center gap-2 xl:min-h-0",
                     "rounded-lg px-2.5 py-2",
                     "text-[11px]",
                     "transition-all duration-200",
@@ -752,7 +748,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <Settings className={cn("size-3.5", settingsActive && ACTIVE_NAV_ICON_CLASS)} />
                   Settings
                   <PendingNavIndicator />
-                  {settingsActive && <span aria-hidden="true" className={cn("ml-auto size-1.5 rounded-full", ACTIVE_NAV_INDICATOR_CLASS)} />}
+                  {settingsActive && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary-foreground" />}
                 </Link>
               )}
 
@@ -802,26 +798,26 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             className={cn(
               "flex items-center rounded-xl",
               "border border-sidebar-border",
-              "bg-muted/45",
+              "bg-gradient-to-br from-secondary/55 to-card",
               "transition-colors duration-200",
-              "hover:bg-muted/75",
-              collapsed ? "justify-center p-2" : "gap-3 px-2.5 py-2.5",
+              "hover:border-primary/30",
+              collapsed ? "justify-center p-2" : "gap-2.5 px-2.5 py-2",
             )}
           >
-            <Avatar className="size-8 shrink-0 border border-primary/20 shadow-sm">
+            <Avatar className="size-8 shrink-0 border border-primary/25 shadow-sm">
               <AvatarImage src={user.imageUrl ?? undefined} alt={`${userName} profile`} />
-              <AvatarFallback className="bg-primary/10 text-[11px] font-extrabold text-primary">{initials}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-[11px] font-extrabold text-primary-foreground">{initials}</AvatarFallback>
             </Avatar>
 
             {!collapsed && (
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-sidebar-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-sidebar-foreground">
                   {userName}
                 </p>
 
-                <p className="truncate text-[11px] text-muted-foreground">
+                <span className="mt-0.5 inline-flex max-w-full items-center truncate rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-primary">
                   {roleLabel}
-                </p>
+                </span>
               </div>
             )}
           </div>

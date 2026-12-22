@@ -381,9 +381,7 @@ internal fun AdminFeesHub(
                                     .fillMaxWidth((efficiency / 100.0).toFloat().coerceIn(0f, 1f))
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(50))
-                                    .background(
-                                        Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF059669))),
-                                    ),
+                                    .background(MaterialTheme.colorScheme.primary),
                             )
                         }
 
@@ -449,7 +447,7 @@ internal fun AdminFeesHub(
                         value = formatFeeWhole(thisMonth),
                         description = monthDesc,
                         icon = Lucide.BadgeIndianRupee,
-                        accent = Color(0xFF4F46E5),
+                        accent = Color(0xFF2345C8),
                         modifier = Modifier.weight(1f),
                     )
                     AdminMetric(
@@ -583,7 +581,7 @@ internal fun AdminFeesHub(
                     title = "Payment history",
                     description = "Search receipts and filter by date or year",
                     pillText = if (thisMonthCount > 0) "$thisMonthCount this mo" else null,
-                    accent = Color(0xFF4F46E5),
+                    accent = Color(0xFF2345C8),
                     onClick = { onPayments(payload?.academicYearId ?: selectedYearId) },
                 )
                 AdminInsetDivider()

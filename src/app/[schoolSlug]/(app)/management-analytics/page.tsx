@@ -354,10 +354,10 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
             </section>
 
             {portfolio.length > 1 && (
-              <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-inside-avoid print:shadow-none">
-                <div className="flex flex-col gap-3 border-b bg-gradient-to-r from-white via-indigo-50/40 to-violet-50/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm print:break-inside-avoid print:shadow-none">
+                <div className="flex flex-col gap-3 border-b bg-muted/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
                       <Building2 className="size-5" />
                     </div>
                     <div>
@@ -476,7 +476,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 </div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
+                    className="h-full rounded-full bg-primary"
                     style={{
                       width: `${Math.min(100, report.fees.payable > 0 ? (report.fees.paid / report.fees.payable) * 100 : 0)}%`,
                     }}
@@ -915,7 +915,7 @@ function BarList({
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-violet-500 to-cyan-400"
+              className="h-full rounded-full bg-primary"
               style={{
                 width: `${Math.max(2, Math.min(100, (row.value / max) * 100))}%`,
               }}

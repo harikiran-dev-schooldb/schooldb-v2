@@ -15,7 +15,7 @@ export function PageHeader({
 }: Props) {
   return (
     <header className="workspace-page-header flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 flex-1 basis-56">
+      <div className="min-w-0 flex-1 basis-56 pl-1.5">
         {eyebrow && (
           <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
             {eyebrow}

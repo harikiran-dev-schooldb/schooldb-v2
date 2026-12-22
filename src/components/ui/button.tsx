@@ -18,13 +18,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.14),0_6px_14px_-6px_color-mix(in_oklab,var(--primary)_50%,transparent),inset_0_1px_0_rgb(255_255_255/0.2)] hover:bg-primary/92 hover:shadow-[0_2px_4px_rgb(15_23_42/0.16),0_8px_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent),inset_0_1px_0_rgb(255_255_255/0.22)]",
+          "bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-primary-foreground shadow-[0_1px_2px_rgb(11_18_32/0.18),0_8px_18px_-6px_rgb(35_69_200/0.52),inset_0_1px_0_rgb(255_255_255/0.28)] hover:from-[#345BE9] hover:to-[#2242C4] hover:shadow-[0_2px_4px_rgb(11_18_32/0.2),0_10px_22px_-6px_rgb(35_69_200/0.6),inset_0_1px_0_rgb(255_255_255/0.32)] dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] dark:hover:from-[#9AB5FF] dark:hover:to-[#7CA0FF]",
 
         destructive:
-          "bg-destructive text-white dark:text-background shadow-[0_1px_2px_rgb(15_23_42/0.14),0_6px_14px_-6px_color-mix(in_oklab,var(--destructive)_45%,transparent),inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-destructive/92",
+          "bg-gradient-to-b from-[#C92626] to-[#A61919] text-white dark:text-background shadow-[0_1px_2px_rgb(15_23_42/0.16),0_6px_14px_-6px_color-mix(in_oklab,var(--destructive)_48%,transparent),inset_0_1px_0_rgb(255_255_255/0.22)] hover:brightness-105",
 
         outline:
-          "border border-border/90 bg-card text-foreground shadow-[0_1px_2px_rgb(15_23_42/0.05),inset_0_1px_0_rgb(255_255_255/0.8)] hover:border-primary/30 hover:bg-primary/[0.04] hover:text-primary dark:shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.04)]",
+          "border border-border/95 bg-card text-foreground shadow-[0_1px_2px_rgb(11_18_32/0.05),inset_0_1px_0_rgb(255_255_255/0.9)] hover:border-primary/35 hover:bg-secondary/45 hover:text-primary dark:shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.05)]",
 
         secondary:
           "bg-secondary text-secondary-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-inset ring-primary/10 hover:bg-secondary/80",

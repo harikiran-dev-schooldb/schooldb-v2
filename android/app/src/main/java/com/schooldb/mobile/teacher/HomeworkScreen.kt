@@ -345,7 +345,7 @@ private fun HomeworkFormScreen(
 
 @Composable
 private fun HomeworkCard(item: HomeworkItem, onEdit: (HomeworkItem) -> Unit) {
-    val accent = Color(0xFF7C3AED)
+    val accent = Color(0xFF2345C8)
     val classMeta = listOf(item.className, item.sectionName, item.subjectName)
         .filter(String::isNotBlank)
         .joinToString(" · ")

@@ -9,24 +9,28 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The current admin workspace treatment, shared by every role and both app entry points. */
+/** Unified Sapphire Ink & Porcelain workspace treatment shared by every role and both app entry points. */
 @Composable
 fun WorkspaceTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
     val colors = if (base.background.luminance() < .5f) base else base.copy(
-        primary = Color(0xFF4F46E5), background = Color(0xFFF5F6FA),
-        surface = Color.White, surfaceContainerLow = Color(0xFFF8F9FC),
-        surfaceContainer = Color(0xFFF0F2F8), outlineVariant = Color(0xFFE8EBF2),
-        onSurfaceVariant = Color(0xFF606C80), primaryContainer = Color(0xFFEEEDFF),
-        onPrimaryContainer = Color(0xFF4338CA),
+        primary = Color(0xFF2345C8), onPrimary = Color.White,
+        background = Color(0xFFE5EAF2),
+        surface = Color.White, surfaceContainerLow = Color(0xFFF6F8FC),
+        surfaceContainer = Color(0xFFEBF0F6), surfaceContainerHigh = Color(0xFFDFE6F2),
+        outline = Color(0xFFB2BFCF), outlineVariant = Color(0xFFC9D3E2),
+        onSurface = Color(0xFF0B1220), onSurfaceVariant = Color(0xFF475569),
+        primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF172B7A),
+        tertiary = Color(0xFF0F766E), tertiaryContainer = Color(0xFFCCFBF1),
+        onTertiaryContainer = Color(0xFF0F766E), error = Color(0xFFB91C1C),
     )
     val type = MaterialTheme.typography
     MaterialTheme(
         colorScheme = colors,
         shapes = Shapes(
-            extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(10.dp),
-            medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp),
-            extraLarge = RoundedCornerShape(28.dp),
+            extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(9.dp),
+            medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp),
+            extraLarge = RoundedCornerShape(24.dp),
         ),
         typography = type.copy(
             headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.5).sp),

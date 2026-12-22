@@ -62,7 +62,6 @@ function ParentCard({
   income,
   aadhar,
   icon: Icon,
-  iconClassName,
 }: {
   title: string;
   name: string | null;
@@ -73,7 +72,6 @@ function ParentCard({
   income: string | number | null;
   aadhar: string | null;
   icon: typeof UserRound;
-  iconClassName: string;
 }) {
   const hasDetails =
     !!name ||
@@ -85,14 +83,12 @@ function ParentCard({
     !!aadhar;
 
   return (
-    <Card className="overflow-hidden rounded-2xl border shadow-xs">
-      <CardHeader className="border-b bg-muted/20 py-3.5">
+    <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+      <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div
-              className={`flex size-9 items-center justify-center rounded-xl ${iconClassName}`}
-            >
-              <Icon className="size-4.5" />
+            <div className="flex size-8.5 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Icon className="size-4" />
             </div>
             <div>
               <CardTitle className="text-sm font-semibold">{title}</CardTitle>
@@ -106,7 +102,7 @@ function ParentCard({
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 sm:p-5">
+      <CardContent className="p-3.5 sm:p-4">
         {!hasDetails ? (
           <div className="flex py-6 items-center justify-center text-center">
             <p className="text-sm text-muted-foreground">
@@ -191,8 +187,8 @@ export function StudentParentsTab({ student }: Props) {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 xl:grid-cols-2">
+    <div className="space-y-3.5">
+      <div className="grid gap-3.5 xl:grid-cols-2">
         <ParentCard
           title="Father"
           name={student.fatherName}
@@ -203,7 +199,6 @@ export function StudentParentsTab({ student }: Props) {
           income={student.fatherIncome}
           aadhar={student.fatherAadhar}
           icon={UserRound}
-          iconClassName="bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
         />
 
         <ParentCard
@@ -216,16 +211,15 @@ export function StudentParentsTab({ student }: Props) {
           income={student.motherIncome}
           aadhar={student.motherAadhar}
           icon={UserRound}
-          iconClassName="bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
         />
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border shadow-xs">
-        <CardHeader className="border-b bg-muted/20 py-3.5">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
-                <ShieldCheck className="size-4.5" />
+              <div className="flex size-8.5 items-center justify-center rounded-lg bg-secondary text-primary">
+                <ShieldCheck className="size-4" />
               </div>
               <div>
                 <CardTitle className="text-sm font-semibold">Guardian</CardTitle>
@@ -240,7 +234,7 @@ export function StudentParentsTab({ student }: Props) {
           </div>
         </CardHeader>
 
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-3.5 sm:p-4">
           {!hasGuardian ? (
             <div className="flex py-5 items-center justify-center">
               <p className="text-sm text-muted-foreground">

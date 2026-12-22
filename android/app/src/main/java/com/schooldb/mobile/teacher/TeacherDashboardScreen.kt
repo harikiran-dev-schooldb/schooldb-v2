@@ -552,7 +552,15 @@ private fun SchoolDbBottomBar(
     }
 
     WorkspaceNavigation(
-        destinations = items.map { WorkspaceDestination(it.tab, it.label, it.icon, if (it.tab == TeacherTab.NOTICES) unreadNotices else 0) },
+        destinations = items.map {
+            WorkspaceDestination(
+                key = it.tab,
+                label = it.label,
+                icon = it.icon,
+                badge = if (it.tab == TeacherTab.NOTICES) unreadNotices else 0,
+                activeIcon = com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(it.label, it.icon),
+            )
+        },
         selected = selectedTab, onSelect = onTabSelected,
     )
 }
@@ -703,7 +711,7 @@ private fun TeacherTimetableScreen(
     dashboard: TeacherDashboard,
     onBack: () -> Unit,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     Scaffold(
         containerColor = SchoolDbBackground,
         topBar = {
@@ -1046,7 +1054,7 @@ private fun AttendanceHub(
 private fun AttendanceInfoCard(
     message: String,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -1356,7 +1364,7 @@ private fun DashboardContent(
     ) {
 
         item {
-            val indigo = Color(0xFF4F46E5)
+            val indigo = Color(0xFF2345C8)
             WorkspaceCard(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1425,7 +1433,7 @@ private fun DashboardContent(
             item {
                 val progress = (completed.toFloat() / totalRegisters.toFloat()).coerceIn(0f, 1f)
                 val remaining = (totalRegisters - completed).coerceAtLeast(0)
-                val progressColor = if (remaining == 0) Color(0xFF059669) else Color(0xFF4F46E5)
+                val progressColor = if (remaining == 0) Color(0xFF059669) else Color(0xFF2345C8)
                 WorkspaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1464,10 +1472,10 @@ private fun DashboardContent(
                         actions.forEach { (label, action) ->
                             val (tileIcon, tileAccent) = when {
                                 label.contains("attendance", true) -> Lucide.CalendarCheck to Color(0xFF059669)
-                                label.contains("homework", true) -> Lucide.ClipboardCheck to Color(0xFF7C3AED)
+                                label.contains("homework", true) -> Lucide.ClipboardCheck to Color(0xFF2345C8)
                                 label.contains("timetable", true) -> Lucide.CalendarClock to Color(0xFF2563EB)
                                 label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck to Color(0xFFD97706)
-                                label.contains("student", true) -> Lucide.Users to Color(0xFF4F46E5)
+                                label.contains("student", true) -> Lucide.Users to Color(0xFF2345C8)
                                 else -> Lucide.Bell to Color(0xFFDC2626)
                             }
                             Surface(
@@ -1660,7 +1668,7 @@ private fun StudentDirectoryCard(
     studentCount: Int,
     onClick: () -> Unit,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     WorkspaceCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1703,7 +1711,7 @@ private fun DailyAttendanceCard(
     target: DailyAttendanceTarget,
     onOpenAttendance: (DailyAttendanceTarget) -> Unit,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     val green = Color(0xFF059669)
     val amber = Color(0xFFD97706)
     val (statusLabel, statusTone) = when {
@@ -1815,7 +1823,7 @@ private fun DailyAttendanceCard(
 private fun UpcomingPeriodCard(
     period: TeachingPeriod,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -1876,7 +1884,7 @@ private fun PeriodCard(
     attendanceEnabled: Boolean,
     onOpenAttendance: (TeachingPeriod) -> Unit,
 ) {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     val green = Color(0xFF059669)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
@@ -2213,7 +2221,7 @@ private fun AttendanceSummary(
     val present = students.count { it.status == AttendanceStatus.PRESENT }
     val absent = students.count { it.status == AttendanceStatus.ABSENT }
     val other = (students.size - present - absent).coerceAtLeast(0)
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -2282,7 +2290,7 @@ private fun StudentAttendanceCard(
     onStatusChange: (String, AttendanceStatus) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -2319,7 +2327,7 @@ private fun StudentAttendanceCard(
                         AttendanceStatus.PRESENT -> Color(0xFF059669)
                         AttendanceStatus.ABSENT -> Color(0xFFDC2626)
                         AttendanceStatus.LATE -> Color(0xFFD97706)
-                        AttendanceStatus.LEAVE -> Color(0xFF4F46E5)
+                        AttendanceStatus.LEAVE -> Color(0xFF2345C8)
                     }
                     val shortLabel = when (status) {
                         AttendanceStatus.PRESENT -> "Present"
@@ -2371,7 +2379,7 @@ private val AttendanceStatus.label: String
 
 @Composable
 private fun EmptySchedule() {
-    val indigo = Color(0xFF4F46E5)
+    val indigo = Color(0xFF2345C8)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier

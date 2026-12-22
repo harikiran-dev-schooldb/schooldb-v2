@@ -221,51 +221,51 @@ const solutions = [
 
 export default function MarketingPage() {
   return (
-    <main className="min-h-screen bg-[#f5f7fa] text-slate-950">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-indigo-700">Skip to content</a>
+    <main className="min-h-screen bg-[#E5EAF2] text-slate-950">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3 focus:text-[#2345C8]">Skip to content</a>
 
       <ScrollSpyHeader whatsappDemo={whatsappDemo} />
 
-      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-200/70 bg-white">
+      <section id="main-content" className="relative scroll-mt-24 overflow-hidden border-b border-slate-300 bg-gradient-to-br from-[#EAF0FF] via-[#F7F9FC] to-[#E6F7F4]">
         <div aria-hidden="true" className="schooldb-aurora schooldb-aurora-one" />
         <div aria-hidden="true" className="schooldb-aurora schooldb-aurora-two" />
         <div className="relative z-10 mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-8 lg:py-20">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#2345C8]/25 bg-white/90 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#2345C8] shadow-xs">
               <Sparkles className="size-3.5" /> Built for Indian schools
             </div>
-            <h1 className="mt-6 max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl lg:text-[64px]">
+            <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-6xl lg:text-[64px]">
               Your school,
-              <span className="block text-[#4338ca]">
+              <span className="block text-[#2345C8]">
                 made simpler.
               </span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
               Start with admissions, parent support or a complete ERP. SchoolDB brings your school’s people, records and daily work together — with the modules you actually need.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#demo"
-                className="schooldb-primary-action group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#4338ca] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700"
+                className="schooldb-primary-action group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#2345C8] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-6px_rgba(35,69,200,0.45)] transition hover:bg-[#1B37A6]"
               >
                 Request a school demo{" "}
                 <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
               </a>
               <a
                 href="#solutions"
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50/40 hover:text-indigo-700"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#2345C8]/40 hover:bg-[#EEF2FF] hover:text-[#2345C8]"
               >
                 Find your solution
               </a>
               <Link
                 href="/marketing/demo"
-                className="group inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-white px-5 py-3.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50"
+                className="group inline-flex items-center justify-center rounded-xl border border-[#0F766E]/35 bg-[#CCFBF1]/60 px-5 py-3.5 text-sm font-bold text-[#0F766E] transition hover:bg-[#CCFBF1]"
               >
                 Try interactive demo{" "}
                 <ArrowRight className="ml-2 size-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-500">
+            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-slate-700">
               {[
                 "Web and unified Android app",
                 "Role-aware workspaces",
