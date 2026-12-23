@@ -20,6 +20,8 @@ export const studentRepository = {
         fullName: true,
         imageUrl: true,
         gender: true,
+        dob: true,
+        bloodGroup: true,
         isRte: true,
         phone: true,
         fatherName: true,
@@ -27,6 +29,7 @@ export const studentRepository = {
         enrollments: {
           where: { active: true },
           select: {
+            rollNo: true,
             academicYear: { select: { name: true, startDate: true } },
             class: { select: { name: true } },
             section: { select: { name: true } },

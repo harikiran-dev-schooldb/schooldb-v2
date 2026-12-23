@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.compositionLocalOf
 import com.schooldb.mobile.ui.WorkspaceCard
 import com.schooldb.mobile.ui.WorkspaceBadge
 import com.schooldb.mobile.ui.WorkspaceHeading
@@ -148,6 +150,8 @@ private enum class FamilyTab(val label: String, val icon: ImageVector) {
 
 private data class StudentNavItem(val tab: FamilyTab, val icon: ImageVector)
 
+private val LocalFamilyTopBarHasBack = compositionLocalOf { false }
+
 @Composable
 private fun StudentPremiumTopBar(
     schoolName: String,
@@ -157,6 +161,7 @@ private fun StudentPremiumTopBar(
     studentImageUrl: String?,
     unread: Int,
     academicYear: String? = null,
+    onBack: (() -> Unit)? = null,
     onNotifications: () -> Unit,
     onSwitchAccount: () -> Unit,
 ) {
@@ -165,6 +170,7 @@ private fun StudentPremiumTopBar(
         schoolLogoUrl = schoolLogoUrl,
         title = title,
         academicYear = academicYear,
+        onBack = onBack,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -393,7 +399,13 @@ fun FamilyDashboardScreen(
         }
     }
 
-    CompositionLocalProvider(LocalFamilyWorkspaceActions provides FamilyWorkspaceActions(viewModel::selectAttendanceAcademicYear, viewModel::selectWorkspaceFilter, viewModel::selectWorkspacePage)) {
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val isMoreSubpage = tab == FamilyTab.MORE && moreScreen != "MENU"
+
+    CompositionLocalProvider(
+        LocalFamilyWorkspaceActions provides FamilyWorkspaceActions(viewModel::selectAttendanceAcademicYear, viewModel::selectWorkspaceFilter, viewModel::selectWorkspacePage),
+        LocalFamilyTopBarHasBack provides isMoreSubpage,
+    ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -426,6 +438,7 @@ fun FamilyDashboardScreen(
                     studentImageUrl = student?.imageUrl,
                     unread = state.unreadNotificationCount,
                     academicYear = student?.academicYearName,
+                    onBack = if (isMoreSubpage) { { backDispatcher?.onBackPressed() } } else null,
                     onNotifications = {
                         reportOpenedFromResults = false
                         tab = FamilyTab.MORE
@@ -3235,7 +3248,7 @@ private fun StudentPageHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (onBack != null) {
+            if (onBack != null && !LocalFamilyTopBarHasBack.current) {
                 SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
                 }

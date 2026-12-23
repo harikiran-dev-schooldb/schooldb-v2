@@ -111,6 +111,7 @@ type CombinedPayment = Payment & {
 
 type Props = {
   studentFeeIds: string[];
+  hideStudentHeader?: boolean;
 };
 
 function money(value: number) {
@@ -162,7 +163,7 @@ function getPaymentProgress(paid: number, payable: number) {
   return Math.min(Math.round((paid / payable) * 100), 100);
 }
 
-export function StudentFeeLedger({ studentFeeIds }: Props) {
+export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false }: Props) {
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCollected, setShowCollected] = useState(false);
@@ -393,75 +394,125 @@ export function StudentFeeLedger({ studentFeeIds }: Props) {
         <div className="h-[3px] w-full bg-primary" />
 
         <div className="relative p-4 sm:p-5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-sm ring-4 ring-primary/10 sm:size-14 sm:text-xl">
-                {studentInitial}
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-primary">
-                    Student Financial Profile
+          {hideStudentHeader ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <Wallet className="size-4" />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Assigned fee plans
+                    </h2>
+                    <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {ledgers.length} plan{ledgers.length === 1 ? "" : "s"}
+                    </span>
+                    {student.isRte && (
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        RTE
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Balances, installments, and payment receipts for {academicYear?.name ?? "the selected year"}.
                   </p>
-                  <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    {ledgers.length} Fee Plan{ledgers.length > 1 ? "s" : ""}
-                  </span>
-                  {student.isRte && (
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      RTE Student
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  {student.fullName || "Student"}
-                </h2>
-
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5 font-mono">
-                    <UserRound className="size-3.5" />
-                    {student.admissionNo}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <GraduationCap className="size-3.5" />
-                    {student.class.name} · Sec {student.section.name}
-                  </span>
-                  {academicYear && (
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <CalendarDays className="size-3.5" />
-                      {academicYear.name}
-                    </span>
-                  )}
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-11 rounded-xl sm:h-8"
-                onClick={() => void loadLedgers()}
-                disabled={loading}
-              >
-                <RefreshCw className="mr-1.5 size-3.5" />
-                Refresh
-              </Button>
-              <Button
-                size="sm"
-                disabled={paymentCandidates.length === 0}
-                onClick={() => openPaymentDialog()}
-                className="h-11 rounded-xl px-4 font-semibold shadow-sm sm:h-8"
-              >
-                <CreditCard className="mr-1.5 size-4" />
-                Record Payment
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-11 rounded-xl sm:h-8"
+                  onClick={() => void loadLedgers()}
+                  disabled={loading}
+                >
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                  Refresh
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={paymentCandidates.length === 0}
+                  onClick={() => openPaymentDialog()}
+                  className="h-11 rounded-xl px-4 font-semibold shadow-sm sm:h-8"
+                >
+                  <CreditCard className="mr-1.5 size-4" />
+                  Record Payment
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-sm ring-4 ring-primary/10 sm:size-14 sm:text-xl">
+                  {studentInitial}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-primary">
+                      Student Financial Profile
+                    </p>
+                    <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {ledgers.length} Fee Plan{ledgers.length > 1 ? "s" : ""}
+                    </span>
+                    {student.isRte && (
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        RTE Student
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    {student.fullName || "Student"}
+                  </h2>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5 font-mono">
+                      <UserRound className="size-3.5" />
+                      {student.admissionNo}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <GraduationCap className="size-3.5" />
+                      {student.class.name} · Sec {student.section.name}
+                    </span>
+                    {academicYear && (
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <CalendarDays className="size-3.5" />
+                        {academicYear.name}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-11 rounded-xl sm:h-8"
+                  onClick={() => void loadLedgers()}
+                  disabled={loading}
+                >
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                  Refresh
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={paymentCandidates.length === 0}
+                  onClick={() => openPaymentDialog()}
+                  className="h-11 rounded-xl px-4 font-semibold shadow-sm sm:h-8"
+                >
+                  <CreditCard className="mr-1.5 size-4" />
+                  Record Payment
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Assigned Fee Plans Strip */}
-          <div className="mt-5 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`${hideStudentHeader ? "mt-3.5 pt-3.5" : "mt-5 pt-4"} grid gap-3 border-t sm:grid-cols-2 lg:grid-cols-3`}>
             {ledgers.map((ledger) => (
               <div
                 key={ledger.studentFee.id}

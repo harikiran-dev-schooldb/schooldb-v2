@@ -3,6 +3,9 @@ export type StudentListItem = {
   admissionNo: string;
   fullName: string | null;
   gender: "MALE" | "FEMALE" | "OTHER";
+  dob: string | null;
+  bloodGroup: string | null;
+  rollNo: string | null;
   isRte: boolean;
   phone: string | null;
   fatherName: string | null;

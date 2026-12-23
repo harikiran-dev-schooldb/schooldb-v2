@@ -2,6 +2,7 @@
 
 import {
   CalendarCheck2,
+  GraduationCap,
   IndianRupee,
   UserRound,
   Users,
@@ -14,6 +15,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -130,13 +132,16 @@ export function StudentDirectorySummary({
 
   if (loading && !summary) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-32 animate-pulse rounded-2xl border border-border/50 bg-muted/40"
-          />
-        ))}
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-28 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
+            />
+          ))}
+        </div>
+        <div className="h-72 animate-pulse rounded-2xl border border-border/60 bg-muted/40" />
       </div>
     );
   }
@@ -147,7 +152,7 @@ export function StudentDirectorySummary({
     {
       title: "Active students",
       value: number(summary.activeStudents),
-      description: "Active enrollments in this report",
+      description: `${number(summary.classes.length)} class${summary.classes.length === 1 ? "" : "es"} in scope`,
       icon: Users,
       iconClass: "bg-secondary text-primary",
     },
@@ -159,13 +164,21 @@ export function StudentDirectorySummary({
       iconClass: "bg-secondary text-primary",
     },
     ...(summary.attendance
-      ? [{
-          title: "Today's attendance",
-          value: `${summary.attendance.percentage}%`,
-          description: `${number(summary.attendance.present)} present of ${number(summary.attendance.marked)} marked`,
-          icon: CalendarCheck2,
-          iconClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-        }]
+      ? [
+          {
+            title: "Today's attendance",
+            value: summary.attendance.marked > 0 ? `${summary.attendance.percentage}%` : "—",
+            description:
+              summary.attendance.marked > 0
+                ? `${number(summary.attendance.present)} present of ${number(summary.attendance.marked)} marked`
+                : "Not marked today",
+            icon: CalendarCheck2,
+            iconClass:
+              summary.attendance.marked > 0 && summary.attendance.percentage < 90
+                ? "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+                : "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+          },
+        ]
       : []),
     ...(summary.fees
       ? [
@@ -174,18 +187,27 @@ export function StudentDirectorySummary({
             value: money(summary.fees.paid),
             description: summary.academicYearName ?? "Active academic year",
             icon: IndianRupee,
-            iconClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+            iconClass:
+              "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
           },
           {
             title: "Outstanding fees",
             value: money(summary.fees.outstanding),
             description: "Remaining amount to collect",
             icon: WalletCards,
-            iconClass: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+            iconClass:
+              "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
           },
         ]
       : []),
   ];
+
+  const totalStudents = summary.classes.reduce((sum, item) => sum + item.students, 0);
+  const totalPresent = summary.classes.reduce((sum, item) => sum + item.attendancePresent, 0);
+  const totalMarked = summary.classes.reduce((sum, item) => sum + item.attendanceMarked, 0);
+  const totalAttPct = totalMarked > 0 ? Math.round((totalPresent / totalMarked) * 1000) / 10 : null;
+  const totalPaid = summary.classes.reduce((sum, item) => sum + item.feesPaid, 0);
+  const totalOutstanding = summary.classes.reduce((sum, item) => sum + item.feesOutstanding, 0);
 
   return (
     <div className="space-y-4">
@@ -193,14 +215,14 @@ export function StudentDirectorySummary({
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.title} className="premium-card border-border/80">
+            <Card key={card.title} className="premium-card overflow-hidden rounded-2xl border border-border/85">
               <CardContent className="p-3.5 sm:p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                    <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
                       {card.title}
                     </p>
-                    <p className="mt-1.5 truncate text-2xl font-bold tracking-tight tabular-nums">
+                    <p className="mt-1.5 truncate text-xl font-black tracking-tight tabular-nums text-foreground sm:text-2xl">
                       {card.value}
                     </p>
                   </div>
@@ -208,7 +230,7 @@ export function StudentDirectorySummary({
                     <Icon className="size-4.5" />
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 truncate text-xs text-muted-foreground">
                   {card.description}
                 </p>
               </CardContent>
@@ -217,70 +239,146 @@ export function StudentDirectorySummary({
         })}
       </section>
 
-      <Card className="premium-card overflow-hidden border-border/80">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
         <div className="flex flex-col gap-1 border-b border-border/75 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div>
-            <h3 className="font-bold tracking-tight">Class-wise summary</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Active students{summary.academicYearName ? ` · ${summary.academicYearName}` : ""}
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <GraduationCap className="size-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold tracking-tight text-foreground">
+                Class-wise summary
+              </h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Active students{summary.academicYearName ? ` · ${summary.academicYearName}` : ""}
+              </p>
+            </div>
           </div>
-          <p className="text-xs font-medium text-muted-foreground">
-            {number(summary.classes.length)} classes
-          </p>
+          <span className="w-fit rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+            {number(summary.classes.length)} class{summary.classes.length === 1 ? "" : "es"}
+          </span>
         </div>
 
         {summary.classes.length ? (
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Class</TableHead>
-                <TableHead>Branch / Syllabus</TableHead>
-                <TableHead className="text-right">Students</TableHead>
-                {summary.attendance && (
-                  <TableHead className="text-right">Attendance today</TableHead>
-                )}
-                {summary.fees && (
+            <TableHeader className="bg-[var(--workspace-table-heading)]">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.06em]">
+                  Class
+                </TableHead>
+                <TableHead className="text-[11px] font-bold uppercase tracking-[0.06em]">
+                  Branch / Syllabus
+                </TableHead>
+                <TableHead className="text-right text-[11px] font-bold uppercase tracking-[0.06em]">
+                  Students
+                </TableHead>
+                {summary.attendance ? (
+                  <TableHead className="text-right text-[11px] font-bold uppercase tracking-[0.06em]">
+                    Attendance today
+                  </TableHead>
+                ) : null}
+                {summary.fees ? (
                   <>
-                    <TableHead className="text-right">Fees paid</TableHead>
-                    <TableHead className="text-right">Outstanding</TableHead>
+                    <TableHead className="text-right text-[11px] font-bold uppercase tracking-[0.06em]">
+                      Fees paid
+                    </TableHead>
+                    <TableHead className="text-right text-[11px] font-bold uppercase tracking-[0.06em]">
+                      Outstanding
+                    </TableHead>
                   </>
-                )}
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {summary.classes.map((item) => (
-                <TableRow key={item.classId}>
-                  <TableCell className="font-semibold">{item.className}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {item.branchName} · {item.syllabusName}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {number(item.students)}
-                  </TableCell>
-                  {summary.attendance && (
-                    <TableCell className="text-right">
-                      {item.attendancePercentage === null
-                        ? "Not marked"
-                        : `${item.attendancePercentage}% (${item.attendancePresent}/${item.attendanceMarked})`}
+              {summary.classes.map((item) => {
+                const attPct = item.attendancePercentage;
+                const barClass =
+                  attPct === null
+                    ? "bg-muted"
+                    : attPct >= 90
+                      ? "bg-emerald-600 dark:bg-emerald-400"
+                      : attPct >= 75
+                        ? "bg-amber-600 dark:bg-amber-400"
+                        : "bg-rose-600 dark:bg-rose-400";
+
+                return (
+                  <TableRow
+                    key={item.classId}
+                    className="transition-colors hover:bg-secondary/20"
+                  >
+                    <TableCell className="font-semibold text-foreground">
+                      {item.className}
                     </TableCell>
-                  )}
-                  {summary.fees && (
-                    <>
-                      <TableCell className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {money(item.feesPaid)}
+                    <TableCell className="text-xs text-muted-foreground">
+                      {item.branchName} · {item.syllabusName}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      {number(item.students)}
+                    </TableCell>
+                    {summary.attendance ? (
+                      <TableCell className="text-right">
+                        {attPct === null ? (
+                          <span className="text-xs text-muted-foreground">Not marked</span>
+                        ) : (
+                          <div className="ml-auto flex max-w-[170px] flex-col items-end gap-1">
+                            <span className="text-xs font-semibold tabular-nums text-foreground">
+                              {attPct}%{" "}
+                              <span className="font-normal text-muted-foreground">
+                                ({item.attendancePresent}/{item.attendanceMarked})
+                              </span>
+                            </span>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                              <div
+                                className={`h-full rounded-full ${barClass}`}
+                                style={{ width: `${Math.min(100, Math.max(0, attPct))}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400">
-                        {money(item.feesOutstanding)}
-                      </TableCell>
-                    </>
-                  )}
-                </TableRow>
-              ))}
+                    ) : null}
+                    {summary.fees ? (
+                      <>
+                        <TableCell className="text-right font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
+                          {money(item.feesPaid)}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums text-rose-700 dark:text-rose-400">
+                          {money(item.feesOutstanding)}
+                        </TableCell>
+                      </>
+                    ) : null}
+                  </TableRow>
+                );
+              })}
             </TableBody>
+            <TableFooter className="bg-muted/35">
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={2} className="font-bold text-foreground">
+                  Total ({number(summary.classes.length)} class{summary.classes.length === 1 ? "" : "es"})
+                </TableCell>
+                <TableCell className="text-right font-bold tabular-nums text-foreground">
+                  {number(totalStudents)}
+                </TableCell>
+                {summary.attendance ? (
+                  <TableCell className="text-right font-bold tabular-nums text-foreground">
+                    {totalAttPct === null ? "—" : `${totalAttPct}% (${totalPresent}/${totalMarked})`}
+                  </TableCell>
+                ) : null}
+                {summary.fees ? (
+                  <>
+                    <TableCell className="text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      {money(totalPaid)}
+                    </TableCell>
+                    <TableCell className="text-right font-bold tabular-nums text-rose-700 dark:text-rose-400">
+                      {money(totalOutstanding)}
+                    </TableCell>
+                  </>
+                ) : null}
+              </TableRow>
+            </TableFooter>
           </Table>
         ) : (
-          <p className="px-6 py-8 text-center text-sm text-muted-foreground">
+          <p className="px-6 py-10 text-center text-sm text-muted-foreground">
             No active enrollments match the selected filters.
           </p>
         )}

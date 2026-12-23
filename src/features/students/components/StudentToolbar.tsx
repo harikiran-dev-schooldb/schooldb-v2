@@ -1,6 +1,7 @@
 "use client";
 
-import { Filter } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Filter } from "lucide-react";
 
 import { DataGridSearch } from "@/components/datagrid/DataGridSearch";
 import { ClearFiltersButton } from "@/components/common/crud";
@@ -10,6 +11,7 @@ import {
   SectionSelect,
   SyllabusSelect,
 } from "@/components/common/select";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -63,10 +65,21 @@ export function StudentToolbar({
   hasActiveFilters,
   onClearFilters,
 }: Props) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeFilterCount = [
+    syllabusId && syllabusId !== "ALL",
+    branchId && branchId !== "ALL",
+    classId && classId !== "ALL",
+    sectionId && sectionId !== "ALL",
+    gender !== "ALL",
+    rteFilter !== "ALL",
+  ].filter(Boolean).length;
+
   return (
-    <div className="space-y-3 border-b border-border/70 bg-card p-4 sm:px-5 sm:py-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="min-w-[260px] flex-1">
+    <div className="space-y-2.5 border-b border-border/70 bg-card p-3.5 sm:px-5 sm:py-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-[200px] flex-1">
           <DataGridSearch
             placeholder="Name, admission no. or phone…"
             value={search}
@@ -74,12 +87,42 @@ export function StudentToolbar({
           />
         </div>
 
-        <div className="w-40 shrink-0">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={filtersOpen}
+          aria-controls="student-filter-panel"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className={`h-11 shrink-0 gap-1.5 rounded-xl px-3 text-xs font-semibold sm:h-9 ${
+            filtersOpen || activeFilterCount > 0
+              ? "border-primary/35 bg-secondary/65 text-primary hover:bg-secondary"
+              : "bg-card text-foreground"
+          }`}
+        >
+          <Filter className="size-3.5 text-primary" />
+          <span>Filters</span>
+          {activeFilterCount > 0 ? (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-primary-foreground">
+              {activeFilterCount}
+            </span>
+          ) : null}
+          <ChevronDown
+            className={`size-3.5 text-muted-foreground transition-transform ${
+              filtersOpen ? "rotate-180" : ""
+            }`}
+          />
+        </Button>
+
+        <div className="w-36 shrink-0 sm:w-40">
           <Select
             value={status}
             onValueChange={(value) => onStatusChange(value as StudentStatus)}
           >
-            <SelectTrigger className="h-11 rounded-xl text-xs sm:h-9">
+            <SelectTrigger
+              aria-label="Student status"
+              className="h-11 rounded-xl text-xs sm:h-9"
+            >
               <SelectValue placeholder="Student status" />
             </SelectTrigger>
 
@@ -98,90 +141,93 @@ export function StudentToolbar({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/15 bg-secondary/35 p-2">
-        <div className="flex shrink-0 items-center gap-1.5 px-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary">
-          <Filter className="size-3.5 text-primary" />
-          Filters
-        </div>
+      {filtersOpen ? (
+        <div
+          id="student-filter-panel"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/15 bg-secondary/35 p-2.5"
+        >
+          <div className="w-[144px] shrink-0">
+            <SyllabusSelect
+              value={syllabusId}
+              onChange={onSyllabusChange}
+              allowAll
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+            />
+          </div>
 
-        <div className="w-[144px] shrink-0">
-          <SyllabusSelect
-            value={syllabusId}
-            onChange={onSyllabusChange}
-            allowAll
-            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
-          />
-        </div>
+          <div className="w-[144px] shrink-0">
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              onChange={onBranchChange}
+              allowAll
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+            />
+          </div>
 
-        <div className="w-[144px] shrink-0">
-          <AcademicBranchSelect
-            syllabusId={syllabusId}
-            value={branchId}
-            onChange={onBranchChange}
-            allowAll
-            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
-          />
-        </div>
+          <div className="w-[136px] shrink-0">
+            <ClassSelect
+              syllabusId={syllabusId}
+              branchId={branchId}
+              value={classId}
+              onChange={onClassChange}
+              allowAll
+              placeholder="All Classes"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+            />
+          </div>
 
-        <div className="w-[136px] shrink-0">
-          <ClassSelect
-            syllabusId={syllabusId}
-            branchId={branchId}
-            value={classId}
-            onChange={onClassChange}
-            allowAll
-            placeholder="All Classes"
-            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
-          />
-        </div>
+          <div className="w-[136px] shrink-0">
+            <SectionSelect
+              classId={classId}
+              value={sectionId}
+              onChange={onSectionChange}
+              placeholder="All Sections"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+            />
+          </div>
 
-        <div className="w-[136px] shrink-0">
-          <SectionSelect
-            classId={classId}
-            value={sectionId}
-            onChange={onSectionChange}
-            placeholder="All Sections"
-            triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
-          />
-        </div>
+          <div className="w-[128px] shrink-0">
+            <Select
+              value={gender}
+              onValueChange={(value) =>
+                onGenderChange(value as "ALL" | "MALE" | "FEMALE" | "OTHER")
+              }
+            >
+              <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
+                <SelectValue placeholder="All genders" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All genders</SelectItem>
+                <SelectItem value="MALE">Male</SelectItem>
+                <SelectItem value="FEMALE">Female</SelectItem>
+                <SelectItem value="OTHER">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="w-[128px] shrink-0">
-          <Select
-            value={gender}
-            onValueChange={(value) =>
-              onGenderChange(value as "ALL" | "MALE" | "FEMALE" | "OTHER")
-            }
-          >
-            <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
-              <SelectValue placeholder="All genders" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All genders</SelectItem>
-              <SelectItem value="MALE">Male</SelectItem>
-              <SelectItem value="FEMALE">Female</SelectItem>
-              <SelectItem value="OTHER">Other</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="w-[152px] shrink-0">
+            <Select
+              value={rteFilter}
+              onValueChange={(value) =>
+                onRteFilterChange(value as "ALL" | "RTE" | "NON_RTE")
+              }
+            >
+              <SelectTrigger
+                aria-label="RTE filter"
+                className="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+              >
+                <SelectValue placeholder="RTE status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All RTE statuses</SelectItem>
+                <SelectItem value="RTE">RTE</SelectItem>
+                <SelectItem value="NON_RTE">Non-RTE</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-
-        <div className="w-[152px] shrink-0">
-          <Select
-            value={rteFilter}
-            onValueChange={(value) =>
-              onRteFilterChange(value as "ALL" | "RTE" | "NON_RTE")
-            }
-          >
-            <SelectTrigger aria-label="RTE filter" className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
-              <SelectValue placeholder="RTE status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All RTE statuses</SelectItem>
-              <SelectItem value="RTE">RTE</SelectItem>
-              <SelectItem value="NON_RTE">Non-RTE</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      ) : null}
     </div>
   );
 }

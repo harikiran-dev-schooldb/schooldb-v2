@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeft,
   BadgeIndianRupee,
   BookOpenCheck,
   BriefcaseBusiness,
@@ -15,20 +16,22 @@ import {
   GraduationCap,
   IdCard,
   KeyRound,
+  LayoutDashboard,
   Mail,
   MapPin,
+  Pencil,
   Phone,
   Printer,
   Send,
   ShieldCheck,
   UserRound,
-  VenusAndMars,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { AcademicYearSelect } from "@/components/common/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useSchool } from "@/contexts/school-context";
+import { TeacherDialog } from "../TeacherDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -147,7 +150,7 @@ type TeacherProfileData = {
 };
 
 const tabs = [
-  { value: "overview", label: "Overview", icon: UserRound },
+  { value: "overview", label: "Overview", icon: LayoutDashboard },
   { value: "details", label: "All Details", icon: IdCard },
   { value: "teaching", label: "Teaching", icon: BookOpenCheck },
   { value: "timetable", label: "Timetable", icon: CalendarDays },
@@ -170,8 +173,11 @@ function titleCase(value: string) {
   return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "TC";
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "TC";
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
 
 function monthKeyNow() {
@@ -179,9 +185,7 @@ function monthKeyNow() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function monthsForYear(
-  academicYear: TeacherProfileData["academicYear"],
-) {
+function monthsForYear(academicYear: TeacherProfileData["academicYear"]) {
   if (!academicYear) return [];
   const start = new Date(`${academicYear.startDate.slice(0, 7)}-01T00:00:00.000Z`);
   const end = new Date(`${academicYear.endDate.slice(0, 7)}-01T00:00:00.000Z`);
@@ -198,9 +202,7 @@ function initialMonth(academicYear: TeacherProfileData["academicYear"]) {
   const current = monthKeyNow();
   if (months.includes(current)) return current;
   if (!months.length) return current;
-  return current < (months.at(-1) ?? current)
-    ? (months.at(-1) ?? current)
-    : months[0];
+  return current < (months.at(-1) ?? current) ? (months.at(-1) ?? current) : months[0];
 }
 
 function formatMonth(value: string) {
@@ -211,65 +213,638 @@ function formatMonth(value: string) {
   }).format(new Date(Number(year), Number(month) - 1, 1));
 }
 
-function InfoCard({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+function statusPillClasses(active: boolean) {
+  return active
+    ? {
+        pill: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300",
+        dot: "bg-emerald-500",
+      }
+    : {
+        pill: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300",
+        dot: "bg-amber-500",
+      };
+}
+
+function InfoTile({
+  icon: Icon,
+  label,
+  value,
+  mono = false,
+  href,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  mono?: boolean;
+  href?: string;
+}) {
+  const isEmpty = !value || value === "—";
+  const content = (
+    <>
+      <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+          {label}
+        </p>
+        <p
+          className={`mt-0.5 break-words text-sm font-semibold ${
+            isEmpty ? "text-muted-foreground/60" : href ? "text-foreground group-hover:text-primary" : "text-foreground"
+          } ${mono ? "font-mono tabular-nums" : "tabular-nums"}`}
+        >
+          {value || "—"}
+        </p>
+      </div>
+    </>
+  );
+
+  if (href && !isEmpty) {
+    return (
+      <a
+        href={href}
+        className="group flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/35 hover:bg-secondary/30"
+      >
+        {content}
+      </a>
+    );
+  }
+
   return (
-    <div className="rounded-2xl border bg-card p-4 transition-colors hover:bg-muted/25">
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="size-4.5" /></div>
-        <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 break-words font-semibold">{value || "—"}</p></div>
+    <div className="flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+      {content}
+    </div>
+  );
+}
+
+function DetailItem({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: ReactNode;
+  mono?: boolean;
+}) {
+  const empty = value === null || value === undefined || value === "" || value === "—";
+  return (
+    <div className="min-w-0 rounded-xl border border-border/75 bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+      <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+        {label}
+      </p>
+      <div
+        className={`mt-0.5 break-words text-sm font-semibold ${
+          empty ? "text-muted-foreground/55" : "text-foreground"
+        } ${mono ? "font-mono tabular-nums" : "tabular-nums"}`}
+      >
+        {empty ? "—" : value}
       </div>
     </div>
   );
 }
 
-function EmptyState({ icon: Icon, title, description }: { icon: React.ElementType; title: string; description: string }) {
-  return <Card className="border-dashed"><CardContent className="flex min-h-56 flex-col items-center justify-center p-8 text-center"><div className="flex size-14 items-center justify-center rounded-2xl bg-muted"><Icon className="size-6 text-muted-foreground" /></div><p className="mt-4 font-semibold">{title}</p><p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p></CardContent></Card>;
-}
-
-function ProfileHeader({ teacher }: { teacher: TeacherProfileData }) {
+function DetailSection({
+  title,
+  description,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  children: ReactNode;
+}) {
   return (
-    <Card className="overflow-hidden">
-      <div className="h-[3px] bg-primary" />
-      <CardContent className="p-5 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <Avatar className="size-20 rounded-2xl border-primary/10 shadow-sm sm:size-24">
-            {teacher.imageUrl ? <AvatarImage src={teacher.imageUrl} alt="" className="rounded-2xl" /> : null}
-            <AvatarFallback className="rounded-2xl bg-primary/10 text-2xl font-bold text-primary">{initials(teacher.fullName)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><h1 className="truncate text-2xl font-bold tracking-tight">{teacher.fullName}</h1><Badge variant={teacher.active ? "success" : "secondary"}>{teacher.active ? "Active" : "Inactive"}</Badge></div>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">{teacher.designation || "Teaching staff"}{teacher.qualification ? ` · ${teacher.qualification}` : ""}</p>
-            <div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg border bg-muted/40 px-3 py-1.5 font-mono text-xs font-semibold">{teacher.employeeId}</span>{teacher.academicYear ? <span className="rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-semibold">{teacher.academicYear.name}</span> : null}</div>
+    <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+      <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+            <Icon className="size-4" />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:min-w-[250px]">
-            <div className="rounded-2xl border bg-muted/20 p-4"><p className="text-2xl font-bold">{teacher.allocations.length}</p><p className="text-xs text-muted-foreground">Teaching roles</p></div>
-            <div className="rounded-2xl border bg-muted/20 p-4"><p className="text-2xl font-bold">{teacher.classTeacherAssignments.length}</p><p className="text-xs text-muted-foreground">Class teacher roles</p></div>
+          <div>
+            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
           </div>
         </div>
+      </CardHeader>
+      <CardContent className="grid gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+        {children}
       </CardContent>
     </Card>
   );
 }
 
-function OverviewTab({ teacher }: { teacher: TeacherProfileData }) {
-  const scheduledPeriods = teacher.allocations.reduce((sum, item) => sum + item.timetables.length, 0);
-  return <div className="space-y-5"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><InfoCard icon={BriefcaseBusiness} label="Designation" value={teacher.designation || "Teaching staff"} /><InfoCard icon={GraduationCap} label="Qualification" value={teacher.qualification || "—"} /><InfoCard icon={CalendarDays} label="Joined school" value={formatDate(teacher.joiningDate)} /><InfoCard icon={Clock3} label="Weekly periods" value={String(scheduledPeriods)} /></div><Card><CardHeader className="border-b bg-muted/20"><CardTitle>Contact information</CardTitle></CardHeader><CardContent className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3"><InfoCard icon={Phone} label="Primary phone" value={teacher.phone || "—"} /><InfoCard icon={Phone} label="Alternate phone" value={teacher.alternatePhone || "—"} /><InfoCard icon={Mail} label="Email address" value={teacher.email || "—"} /><InfoCard icon={MapPin} label="Location" value={[teacher.city, teacher.district, teacher.state].filter(Boolean).join(", ") || "—"} /><InfoCard icon={BookOpenCheck} label="Subject allocations" value={String(teacher.allocations.length)} /><InfoCard icon={ShieldCheck} label="Login account" value={teacher.loginProvisioned ? "Provisioned" : "Not provisioned"} /></CardContent></Card></div>;
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-dashed bg-card">
+      <div className="max-w-sm px-6 py-8 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted">
+          <Icon className="size-6 text-muted-foreground" />
+        </div>
+        <h3 className="mt-4 text-base font-semibold">{title}</h3>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+        {action ? <div className="mt-4">{action}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+function TeacherProfileHeader({
+  teacher,
+  scheduledPeriods,
+  actions,
+}: {
+  teacher: TeacherProfileData;
+  scheduledPeriods: number;
+  actions?: ReactNode;
+}) {
+  const statusStyle = statusPillClasses(teacher.active);
+  const classTeacherLabel = teacher.classTeacherAssignments.length
+    ? teacher.classTeacherAssignments.length === 1
+      ? `${teacher.classTeacherAssignments[0].class.name} · ${teacher.classTeacherAssignments[0].section.name}`
+      : `${teacher.classTeacherAssignments.length} sections`
+    : "Unassigned";
+
+  return (
+    <section className="premium-card relative overflow-hidden rounded-2xl border border-primary/20">
+      {/* Single-hue cobalt optical top accent bar */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+
+      {/* Primary Profile Content with fine architectural dot grid */}
+      <div className="relative flex flex-col gap-4 bg-[radial-gradient(color-mix(in_oklab,var(--primary)_10%,transparent)_1px,transparent_1px),linear-gradient(125deg,color-mix(in_oklab,var(--secondary)_52%,var(--card))_0%,var(--card)_62%)] [background-size:16px_16px,100%_100%] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+          <div className="relative shrink-0">
+            {teacher.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={teacher.imageUrl}
+                alt={teacher.fullName}
+                className="size-15 rounded-2xl object-cover shadow-[0_6px_18px_-6px_rgb(11_18_32/0.25)] ring-2 ring-card ring-offset-2 ring-offset-primary/25 sm:size-18"
+              />
+            ) : (
+              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-lg font-bold tracking-tight text-white shadow-[0_8px_20px_-6px_rgb(35_69_200/0.5),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:size-18 sm:text-xl">
+                {getInitials(teacher.fullName)}
+              </div>
+            )}
+            <span
+              title={teacher.active ? "Active" : "Inactive"}
+              className="absolute -bottom-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-card shadow-xs ring-1 ring-border"
+            >
+              <span className={`size-2.5 rounded-full ${statusStyle.dot}`} />
+            </span>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-md border border-border/90 bg-card/90 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-foreground/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.75)] dark:shadow-none">
+                {teacher.employeeId}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] dark:shadow-none ${statusStyle.pill}`}
+              >
+                <span className={`size-1.5 rounded-full ${statusStyle.dot}`} />
+                {teacher.active ? "ACTIVE" : "INACTIVE"}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  teacher.loginProvisioned
+                    ? "border-primary/20 bg-secondary text-primary"
+                    : "border-border bg-muted text-muted-foreground"
+                }`}
+              >
+                <ShieldCheck className="size-3" />
+                {teacher.loginProvisioned ? "Login active" : "No login"}
+              </span>
+            </div>
+
+            <h1 className="truncate text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">
+              {teacher.fullName}
+            </h1>
+
+            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
+              Teacher 360° profile · {teacher.designation || "Teaching staff"}
+              {teacher.academicYear ? ` · Academic Session ${teacher.academicYear.name}` : ""}
+            </p>
+
+            {teacher.phone || teacher.email ? (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                {teacher.phone ? (
+                  <a
+                    href={`tel:${teacher.phone}`}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
+                  >
+                    <Phone className="size-3 text-primary" />
+                    <span className="tabular-nums">{teacher.phone}</span>
+                  </a>
+                ) : null}
+                {teacher.email ? (
+                  <a
+                    href={`mailto:${teacher.email}`}
+                    className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
+                  >
+                    <Mail className="size-3 shrink-0 text-primary" />
+                    <span className="truncate">{teacher.email}</span>
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0 print:hidden">
+            {actions}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Compact Quick-Stats Ribbon */}
+      <div className="relative grid grid-cols-2 divide-y divide-border/70 border-t border-border/80 bg-muted/20 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
+            <GraduationCap className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Class Teacher
+            </p>
+            <p className="truncate text-sm font-semibold text-foreground">{classTeacherLabel}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
+            <BookOpenCheck className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Allocations
+            </p>
+            <p className="truncate text-sm font-semibold tabular-nums text-foreground">
+              {teacher.allocations.length} subject{teacher.allocations.length === 1 ? "" : "s"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
+            <Clock3 className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Weekly Periods
+            </p>
+            <p className="truncate text-sm font-semibold tabular-nums text-foreground">
+              {scheduledPeriods} period{scheduledPeriods === 1 ? "" : "s"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none">
+            <CalendarDays className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Academic Year
+            </p>
+            <p className="truncate text-sm font-semibold tabular-nums text-foreground">
+              {teacher.academicYear?.name ?? "Not set"}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OverviewTab({
+  teacher,
+  scheduledPeriods,
+}: {
+  teacher: TeacherProfileData;
+  scheduledPeriods: number;
+}) {
+  const accessFlags = [
+    { label: "Login account", active: teacher.loginProvisioned, icon: ShieldCheck },
+    { label: "Attendance access", active: teacher.attendanceAccess, icon: CalendarCheck2 },
+    { label: "Marks & exams", active: teacher.marksEntryAccess || teacher.examAccess, icon: BookOpenCheck },
+  ];
+
+  return (
+    <div className="grid gap-3.5 lg:grid-cols-3">
+      {/* Primary Professional Identity */}
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85 lg:col-span-2">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+              <BriefcaseBusiness className="size-3.5" />
+            </span>
+            Professional Information
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent className="grid gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4">
+          <InfoTile icon={IdCard} label="Employee ID" value={teacher.employeeId} mono />
+          <InfoTile icon={BriefcaseBusiness} label="Designation" value={teacher.designation || "Teaching staff"} />
+          <InfoTile icon={GraduationCap} label="Qualification" value={teacher.qualification || "—"} />
+          <InfoTile icon={CalendarDays} label="Joining Date" value={formatDate(teacher.joiningDate)} />
+          <InfoTile
+            icon={Clock3}
+            label="Experience"
+            value={teacher.experience == null ? "—" : `${teacher.experience} year${teacher.experience === 1 ? "" : "s"}`}
+          />
+          <InfoTile icon={CalendarDays} label="Weekly Periods" value={String(scheduledPeriods)} mono />
+        </CardContent>
+      </Card>
+
+      {/* Contact & Account Status */}
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+              <Phone className="size-3.5" />
+            </span>
+            Contact &amp; Account
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-2.5 p-3.5 sm:p-4">
+          <InfoTile
+            icon={Phone}
+            label="Primary Phone"
+            value={teacher.phone || "—"}
+            href={teacher.phone ? `tel:${teacher.phone}` : undefined}
+            mono
+          />
+          <InfoTile
+            icon={Mail}
+            label="Email Address"
+            value={teacher.email || "—"}
+            href={teacher.email ? `mailto:${teacher.email}` : undefined}
+          />
+          <InfoTile
+            icon={MapPin}
+            label="Location"
+            value={[teacher.city, teacher.district, teacher.state].filter(Boolean).join(", ") || "—"}
+          />
+
+          <div className="space-y-1.5 border-t border-border/70 pt-3">
+            {accessFlags.map((flag) => {
+              const Icon = flag.icon;
+              return (
+                <div
+                  key={flag.label}
+                  className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/20 px-3 py-2"
+                >
+                  <span className="flex items-center gap-2 text-xs font-medium text-foreground">
+                    <Icon className="size-3.5 text-primary" />
+                    {flag.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider ${
+                      flag.active
+                        ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {flag.active ? "Active" : "Off"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function DetailsTab({ teacher }: { teacher: TeacherProfileData }) {
-  return <div className="grid gap-5 lg:grid-cols-2"><Card><CardHeader className="border-b bg-muted/20"><CardTitle>Personal details</CardTitle></CardHeader><CardContent className="grid gap-3 p-5 sm:grid-cols-2"><InfoCard icon={IdCard} label="Employee ID" value={teacher.employeeId} /><InfoCard icon={UserRound} label="Full name" value={teacher.fullName} /><InfoCard icon={VenusAndMars} label="Gender" value={titleCase(teacher.gender)} /><InfoCard icon={CalendarDays} label="Date of birth" value={formatDate(teacher.dob)} /><InfoCard icon={CheckCircle2} label="Blood group" value={teacher.bloodGroup || "—"} /><InfoCard icon={BriefcaseBusiness} label="Experience" value={teacher.experience == null ? "—" : `${teacher.experience} years`} /></CardContent></Card><Card><CardHeader className="border-b bg-muted/20"><CardTitle>Employment & address</CardTitle></CardHeader><CardContent className="grid gap-3 p-5 sm:grid-cols-2"><InfoCard icon={CalendarDays} label="Joining date" value={formatDate(teacher.joiningDate)} /><InfoCard icon={KeyRound} label="Username" value={teacher.username || "—"} /><InfoCard icon={MapPin} label="Address" value={teacher.address || "—"} /><InfoCard icon={MapPin} label="City" value={teacher.city || "—"} /><InfoCard icon={MapPin} label="District / State" value={[teacher.district, teacher.state].filter(Boolean).join(", ") || "—"} /><InfoCard icon={MapPin} label="Pincode" value={teacher.pincode || "—"} /></CardContent></Card></div>;
+  return (
+    <div className="space-y-3.5">
+      <DetailSection
+        title="Identity & account"
+        description="Employee identifier, personal record, and login account."
+        icon={IdCard}
+      >
+        <DetailItem label="Employee ID" value={teacher.employeeId} mono />
+        <DetailItem label="Full Name" value={teacher.fullName} />
+        <DetailItem label="Gender" value={titleCase(teacher.gender)} />
+        <DetailItem label="Date of Birth" value={formatDate(teacher.dob)} />
+        <DetailItem label="Blood Group" value={teacher.bloodGroup} />
+        <DetailItem label="Username" value={teacher.username} mono />
+        <DetailItem label="Account Status" value={teacher.active ? "Active" : "Inactive"} />
+        <DetailItem label="Login Provisioned" value={teacher.loginProvisioned ? "Yes" : "No"} />
+      </DetailSection>
+
+      <DetailSection
+        title="Employment & contact"
+        description="Role details, qualifications, and reachable contact channels."
+        icon={BriefcaseBusiness}
+      >
+        <DetailItem label="Designation" value={teacher.designation || "Teaching staff"} />
+        <DetailItem label="Qualification" value={teacher.qualification} />
+        <DetailItem
+          label="Experience"
+          value={teacher.experience == null ? null : `${teacher.experience} years`}
+        />
+        <DetailItem label="Joining Date" value={formatDate(teacher.joiningDate)} />
+        <DetailItem label="Primary Phone" value={teacher.phone} mono />
+        <DetailItem label="Alternate Phone" value={teacher.alternatePhone} mono />
+        <DetailItem label="Email Address" value={teacher.email} />
+        <DetailItem label="Profile Created" value={formatDate(teacher.createdAt)} />
+        <DetailItem label="Last Updated" value={formatDate(teacher.updatedAt)} />
+      </DetailSection>
+
+      <DetailSection
+        title="Residential address"
+        description="Current correspondence and location details."
+        icon={MapPin}
+      >
+        <DetailItem label="Address" value={teacher.address} />
+        <DetailItem label="City" value={teacher.city} />
+        <DetailItem label="District" value={teacher.district} />
+        <DetailItem label="State" value={teacher.state} />
+        <DetailItem label="Pincode" value={teacher.pincode} mono />
+      </DetailSection>
+    </div>
+  );
 }
 
 function TeachingTab({ teacher }: { teacher: TeacherProfileData }) {
-  if (!teacher.allocations.length && !teacher.classTeacherAssignments.length) return <EmptyState icon={BookOpenCheck} title="No teaching work assigned" description="Assign subjects, classes or a class-teacher responsibility to show the teacher’s current academic work here." />;
-  return <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]"><Card><CardHeader className="border-b bg-muted/20"><CardTitle>Subject allocations</CardTitle><p className="text-sm text-muted-foreground">Current academic-year classes and subjects.</p></CardHeader><CardContent className="p-0"><div className="divide-y">{teacher.allocations.map((item) => <div key={item.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{item.subject.name}</p><p className="mt-1 text-sm text-muted-foreground">{item.class.name} · Section {item.section.name}</p></div><Badge variant="outline">{item.timetables.length} period{item.timetables.length === 1 ? "" : "s"}/week</Badge></div>)}</div></CardContent></Card><Card><CardHeader className="border-b bg-muted/20"><CardTitle>Class teacher</CardTitle></CardHeader><CardContent className="space-y-3 p-5">{teacher.classTeacherAssignments.length ? teacher.classTeacherAssignments.map((item) => <div key={item.id} className="rounded-2xl border bg-muted/20 p-4"><p className="font-semibold">{item.class.name} · Section {item.section.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.academicYear.name}</p>{item.remarks ? <p className="mt-2 text-sm text-muted-foreground">{item.remarks}</p> : null}</div>) : <p className="text-sm text-muted-foreground">No class-teacher responsibility assigned.</p>}</CardContent></Card></div>;
+  if (!teacher.allocations.length && !teacher.classTeacherAssignments.length) {
+    return (
+      <EmptyState
+        icon={BookOpenCheck}
+        title="No teaching work assigned"
+        description="Assign subjects, classes, or a class-teacher responsibility to display current academic assignments here."
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-3.5 xl:grid-cols-[1.4fr_0.6fr]">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                <BookOpenCheck className="size-4" />
+              </div>
+              <div>
+                <CardTitle className="text-sm font-semibold">Subject allocations</CardTitle>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Active academic-year classes and assigned subjects.
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+              {teacher.allocations.length}
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {teacher.allocations.length ? (
+            <div className="divide-y divide-border/70">
+              {teacher.allocations.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-secondary/20 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground">{item.subject.name}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {item.class.name} · Section {item.section.name}
+                      {item.remarks ? ` · ${item.remarks}` : ""}
+                    </p>
+                  </div>
+                  <span className="inline-flex w-fit items-center rounded-lg border border-primary/20 bg-secondary px-2.5 py-1 text-xs font-semibold tabular-nums text-primary">
+                    {item.timetables.length} period{item.timetables.length === 1 ? "" : "s"}/week
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="p-5 text-sm text-muted-foreground">No subject allocations assigned.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <GraduationCap className="size-4" />
+            </div>
+            <div>
+              <CardTitle className="text-sm font-semibold">Class teacher</CardTitle>
+              <p className="mt-0.5 text-xs text-muted-foreground">Primary section ownership.</p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2.5 p-3.5 sm:p-4">
+          {teacher.classTeacherAssignments.length ? (
+            teacher.classTeacherAssignments.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl border border-border/75 bg-muted/25 p-3.5 transition-colors hover:border-primary/25"
+              >
+                <p className="text-sm font-semibold text-foreground">
+                  {item.class.name} · Section {item.section.name}
+                </p>
+                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{item.academicYear.name}</p>
+                {item.remarks ? <p className="mt-2 text-xs text-muted-foreground">{item.remarks}</p> : null}
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground">No class-teacher responsibility assigned.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 function TimetableTab({ teacher }: { teacher: TeacherProfileData }) {
-  const schedule = teacher.allocations.flatMap((allocation) => allocation.timetables.map((entry) => ({ ...entry, allocation }))).sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) || a.period.displayOrder - b.period.displayOrder);
-  const grouped = dayOrder.map((day) => ({ day, entries: schedule.filter((item) => item.day === day) })).filter((item) => item.entries.length);
-  if (!schedule.length) return <EmptyState icon={CalendarDays} title="No timetable periods" description="The teacher has no active timetable periods in the current academic year." />;
-  return <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">{grouped.map((group) => <Card key={group.day}><CardHeader className="border-b bg-muted/20"><CardTitle>{titleCase(group.day)}</CardTitle></CardHeader><CardContent className="space-y-3 p-4">{group.entries.map((entry) => <div key={entry.id} className="rounded-xl border p-3"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{entry.allocation.subject.name}</p><p className="mt-1 text-xs text-muted-foreground">{entry.allocation.class.name} · {entry.allocation.section.name}</p></div><Badge variant="outline">{entry.period.name}</Badge></div><p className="mt-2 text-xs text-muted-foreground">{entry.period.startTime} – {entry.period.endTime}</p></div>)}</CardContent></Card>)}</div>;
+  const schedule = teacher.allocations
+    .flatMap((allocation) => allocation.timetables.map((entry) => ({ ...entry, allocation })))
+    .sort(
+      (a, b) =>
+        dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) ||
+        a.period.displayOrder - b.period.displayOrder,
+    );
+  const grouped = dayOrder
+    .map((day) => ({ day, entries: schedule.filter((item) => item.day === day) }))
+    .filter((item) => item.entries.length);
+
+  if (!schedule.length) {
+    return (
+      <EmptyState
+        icon={CalendarDays}
+        title="No timetable periods"
+        description="The teacher has no active timetable periods in the current academic year."
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-3.5 lg:grid-cols-2 xl:grid-cols-3">
+      {grouped.map((group) => (
+        <Card key={group.day} className="premium-card overflow-hidden rounded-2xl border border-border/85">
+          <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <CalendarDays className="size-3.5" />
+                </span>
+                {titleCase(group.day)}
+              </CardTitle>
+              <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                {group.entries.length} period{group.entries.length === 1 ? "" : "s"}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 p-3.5">
+            {group.entries.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-xl border border-border/75 bg-muted/20 p-3 transition-colors hover:border-primary/25 hover:bg-secondary/20"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {entry.allocation.subject.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {entry.allocation.class.name} · Section {entry.allocation.section.name}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-primary/20 bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    {entry.period.name}
+                  </span>
+                </div>
+                <p className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                  <Clock3 className="size-3" />
+                  {entry.period.startTime} – {entry.period.endTime}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
 }
 
 function AttendanceTab({ teacher, self }: { teacher: TeacherProfileData; self: boolean }) {
@@ -287,6 +862,18 @@ function AttendanceTab({ teacher, self }: { teacher: TeacherProfileData; self: b
     (result, row) => ({ ...result, [row.status]: (result[row.status] ?? 0) + 1 }),
     {},
   );
+  const presentWeighted = (counts.PRESENT ?? 0) + (counts.HALF_DAY ?? 0) * 0.5;
+  const attendanceRate = filteredRecords.length
+    ? Math.round((presentWeighted / filteredRecords.length) * 1000) / 10
+    : null;
+  const rateBarClass =
+    attendanceRate === null
+      ? "bg-muted"
+      : attendanceRate >= 90
+        ? "bg-emerald-600 dark:bg-emerald-400"
+        : attendanceRate >= 75
+          ? "bg-amber-600 dark:bg-amber-400"
+          : "bg-rose-600 dark:bg-rose-400";
 
   async function changeAcademicYear(value: string) {
     if (!self || value === academicYearId) return;
@@ -310,20 +897,139 @@ function AttendanceTab({ teacher, self }: { teacher: TeacherProfileData; self: b
   }
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
-          <div><p className="mb-1.5 text-xs font-semibold text-muted-foreground">Academic year</p>{self ? <AcademicYearSelect value={academicYearId} onChange={changeAcademicYear} disabled={loading} /> : <div className="flex h-10 items-center rounded-xl border bg-muted/20 px-3 text-sm font-medium">{academicYear?.name || "Not configured"}</div>}</div>
-          <div><p className="mb-1.5 text-xs font-semibold text-muted-foreground">Month</p><Select value={month} onValueChange={setMonth} disabled={loading || !monthOptions.length}><SelectTrigger><SelectValue placeholder="Choose month" /></SelectTrigger><SelectContent>{monthOptions.map((item) => <SelectItem key={item} value={item}>{formatMonth(item)}</SelectItem>)}</SelectContent></Select></div>
+    <div className="space-y-3.5">
+      <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+        <CardContent className="grid gap-3 p-3.5 sm:grid-cols-2 sm:p-4">
+          <div>
+            <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+              Academic year
+            </p>
+            {self ? (
+              <AcademicYearSelect value={academicYearId} onChange={changeAcademicYear} disabled={loading} />
+            ) : (
+              <div className="flex h-11 items-center rounded-xl border border-border/75 bg-muted/25 px-3 text-sm font-semibold sm:h-9">
+                {academicYear?.name || "Not configured"}
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+              Month
+            </p>
+            <Select value={month} onValueChange={setMonth} disabled={loading || !monthOptions.length}>
+              <SelectTrigger className="h-11 rounded-xl sm:h-9">
+                <SelectValue placeholder="Choose month" />
+              </SelectTrigger>
+              <SelectContent>
+                {monthOptions.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {formatMonth(item)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </CardContent>
       </Card>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><InfoCard icon={CheckCircle2} label="Present" value={String(counts.PRESENT ?? 0)} /><InfoCard icon={XCircle} label="Absent" value={String(counts.ABSENT ?? 0)} /><InfoCard icon={Clock3} label="Half day" value={String(counts.HALF_DAY ?? 0)} /><InfoCard icon={FileClock} label="On leave" value={String(counts.ON_LEAVE ?? 0)} /></div>
-      {filteredRecords.length ? <Card className="overflow-hidden"><CardHeader className="border-b bg-muted/20"><CardTitle>Attendance history</CardTitle><p className="text-sm text-muted-foreground">Entries for {formatMonth(month)}.</p></CardHeader><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b bg-muted/20 text-left"><th className="px-5 py-3">Date</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Check in</th><th className="px-5 py-3">Check out</th><th className="px-5 py-3">Remarks</th></tr></thead><tbody className="divide-y">{filteredRecords.map((row) => <tr key={row.id} className="hover:bg-muted/20"><td className="px-5 py-4 font-medium">{formatDate(row.date)}</td><td className="px-5 py-4"><Badge variant={row.status === "PRESENT" ? "success" : row.status === "ABSENT" ? "destructive" : "outline"}>{titleCase(row.status)}</Badge></td><td className="px-5 py-4">{row.checkIn || "—"}</td><td className="px-5 py-4">{row.checkOut || "—"}</td><td className="px-5 py-4 text-muted-foreground">{row.remarks || "—"}</td></tr>)}</tbody></table></div></CardContent></Card> : <EmptyState icon={CalendarCheck2} title="No attendance for this month" description={`No staff attendance entries were recorded in ${formatMonth(month)}.`} />}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <InfoTile icon={CheckCircle2} label="Present" value={String(counts.PRESENT ?? 0)} mono />
+        <InfoTile icon={XCircle} label="Absent" value={String(counts.ABSENT ?? 0)} mono />
+        <InfoTile icon={Clock3} label="Half day" value={String(counts.HALF_DAY ?? 0)} mono />
+        <InfoTile icon={FileClock} label="On leave" value={String(counts.ON_LEAVE ?? 0)} mono />
+      </div>
+
+      {attendanceRate !== null ? (
+        <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+          <CardContent className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                Monthly attendance rate · {formatMonth(month)}
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {filteredRecords.length} recorded day{filteredRecords.length === 1 ? "" : "s"} (half days counted as 0.5)
+              </p>
+            </div>
+            <div className="flex items-center gap-3 sm:min-w-[240px]">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${rateBarClass}`}
+                  style={{ width: `${Math.min(100, Math.max(0, attendanceRate))}%` }}
+                />
+              </div>
+              <span className="min-w-14 text-right text-lg font-bold tabular-nums text-foreground">
+                {attendanceRate.toFixed(1)}%
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {filteredRecords.length ? (
+        <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+          <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+            <CardTitle className="text-sm font-semibold">Attendance history</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">Entries for {formatMonth(month)}.</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-sm">
+                <thead>
+                  <tr className="border-b border-border/75 bg-muted/20 text-left text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Check in</th>
+                    <th className="px-4 py-3">Check out</th>
+                    <th className="px-4 py-3">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {filteredRecords.map((row) => (
+                    <tr key={row.id} className="transition-colors hover:bg-secondary/20">
+                      <td className="px-4 py-3 font-medium tabular-nums">{formatDate(row.date)}</td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            row.status === "PRESENT"
+                              ? "success"
+                              : row.status === "ABSENT"
+                                ? "destructive"
+                                : "outline"
+                          }
+                        >
+                          {titleCase(row.status)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{row.checkIn || "—"}</td>
+                      <td className="px-4 py-3 tabular-nums">{row.checkOut || "—"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{row.remarks || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <EmptyState
+          icon={CalendarCheck2}
+          title="No attendance for this month"
+          description={`No staff attendance entries were recorded in ${formatMonth(month)}.`}
+        />
+      )}
     </div>
   );
 }
 
-function LeaveTab({ teacher, self, onCreated }: { teacher: TeacherProfileData; self: boolean; onCreated: () => void }) {
+function LeaveTab({
+  teacher,
+  self,
+  onCreated,
+}: {
+  teacher: TeacherProfileData;
+  self: boolean;
+  onCreated: () => void;
+}) {
   const [leaveType, setLeaveType] = useState("CASUAL");
   const [submitting, setSubmitting] = useState(false);
 
@@ -345,7 +1051,13 @@ function LeaveTab({ teacher, self, onCreated }: { teacher: TeacherProfileData; s
       const response = await fetch("/api/v1/teachers/me/leave-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leaveType, startDate, endDate, days, reason: String(form.get("reason") || "") }),
+        body: JSON.stringify({
+          leaveType,
+          startDate,
+          endDate,
+          days,
+          reason: String(form.get("reason") || ""),
+        }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message);
@@ -360,22 +1072,293 @@ function LeaveTab({ teacher, self, onCreated }: { teacher: TeacherProfileData; s
     }
   }
 
-  return <div className="space-y-5">{self ? <Card><CardHeader className="border-b bg-muted/20"><CardTitle>Request leave</CardTitle><p className="text-sm text-muted-foreground">Submit a leave request for school review.</p></CardHeader><CardContent className="p-5"><form className="space-y-4" onSubmit={submitLeave}><div className="grid gap-4 md:grid-cols-3"><label className="space-y-1.5 text-xs font-semibold text-muted-foreground">Leave type<Select value={leaveType} onValueChange={setLeaveType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["CASUAL", "SICK", "EARNED", "MATERNITY", "PATERNITY", "COMPENSATORY", "UNPAID", "OTHER"].map((item) => <SelectItem key={item} value={item}>{titleCase(item)}</SelectItem>)}</SelectContent></Select></label><label className="space-y-1.5 text-xs font-semibold text-muted-foreground">From<Input name="startDate" type="date" required /></label><label className="space-y-1.5 text-xs font-semibold text-muted-foreground">Until<Input name="endDate" type="date" required /></label></div><label className="block space-y-1.5 text-xs font-semibold text-muted-foreground">Reason<Textarea name="reason" required minLength={3} maxLength={1000} placeholder="Explain the reason for your leave request" /></label><Button disabled={submitting}><Send className="size-4" />{submitting ? "Submitting..." : "Submit leave request"}</Button></form></CardContent></Card> : null}{teacher.staffLeaveRequests.length ? <div className="grid gap-4 lg:grid-cols-2">{teacher.staffLeaveRequests.map((leave) => <Card key={leave.id}><CardContent className="p-5"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{titleCase(leave.leaveType)} leave</p><p className="mt-1 text-sm text-muted-foreground">{formatDate(leave.startDate)} – {formatDate(leave.endDate)} · {Number(leave.days)} day{Number(leave.days) === 1 ? "" : "s"}</p></div><Badge variant={leave.status === "APPROVED" ? "success" : leave.status === "REJECTED" ? "destructive" : "outline"}>{titleCase(leave.status)}</Badge></div><p className="mt-4 rounded-xl bg-muted/30 p-3 text-sm">{leave.reason}</p>{leave.decisionNote ? <p className="mt-3 text-xs text-muted-foreground">Decision: {leave.decisionNote}</p> : null}</CardContent></Card>)}</div> : <EmptyState icon={FileClock} title="No leave requests" description="Submitted leave requests and school decisions will appear here." />}</div>;
+  return (
+    <div className="space-y-3.5">
+      {self ? (
+        <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+          <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                <Send className="size-4" />
+              </div>
+              <div>
+                <CardTitle className="text-sm font-semibold">Request leave</CardTitle>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Submit a leave request for school review.
+                </p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4">
+            <form className="space-y-3.5" onSubmit={submitLeave}>
+              <div className="grid gap-3 md:grid-cols-3">
+                <label className="space-y-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                  Leave type
+                  <Select value={leaveType} onValueChange={setLeaveType}>
+                    <SelectTrigger className="h-11 rounded-xl text-sm font-medium normal-case tracking-normal text-foreground sm:h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["CASUAL", "SICK", "EARNED", "MATERNITY", "PATERNITY", "COMPENSATORY", "UNPAID", "OTHER"].map(
+                        (item) => (
+                          <SelectItem key={item} value={item}>
+                            {titleCase(item)}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="space-y-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                  From
+                  <Input name="startDate" type="date" required className="h-11 rounded-xl text-sm normal-case tracking-normal sm:h-9" />
+                </label>
+                <label className="space-y-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                  Until
+                  <Input name="endDate" type="date" required className="h-11 rounded-xl text-sm normal-case tracking-normal sm:h-9" />
+                </label>
+              </div>
+              <label className="block space-y-1.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                Reason
+                <Textarea
+                  name="reason"
+                  required
+                  minLength={3}
+                  maxLength={1000}
+                  placeholder="Explain the reason for your leave request"
+                  className="rounded-xl text-sm normal-case tracking-normal text-foreground"
+                />
+              </label>
+              <Button disabled={submitting} className="h-11 rounded-xl px-4 sm:h-9">
+                <Send className="size-4" />
+                {submitting ? "Submitting..." : "Submit leave request"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {teacher.staffLeaveRequests.length ? (
+        <div className="grid gap-3.5 lg:grid-cols-2">
+          {teacher.staffLeaveRequests.map((leave) => (
+            <Card key={leave.id} className="premium-card overflow-hidden rounded-2xl border border-border/85">
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{titleCase(leave.leaveType)} leave</p>
+                    <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                      {formatDate(leave.startDate)} – {formatDate(leave.endDate)} · {Number(leave.days)} day
+                      {Number(leave.days) === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <Badge
+                    variant={
+                      leave.status === "APPROVED"
+                        ? "success"
+                        : leave.status === "REJECTED"
+                          ? "destructive"
+                          : "outline"
+                    }
+                  >
+                    {titleCase(leave.status)}
+                  </Badge>
+                </div>
+                <p className="mt-3 rounded-xl border border-border/70 bg-muted/25 p-3 text-sm text-foreground">
+                  {leave.reason}
+                </p>
+                {leave.decisionNote ? (
+                  <p className="mt-2.5 text-xs text-muted-foreground">Decision: {leave.decisionNote}</p>
+                ) : null}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={FileClock}
+          title="No leave requests"
+          description="Submitted leave requests and school decisions will appear here."
+        />
+      )}
+    </div>
+  );
 }
 
 function PayrollTab({ teacher, self }: { teacher: TeacherProfileData; self: boolean }) {
   const { schoolSlug } = useParams<{ schoolSlug: string }>();
   const currentSalary = teacher.salaryStructures.find((item) => item.active) ?? teacher.salaryStructures[0];
-  return <div className="space-y-5">{currentSalary ? <div className="grid gap-4 sm:grid-cols-3"><InfoCard icon={BadgeIndianRupee} label="Basic salary" value={formatCurrency(Number(currentSalary.basicSalary))} /><InfoCard icon={CheckCircle2} label="Effective from" value={formatDate(currentSalary.effectiveFrom)} /><InfoCard icon={BriefcaseBusiness} label="Structure status" value={currentSalary.active ? "Active" : "Historical"} /></div> : null}{teacher.payrollEntries.length ? <Card className="overflow-hidden"><CardHeader className="border-b bg-muted/20"><CardTitle>Payroll history</CardTitle></CardHeader><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm"><thead><tr className="border-b bg-muted/20 text-left"><th className="px-5 py-3">Pay period</th><th className="px-5 py-3 text-right">Gross</th><th className="px-5 py-3 text-right">Deductions</th><th className="px-5 py-3 text-right">Net salary</th><th className="px-5 py-3 text-center">Payment</th><th className="px-5 py-3 text-right">Payslip</th></tr></thead><tbody className="divide-y">{teacher.payrollEntries.map((entry) => <tr key={entry.id} className="hover:bg-muted/20"><td className="px-5 py-4 font-medium">{new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(entry.payrollRun.year, entry.payrollRun.month - 1, 1))}</td><td className="px-5 py-4 text-right">{formatCurrency(Number(entry.grossSalary))}</td><td className="px-5 py-4 text-right">{formatCurrency(Number(entry.deductionTotal))}</td><td className="px-5 py-4 text-right font-bold">{formatCurrency(Number(entry.netSalary))}</td><td className="px-5 py-4 text-center"><Badge variant={entry.paymentStatus === "PAID" ? "success" : "outline"}>{titleCase(entry.paymentStatus)}</Badge></td><td className="px-5 py-4 text-right"><Button asChild size="sm" variant="outline"><Link href={self ? `/${schoolSlug}/teacher/profile/payslips/${entry.id}` : `/${schoolSlug}/staff-operations/payslips/${entry.id}`}><Printer className="size-3.5" />Open</Link></Button></td></tr>)}</tbody></table></div></CardContent></Card> : <EmptyState icon={BadgeIndianRupee} title="No payroll history" description="Generated payroll entries for this teacher will appear here." />}</div>;
+
+  return (
+    <div className="space-y-3.5">
+      {currentSalary ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <InfoTile icon={BadgeIndianRupee} label="Basic salary" value={formatCurrency(Number(currentSalary.basicSalary))} mono />
+          <InfoTile icon={CalendarDays} label="Effective from" value={formatDate(currentSalary.effectiveFrom)} />
+          <InfoTile
+            icon={BriefcaseBusiness}
+            label="Structure status"
+            value={currentSalary.active ? "Active" : "Historical"}
+          />
+        </div>
+      ) : null}
+
+      {teacher.payrollEntries.length ? (
+        <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+          <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+            <CardTitle className="text-sm font-semibold">Payroll history</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">Generated monthly salary records and payslips.</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-sm">
+                <thead>
+                  <tr className="border-b border-border/75 bg-muted/20 text-left text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
+                    <th className="px-4 py-3">Pay period</th>
+                    <th className="px-4 py-3 text-right">Gross</th>
+                    <th className="px-4 py-3 text-right">Deductions</th>
+                    <th className="px-4 py-3 text-right">Net salary</th>
+                    <th className="px-4 py-3 text-center">Payment</th>
+                    <th className="px-4 py-3 text-right">Payslip</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {teacher.payrollEntries.map((entry) => (
+                    <tr key={entry.id} className="transition-colors hover:bg-secondary/20">
+                      <td className="px-4 py-3 font-medium">
+                        {new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(
+                          new Date(entry.payrollRun.year, entry.payrollRun.month - 1, 1),
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(Number(entry.grossSalary))}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(Number(entry.deductionTotal))}</td>
+                      <td className="px-4 py-3 text-right font-bold tabular-nums">
+                        {formatCurrency(Number(entry.netSalary))}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <Badge variant={entry.paymentStatus === "PAID" ? "success" : "outline"}>
+                          {titleCase(entry.paymentStatus)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button asChild size="sm" variant="outline" className="h-11 rounded-lg px-3 sm:h-8">
+                          <Link
+                            href={
+                              self
+                                ? `/${schoolSlug}/teacher/profile/payslips/${entry.id}`
+                                : `/${schoolSlug}/staff-operations/payslips/${entry.id}`
+                            }
+                          >
+                            <Printer className="size-3.5" />
+                            Open
+                          </Link>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <EmptyState
+          icon={BadgeIndianRupee}
+          title="No payroll history"
+          description="Generated payroll entries for this teacher will appear here."
+        />
+      )}
+    </div>
+  );
 }
 
 function AccessTab({ teacher }: { teacher: TeacherProfileData }) {
-  const access = [{ label: "Student details", value: teacher.studentDetailsAccess }, { label: "Student fees", value: teacher.feeAccess }, { label: "Results", value: teacher.resultAccess }, { label: "Timetable", value: teacher.timetableAccess }, { label: "Attendance", value: teacher.attendanceAccess }, { label: "Homework", value: teacher.homeworkAccess }, { label: "Exams", value: teacher.examAccess }, { label: "Marks entry", value: teacher.marksEntryAccess }];
-  return <Card><CardHeader className="border-b bg-muted/20"><CardTitle>Workspace access</CardTitle><p className="text-sm text-muted-foreground">Modules currently available to this teacher account.</p></CardHeader><CardContent className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">{access.map((item) => <div key={item.label} className="flex items-center justify-between rounded-2xl border p-4"><div className="flex items-center gap-3"><div className={item.value ? "flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600" : "flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground"}>{item.value ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}</div><p className="text-sm font-semibold">{item.label}</p></div><Badge variant={item.value ? "success" : "secondary"}>{item.value ? "On" : "Off"}</Badge></div>)}</CardContent></Card>;
+  const access = [
+    { label: "Student details", value: teacher.studentDetailsAccess },
+    { label: "Student fees", value: teacher.feeAccess },
+    { label: "Results", value: teacher.resultAccess },
+    { label: "Timetable", value: teacher.timetableAccess },
+    { label: "Attendance", value: teacher.attendanceAccess },
+    { label: "Homework", value: teacher.homeworkAccess },
+    { label: "Exams", value: teacher.examAccess },
+    { label: "Marks entry", value: teacher.marksEntryAccess },
+  ];
+
+  return (
+    <Card className="premium-card overflow-hidden rounded-2xl border border-border/85">
+      <CardHeader className="border-b border-border/75 bg-muted/30 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+            <KeyRound className="size-4" />
+          </div>
+          <div>
+            <CardTitle className="text-sm font-semibold">Workspace access</CardTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Modules currently enabled for this teacher account.
+            </p>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-2.5 p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
+        {access.map((item) => (
+          <div
+            key={item.label}
+            className="flex items-center justify-between gap-2 rounded-xl border border-border/75 bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/25"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div
+                className={
+                  item.value
+                    ? "flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60"
+                    : "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+                }
+              >
+                {item.value ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+              </div>
+              <p className="truncate text-sm font-semibold text-foreground">{item.label}</p>
+            </div>
+            <Badge variant={item.value ? "success" : "secondary"}>{item.value ? "On" : "Off"}</Badge>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
 }
 
 function TeacherProfileSkeleton() {
-  return <div className="space-y-6"><div className="h-44 animate-pulse rounded-2xl bg-muted" /><div className="h-12 animate-pulse rounded-2xl bg-muted" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl bg-muted" />)}</div></div>;
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <div className="h-11 w-40 animate-pulse rounded-full bg-slate-200/90 sm:h-8 dark:bg-slate-800/80" />
+      <div className="premium-card overflow-hidden rounded-2xl">
+        <div className="h-[3px] w-full bg-primary/70" />
+        <div className="motion-safe:animate-pulse p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="size-16 shrink-0 rounded-2xl bg-slate-200/90 sm:size-20 dark:bg-slate-800/80" />
+            <div className="flex-1 space-y-2.5">
+              <div className="flex gap-2">
+                <div className="h-5 w-24 rounded-md bg-slate-200/90 dark:bg-slate-800/80" />
+                <div className="h-5 w-16 rounded-full bg-slate-200/90 dark:bg-slate-800/80" />
+              </div>
+              <div className="h-7 w-56 rounded bg-slate-200/90 dark:bg-slate-800/80" />
+              <div className="h-4 w-44 max-w-full rounded bg-slate-200/90 dark:bg-slate-800/80" />
+            </div>
+          </div>
+        </div>
+        <div className="grid motion-safe:animate-pulse grid-cols-2 border-t border-border/80 sm:grid-cols-4 sm:divide-x">
+          <div className="h-16 border-b bg-muted/35 p-3.5 sm:border-b-0" />
+          <div className="h-16 border-b bg-muted/25 p-3.5 sm:border-b-0" />
+          <div className="h-16 bg-muted/35 p-3.5" />
+          <div className="h-16 bg-muted/25 p-3.5" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div className="h-12 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="h-32 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
+          <div className="h-32 motion-safe:animate-pulse rounded-2xl bg-slate-200/90 dark:bg-slate-800/80" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function TeacherProfile({
@@ -385,18 +1368,24 @@ export function TeacherProfile({
   teacherId?: string;
   self?: boolean;
 }) {
+  const { schoolSlug } = useParams<{ schoolSlug: string }>();
+  const { role } = useSchool();
   const [teacher, setTeacher] = useState<TeacherProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
+  const canEdit = !self && (role === "SUPER_ADMIN" || role === "SCHOOL_ADMIN");
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     async function load() {
       try {
+        setLoading(true);
         const endpoint = self
           ? "/api/v1/teachers/me/profile"
           : `/api/v1/teachers/${teacherId}/profile`;
-        const response = await fetch(endpoint, { cache: "no-store" });
+        const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
         const result = await response.json();
         if (!cancelled) setTeacher(response.ok && result.success ? result.data : null);
       } catch {
@@ -406,12 +1395,121 @@ export function TeacherProfile({
       }
     }
     void load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [refreshKey, self, teacherId]);
 
-  const visibleTabs = useMemo(() => tabs, []);
-  if (loading) return <TeacherProfileSkeleton />;
-  if (!teacher) return <EmptyState icon={UserRound} title="Teacher profile not found" description="The teacher record could not be loaded or you do not have permission to view it." />;
+  const scheduledPeriods = useMemo(
+    () => (teacher ? teacher.allocations.reduce((sum, item) => sum + item.timetables.length, 0) : 0),
+    [teacher],
+  );
 
-  return <div className="space-y-6 pb-10"><ProfileHeader teacher={teacher} /><Tabs defaultValue="overview"><div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur supports-[backdrop-filter]:bg-background/80"><div className="overflow-x-auto"><TabsList className="flex h-auto min-w-max w-full justify-start gap-1">{visibleTabs.map((tab) => { const Icon = tab.icon; return <TabsTrigger key={tab.value} value={tab.value} className="min-h-10 shrink-0 gap-2 px-3"><Icon className="size-4" />{tab.label}</TabsTrigger>; })}</TabsList></div></div><TabsContent value="overview"><OverviewTab teacher={teacher} /></TabsContent><TabsContent value="details"><DetailsTab teacher={teacher} /></TabsContent><TabsContent value="teaching"><TeachingTab teacher={teacher} /></TabsContent><TabsContent value="timetable"><TimetableTab teacher={teacher} /></TabsContent><TabsContent value="attendance"><AttendanceTab teacher={teacher} self={self} /></TabsContent><TabsContent value="leave"><LeaveTab teacher={teacher} self={self} onCreated={() => setRefreshKey((value) => value + 1)} /></TabsContent><TabsContent value="payroll"><PayrollTab teacher={teacher} self={self} /></TabsContent><TabsContent value="access"><AccessTab teacher={teacher} /></TabsContent></Tabs></div>;
+  if (loading) return <TeacherProfileSkeleton />;
+  if (!teacher) {
+    return (
+      <EmptyState
+        icon={UserRound}
+        title="Teacher profile unavailable"
+        description="The teacher record could not be loaded or you do not have permission to view it."
+        action={
+          <Button type="button" variant="outline" onClick={() => setRefreshKey((value) => value + 1)}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-3.5 pb-10 sm:space-y-4">
+      {!self ? (
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="h-11 rounded-full border-border/80 bg-card px-4 text-xs font-semibold shadow-xs hover:border-primary/40 hover:bg-secondary/60 sm:h-8 sm:px-3"
+        >
+          <Link href={`/${schoolSlug}/teachers`}>
+            <ArrowLeft className="size-3.5 text-primary" /> Teacher directory
+          </Link>
+        </Button>
+      ) : null}
+
+      <TeacherProfileHeader
+        teacher={teacher}
+        scheduledPeriods={scheduledPeriods}
+        actions={
+          canEdit ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setEditOpen(true)}
+              className="h-11 rounded-lg bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-3.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.42)] hover:from-[#2648CF] hover:to-[#18319C] dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:h-8 sm:px-3"
+            >
+              <Pencil className="size-3.5" />
+              Edit profile
+            </Button>
+          ) : null
+        }
+      />
+
+      <Tabs defaultValue="overview" className="w-full">
+        <div className="sticky top-0 z-10 -mx-1 bg-background/92 px-1 py-1.5 backdrop-blur-md">
+          <div className="overflow-x-auto pb-0.5">
+            <TabsList className="flex h-auto min-w-max w-full justify-start gap-1 rounded-2xl border border-border/85 bg-card p-1.5 shadow-sm">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <TabsTrigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="group relative min-h-11 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-secondary/60 hover:text-foreground data-[state=active]:bg-gradient-to-b data-[state=active]:from-[#2E54E4] data-[state=active]:to-[#1E3BB5] data-[state=active]:text-white data-[state=active]:shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.48),inset_0_1px_0_rgb(255_255_255/0.24)] dark:data-[state=active]:from-[#8AA9FF] dark:data-[state=active]:to-[#6F95FF] dark:data-[state=active]:text-[#0B1542] sm:min-h-9 sm:text-[13px]"
+                  >
+                    <Icon className="size-4" />
+                    <span>{tab.label}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </div>
+        </div>
+
+        <TabsContent value="overview" className="mt-3">
+          <OverviewTab teacher={teacher} scheduledPeriods={scheduledPeriods} />
+        </TabsContent>
+        <TabsContent value="details" className="mt-3">
+          <DetailsTab teacher={teacher} />
+        </TabsContent>
+        <TabsContent value="teaching" className="mt-3">
+          <TeachingTab teacher={teacher} />
+        </TabsContent>
+        <TabsContent value="timetable" className="mt-3">
+          <TimetableTab teacher={teacher} />
+        </TabsContent>
+        <TabsContent value="attendance" className="mt-3">
+          <AttendanceTab teacher={teacher} self={self} />
+        </TabsContent>
+        <TabsContent value="leave" className="mt-3">
+          <LeaveTab teacher={teacher} self={self} onCreated={() => setRefreshKey((value) => value + 1)} />
+        </TabsContent>
+        <TabsContent value="payroll" className="mt-3">
+          <PayrollTab teacher={teacher} self={self} />
+        </TabsContent>
+        <TabsContent value="access" className="mt-3">
+          <AccessTab teacher={teacher} />
+        </TabsContent>
+      </Tabs>
+      {canEdit ? (
+        <TeacherDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          mode="edit"
+          teacherId={teacher.id}
+          onSuccess={() => setRefreshKey((value) => value + 1)}
+        />
+      ) : null}
+    </div>
+  );
 }

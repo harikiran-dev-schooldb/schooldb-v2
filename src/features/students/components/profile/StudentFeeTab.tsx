@@ -133,7 +133,11 @@ export function StudentFeeTab({ studentId }: { studentId: string }) {
         </Select>
       </div>
       {ids.length ? (
-        <StudentFeeLedger key={studentId + ":" + yearId} studentFeeIds={ids} />
+        <StudentFeeLedger
+          key={studentId + ":" + yearId}
+          studentFeeIds={ids}
+          hideStudentHeader
+        />
       ) : (
         <div className="rounded-2xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
           No fee plan assigned for {years.find((y) => y.id === yearId)?.label ?? "this academic year"}.

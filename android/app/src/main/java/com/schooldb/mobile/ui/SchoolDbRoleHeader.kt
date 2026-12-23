@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Lucide
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ fun SchoolDbRoleHeader(
     title: String,
     modifier: Modifier = Modifier,
     academicYear: String? = null,
+    onBack: (() -> Unit)? = null,
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
@@ -58,17 +62,26 @@ fun SchoolDbRoleHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isLight) colors.surface else Color(0xFFF8FAFC),
-                    shadowElevation = 0.dp,
-                    border = BorderStroke(1.dp, if (isLight) colors.primary.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f)),
-                ) {
-                    Box(
-                        modifier = Modifier.size(40.dp).padding(4.dp),
-                        contentAlignment = Alignment.Center,
+                if (onBack != null) {
+                    SchoolDbHeaderAction(
+                        onClick = onBack,
+                        modifier = Modifier.size(40.dp),
                     ) {
-                        SchoolLogo(schoolName, schoolLogoUrl, size = 30.dp)
+                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(19.dp))
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isLight) colors.surface else Color(0xFFF8FAFC),
+                        shadowElevation = 0.dp,
+                        border = BorderStroke(1.dp, if (isLight) colors.primary.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f)),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(40.dp).padding(4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SchoolLogo(schoolName, schoolLogoUrl, size = 30.dp)
+                        }
                     }
                 }
                 Column(

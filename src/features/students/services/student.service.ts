@@ -151,6 +151,9 @@ export const studentService = {
 
         return {
           ...(privacyEnforced ? redactContactPhones(student) : student),
+          dob: student.dob ? student.dob.toISOString() : null,
+          bloodGroup: student.bloodGroup ?? null,
+          rollNo: enrollment?.rollNo ?? null,
           className: enrollment?.class.name ?? null,
           sectionName: enrollment?.section.name ?? null,
         };

@@ -13,6 +13,7 @@ import {
   GraduationCap,
   IdCard,
   LayoutDashboard,
+  Pencil,
   UserRound,
   Users,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ProtectedStudentContacts } from "@/features/contact-access/ContactAccessWorkspace";
+import { StudentDialog } from "../StudentDialog";
 import { StudentProfileHeader } from "./StudentProfileHeader";
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentEnrollmentTab } from "./StudentEnrollmentTab";
@@ -184,6 +186,7 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
   const [student, setStudent] = useState<StudentProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -234,6 +237,15 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
 
   const headerActions = canExportCompleteReport ? (
     <>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => setEditOpen(true)}
+        className="h-11 rounded-lg bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-3.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.42)] hover:from-[#2648CF] hover:to-[#18319C] dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:h-8 sm:px-3"
+      >
+        <Pencil className="size-3.5" />
+        Edit profile
+      </Button>
       <StudentOverallReport studentId={studentId} compact />
       {student.status === "ACTIVE" && isMemberSchoolPathAllowed(school, membership, `/${school.slug}/compliance`, school.slug) && (
         <Button asChild variant="outline" size="sm" className="h-11 rounded-lg px-3.5 text-xs font-semibold sm:h-8 sm:px-3">
@@ -287,6 +299,15 @@ export function StudentProfile({ studentId, initialTab, decisionEvidence }: Prop
         {canOpenCare && <TabsContent value="care" className="mt-3"><ConfidentialStudentCare key={studentId} studentId={studentId} schoolSlug={school.slug} canReview={canReviewCare} active={student.status === "ACTIVE"} /></TabsContent>}
         <TabsContent value="parents" className="mt-3"><StudentParentsTab student={student} /></TabsContent>
       </Tabs>
+      {canExportCompleteReport ? (
+        <StudentDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          mode="edit"
+          studentId={studentId}
+          onSuccess={() => setRetry((value) => value + 1)}
+        />
+      ) : null}
     </div>
   );
 }

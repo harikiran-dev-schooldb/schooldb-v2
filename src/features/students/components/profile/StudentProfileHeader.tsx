@@ -1,7 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarDays, GraduationCap, Hash, Shield } from "lucide-react";
+import {
+  CalendarDays,
+  GraduationCap,
+  Hash,
+  Mail,
+  Phone,
+  Shield,
+} from "lucide-react";
 
 type StudentProfileHeaderData = {
   fullName: string | null;
@@ -9,6 +16,8 @@ type StudentProfileHeaderData = {
   archivedAdmissionNo?: string | null;
   admissionNumberReused?: boolean;
   imageUrl?: string | null;
+  phone?: string | null;
+  email?: string | null;
   status: string;
   enrollments: {
     rollNo?: string | null;
@@ -122,12 +131,28 @@ export function StudentProfileHeader({ student, actions }: Props) {
               {student.fullName || "Student name not provided"}
             </h1>
 
-            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Student 360° profile
-              {enrollment?.academicYear
-                ? ` · Academic Session ${enrollment.academicYear.name}`
-                : ""}
-            </p>
+            {student.phone || student.email ? (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 print:hidden">
+                {student.phone ? (
+                  <a
+                    href={`tel:${student.phone}`}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
+                  >
+                    <Phone className="size-3 text-primary" />
+                    <span className="tabular-nums">{student.phone}</span>
+                  </a>
+                ) : null}
+                {student.email ? (
+                  <a
+                    href={`mailto:${student.email}`}
+                    className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-card/85 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
+                  >
+                    <Mail className="size-3 shrink-0 text-primary" />
+                    <span className="truncate">{student.email}</span>
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -171,7 +196,11 @@ export function StudentProfileHeader({ student, actions }: Props) {
         <div className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/25 sm:px-4 sm:py-3">
           <div
             className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] ring-1 ring-inset ring-primary/15 dark:shadow-none"
-            style={house?.color ? { backgroundColor: `${house.color}1A`, color: house.color } : undefined}
+            style={
+              house?.color
+                ? { backgroundColor: `${house.color}1A`, color: house.color }
+                : undefined
+            }
           >
             {house?.iconUrl ? (
               <HouseIcon src={house.iconUrl} />

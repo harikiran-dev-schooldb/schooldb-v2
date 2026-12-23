@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
-  Bookmark,
   CalendarCheck2,
   IndianRupee,
-  RotateCcw,
   UserRound,
   UsersRound,
   WalletCards,
@@ -43,9 +41,7 @@ function formatCurrency(value: number) {
 
 export function StudentTable() {
   const { membership, school } = useSchool();
-  const [filterMessage, setFilterMessage] = useState("");
   const [summary, setSummary] = useState<DirectorySummary | null>(null);
-  const filterKey = `schooldb:student-filters:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`;
   const canManageStudents = hasModuleAccess(membership, "STUDENTS", "MANAGE");
   const {
     students,
@@ -130,48 +126,6 @@ export function StudentTable() {
     setGender("ALL");
     setRteFilter("ALL");
     setStatus(StudentStatus.ACTIVE);
-  }
-
-  function saveFilters() {
-    try {
-      window.localStorage.setItem(
-        filterKey,
-        JSON.stringify({ status, gender, rteFilter }),
-      );
-      setFilterMessage(
-        "Status, gender and RTE filters saved. Search text and class selections are not stored.",
-      );
-    } catch {
-      setFilterMessage("Browser storage unavailable.");
-    }
-  }
-
-  function restoreFilters() {
-    try {
-      const raw = window.localStorage.getItem(filterKey);
-      if (!raw) {
-        setFilterMessage("No saved filters.");
-        return;
-      }
-      const saved = JSON.parse(raw);
-      if (
-        !saved ||
-        !STUDENT_STATUS_OPTIONS.some((item) => item.value === saved.status) ||
-        !["ALL", "MALE", "FEMALE", "OTHER"].includes(saved.gender) ||
-        !["ALL", "RTE", "NON_RTE"].includes(saved.rteFilter)
-      ) {
-        setFilterMessage("Saved filters are invalid.");
-        return;
-      }
-      setStatus(saved.status);
-      setGender(saved.gender);
-      setRteFilter(saved.rteFilter);
-      setFilterMessage(
-        "Saved filters restored; search and class selections unchanged.",
-      );
-    } catch {
-      setFilterMessage("Unable to restore filters.");
-    }
   }
 
   return (
@@ -275,55 +229,6 @@ export function StudentTable() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/60 px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 rounded-lg px-3 text-xs sm:h-7 sm:px-2.5"
-            onClick={saveFilters}
-          >
-            <Bookmark className="size-3" />
-            Save filters
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-11 rounded-lg px-3 text-xs sm:h-7 sm:px-2.5"
-            onClick={restoreFilters}
-          >
-            <RotateCcw className="size-3" />
-            Restore filters
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-11 rounded-lg px-3 text-xs text-muted-foreground sm:h-7 sm:px-2.5"
-            onClick={() => {
-              try {
-                window.localStorage.removeItem(filterKey);
-                setFilterMessage("Saved filters cleared.");
-              } catch {
-                setFilterMessage("Browser storage unavailable.");
-              }
-            }}
-          >
-            Forget saved
-          </Button>
-          {filterMessage && (
-            <span role="status" className="text-xs text-muted-foreground">
-              {filterMessage}
-            </span>
-          )}
-        </div>
-        <p className="hidden text-[11px] font-medium text-muted-foreground sm:block">
-          Count updates live with search &amp; filters
-        </p>
-      </div>
-
       {error && (
         <div
           role="alert"
@@ -345,7 +250,7 @@ export function StudentTable() {
       <DataGrid
         key={`${school.slug}:${membership.id}`}
         columnControls
-        viewStorageKey={`schooldb:student-display:v1:${encodeURIComponent(school.slug)}:${encodeURIComponent(membership.id)}`}
+        initialHiddenColumns={["rollNo", "dob", "gender", "bloodGroup", "isRte"]}
         columns={
           canManageStudents
             ? studentColumns

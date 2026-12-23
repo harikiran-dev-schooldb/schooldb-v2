@@ -21,6 +21,21 @@ function getInitials(name: string | null) {
     .toUpperCase();
 }
 
+function formatDob(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatGender(value: StudentListItem["gender"]) {
+  return value.charAt(0) + value.slice(1).toLowerCase();
+}
+
 export const studentColumns: ColumnDef<StudentListItem>[] = [
   {
     accessorKey: "admissionNo",
@@ -79,6 +94,67 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
   },
 
   {
+    accessorKey: "rollNo",
+    enableHiding: true,
+    header: "Roll No",
+    cell: ({ row }) => (
+      <span className="font-mono text-sm font-medium tabular-nums text-foreground">
+        {row.original.rollNo || "—"}
+      </span>
+    ),
+  },
+
+  {
+    accessorKey: "dob",
+    enableHiding: true,
+    header: "Date of Birth",
+    cell: ({ row }) => (
+      <span className="text-sm tabular-nums text-foreground/85">
+        {formatDob(row.original.dob)}
+      </span>
+    ),
+  },
+
+  {
+    accessorKey: "gender",
+    enableHiding: true,
+    header: "Gender",
+    cell: ({ row }) => (
+      <span className="text-sm text-foreground/85">
+        {formatGender(row.original.gender)}
+      </span>
+    ),
+  },
+
+  {
+    accessorKey: "bloodGroup",
+    enableHiding: true,
+    header: "Blood Group",
+    cell: ({ row }) => (
+      <span className="font-mono text-xs font-semibold text-foreground/85">
+        {row.original.bloodGroup || "—"}
+      </span>
+    ),
+  },
+
+  {
+    accessorKey: "isRte",
+    enableHiding: true,
+    header: "RTE Status",
+    cell: ({ row }) => (
+      <span
+        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+          row.original.isRte
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+            : "border-border bg-muted/50 text-muted-foreground"
+        }`}
+      >
+        {row.original.isRte ? "RTE" : "Non-RTE"}
+      </span>
+    ),
+  },
+
+  {
     accessorKey: "fatherName",
     enableHiding: true,
     header: "Parent / Guardian",
@@ -89,7 +165,7 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
         </div>
 
         <span className="truncate text-sm font-medium text-foreground">
-          {row.original.fatherName || "-"}
+          {row.original.fatherName || "—"}
         </span>
       </div>
     ),
@@ -102,8 +178,8 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
     cell: ({ row }) => (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Phone className="size-3.5 text-primary/70" />
-        <span className="font-medium text-foreground/80">
-          {row.original.phone || "-"}
+        <span className="font-medium tabular-nums text-foreground/80">
+          {row.original.phone || "—"}
         </span>
       </div>
     ),

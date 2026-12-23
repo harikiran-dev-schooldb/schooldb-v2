@@ -75,17 +75,19 @@ function InfoTile({
   label,
   value,
   mono = false,
+  href,
 }: {
   icon: React.ElementType;
   label: string;
   value: string;
   tone?: "cobalt" | "violet" | "emerald" | "amber" | "rose" | "teal";
   mono?: boolean;
+  href?: string;
 }) {
   const isEmpty = value === "—";
 
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+  const content = (
+    <>
       <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
         <Icon className="size-4" />
       </div>
@@ -95,12 +97,29 @@ function InfoTile({
         </p>
         <p
           className={`mt-0.5 break-words text-sm font-semibold ${
-            isEmpty ? "text-muted-foreground/60" : "text-foreground"
+            isEmpty ? "text-muted-foreground/60" : href ? "text-foreground group-hover:text-primary" : "text-foreground"
           } ${mono ? "font-mono tabular-nums" : "tabular-nums"}`}
         >
           {value}
         </p>
       </div>
+    </>
+  );
+
+  if (href && !isEmpty) {
+    return (
+      <a
+        href={href}
+        className="group flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/35 hover:bg-secondary/30"
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-border/75 bg-muted/25 p-3 transition-colors hover:border-primary/25 hover:bg-secondary/20">
+      {content}
     </div>
   );
 }
@@ -189,11 +208,14 @@ export function StudentOverviewTab({ student }: Props) {
             icon={Phone}
             label="Primary Phone"
             value={student.phone || "—"}
+            href={student.phone ? `tel:${student.phone}` : undefined}
+            mono
           />
           <InfoTile
             icon={Mail}
             label="Email Address"
             value={student.email || "—"}
+            href={student.email ? `mailto:${student.email}` : undefined}
           />
           <InfoTile
             icon={MapPin}

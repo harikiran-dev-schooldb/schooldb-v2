@@ -238,6 +238,11 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                     )
                                 }
                             }
+                            Text(
+                                "Counts started exam-failure learning plans across active enrollments. Outcomes use later same-subject exams.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Row(
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -311,6 +316,34 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (rows.isNotEmpty()) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "My follow-ups",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Text(
+                                if (hasMore) "${rows.size}+" else "${rows.size}",
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

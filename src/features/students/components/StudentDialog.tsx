@@ -17,11 +17,23 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   studentId?: string;
+  onSuccess?: () => void;
 };
 
-export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
+export function StudentDialog({
+  open,
+  onOpenChange,
+  mode,
+  studentId,
+  onSuccess,
+}: Props) {
   const guard = useGuardedDialog(onOpenChange);
   const isCreate = mode === "create";
+
+  function handleSuccess() {
+    guard.closeSaved();
+    onSuccess?.();
+  }
 
   return (
     <Dialog open={open} onOpenChange={guard.changeOpen}>
@@ -47,7 +59,7 @@ export function StudentDialog({ open, onOpenChange, mode, studentId }: Props) {
             mode={mode}
             studentId={studentId}
             onPendingChange={guard.onPendingChange}
-          onSuccess={guard.closeSaved}
+            onSuccess={handleSuccess}
           />
         </div>
       </DialogContent>

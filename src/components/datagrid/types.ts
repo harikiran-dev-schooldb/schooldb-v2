@@ -8,7 +8,9 @@ export interface DataGridProps<TData> {
   loading?: boolean;
   /** Opt-in display controls; only explicitly hideable named columns are offered. */
   columnControls?: boolean;
-  /** Opt-in, caller-scoped local key for display settings only (never records or search terms). */
+  /** Optional column IDs hidden by default until toggled on via the Columns menu. */
+  initialHiddenColumns?: string[];
+  /** @deprecated Display view persistence was removed; kept optional for caller compatibility. */
   viewStorageKey?: string;
 
   page?: number;
