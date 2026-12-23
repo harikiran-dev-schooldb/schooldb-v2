@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -348,6 +349,7 @@ internal fun PrincipalCommandCentre(
                         ) {
                             Text("Priority signals", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Surface(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     priorityOnly = !priorityOnly
@@ -361,7 +363,7 @@ internal fun PrincipalCommandCentre(
                             ) {
                                 Text(
                                     text = if (priorityOnly) "Urgent only" else "All (${signals.size})",
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (priorityOnly) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,

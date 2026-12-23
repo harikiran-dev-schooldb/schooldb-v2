@@ -356,6 +356,7 @@ export function InteractiveBarChartCard({
 
 export type AreaPoint = {
   label: string;
+  axisLabel?: string;
   sublabel?: string;
   value: number;
   displayValue: string;
@@ -590,8 +591,8 @@ export function InteractiveAreaTrendCard({
 
             <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
               {points.filter((_, i) => i === 0 || i === Math.floor(points.length / 2) || i === points.length - 1).map((pt, i) => (
-                <span key={`${pt.label}-${i}`} className="truncate">
-                  {pt.label}
+                <span key={`${pt.label}-${i}`} className="truncate" title={pt.axisLabel ?? pt.label}>
+                  {pt.axisLabel ?? pt.label}
                 </span>
               ))}
             </div>

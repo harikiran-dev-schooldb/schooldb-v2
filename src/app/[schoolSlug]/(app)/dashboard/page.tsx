@@ -743,6 +743,7 @@ export default function DashboardPage() {
           const pct = Math.round((session.present / session.totalStudents) * 100);
           return {
             label: formatDate(session.attendanceDate),
+            axisLabel: `${formatDate(session.attendanceDate)} · ${session.className}-${session.sectionName} · ${session.sessionType}`,
             sublabel: `${session.className}-${session.sectionName}`,
             value: pct,
             displayValue: `${pct}%`,
@@ -761,6 +762,7 @@ export default function DashboardPage() {
               .slice(-10)
               .map((payment) => ({
                 label: formatDate(payment.paymentDate),
+                axisLabel: `${formatDate(payment.paymentDate)} · ${payment.studentEnrollment.student.fullName}`,
                 sublabel: payment.studentEnrollment.student.fullName,
                 value: Number(payment.amount) || 0,
                 displayValue: formatCurrency(payment.amount),
