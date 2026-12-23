@@ -80,6 +80,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -126,6 +127,7 @@ import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.MessageSquareText
+import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.ReceiptIndianRupee
 import com.composables.icons.lucide.School
@@ -860,7 +862,7 @@ private fun AdminWorkspaceContent(
                                     Text(
                                         text = if (unread > 99) "99+" else unread.toString(),
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
@@ -982,22 +984,18 @@ private fun AdminWorkspaceContent(
         }
     }
     if (showSignOutConfirmation) {
-        SchoolDbPremiumDialog(
-            onDismissRequest = { showSignOutConfirmation = false },
-            title = { Text("Sign out of SchoolDB?") },
-            text = { Text("You will need to verify your mobile number again to sign back in.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutConfirmation = false
-                        onSignOut()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
-                ) { Text("Sign out") }
+        com.schooldb.mobile.ui.SchoolDbConfirmDialog(
+            eyebrow = "Account",
+            title = "Sign out of SchoolDB?",
+            description = "You will need to verify your mobile number again to sign back in.",
+            confirmLabel = "Sign out",
+            icon = Lucide.LogOut,
+            tone = com.schooldb.mobile.ui.SchoolDbDialogTone.DESTRUCTIVE,
+            onConfirm = {
+                showSignOutConfirmation = false
+                onSignOut()
             },
-            dismissButton = {
-                TextButton(onClick = { showSignOutConfirmation = false }) { Text("Cancel") }
-            },
+            onDismiss = { showSignOutConfirmation = false },
         )
     }
 }
@@ -1057,11 +1055,9 @@ private fun PremiumIconButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = if (dark || MaterialTheme.colorScheme.background.luminance() < 0.5f)
-            Color(0xFF272729) else Color(0xFFEAF1FF),
-        contentColor = if (dark || MaterialTheme.colorScheme.background.luminance() < 0.5f)
-            Color.White else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        color = lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, 0.08f),
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
@@ -1543,18 +1539,24 @@ private fun MoreTab(
         "announcements", "calendar", "queries", "staff", "library", "transport",
         "inventory", "visitors", "health", "pickup", "maintenance",
     )
-    val badges: Map<String, Pair<String, Color>> = remember(dashboard) {
+    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val badges: Map<String, Pair<String, Color>> = remember(dashboard, isLight) {
         buildMap {
             dashboard ?: return@buildMap
-            if (dashboard.unmarkedAttendanceToday > 0) put("attendance", "${dashboard.unmarkedAttendanceToday} open" to Color(0xFFD97706))
-            if (dashboard.pendingLeaveRequests > 0) put("leave", "${dashboard.pendingLeaveRequests} pending" to Color(0xFFD97706))
-            if (dashboard.students > 0) put("students", dashboard.students.toString() to Color(0xFF64748B))
-            if (dashboard.teachers > 0) put("teachers", dashboard.teachers.toString() to Color(0xFF64748B))
-            if (dashboard.classes > 0) put("classes", dashboard.classes.toString() to Color(0xFF64748B))
-            (dashboard.pendingAdmissions ?: 0).takeIf { it > 0 }?.let { put("admissions", "$it review" to Color(0xFF059669)) }
-            if (dashboard.unreadAnnouncements > 0) put("announcements", "${dashboard.unreadAnnouncements} unread" to Color(0xFF2345C8))
+            val amber = if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
+            val slate = if (isLight) Color(0xFF475569) else Color(0xFFCBD5E1)
+            val emerald = if (isLight) Color(0xFF047857) else Color(0xFF34D399)
+            val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+            val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
+            if (dashboard.unmarkedAttendanceToday > 0) put("attendance", "${dashboard.unmarkedAttendanceToday} open" to amber)
+            if (dashboard.pendingLeaveRequests > 0) put("leave", "${dashboard.pendingLeaveRequests} pending" to amber)
+            if (dashboard.students > 0) put("students", dashboard.students.toString() to slate)
+            if (dashboard.teachers > 0) put("teachers", dashboard.teachers.toString() to slate)
+            if (dashboard.classes > 0) put("classes", dashboard.classes.toString() to slate)
+            (dashboard.pendingAdmissions ?: 0).takeIf { it > 0 }?.let { put("admissions", "$it review" to emerald) }
+            if (dashboard.unreadAnnouncements > 0) put("announcements", "${dashboard.unreadAnnouncements} unread" to cobalt)
             val activeQueries = dashboard.openTickets + dashboard.inProgressTickets
-            if (activeQueries > 0) put("queries", "$activeQueries open" to Color(0xFFE11D48))
+            if (activeQueries > 0) put("queries", "$activeQueries open" to rose)
         }
     }
     var search by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
@@ -1656,15 +1658,13 @@ private fun MoreTab(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(tool.icon, null, Modifier.size(18.dp), tint = accent)
-                                    }
-                                }
+                                com.schooldb.mobile.ui.PremiumIconBadge(
+                                    icon = tool.icon,
+                                    accent = accent,
+                                    size = 36.dp,
+                                    iconSize = 18.dp,
+                                    cornerRadius = 10.dp,
+                                )
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         tool.label,
@@ -1684,18 +1684,24 @@ private fun MoreTab(
                                 if (badge != null) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = badge.second.copy(alpha = if (isLight) 0.11f else 0.22f),
+                                        color = lerp(MaterialTheme.colorScheme.surface, badge.second, if (isLight) 0.11f else 0.22f),
+                                        border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, badge.second, 0.24f)),
                                     ) {
                                         Text(
                                             badge.first,
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             fontWeight = FontWeight.SemiBold,
                                             color = badge.second,
                                         )
                                     }
                                 }
-                                Icon(Lucide.ArrowRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(
+                                    com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
+                                    null,
+                                    Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                )
                             }
                         }
                     }
@@ -1759,15 +1765,13 @@ private fun AdminToolGroup(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(tool.icon, null, Modifier.size(18.dp), tint = accent)
-                        }
-                    }
+                    com.schooldb.mobile.ui.PremiumIconBadge(
+                        icon = tool.icon,
+                        accent = accent,
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        cornerRadius = 10.dp,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(tool.label, style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1776,15 +1780,22 @@ private fun AdminToolGroup(
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (badge != null) {
-                        Surface(shape = RoundedCornerShape(8.dp),
-                            color = badge.second.copy(alpha = if (isLight) 0.11f else 0.22f)) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = lerp(MaterialTheme.colorScheme.surface, badge.second, if (isLight) 0.11f else 0.22f),
+                            border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, badge.second, 0.24f)),
+                        ) {
                             Text(badge.first, Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.SemiBold, color = badge.second, maxLines = 1)
                         }
                     } else {
-                        Icon(Lucide.ArrowRight, null, Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
+                            null,
+                            Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        )
                     }
                 }
             }
@@ -1894,14 +1905,15 @@ private fun AdminAccountActions(
                         )
                         Surface(
                             shape = RoundedCornerShape(7.dp),
-                            color = Color(0xFF2345C8).copy(alpha = if (isLight) 0.10f else 0.22f),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
                         ) {
                             Text(
                                 school.role.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF2345C8),
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -1911,14 +1923,14 @@ private fun AdminAccountActions(
                     icon = Icons.Default.SwapHoriz,
                     title = "Switch account or role",
                     subtitle = "Choose another linked profile",
-                    tint = Color(0xFF3154D9),
+                    tint = MaterialTheme.colorScheme.primary,
                     onClick = onSwitchAccount,
                 )
                 AdminAccountAction(
                     icon = Icons.AutoMirrored.Filled.Logout,
                     title = "Sign out",
                     subtitle = "Sign out completely on this device",
-                    tint = Color(0xFFDC2626),
+                    tint = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171),
                     onClick = onSignOut,
                 )
             }
@@ -1944,16 +1956,23 @@ private fun AdminAccountAction(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = tint.copy(alpha = .12f), modifier = Modifier.size(36.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-                }
-            }
+            com.schooldb.mobile.ui.PremiumIconBadge(
+                icon = icon,
+                accent = tint,
+                size = 36.dp,
+                iconSize = 18.dp,
+                cornerRadius = 10.dp,
+            )
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = tint)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Lucide.ArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Icon(
+                com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
@@ -2158,7 +2177,7 @@ private fun DailyAbsenceChart(days: List<ReportDay>) {
                                 .height((72.dp * animatedRatio).coerceAtLeast(6.dp))
                                 .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                 .background(
-                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF818CF8)))
+                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF6366F1)))
                                     else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                                 ),
                         )

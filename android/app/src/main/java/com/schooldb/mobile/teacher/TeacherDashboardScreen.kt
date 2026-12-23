@@ -60,6 +60,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,15 +69,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.rememberDatePickerState
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpenCheck
+import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ClipboardCheck
 import com.composables.icons.lucide.Clock
+import com.composables.icons.lucide.Clock3
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
@@ -84,7 +91,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Users
+import com.composables.icons.lucide.X
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -265,19 +274,6 @@ fun TeacherDashboardScreen(
         return
     }
 
-    state.attendanceSheet?.let { sheet ->
-        AttendanceScreen(
-            sheet = sheet,
-            saving = state.saving,
-            onStatusChange = viewModel::setStatus,
-            onSave = viewModel::saveAttendance,
-            onLock = viewModel::saveAndLockAttendance,
-            onBack = viewModel::closeAttendance,
-            snackbar = snackbar,
-        )
-        return
-    }
-
     if (
         state.context?.role == "TEACHER" &&
         state.dashboard != null
@@ -292,6 +288,19 @@ fun TeacherDashboardScreen(
             onNotificationOpened = onNotificationOpened,
         )
     } else {
+        state.attendanceSheet?.let { sheet ->
+            AttendanceScreen(
+                sheet = sheet,
+                saving = state.saving,
+                onStatusChange = viewModel::setStatus,
+                onSave = viewModel::saveAttendance,
+                onLock = viewModel::saveAndLockAttendance,
+                onRequestUnlock = viewModel::requestUnlock,
+                onBack = viewModel::closeAttendance,
+                snackbar = snackbar,
+            )
+            return
+        }
         TeacherHome(
             state = state,
             snackbar = snackbar,
@@ -392,8 +401,25 @@ private fun TeacherShell(
         }
     }
 
+    state.attendanceSheet?.let { sheet ->
+        AttendanceScreen(
+            sheet = sheet,
+            saving = state.saving,
+            onStatusChange = teacherViewModel::setStatus,
+            onSave = teacherViewModel::saveAttendance,
+            onLock = teacherViewModel::saveAndLockAttendance,
+            onRequestUnlock = teacherViewModel::requestUnlock,
+            onBack = teacherViewModel::closeAttendance,
+            snackbar = snackbar,
+        )
+        return
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = {
+            SnackbarHost(hostState = snackbar)
+        },
         bottomBar = {
             SchoolDbBottomBar(
                 selectedTab = tab,
@@ -410,7 +436,7 @@ private fun TeacherShell(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(bottom = padding.calculateBottomPadding()),
         ) {
             OfflineDataBanner()
             PendingSyncBanner()
@@ -420,6 +446,7 @@ private fun TeacherShell(
                     TeacherHome(
                         state = state,
                         snackbar = snackbar,
+                        showSnackbar = false,
                         studentsEnabled = access.students,
                         onRefresh = teacherViewModel::refresh,
                         onOpenAttendance = teacherViewModel::openAttendance,
@@ -443,10 +470,23 @@ private fun TeacherShell(
                 TeacherTab.ATTENDANCE -> {
                     if (access.attendance) AttendanceHub(
                         dashboard = dashboard,
+                        selectedDate = state.selectedAttendanceDate ?: dashboard.date,
+                        historyItems = state.historyItems,
+                        historyLoading = state.historyLoading,
+                        historyError = state.historyError,
                         loading = state.loading,
-                        onRefresh = teacherViewModel::refresh,
+                        onRefresh = {
+                            val selected = state.selectedAttendanceDate
+                            if (selected != null && selected != dashboard.date) {
+                                teacherViewModel.selectAttendanceDate(selected)
+                            } else {
+                                teacherViewModel.refresh()
+                            }
+                        },
+                        onSelectDate = teacherViewModel::selectAttendanceDate,
                         onOpenAttendance = teacherViewModel::openAttendance,
                         onOpenDailyAttendance = teacherViewModel::openDailyAttendance,
+                        onOpenHistorySession = teacherViewModel::openHistorySession,
                     )
                 }
 
@@ -899,11 +939,70 @@ private fun SchoolDbMenuDivider() {
 @Composable
 private fun AttendanceHub(
     dashboard: TeacherDashboard,
+    selectedDate: String,
+    historyItems: List<AttendanceHistoryItem>,
+    historyLoading: Boolean,
+    historyError: String?,
     loading: Boolean,
     onRefresh: () -> Unit,
+    onSelectDate: (String) -> Unit,
     onOpenAttendance: (TeachingPeriod) -> Unit,
     onOpenDailyAttendance: (DailyAttendanceTarget) -> Unit,
+    onOpenHistorySession: (AttendanceHistoryItem) -> Unit,
 ) {
+    val today = remember(dashboard.date) { runCatching { java.time.LocalDate.parse(dashboard.date) }.getOrNull() }
+    val activeDate = remember(selectedDate) { runCatching { java.time.LocalDate.parse(selectedDate) }.getOrNull() ?: today }
+    val isToday = selectedDate == dashboard.date
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val surface = MaterialTheme.colorScheme.surface
+    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+    val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
+    val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+
+    if (showDatePicker && today != null) {
+        val initialMillis = (activeDate ?: today).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val maxMillis = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= maxMillis
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val picked = java.time.Instant.ofEpochMilli(millis)
+                                .atZone(java.time.ZoneOffset.UTC)
+                                .toLocalDate()
+                                .toString()
+                            onSelectDate(picked)
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text("View date", fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    val daySubtitle = remember(activeDate, dashboard.day) {
+        activeDate?.let {
+            val dayName = it.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)
+            "$dayName · $it"
+        } ?: "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · $selectedDate"
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -912,7 +1011,7 @@ private fun AttendanceHub(
                     Column {
                         Text("Attendance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SchoolDbSlate900)
                         Text(
-                            "${dashboard.day.lowercase().replaceFirstChar(Char::uppercase)} · ${dashboard.date}",
+                            daySubtitle,
                             style = MaterialTheme.typography.labelMedium,
                             color = SchoolDbSlate500,
                         )
@@ -920,11 +1019,22 @@ private fun AttendanceHub(
                 },
                 navigationIcon = {},
                 actions = {
-                    SchoolDbHeaderAction(onClick = onRefresh, enabled = !loading, modifier = Modifier.size(40.dp)) {
+                    SchoolDbHeaderAction(
+                        onClick = { showDatePicker = true },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            Lucide.Calendar,
+                            contentDescription = "Pick date",
+                            tint = cobalt,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    SchoolDbHeaderAction(onClick = onRefresh, enabled = !loading && !historyLoading, modifier = Modifier.size(40.dp)) {
                         Icon(
                             Lucide.RefreshCw,
                             contentDescription = "Refresh",
-                            tint = if (loading) SchoolDbSlate400 else SchoolDbSlate900,
+                            tint = if (loading || historyLoading) SchoolDbSlate400 else SchoolDbSlate900,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -933,7 +1043,7 @@ private fun AttendanceHub(
         },
     ) { padding ->
         PullToRefreshBox(
-            isRefreshing = loading,
+            isRefreshing = loading || historyLoading,
             onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
@@ -944,7 +1054,236 @@ private fun AttendanceHub(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (dashboard.attendanceMode) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        IconButton(
+                            onClick = { activeDate?.minusDays(1)?.let { onSelectDate(it.toString()) } },
+                            enabled = activeDate != null,
+                        ) {
+                            Icon(Lucide.ChevronLeft, contentDescription = "Previous day", tint = SchoolDbSlate900, modifier = Modifier.size(19.dp))
+                        }
+
+                        Surface(
+                            onClick = { showDatePicker = true },
+                            shape = RoundedCornerShape(10.dp),
+                            color = androidx.compose.ui.graphics.lerp(surface, cobalt, if (isLight) 0.08f else 0.18f),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Icon(Lucide.Calendar, contentDescription = null, tint = cobalt, modifier = Modifier.size(15.dp))
+                                Text(
+                                    text = if (isToday) "Today · $selectedDate" else selectedDate,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = cobalt,
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                if (activeDate != null && today != null && activeDate.isBefore(today)) {
+                                    onSelectDate(activeDate.plusDays(1).toString())
+                                }
+                            },
+                            enabled = activeDate != null && today != null && activeDate.isBefore(today),
+                        ) {
+                            Icon(
+                                Lucide.ChevronRight,
+                                contentDescription = "Next day",
+                                tint = if (activeDate != null && today != null && activeDate.isBefore(today)) SchoolDbSlate900 else SchoolDbSlate400.copy(alpha = 0.45f),
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!isToday) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Records for $selectedDate",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        TextButton(onClick = { onSelectDate(dashboard.date) }) {
+                            Text("Back to today", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                when {
+                    historyLoading -> {
+                        item {
+                            WorkspaceCard(Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("Loading attendance...", color = SchoolDbSlate500, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+
+                    historyError != null -> {
+                        item {
+                            WorkspaceCard(Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(22.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(historyError, color = rose, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                                    OutlinedButton(onClick = onRefresh) { Text("Try again") }
+                                }
+                            }
+                        }
+                    }
+
+                    historyItems.isEmpty() -> {
+                        item {
+                            AttendanceInfoCard(
+                                "No attendance was recorded for your assigned classes on $selectedDate.",
+                            )
+                        }
+                    }
+
+                    else -> {
+                        items(items = historyItems, key = { "hist-${it.sessionId}" }) { item ->
+                            val pct = if (item.totalStudents > 0) (item.present * 100) / item.totalStudents else 0
+                            val pctTone = when {
+                                pct >= 85 -> emerald
+                                pct >= 70 -> amber
+                                else -> rose
+                            }
+                            val title = when (item.sessionType) {
+                                "PERIOD" -> item.subjectName ?: item.periodName ?: "Period attendance"
+                                "MORNING" -> "Morning register"
+                                "AFTERNOON" -> "Afternoon register"
+                                else -> "Daily register"
+                            }
+                            WorkspaceCard(Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        com.schooldb.mobile.ui.PremiumIconBadge(
+                                            icon = if (item.locked) Lucide.Lock else Lucide.CalendarCheck,
+                                            accent = if (item.locked) emerald else amber,
+                                            size = 40.dp,
+                                            iconSize = 18.dp,
+                                            cornerRadius = 11.dp,
+                                        )
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = title,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = cobalt,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            Text(
+                                                text = "${item.className} · Section ${item.sectionName}" +
+                                                    (item.periodName?.let { " · $it" } ?: ""),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = SchoolDbSlate900,
+                                            )
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = androidx.compose.ui.graphics.lerp(surface, if (item.locked) emerald else amber, if (isLight) 0.12f else 0.22f),
+                                        ) {
+                                            Text(
+                                                text = if (item.locked) "Locked" else "Unlocked",
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (item.locked) emerald else amber,
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = buildString {
+                                                append("${item.totalStudents} total · ${item.present} present · ${item.absent} absent")
+                                                if (item.late > 0) append(" · ${item.late} late")
+                                                if (item.leave > 0) append(" · ${item.leave} leave")
+                                            },
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            color = SchoolDbSlate500,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = androidx.compose.ui.graphics.lerp(surface, pctTone, if (isLight) 0.11f else 0.22f),
+                                        ) {
+                                            Text(
+                                                text = "$pct%",
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                fontWeight = FontWeight.Bold,
+                                                color = pctTone,
+                                            )
+                                        }
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = { onOpenHistorySession(item) },
+                                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                                        shape = RoundedCornerShape(11.dp),
+                                        border = BorderStroke(1.dp, cobalt.copy(alpha = 0.35f)),
+                                    ) {
+                                        Icon(
+                                            if (item.locked) Lucide.Lock else Lucide.Users,
+                                            contentDescription = null,
+                                            tint = cobalt,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(7.dp))
+                                        Text(
+                                            text = if (item.locked) "View attendance" else "Open attendance",
+                                            color = cobalt,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else when (dashboard.attendanceMode) {
 
                 "ONCE_DAILY" -> {
                     item {
@@ -1096,20 +1435,23 @@ private fun TeacherHome(
     onOpenStudents: () -> Unit,
     onSwitchAccount: () -> Unit,
     quickActions: List<Pair<String, () -> Unit>> = emptyList(),
+    showSnackbar: Boolean = true,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = {
-            SnackbarHost(
-                hostState = snackbar,
-            )
+            if (showSnackbar) {
+                SnackbarHost(
+                    hostState = snackbar,
+                )
+            }
         },
         topBar = {
             SchoolDbRoleHeader(
                 schoolName = state.dashboard?.schoolName ?: state.context?.schoolName ?: "SchoolDB",
                 schoolLogoUrl = state.context?.schoolLogoUrl,
                 title = when {
-                    state.error != null -> "Dashboard unavailable"
+                    state.error != null && state.dashboard == null -> "Dashboard unavailable"
                     state.loading && state.dashboard == null -> "Loading your dashboard"
                     state.dashboard != null -> "Today’s teaching overview"
                     else -> "Teaching dashboard"
@@ -1144,7 +1486,7 @@ private fun TeacherHome(
                 )
             }
 
-            state.error != null -> {
+            state.error != null && state.dashboard == null -> {
                 ErrorPage(
                     message = state.error,
                     onRetry = onRefresh,
@@ -1418,12 +1760,30 @@ private fun DashboardContent(
             ) {
                 val classLabel = when {
                     dashboard.attendanceMode == "MORNING_AFTERNOON" -> "Registers"
+                    dailyMode -> if (itemCount == 1) "Daily register" else "Daily registers"
                     dashboard.periods.isEmpty() && assignedClassCount > 0 -> "Assigned classes"
                     else -> "Classes"
                 }
-                WorkspaceMetric(classLabel, itemCount.toString(), Modifier.weight(1f).fillMaxHeight(), icon = Lucide.CalendarClock)
+                val classDetail = if (dailyMode) {
+                    dashboard.dailyTargets.singleOrNull()?.let { "${it.className} · ${it.sectionName}" }
+                        ?: if (assignedClassCount > 0) "$assignedClassCount assigned classes" else null
+                } else null
+                WorkspaceMetric(
+                    label = classLabel,
+                    value = itemCount.toString(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    description = classDetail,
+                    icon = Lucide.CalendarClock,
+                )
                 if (attendanceEnabled) {
-                    WorkspaceMetric("Marked today", "$completed/$totalRegisters", Modifier.weight(1f).fillMaxHeight(), icon = Lucide.CalendarCheck)
+                    val remaining = (totalRegisters - completed).coerceAtLeast(0)
+                    WorkspaceMetric(
+                        label = "Marked today",
+                        value = "$completed/$totalRegisters",
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        description = if (totalRegisters == 0) "No registers" else if (remaining == 0) "All done" else "$remaining pending",
+                        icon = Lucide.CalendarCheck,
+                    )
                 } else {
                     WorkspaceMetric("Academic year", dashboard.academicYearName ?: "—", Modifier.weight(1f).fillMaxHeight(), icon = Lucide.GraduationCap)
                 }
@@ -1437,15 +1797,16 @@ private fun DashboardContent(
                 WorkspaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Today’s attendance progress", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = SchoolDbSlate900)
+                            Text("Today’s attendance progress", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = progressColor.copy(alpha = 0.12f),
+                                color = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, progressColor, 0.12f),
+                                border = BorderStroke(1.dp, androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, progressColor, 0.24f)),
                             ) {
                                 Text(
                                     if (remaining == 0) "All done" else "$remaining pending",
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
                                     color = progressColor,
                                 )
@@ -1473,7 +1834,7 @@ private fun DashboardContent(
                             val (tileIcon, tileAccent) = when {
                                 label.contains("attendance", true) -> Lucide.CalendarCheck to Color(0xFF059669)
                                 label.contains("homework", true) -> Lucide.ClipboardCheck to Color(0xFF2345C8)
-                                label.contains("timetable", true) -> Lucide.CalendarClock to Color(0xFF2563EB)
+                                label.contains("timetable", true) -> Lucide.CalendarClock to Color(0xFF0284C7)
                                 label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck to Color(0xFFD97706)
                                 label.contains("student", true) -> Lucide.Users to Color(0xFF2345C8)
                                 else -> Lucide.Bell to Color(0xFFDC2626)
@@ -1490,9 +1851,13 @@ private fun DashboardContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Surface(shape = RoundedCornerShape(9.dp), color = tileAccent.copy(alpha = 0.12f)) {
-                                        Icon(tileIcon, null, Modifier.padding(7.dp).size(16.dp), tint = tileAccent)
-                                    }
+                                    com.schooldb.mobile.ui.PremiumIconBadge(
+                                        icon = tileIcon,
+                                        accent = tileAccent,
+                                        size = 32.dp,
+                                        iconSize = 16.dp,
+                                        cornerRadius = 9.dp,
+                                    )
                                     Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -1771,27 +2136,19 @@ private fun DailyAttendanceCard(
             }
 
             if (target.attendanceLocked) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = green.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, green.copy(alpha = 0.22f)),
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
+                OutlinedButton(
+                    onClick = { onOpenAttendance(target) },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Lucide.Lock, contentDescription = null, tint = green, modifier = Modifier.size(15.dp))
-                        Text(
-                            text = "Attendance locked for today",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = green,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Icon(Lucide.Lock, contentDescription = null, tint = SchoolDbSlate900, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "View attendance",
+                        color = SchoolDbSlate900,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             } else {
                 Button(
@@ -1949,27 +2306,19 @@ private fun PeriodCard(
                     )
                 }
             } else if (period.attendanceLocked) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = green.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, green.copy(alpha = 0.22f)),
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
+                OutlinedButton(
+                    onClick = { onOpenAttendance(period) },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Lucide.Lock, contentDescription = null, tint = green, modifier = Modifier.size(15.dp))
-                        Text(
-                            text = "Attendance locked",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = green,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Icon(Lucide.Lock, contentDescription = null, tint = SchoolDbSlate900, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "View attendance",
+                        color = SchoolDbSlate900,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             } else {
                 Button(
@@ -2001,32 +2350,145 @@ private fun AttendanceScreen(
     onStatusChange: (String, AttendanceStatus) -> Unit,
     onSave: () -> Unit,
     onLock: () -> Unit,
+    onRequestUnlock: (String) -> Unit,
     onBack: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
     var confirmLock by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var requestUnlockOpen by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
+    var unlockReason by rememberSaveable(sheet.sessionId) { mutableStateOf("") }
+    var confirmMarkAllAbsent by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
     var edited by rememberSaveable(sheet.sessionId) { mutableStateOf(false) }
     var search by rememberSaveable(sheet.sessionId) { mutableStateOf("") }
     var filter by rememberSaveable(sheet.sessionId) { mutableStateOf("ALL") }
+
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val surface = MaterialTheme.colorScheme.surface
+    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+    val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
+    val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    val sky = if (isLight) Color(0xFF0284C7) else Color(0xFF38BDF8)
+
+    val totalCount = sheet.students.size
+    val presentCount = sheet.students.count { it.status == AttendanceStatus.PRESENT }
+    val absentCount = sheet.students.count { it.status == AttendanceStatus.ABSENT }
+    val lateCount = sheet.students.count { it.status == AttendanceStatus.LATE }
+    val leaveCount = sheet.students.count { it.status == AttendanceStatus.LEAVE }
+    val exceptionCount = totalCount - presentCount
+    val presentPct = if (totalCount > 0) (presentCount * 100) / totalCount else 0
+    val pctTone = when {
+        presentPct >= 85 -> emerald
+        presentPct >= 70 -> amber
+        else -> rose
+    }
+
     val visible = filterAttendanceStudents(sheet.students, search, filter)
-    val requestBack: () -> Unit = { if (!saving) { if (edited) confirmDiscard = true else onBack() } }
+    val isLocked = sheet.locked
+    val requestBack: () -> Unit = { if (!saving) { if (!isLocked && edited) confirmDiscard = true else onBack() } }
     BackHandler(enabled = true, onBack = requestBack)
+
     if (confirmDiscard) {
-        SchoolDbPremiumDialog(onDismissRequest = { confirmDiscard = false }, title = { Text("Leave without saving?") },
+        SchoolDbPremiumDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Leave without saving?") },
             text = { Text("Your unsaved attendance changes will be lost.") },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; onBack() }) { Text("Discard changes") } },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } })
+            confirmButton = {
+                TextButton(onClick = { confirmDiscard = false; onBack() }) {
+                    Text("Discard changes", color = rose, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") }
+            },
+        )
+    }
+
+    if (confirmMarkAllAbsent) {
+        SchoolDbPremiumDialog(
+            onDismissRequest = { confirmMarkAllAbsent = false },
+            title = { Text("Mark all students absent?") },
+            text = {
+                Text("This will mark all $totalCount students in ${sheet.subtitle} as Absent until you save or change them.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmMarkAllAbsent = false
+                        edited = true
+                        sheet.students.forEach { student ->
+                            if (student.status != AttendanceStatus.ABSENT) {
+                                onStatusChange(student.studentId, AttendanceStatus.ABSENT)
+                            }
+                        }
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
+                ) {
+                    Text("Mark all absent")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmMarkAllAbsent = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (requestUnlockOpen) {
+        SchoolDbPremiumDialog(
+            onDismissRequest = { if (!saving) requestUnlockOpen = false },
+            title = { Text("Request Principal approval") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Explain why this locked attendance register needs updating. The Principal or Super Admin will review and unlock it for correction.")
+                    OutlinedTextField(
+                        value = unlockReason,
+                        onValueChange = { unlockReason = it.take(500) },
+                        placeholder = { Text("Example: Student arrived late after assembly.") },
+                        minLines = 3,
+                        maxLines = 5,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val note = unlockReason.trim()
+                        if (note.length >= 5) {
+                            requestUnlockOpen = false
+                            unlockReason = ""
+                            onRequestUnlock(note)
+                        }
+                    },
+                    enabled = !saving && unlockReason.trim().length >= 5,
+                ) {
+                    Text("Submit request")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { requestUnlockOpen = false },
+                    enabled = !saving,
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 
     if (confirmLock) {
         SchoolDbPremiumDialog(
             onDismissRequest = { if (!saving) confirmLock = false },
-            title = { Text("Lock attendance?") },
+            title = { Text("Lock attendance and notify families?") },
             text = {
                 Text(
-                    "The current attendance will be saved first, then this session will be locked. " +
-                        "Locked attendance cannot be edited by the teacher."
+                    "This saves and finalizes the register ($presentCount present · $absentCount absent" +
+                        (if (lateCount > 0) " · $lateCount late" else "") +
+                        (if (leaveCount > 0) " · $leaveCount leave" else "") +
+                        "). Eligible families of $absentCount absent student${if (absentCount == 1) "" else "s"} will be notified. " +
+                        "After locking, only a Super Admin or Principal can unlock it."
                 )
             },
             confirmButton = {
@@ -2037,7 +2499,7 @@ private fun AttendanceScreen(
                     },
                     enabled = !saving,
                 ) {
-                    Text("Save & lock")
+                    Text("Lock & send alerts")
                 }
             },
             dismissButton = {
@@ -2045,7 +2507,7 @@ private fun AttendanceScreen(
                     onClick = { confirmLock = false },
                     enabled = !saving,
                 ) {
-                    Text("Cancel")
+                    Text("Review")
                 }
             },
         )
@@ -2054,9 +2516,7 @@ private fun AttendanceScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = {
-            SnackbarHost(
-                hostState = snackbar,
-            )
+            SnackbarHost(hostState = snackbar)
         },
         topBar = {
             WorkspacePageHeader(
@@ -2089,43 +2549,130 @@ private fun AttendanceScreen(
                         )
                     }
                 },
+                actions = {
+                    if (totalCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text(
+                                text = "$presentPct% present",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                },
             )
         },
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
+                color = surface,
                 shadowElevation = 4.dp,
             ) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (totalCount > 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = buildString {
+                                    append("$totalCount students · $presentCount present · $absentCount absent")
+                                    if (lateCount > 0) append(" · $lateCount late")
+                                    if (leaveCount > 0) append(" · $leaveCount leave")
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (edited) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = androidx.compose.ui.graphics.lerp(surface, amber, if (isLight) 0.12f else 0.24f),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                ) {
+                                    Text(
+                                        text = "Unsaved",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = amber,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
-                            onClick = onSave,
-                            enabled = !saving && sheet.students.isNotEmpty(),
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(text = "Save", fontWeight = FontWeight.SemiBold)
-                        }
+                        if (isLocked) {
+                            OutlinedButton(
+                                onClick = requestBack,
+                                enabled = !saving,
+                                modifier = Modifier.weight(if (sheet.unlockRequest == null) 0.42f else 1f).height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(text = if (sheet.unlockRequest == null) "Close" else "Locked · Close", fontWeight = FontWeight.SemiBold)
+                            }
+                            if (sheet.unlockRequest == null) {
+                                Button(
+                                    onClick = { requestUnlockOpen = true },
+                                    enabled = !saving,
+                                    modifier = Modifier.weight(0.58f).height(46.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    if (saving) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        Text(text = "Request approval", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = onSave,
+                                enabled = !saving && totalCount > 0,
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(text = "Save", fontWeight = FontWeight.SemiBold)
+                            }
 
-                        Button(
-                            onClick = { confirmLock = true },
-                            enabled = !saving && sheet.students.isNotEmpty(),
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            if (saving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Text(text = "Save & lock", fontWeight = FontWeight.SemiBold)
+                            Button(
+                                onClick = { confirmLock = true },
+                                enabled = !saving && totalCount > 0,
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                if (saving) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(Lucide.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(text = "Save & lock", fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
@@ -2138,14 +2685,64 @@ private fun AttendanceScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
 
+            if (isLocked) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    Lucide.Lock,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Text(
+                                    text = if (sheet.unlockRequest != null) {
+                                        "Pending Principal approval"
+                                    } else {
+                                        "Locked · View only. Changes require Principal approval."
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                            sheet.unlockRequest?.requestNote?.takeIf { it.isNotBlank() }?.let { note ->
+                                Text(
+                                    text = "Reason: $note",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AttendanceSummary(
-                    students = sheet.students,
-                    onMarkAllPresent = if (!saving && sheet.students.any { it.status != AttendanceStatus.PRESENT }) {
+                    total = totalCount,
+                    present = presentCount,
+                    absent = absentCount,
+                    late = lateCount,
+                    leave = leaveCount,
+                    isLight = isLight,
+                    onMarkAllPresent = if (!isLocked && !saving && exceptionCount > 0) {
                         {
                             edited = true
                             sheet.students.forEach { student ->
@@ -2155,6 +2752,9 @@ private fun AttendanceScreen(
                             }
                         }
                     } else null,
+                    onMarkAllAbsent = if (!isLocked && !saving && sheet.students.any { it.status != AttendanceStatus.ABSENT }) {
+                        { confirmMarkAllAbsent = true }
+                    } else null,
                 )
             }
 
@@ -2163,35 +2763,147 @@ private fun AttendanceScreen(
                     OutlinedTextField(
                         value = search,
                         onValueChange = { search = it.take(100) },
-                        placeholder = { Text("Search name, roll or admission no.") },
-                        leadingIcon = { Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        (listOf("ALL") + AttendanceStatus.entries.map { it.name }).forEach { value ->
-                            WorkspaceFilterChip(
-                                selected = filter == value,
-                                onClick = { filter = value },
-                                label = { Text(if (value == "ALL") "All" else value.lowercase().replaceFirstChar(Char::uppercase)) },
-                            )
-                        }
-                    }
-                    Text(
-                        "Showing ${visible.size} of ${sheet.students.size} students",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (visible.isEmpty()) {
-                        WorkspaceCard(Modifier.fillMaxWidth()) {
+                        placeholder = {
                             Text(
-                                "No matching students. Clear search or filters.",
-                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                "Search name, roll or admission no.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
                             )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Lucide.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        },
+                        trailingIcon = if (search.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { search = "" }, modifier = Modifier.size(32.dp)) {
+                                    Icon(
+                                        Lucide.X,
+                                        contentDescription = "Clear search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        } else null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = surface,
+                            unfocusedContainerColor = surface,
+                            focusedBorderColor = cobalt,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    val filterChips = listOf(
+                        Triple("ALL", "All", totalCount),
+                        Triple("EXCEPTIONS", "Exceptions", exceptionCount),
+                        Triple("PRESENT", "Present", presentCount),
+                        Triple("ABSENT", "Absent", absentCount),
+                        Triple("LATE", "Late", lateCount),
+                        Triple("LEAVE", "Leave", leaveCount),
+                    )
+                    val activeChipBg = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+                    val activeChipFg = if (isLight) Color.White else Color(0xFF0F172A)
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        filterChips.forEach { (key, label, count) ->
+                            val selected = filter == key
+                            Surface(
+                                onClick = { filter = key },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) activeChipBg else surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) activeChipBg else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) activeChipFg else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = if (selected) {
+                                            activeChipFg.copy(alpha = 0.18f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainer
+                                        },
+                                    ) {
+                                        Text(
+                                            text = "$count",
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (selected) activeChipFg else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Showing ${visible.size} of $totalCount students",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            if (isLocked) "View only" else "Tap card to toggle P ↔ A",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (visible.isEmpty()) {
+                        WorkspaceCard(Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                com.schooldb.mobile.ui.PremiumIconBadge(
+                                    icon = Lucide.Search,
+                                    accent = cobalt,
+                                    size = 42.dp,
+                                    iconSize = 19.dp,
+                                    cornerRadius = 12.dp,
+                                )
+                                Text(
+                                    "No matching students",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    "Try another name, roll number, or filter.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                                TextButton(onClick = { search = ""; filter = "ALL" }) {
+                                    Text("Clear filters", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                 }
@@ -2202,9 +2914,28 @@ private fun AttendanceScreen(
             ) { student ->
                 StudentAttendanceCard(
                     student = student,
-                    onStatusChange = { studentId, status -> if (!saving) { edited = true; onStatusChange(studentId, status) } },
+                    isLight = isLight,
+                    readOnly = isLocked,
+                    onToggle = {
+                        if (!isLocked && !saving) {
+                            edited = true
+                            val next = if (student.status == AttendanceStatus.PRESENT) {
+                                AttendanceStatus.ABSENT
+                            } else {
+                                AttendanceStatus.PRESENT
+                            }
+                            onStatusChange(student.studentId, next)
+                        }
+                    },
+                    onStatusChange = { studentId, status ->
+                        if (!isLocked && !saving) {
+                            edited = true
+                            onStatusChange(studentId, status)
+                        }
+                    },
                 )
             }
+            item { Spacer(Modifier.height(6.dp)) }
         }
     }
 }
@@ -2215,42 +2946,92 @@ private fun AttendanceScreen(
 
 @Composable
 private fun AttendanceSummary(
-    students: List<StudentAttendance>,
+    total: Int,
+    present: Int,
+    absent: Int,
+    late: Int,
+    leave: Int,
+    isLight: Boolean,
     onMarkAllPresent: (() -> Unit)? = null,
+    onMarkAllAbsent: (() -> Unit)? = null,
 ) {
-    val present = students.count { it.status == AttendanceStatus.PRESENT }
-    val absent = students.count { it.status == AttendanceStatus.ABSENT }
-    val other = (students.size - present - absent).coerceAtLeast(0)
-    val indigo = Color(0xFF2345C8)
+    val surface = MaterialTheme.colorScheme.surface
+    val other = late + leave
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = indigo.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, indigo.copy(alpha = 0.22f)),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AttendanceMetricTile("Total", total, Modifier.weight(1f).fillMaxHeight())
+            AttendanceMetricTile("Present", present, Modifier.weight(1f).fillMaxHeight())
+            AttendanceMetricTile("Absent", absent, Modifier.weight(1f).fillMaxHeight())
+            AttendanceMetricTile(
+                label = if (leave > 0 && late == 0) "Leave" else if (late > 0 && leave == 0) "Late" else "Late/Lv",
+                count = other,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+        if (onMarkAllPresent != null || onMarkAllAbsent != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CountLabel(count = students.size, label = "Total", color = SchoolDbSlate900)
-                CountLabel(count = present, label = "Present", color = Color(0xFF059669))
-                CountLabel(count = absent, label = "Absent", color = Color(0xFFDC2626))
-                if (other > 0) CountLabel(count = other, label = "Late/Leave", color = Color(0xFFD97706))
-            }
-            if (onMarkAllPresent != null) {
-                OutlinedButton(
-                    onClick = onMarkAllPresent,
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                Surface(
+                    onClick = { onMarkAllPresent?.invoke() },
+                    enabled = onMarkAllPresent != null,
+                    modifier = Modifier.weight(1f).height(40.dp),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, indigo.copy(alpha = 0.35f)),
+                    color = if (onMarkAllPresent != null) surface else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Mark all present", fontWeight = FontWeight.SemiBold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            Lucide.Check,
+                            contentDescription = null,
+                            tint = if (onMarkAllPresent != null) onSurface else muted,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "All present",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (onMarkAllPresent != null) onSurface else muted,
+                        )
+                    }
+                }
+                Surface(
+                    onClick = { onMarkAllAbsent?.invoke() },
+                    enabled = onMarkAllAbsent != null,
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (onMarkAllAbsent != null) surface else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            Lucide.X,
+                            contentDescription = null,
+                            tint = if (onMarkAllAbsent != null) onSurface else muted,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "All absent",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (onMarkAllAbsent != null) onSurface else muted,
+                        )
+                    }
                 }
             }
         }
@@ -2258,25 +3039,38 @@ private fun AttendanceSummary(
 }
 
 @Composable
-private fun CountLabel(
-    count: Int,
+private fun AttendanceMetricTile(
     label: String,
-    color: Color = MaterialTheme.colorScheme.onSurface,
+    count: Int,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
     ) {
-        Text(
-            text = "$count",
-            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.Bold,
-            color = color,
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -2287,47 +3081,152 @@ private fun CountLabel(
 @Composable
 private fun StudentAttendanceCard(
     student: StudentAttendance,
+    isLight: Boolean,
+    readOnly: Boolean = false,
+    onToggle: () -> Unit,
     onStatusChange: (String, AttendanceStatus) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val indigo = Color(0xFF2345C8)
-    WorkspaceCard(Modifier.fillMaxWidth()) {
+    val surface = MaterialTheme.colorScheme.surface
+    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val badgeTone = when (student.status) {
+        AttendanceStatus.PRESENT -> if (isLight) Color(0xFF047857) else Color(0xFF34D399)
+        AttendanceStatus.ABSENT -> if (isLight) Color(0xFFB91C1C) else Color(0xFFF87171)
+        AttendanceStatus.LATE -> if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
+        AttendanceStatus.LEAVE -> cobalt
+    }
+    val initials = remember(student.fullName) {
+        student.fullName
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercase() }
+            .ifBlank { "?" }
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .then(
+                    if (!readOnly) {
+                        Modifier.clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggle()
+                        }
+                    } else Modifier,
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(indigo.copy(alpha = 0.12f), CircleShape),
-                    contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(38.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    Text(
-                        text = if (student.rollNo > 0) student.rollNo.toString() else student.fullName.take(1),
-                        color = indigo,
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
-                Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                    Text(student.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(student.admissionNo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = student.fullName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (student.rollNo > 0) {
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                            ) {
+                                Text(
+                                    text = "#${student.rollNo}",
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        Text(
+                            text = student.admissionNo,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                if (readOnly) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = androidx.compose.ui.graphics.lerp(surface, badgeTone, if (isLight) 0.08f else 0.16f),
+                        border = BorderStroke(1.dp, androidx.compose.ui.graphics.lerp(surface, badgeTone, if (isLight) 0.22f else 0.34f)),
+                    ) {
+                        Text(
+                            text = student.status.label,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = badgeTone,
+                        )
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.size(26.dp),
+                        shape = CircleShape,
+                        color = androidx.compose.ui.graphics.lerp(surface, badgeTone, if (isLight) 0.09f else 0.18f),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            when (student.status) {
+                                AttendanceStatus.PRESENT -> Icon(Lucide.Check, contentDescription = "Present", tint = badgeTone, modifier = Modifier.size(14.dp))
+                                AttendanceStatus.ABSENT -> Icon(Lucide.X, contentDescription = "Absent", tint = badgeTone, modifier = Modifier.size(14.dp))
+                                AttendanceStatus.LATE -> Text("L", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = badgeTone)
+                                AttendanceStatus.LEAVE -> Text("LV", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = badgeTone)
+                            }
+                        }
+                    }
                 }
             }
-            Row(
+
+            if (!readOnly) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+
+            if (!readOnly) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 AttendanceStatus.entries.forEach { status ->
                     val selected = student.status == status
                     val tone = when (status) {
-                        AttendanceStatus.PRESENT -> Color(0xFF059669)
-                        AttendanceStatus.ABSENT -> Color(0xFFDC2626)
-                        AttendanceStatus.LATE -> Color(0xFFD97706)
-                        AttendanceStatus.LEAVE -> Color(0xFF2345C8)
+                        AttendanceStatus.PRESENT -> if (isLight) Color(0xFF047857) else Color(0xFF34D399)
+                        AttendanceStatus.ABSENT -> if (isLight) Color(0xFFB91C1C) else Color(0xFFF87171)
+                        AttendanceStatus.LATE -> if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
+                        AttendanceStatus.LEAVE -> cobalt
                     }
                     val shortLabel = when (status) {
                         AttendanceStatus.PRESENT -> "Present"
@@ -2341,9 +3240,20 @@ private fun StudentAttendanceCard(
                             onStatusChange(student.studentId, status)
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) tone else MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, if (selected) tone else MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (selected) {
+                            androidx.compose.ui.graphics.lerp(surface, tone, if (isLight) 0.10f else 0.20f)
+                        } else {
+                            surface
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) {
+                                androidx.compose.ui.graphics.lerp(surface, tone, if (isLight) 0.45f else 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                        ),
                     ) {
                         Box(
                             modifier = Modifier.padding(vertical = 8.dp),
@@ -2353,7 +3263,7 @@ private fun StudentAttendanceCard(
                                 text = shortLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (selected) tone else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                             )
                         }

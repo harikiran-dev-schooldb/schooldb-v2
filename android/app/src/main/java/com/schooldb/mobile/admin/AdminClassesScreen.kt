@@ -321,19 +321,23 @@ internal fun AdminClassesScreen(
 
 @Composable
 private fun ClassFilterPill(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) accent.copy(alpha = if (isLight) 0.12f else 0.22f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant),
+        color = if (selected) accent else colors.surface,
+        border = BorderStroke(1.dp, if (selected) accent else colors.outlineVariant),
     ) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) {
+                if (accent.luminance() > 0.5f) Color(0xFF0B1220) else Color.White
+            } else {
+                colors.onSurface
+            },
         )
     }
 }
@@ -427,10 +431,10 @@ private fun ClassOverviewCard(
                         )
                     }
                     Icon(
-                        Lucide.ArrowRight,
+                        com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
                         contentDescription = "Open class",
                         modifier = Modifier.size(16.dp),
-                        tint = accent,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     )
                 }
             }

@@ -150,20 +150,19 @@ internal fun AdminHeading(title: String, description: String? = null, modifier: 
 internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > .5f
-    val tone = when {
-        isError || label.uppercase() in setOf("FAIL", "OVERDUE", "REJECTED", "CANCELLED", "ABSENT") -> colors.error
-        label.uppercase() in setOf("PAID", "ACTIVE", "APPROVED", "COMPLETED", "PRESENT", "PASS", "RESOLVED") -> if (isLight) Color(0xFF047857) else Color(0xFF6EE7B7)
-        label.uppercase() in setOf("PENDING", "OPEN", "UPCOMING", "IN PROGRESS") -> if (isLight) Color(0xFFB45309) else Color(0xFFFCD34D)
-        else -> colors.primary
-    }
     Surface(
         modifier,
         shape = RoundedCornerShape(8.dp),
-        color = tone.copy(alpha = if (isLight) .13f else .22f),
-        contentColor = tone,
-        border = BorderStroke(1.dp, tone.copy(alpha = if (isLight) .28f else .40f)),
+        color = if (isError) colors.errorContainer else colors.primaryContainer,
+        contentColor = if (isError) colors.onErrorContainer else colors.primary,
+        border = BorderStroke(1.dp, (if (isError) colors.error else colors.primary).copy(alpha = if (isLight) 0.16f else 0.30f)),
     ) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(
+            label,
+            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -327,19 +326,16 @@ internal fun AdminRootHeader(
     academicYear: String? = null,
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val primary = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     val headerBrush = Brush.horizontalGradient(
-        colors = if (isLight) {
-            listOf(Color(0xFFEAF0FF), MaterialTheme.colorScheme.surface)
-        } else {
-            listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surface)
-        },
+        if (isLight) listOf(Color(0xFFEEF2FF), colors.surface)
+        else listOf(colors.surfaceContainerHigh, colors.surface),
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        color = colors.surface,
+        shadowElevation = if (isLight) 2.dp else 0.dp,
     ) {
         Column(Modifier.fillMaxWidth().background(headerBrush)) {
             Row(
@@ -352,9 +348,9 @@ internal fun AdminRootHeader(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(1.dp, primary.copy(alpha = if (isLight) 0.22f else 0.35f)),
+                    color = if (isLight) colors.surface else Color(0xFFF8FAFC),
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, if (isLight) colors.primary.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f)),
                     modifier = Modifier.size(42.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
@@ -374,21 +370,22 @@ internal fun AdminRootHeader(
                             modifier = Modifier.weight(1f, fill = false),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = primary,
+                            color = colors.primary,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                         if (!academicYear.isNullOrBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = primary.copy(alpha = if (isLight) 0.10f else 0.24f),
+                                color = colors.primaryContainer,
+                                border = BorderStroke(1.dp, colors.primary.copy(alpha = if (isLight) 0.16f else 0.30f)),
                             ) {
                                 Text(
                                     text = academicYear,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = primary,
+                                    color = colors.primary,
                                     maxLines = 1,
                                 )
                             }
@@ -399,7 +396,7 @@ internal fun AdminRootHeader(
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
@@ -409,7 +406,7 @@ internal fun AdminRootHeader(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp)
+                    .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
                             if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))

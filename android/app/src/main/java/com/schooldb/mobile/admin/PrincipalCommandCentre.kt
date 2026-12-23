@@ -7,9 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -220,10 +223,12 @@ internal fun PrincipalCommandCentre(
                             }
 
                             unified?.optJSONObject("finance")?.let { finance ->
+                                val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color(0xFF059669).copy(alpha = if (isLight) 0.08f else 0.18f),
+                                    color = lerp(MaterialTheme.colorScheme.surface, emerald, if (isLight) 0.08f else 0.16f),
+                                    border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, emerald, if (isLight) 0.22f else 0.30f)),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
@@ -231,13 +236,13 @@ internal fun PrincipalCommandCentre(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = Color(0xFF059669))
+                                            Icon(Lucide.ReceiptIndianRupee, null, modifier = Modifier.size(16.dp), tint = emerald)
                                             Column {
                                                 Text("Receipts today", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 Text(
                                                     "${finance.optInt("receipts")} posted",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = AdminWebSlate,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                         }
@@ -245,7 +250,7 @@ internal fun PrincipalCommandCentre(
                                             formatMoney(finance.optDouble("collected")),
                                             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF059669),
+                                            color = emerald,
                                         )
                                     }
                                 }
@@ -310,12 +315,12 @@ internal fun PrincipalCommandCentre(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             tiles.chunked(2).forEach { pair ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     pair.forEach { tile ->
                                         CommandGridTile(
                                             spec = tile,
                                             isLight = isLight,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f).fillMaxHeight(),
                                             onClick = tile.destination?.let { dest ->
                                                 {
                                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -342,30 +347,15 @@ internal fun PrincipalCommandCentre(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text("Priority signals", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            FilterChip(
+                            com.schooldb.mobile.ui.WorkspaceFilterChip(
                                 selected = priorityOnly,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     priorityOnly = !priorityOnly
                                 },
                                 label = {
-                                    Text(
-                                        if (priorityOnly) "Urgent only" else "All (${signals.size})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
+                                    Text(if (priorityOnly) "Urgent only" else "All (${signals.size})")
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AdminWebIndigo.copy(alpha = if (isLight) 0.12f else 0.24f),
-                                    selectedLabelColor = AdminWebIndigo,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = priorityOnly,
-                                    borderColor = AdminWebBorder,
-                                    selectedBorderColor = AdminWebIndigo,
-                                ),
                             )
                         }
                     }
@@ -405,16 +395,18 @@ internal fun PrincipalCommandCentre(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                val displayTone = if (!isLight && tone.luminance() < 0.35f) lerp(tone, Color.White, 0.42f) else tone
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = tone.copy(alpha = if (isLight) 0.11f else 0.22f),
+                                    color = lerp(MaterialTheme.colorScheme.surface, displayTone, if (isLight) 0.11f else 0.18f),
+                                    border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, displayTone, 0.26f)),
                                 ) {
                                     Text(
                                         if (signal.isNull("count")) "—" else signal.optInt("count").toString(),
                                         Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.Bold,
-                                        color = tone,
+                                        color = displayTone,
                                     )
                                 }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -428,7 +420,7 @@ internal fun PrincipalCommandCentre(
                                     )
                                 }
                                 if (destination != null) {
-                                    Icon(Lucide.ArrowRight, null, modifier = Modifier.size(16.dp), tint = AdminWebIndigo)
+                                    Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                                 }
                             }
                         }
@@ -476,15 +468,13 @@ internal fun PrincipalCommandCentre(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = AdminWebIndigo.copy(alpha = if (isLight) 0.10f else 0.22f),
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Lucide.MessageSquareText, null, modifier = Modifier.size(17.dp), tint = AdminWebIndigo)
-                                    }
-                                }
+                                com.schooldb.mobile.ui.PremiumIconBadge(
+                                    icon = Lucide.MessageSquareText,
+                                    accent = MaterialTheme.colorScheme.primary,
+                                    size = 38.dp,
+                                    iconSize = 18.dp,
+                                    cornerRadius = 11.dp,
+                                )
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         thread.optString("subject"),
@@ -499,7 +489,7 @@ internal fun PrincipalCommandCentre(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
-                                Icon(Lucide.ArrowRight, null, modifier = Modifier.size(15.dp), tint = AdminWebSlate)
+                                Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                             }
                         }
                     }
@@ -521,7 +511,8 @@ private fun CommandGridTile(
     onClick: (() -> Unit)?,
 ) {
     val active = spec.count > 0
-    val borderColor = if (active) spec.accent.copy(alpha = if (isLight) 0.25f else 0.36f)
+    val displayAccent = if (!isLight && spec.accent.luminance() < 0.35f) lerp(spec.accent, Color.White, 0.42f) else spec.accent
+    val borderColor = if (active) displayAccent.copy(alpha = if (isLight) 0.24f else 0.34f)
         else MaterialTheme.colorScheme.outlineVariant
     Surface(
         onClick = { onClick?.invoke() },
@@ -529,32 +520,17 @@ private fun CommandGridTile(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = if (isLight) 2.dp else 0.dp,
         border = BorderStroke(width = 1.dp, color = borderColor),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(
-                            spec.accent.copy(alpha = if (active) (if (isLight) 0.055f else 0.14f) else 0f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+            modifier = Modifier.fillMaxSize(),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(
-                                spec.accent.copy(alpha = if (active) 0.85f else 0.35f),
-                                spec.accent.copy(alpha = if (active) 0.28f else 0.12f),
-                            ),
-                        ),
-                    ),
+                    .height(2.5.dp)
+                    .background(if (active) displayAccent else MaterialTheme.colorScheme.outlineVariant),
             )
             Column(
                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
@@ -565,21 +541,19 @@ private fun CommandGridTile(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(9.dp),
-                        color = spec.accent.copy(alpha = if (isLight) 0.12f else 0.22f),
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(spec.icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = spec.accent)
-                        }
-                    }
+                    com.schooldb.mobile.ui.PremiumIconBadge(
+                        icon = spec.icon,
+                        accent = spec.accent,
+                        size = 34.dp,
+                        iconSize = 17.dp,
+                        cornerRadius = 10.dp,
+                    )
                     if (onClick != null) {
                         Icon(
-                            Lucide.ArrowRight,
+                            com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = if (active) spec.accent else AdminWebSlate.copy(alpha = 0.6f),
+                            modifier = Modifier.size(15.dp),
+                            tint = if (active) displayAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         )
                     }
                 }
@@ -587,7 +561,7 @@ private fun CommandGridTile(
                     text = spec.count.toString(),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (active) spec.accent else MaterialTheme.colorScheme.onSurface,
+                    color = if (active) displayAccent else MaterialTheme.colorScheme.onSurface,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
@@ -613,16 +587,18 @@ private fun CommandGridTile(
 
 @Composable
 private fun CommandPill(text: String, accent: Color, isLight: Boolean) {
+    val displayAccent = if (!isLight && accent.luminance() < 0.35f) lerp(accent, Color.White, 0.42f) else accent
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
+        color = lerp(MaterialTheme.colorScheme.surface, displayAccent, if (isLight) 0.11f else 0.18f),
+        border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, displayAccent, 0.26f)),
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = accent,
+            color = displayAccent,
         )
     }
 }

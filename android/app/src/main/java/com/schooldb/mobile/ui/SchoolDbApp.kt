@@ -831,7 +831,7 @@ private fun AuthPage(
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color(0xFF6366F1).copy(alpha = 0.75f), Color.Transparent),
+                                    listOf(Color.Transparent, Color(0xFF2345C8).copy(alpha = 0.78f), Color.Transparent),
                                 ),
                             ),
                     )

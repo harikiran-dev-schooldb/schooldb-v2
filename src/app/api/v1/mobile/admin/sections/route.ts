@@ -797,10 +797,16 @@ export async function GET(request: Request) {
             category: { select: { name: true } }, _count: { select: { copies: true } } } }),
       ]);
       return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE,
-        rows: books.map((book) => ({ id: book.id, title: book.title,
-          subtitle: `${book.author} · ${book.accessionNo}`,
-          detail: `${book._count.copies} ${book._count.copies === 1 ? "copy" : "copies"}${book.shelf ? ` · Shelf ${book.shelf}` : ""}`,
-          status: book.category?.name || "UNCATEGORIZED" })) });
+        rows: books.map((book) => {
+          const shelfLabel = book.shelf?.trim();
+          const formattedShelf = shelfLabel
+            ? /^shelf\b/i.test(shelfLabel) ? shelfLabel : `Shelf ${shelfLabel}`
+            : "";
+          return { id: book.id, title: book.title,
+            subtitle: `${book.author} · ${book.accessionNo}`,
+            detail: `${book._count.copies} ${book._count.copies === 1 ? "copy" : "copies"}${formattedShelf ? ` · ${formattedShelf}` : ""}`,
+            status: book.category?.name || "UNCATEGORIZED" };
+        }) });
     }
 
     if (section === "transport") {

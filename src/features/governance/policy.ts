@@ -1,4 +1,5 @@
 export const ADMISSION_APPROVAL = "ADMISSION_APPROVAL";
+export const ATTENDANCE_UNLOCK_APPROVAL = "ATTENDANCE_UNLOCK";
 export const GOVERNANCE_ADMIN_ROLES = ["SUPER_ADMIN", "SCHOOL_ADMIN"] as const;
 
 export function isGovernanceAdmin(role: string) {
@@ -16,6 +17,10 @@ export function canDecideApproval(input: {
 
 export function approvalPendingKey(entityId: string) {
   return ADMISSION_APPROVAL + ":" + entityId;
+}
+
+export function attendanceUnlockPendingKey(sessionId: string) {
+  return ATTENDANCE_UNLOCK_APPROVAL + ":" + sessionId;
 }
 
 export function approvalDueAt(now: Date, hours: number) {

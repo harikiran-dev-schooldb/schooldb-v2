@@ -57,14 +57,20 @@ internal fun WorkspaceCard(
 @Composable
 internal fun WorkspaceBadge(label: String, modifier: Modifier = Modifier, isError: Boolean = false) {
     val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = if (isError) colors.error.copy(alpha = 0.14f) else colors.primaryContainer,
-        contentColor = if (isError) colors.error else colors.onPrimaryContainer,
-        border = BorderStroke(1.dp, if (isError) colors.error.copy(alpha = 0.35f) else colors.primary.copy(alpha = 0.25f)),
+        color = if (isError) colors.errorContainer else colors.primaryContainer,
+        contentColor = if (isError) colors.onErrorContainer else colors.primary,
+        border = BorderStroke(1.dp, (if (isError) colors.error else colors.primary).copy(alpha = if (isLight) 0.16f else 0.30f)),
     ) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(
+            label,
+            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -99,8 +105,8 @@ internal fun WorkspaceMetric(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.24f else 0.36f)),
-        shadowElevation = if (isLight) 3.dp else 0.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.18f else 0.28f)),
+        shadowElevation = if (isLight) 2.dp else 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -108,16 +114,12 @@ internal fun WorkspaceMetric(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.5.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent, accent.copy(alpha = 0.6f)),
-                        ),
-                    ),
+                    .background(accent),
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Row(

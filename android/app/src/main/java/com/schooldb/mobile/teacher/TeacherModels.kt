@@ -98,17 +98,51 @@ data class StudentAttendance(
     val status: AttendanceStatus,
 )
 
+data class AttendanceUnlockRequest(
+    val id: String,
+    val sessionId: String,
+    val makerName: String,
+    val requestNote: String,
+    val status: String,
+    val createdAt: String,
+)
+
 data class AttendanceSheet(
     val sessionId: String,
     val title: String,
     val subtitle: String,
     val students: List<StudentAttendance>,
+    val locked: Boolean = false,
+    val unlockRequest: AttendanceUnlockRequest? = null,
+)
+
+data class AttendanceHistoryItem(
+    val sessionId: String,
+    val date: String,
+    val sessionType: String,
+    val classId: String,
+    val className: String,
+    val sectionId: String,
+    val sectionName: String,
+    val teacherName: String?,
+    val subjectName: String?,
+    val periodName: String?,
+    val totalStudents: Int,
+    val present: Int,
+    val absent: Int,
+    val late: Int,
+    val leave: Int,
+    val locked: Boolean,
 )
 
 data class TeacherUiState(
     val context: MobileContext? = null,
     val dashboard: TeacherDashboard? = null,
     val attendanceSheet: AttendanceSheet? = null,
+    val selectedAttendanceDate: String? = null,
+    val historyItems: List<AttendanceHistoryItem> = emptyList(),
+    val historyLoading: Boolean = false,
+    val historyError: String? = null,
     val loading: Boolean = true,
     val saving: Boolean = false,
     val message: String? = null,

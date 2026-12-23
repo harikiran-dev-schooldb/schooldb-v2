@@ -79,20 +79,29 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
+import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.BookOpenCheck
+import com.composables.icons.lucide.Boxes
+import com.composables.icons.lucide.BriefcaseBusiness
+import com.composables.icons.lucide.Bus
 import com.composables.icons.lucide.Cake
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.CircleAlert
+import com.composables.icons.lucide.ClipboardCheck
+import com.composables.icons.lucide.Library
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageSquareText
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SlidersHorizontal
+import com.composables.icons.lucide.UserRoundSearch
 import com.composables.icons.lucide.X
 import kotlin.math.abs
 import java.io.IOException
@@ -940,7 +949,8 @@ internal fun AdminSectionScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            if (section == "students") "${state.total} students" else "${state.total} records",
+                            if (section == "students") "${state.total} ${if (state.total == 1) "student" else "students"}"
+                            else "${state.total} ${if (state.total == 1) "record" else "records"}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1369,30 +1379,105 @@ internal fun AdminSectionScreen(
                             }
 
                             else -> {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        Text(row.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        if (openRecord != null) {
-                                            Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                    }
-                                    if (row.subtitle.isNotBlank()) Text(row.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (row.detail.isNotBlank()) {
-                                        Text(row.detail, style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    if (row.status.isNotBlank()) {
-                                        AdminBadge(
-                                            row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
-                                            isError = row.status in setOf("CANCELLED", "REJECTED", "ABSENT"),
+                                val (sectionIcon, defaultAccent) = when (section) {
+                                    "library" -> Lucide.Library to Color(0xFF2345C8)
+                                    "transport" -> Lucide.Bus to Color(0xFF0284C7)
+                                    "calendar" -> Lucide.Calendar to Color(0xFF2345C8)
+                                    "inventory" -> Lucide.Boxes to Color(0xFFD97706)
+                                    "visitors" -> Lucide.UserRoundSearch to Color(0xFF2345C8)
+                                    "health" -> Lucide.Activity to Color(0xFFE11D48)
+                                    "pickup" -> Lucide.Bus to Color(0xFF059669)
+                                    "maintenance" -> Lucide.CircleAlert to Color(0xFFD97706)
+                                    "queries" -> Lucide.MessageSquareText to Color(0xFF2345C8)
+                                    "staff" -> Lucide.BriefcaseBusiness to Color(0xFF2345C8)
+                                    "workflows" -> Lucide.ClipboardCheck to Color(0xFFD97706)
+                                    "attendance" -> Lucide.Calendar to Color(0xFF2345C8)
+                                    else -> Lucide.ClipboardCheck to Color(0xFF2345C8)
+                                }
+                                val upperStatus = row.status.uppercase().replace(' ', '_')
+                                val statusAccent = when (upperStatus) {
+                                    "ACTIVE", "APPROVED", "COMPLETED", "RESOLVED", "CLOSED", "PRESENT", "CHECKED_OUT", "VERIFIED", "IN_STOCK", "OK", "GOOD", "EXCELLENT", "RETURNED_TO_CLASS", "SUBMITTED", "MARKED" ->
+                                        if (isLightSurface) Color(0xFF059669) else Color(0xFF34D399)
+                                    "PENDING", "UNDER_REVIEW", "IN_PROGRESS", "SCHEDULED", "LOW_STOCK", "LOW", "REORDER", "LATE", "OPEN", "CHECKED_IN", "ON_HOLD" ->
+                                        if (isLightSurface) Color(0xFFD97706) else Color(0xFFFBBF24)
+                                    "CANCELLED", "REJECTED", "ABSENT", "OVERDUE", "URGENT", "HIGH", "OUT_OF_STOCK", "CRITICAL", "LOCKED" ->
+                                        if (isLightSurface) Color(0xFFDC2626) else Color(0xFFF87171)
+                                    else -> defaultAccent
+                                }
+                                val iconAccent = when {
+                                    upperStatus in setOf("CANCELLED", "REJECTED", "ABSENT", "OVERDUE", "URGENT", "CRITICAL", "OUT_OF_STOCK") ->
+                                        Color(0xFFDC2626)
+                                    upperStatus in setOf("LOW_STOCK", "LOW", "REORDER") ->
+                                        Color(0xFFD97706)
+                                    else -> defaultAccent
+                                }
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        com.schooldb.mobile.ui.PremiumIconBadge(
+                                            icon = sectionIcon,
+                                            accent = iconAccent,
+                                            size = 40.dp,
+                                            iconSize = 19.dp,
+                                            cornerRadius = 11.dp,
                                         )
+                                        Column(
+                                            Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    row.title,
+                                                    modifier = Modifier.weight(1f, fill = false),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                if (row.status.isNotBlank()) {
+                                                    SectionTagPill(
+                                                        text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                        accent = statusAccent,
+                                                        isLight = isLightSurface,
+                                                    )
+                                                }
+                                            }
+                                            if (row.subtitle.isNotBlank()) {
+                                                Text(
+                                                    row.subtitle,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            if (row.detail.isNotBlank()) {
+                                                Text(
+                                                    row.detail,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.88f),
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                        if (openRecord != null) {
+                                            Box(Modifier.padding(top = 10.dp)) {
+                                                Icon(
+                                                    com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                                )
+                                            }
+                                        }
                                     }
                                     if (section == "attendance") {
                                         Spacer(Modifier.height(14.dp))

@@ -11,6 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.TriangleAlert
+import com.schooldb.mobile.ui.SchoolDbConfirmDialog
+import com.schooldb.mobile.ui.SchoolDbDialogTone
+
 /** Protect both system back and the explicit toolbar action, including in-flight saves. */
 @Composable
 internal fun rememberFormBackAction(dirty: Boolean, saving: Boolean, onBack: () -> Unit): () -> Unit {
@@ -22,14 +27,17 @@ internal fun rememberFormBackAction(dirty: Boolean, saving: Boolean, onBack: () 
     }
     BackHandler(onBack = requestBack)
     if (confirming) {
-        SchoolDbPremiumDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text("Discard unsaved changes?") },
-            text = { Text("Your changes have not been saved.") },
-            confirmButton = {
-                TextButton(enabled = !saving, onClick = { confirming = false; onBack() }) { Text("Discard") }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Keep editing") } },
+        SchoolDbConfirmDialog(
+            eyebrow = "Unsaved changes",
+            title = "Discard unsaved changes?",
+            description = "Your changes have not been saved and will be lost if you leave.",
+            confirmLabel = "Discard",
+            dismissLabel = "Keep editing",
+            icon = Lucide.TriangleAlert,
+            tone = SchoolDbDialogTone.WARNING,
+            pending = saving,
+            onConfirm = { confirming = false; onBack() },
+            onDismiss = { confirming = false },
         )
     }
     return requestBack

@@ -43,9 +43,21 @@ type StudentAttendance = {
   remarks?: string;
 };
 
+export type AttendanceUnlockRequest = {
+  id: string;
+  sessionId: string;
+  label: string;
+  makerName: string;
+  requestNote: string;
+  status: string;
+  createdAt: string;
+  dueAt: string;
+};
+
 type AttendanceSessionResponse = {
   session: AttendanceSessionData;
   students: StudentAttendance[];
+  unlockRequest?: AttendanceUnlockRequest | null;
   permissions: {
     canUnlockAttendance: boolean;
   };

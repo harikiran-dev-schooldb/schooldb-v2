@@ -12,6 +12,9 @@ class TeacherRepository(
         private const val CONTEXT_CACHE_MILLIS = 60 * 1000L
     }
 
+    private fun JSONObject.optNullableString(key: String): String? =
+        if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
     suspend fun context(forceRefresh: Boolean = false): MobileContext {
         val data = api.get(
             "api/v1/mobile/context?access=v1",
@@ -23,10 +26,10 @@ class TeacherRepository(
         return MobileContext(
             userName = data.optString("userName", "SchoolDB user"),
             schoolName = data.optString("schoolName", "SchoolDB"),
-            schoolLogoUrl = data.optString("schoolLogoUrl").takeIf { it.isNotBlank() },
+            schoolLogoUrl = data.optNullableString("schoolLogoUrl"),
             schoolSlug = data.optString("schoolSlug"),
             role = data.optString("role", "UNKNOWN"),
-            imageUrl = data.optString("imageUrl").takeIf { it.isNotBlank() },
+            imageUrl = data.optNullableString("imageUrl"),
             canUnlockAttendance = data.optJSONObject("permissions")
                 ?.optBoolean("canUnlockAttendance") == true,
             teacherAccess = access?.toTeacherAccess() ?: TeacherAccess.legacyEnabled(),
@@ -72,7 +75,7 @@ class TeacherRepository(
                         sectionName = item.getString("sectionName"),
                         date = date,
                         sessionType = item.optString("attendanceSessionType", "DAILY"),
-                        attendanceSessionId = item.optString("attendanceSessionId").takeIf { it.isNotBlank() },
+                        attendanceSessionId = item.optNullableString("attendanceSessionId"),
                         attendanceCount = item.optInt("attendanceCount"),
                         attendanceLocked = item.optBoolean("attendanceLocked"),
                     ),
@@ -95,12 +98,12 @@ class TeacherRepository(
                                 admissionNo = item.optString("admissionNo"),
                                 fullName = item.optString("fullName", "Student"),
                                 rollNo = if (item.isNull("rollNo")) null else item.optInt("rollNo"),
-                                imageUrl = item.optString("imageUrl").takeIf { it.isNotBlank() },
+                                imageUrl = item.optNullableString("imageUrl"),
                                 status = item.optString("status", "ACTIVE"),
-                                mobileNumber = item.optString("mobileNumber").takeIf { it.isNotBlank() && it != "null" && !item.optBoolean("contactPrivacyPreview") },
+                                mobileNumber = if (item.optBoolean("contactPrivacyPreview")) null else item.optNullableString("mobileNumber"),
                                 contactPrivacyPreview = item.optBoolean("contactPrivacyPreview"),
-                                dateOfBirth = item.optString("dateOfBirth").takeIf { it.isNotBlank() },
-                                parentName = item.optString("parentName").takeIf { it.isNotBlank() },
+                                dateOfBirth = item.optNullableString("dateOfBirth"),
+                                parentName = item.optNullableString("parentName"),
                             ),
                         )
                     }
@@ -124,8 +127,8 @@ class TeacherRepository(
             schoolName = data.optString("schoolName", "SchoolDB"),
             date = date,
             day = data.getString("day"),
-            academicYearName = data.optString("academicYearName").takeIf { it.isNotBlank() },
-            attendanceMode = data.optString("attendanceMode").takeIf { it.isNotBlank() },
+            academicYearName = data.optNullableString("academicYearName"),
+            attendanceMode = data.optNullableString("attendanceMode"),
             teacherAccess = data.optJSONObject("teacherAccess")?.toTeacherAccess(),
             periods = periods,
             dailyTargets = dailyTargets,
@@ -145,9 +148,24 @@ class TeacherRepository(
         marksEntry = optBoolean("marksEntry"),
     )
 
-    suspend fun openAttendance(period: TeachingPeriod): AttendanceSheet {
-        val sessionId = period.attendanceSessionId ?: createSession(period)
+    suspend fun openSessionById(
+        sessionId: String,
+        title: String,
+        subtitle: String,
+        fallbackLocked: Boolean = false,
+    ): AttendanceSheet {
         val data = api.get("api/v1/attendance/session/$sessionId")
+        val locked = data.optJSONObject("session")?.optBoolean("locked", fallbackLocked) ?: fallbackLocked
+        val unlockRequest = data.optJSONObject("unlockRequest")?.takeIf { it.optString("id").isNotBlank() }?.let { req ->
+            AttendanceUnlockRequest(
+                id = req.getString("id"),
+                sessionId = req.optString("sessionId", sessionId),
+                makerName = req.optString("makerName", "Teacher"),
+                requestNote = req.optNullableString("requestNote").orEmpty(),
+                status = req.optString("status", "PENDING"),
+                createdAt = req.optNullableString("createdAt").orEmpty(),
+            )
+        }
         val studentsJson = data.getJSONArray("students")
         val students = buildList {
             repeat(studentsJson.length()) { index ->
@@ -167,42 +185,95 @@ class TeacherRepository(
         }
         return AttendanceSheet(
             sessionId = sessionId,
-            title = period.subjectName,
-            subtitle = "${period.className} · Section ${period.sectionName}",
+            title = title,
+            subtitle = subtitle,
             students = students,
+            locked = locked,
+            unlockRequest = unlockRequest,
+        )
+    }
+
+    suspend fun requestUnlock(sessionId: String, note: String): AttendanceUnlockRequest {
+        val data = api.post(
+            "api/v1/attendance/session/$sessionId/unlock-request",
+            JSONObject().put("note", note.trim()),
+        )
+        return AttendanceUnlockRequest(
+            id = data.getString("id"),
+            sessionId = data.optString("sessionId", sessionId),
+            makerName = data.optString("makerName", "Teacher"),
+            requestNote = data.optNullableString("requestNote").orEmpty(),
+            status = data.optString("status", "PENDING"),
+            createdAt = data.optNullableString("createdAt").orEmpty(),
+        )
+    }
+
+    suspend fun openAttendance(period: TeachingPeriod): AttendanceSheet {
+        val sessionId = period.attendanceSessionId ?: createSession(period)
+        return openSessionById(
+            sessionId = sessionId,
+            title = period.subjectName,
+            subtitle = "${period.className} · Section ${period.sectionName} · ${period.date}",
+            fallbackLocked = period.attendanceLocked,
         )
     }
 
     suspend fun openDailyAttendance(target: DailyAttendanceTarget): AttendanceSheet {
         val sessionId = target.attendanceSessionId ?: createDailySession(target)
-        val data = api.get("api/v1/attendance/session/$sessionId")
-        val studentsJson = data.getJSONArray("students")
-        val students = buildList {
-            repeat(studentsJson.length()) { index ->
-                val item = studentsJson.getJSONObject(index)
-                add(
-                    StudentAttendance(
-                        studentId = item.getString("studentId"),
-                        rollNo = item.optInt("rollNo"),
-                        admissionNo = item.optString("admissionNo"),
-                        fullName = item.getString("fullName"),
-                        status = runCatching {
-                            AttendanceStatus.valueOf(item.optString("status", "PRESENT"))
-                        }.getOrDefault(AttendanceStatus.PRESENT),
-                    ),
-                )
-            }
-        }
-        return AttendanceSheet(
+        return openSessionById(
             sessionId = sessionId,
             title = when (target.sessionType) {
                 "MORNING" -> "Morning attendance"
                 "AFTERNOON" -> "Afternoon attendance"
                 else -> "Daily attendance"
             },
-            subtitle = "${target.className} · Section ${target.sectionName}",
-            students = students,
+            subtitle = "${target.className} · Section ${target.sectionName} · ${target.date}",
+            fallbackLocked = target.attendanceLocked,
         )
+    }
+
+    suspend fun historyByDate(
+        date: String,
+        classTeacherScopes: Set<Pair<String, String>>,
+        teacherName: String,
+    ): List<AttendanceHistoryItem> {
+        val data = api.get("api/v1/attendance/history?date=$date&page=1&pageSize=100")
+        val rows = data.optJSONArray("data") ?: JSONArray()
+        return buildList {
+            repeat(rows.length()) { index ->
+                val item = rows.getJSONObject(index)
+                val classId = item.getString("classId")
+                val sectionId = item.getString("sectionId")
+                val sessionType = item.optString("sessionType", "DAILY")
+                val rowTeacher = item.optNullableString("teacherName")
+                val allowed = if (sessionType == "PERIOD") {
+                    rowTeacher != null && rowTeacher.equals(teacherName, ignoreCase = true)
+                } else {
+                    (classId to sectionId) in classTeacherScopes
+                }
+                if (!allowed) return@repeat
+                add(
+                    AttendanceHistoryItem(
+                        sessionId = item.getString("id"),
+                        date = item.optString("attendanceDate").take(10).ifBlank { date },
+                        sessionType = sessionType,
+                        classId = classId,
+                        className = item.optString("className"),
+                        sectionId = sectionId,
+                        sectionName = item.optString("sectionName"),
+                        teacherName = rowTeacher,
+                        subjectName = item.optNullableString("subjectName"),
+                        periodName = item.optNullableString("periodName"),
+                        totalStudents = item.optInt("totalStudents"),
+                        present = item.optInt("present"),
+                        absent = item.optInt("absent"),
+                        late = item.optInt("late"),
+                        leave = item.optInt("leave"),
+                        locked = item.optBoolean("completed"),
+                    ),
+                )
+            }
+        }
     }
 
     suspend fun saveAttendance(sheet: AttendanceSheet, finalize: Boolean = false): Boolean {
@@ -265,7 +336,7 @@ class TeacherRepository(
         className = getString("className"),
         sectionName = getString("sectionName"),
         date = getString("date"),
-        attendanceSessionId = optString("attendanceSessionId").takeIf { it.isNotBlank() },
+        attendanceSessionId = optNullableString("attendanceSessionId"),
         attendanceCount = optInt("attendanceCount"),
         attendanceLocked = optBoolean("attendanceLocked"),
     )

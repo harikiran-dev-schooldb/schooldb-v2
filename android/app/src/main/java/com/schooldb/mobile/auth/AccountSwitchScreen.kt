@@ -163,16 +163,14 @@ fun AccountSwitchScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Surface(
-                                modifier = Modifier.size(46.dp),
-                                shape = CircleShape,
-                                color = roleTint.copy(alpha = 0.14f),
-                                contentColor = roleTint,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(roleIcon, contentDescription = null, modifier = Modifier.size(21.dp))
-                                }
-                            }
+                            com.schooldb.mobile.ui.PremiumIconBadge(
+                                icon = roleIcon,
+                                accent = roleTint,
+                                size = 44.dp,
+                                iconSize = 20.dp,
+                                cornerRadius = 12.dp,
+                                filled = account.current,
+                            )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +204,7 @@ fun AccountSwitchScreen(
                                     color = roleTint,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                if (account.detail.isNotBlank()) {
+                                if (account.detail.isNotBlank() && !account.detail.equals(roleLabel, ignoreCase = true)) {
                                     Text(
                                         account.detail,
                                         style = MaterialTheme.typography.bodySmall,

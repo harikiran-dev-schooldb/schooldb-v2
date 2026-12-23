@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -86,6 +87,7 @@ internal fun AdminHomeTab(
     val primaryAccent = MaterialTheme.colorScheme.primary
     val errorAccent = MaterialTheme.colorScheme.error
     val warningAccent = Color(0xFFD97706)
+    val emeraldAccent = Color(0xFF059669)
     val actions = buildList {
         val activeTickets = dashboard.openTickets + dashboard.inProgressTickets
         if (allowed("queries") && activeTickets > 0) {
@@ -199,8 +201,8 @@ internal fun AdminHomeTab(
                                 },
                                 icon = Lucide.CalendarCheck,
                                 accent = when {
-                                    pct == null -> primaryAccent
-                                    pct >= 85.0 -> Color(0xFF047857)
+                                    pct == null -> warningAccent
+                                    pct >= 85.0 -> emeraldAccent
                                     else -> warningAccent
                                 },
                                 mutedValue = pct == null,
@@ -216,7 +218,7 @@ internal fun AdminHomeTab(
                                 value = dashboard.collections?.let { formatMoney(it.thisMonth) } ?: "—",
                                 detail = dashboard.collections?.let { "${dashboardNumber(it.paymentCount)} payments" },
                                 icon = Lucide.BadgeIndianRupee,
-                                accent = Color(0xFF047857),
+                                accent = emeraldAccent,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { onSection("fees") },
                             )
@@ -257,6 +259,8 @@ internal fun AdminHomeTab(
                     LinearProgressIndicator(
                         progress = { (attendance.percentage / 100).toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primaryContainer,
                     )
                     Text(attendance.countingRule, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -364,20 +368,27 @@ private fun DashboardPanel(
     badge: Int? = null,
     content: @Composable () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     AdminCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.padding(vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (badge != null) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primaryContainer,
+                ) {
                     Text(badge.toString(), Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary)
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary)
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (action != null) TextButton(onClick = open) { Text(action) }
+            if (action != null) TextButton(onClick = open) {
+                Text(action, color = colors.primary, fontWeight = FontWeight.SemiBold)
+            }
         }
         content()
     }
@@ -406,13 +417,13 @@ private fun DashboardValue(
                     .background(accent),
             )
             Column(
-                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 13.dp, vertical = 11.dp),
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 13.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (icon != null) {
                         PremiumIconBadge(
@@ -433,11 +444,11 @@ private fun DashboardValue(
                         modifier = Modifier.weight(1f),
                     )
                     if (onClick != null) {
-                        Icon(SchoolDbNavIcons.ChevronRight, null, Modifier.size(15.dp), tint = accent.copy(alpha = 0.78f))
+                        Icon(SchoolDbNavIcons.ChevronRight, null, Modifier.size(15.dp), tint = accent.copy(alpha = 0.85f))
                     }
                 }
                 Column(
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
@@ -475,7 +486,7 @@ private fun DashboardValue(
             shape = MaterialTheme.shapes.large,
             color = colors.surface,
             shadowElevation = if (isLight) 2.dp else 0.dp,
-            border = BorderStroke(1.dp, colors.outlineVariant),
+            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.18f else 0.28f)),
         ) { content() }
     } else {
         Surface(
@@ -483,7 +494,7 @@ private fun DashboardValue(
             shape = MaterialTheme.shapes.large,
             color = colors.surface,
             shadowElevation = if (isLight) 2.dp else 0.dp,
-            border = BorderStroke(1.dp, colors.outlineVariant),
+            border = BorderStroke(1.dp, accent.copy(alpha = if (isLight) 0.18f else 0.28f)),
         ) { content() }
     }
 }

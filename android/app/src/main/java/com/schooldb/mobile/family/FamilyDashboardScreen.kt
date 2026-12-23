@@ -1399,7 +1399,7 @@ private fun AcademicWorkspaceTab(
                                     }
                                 }
                             }
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                         }
                     }
                 }
@@ -2262,16 +2262,18 @@ private fun StudentMoreGridTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.11f)) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-                    }
-                }
+                com.schooldb.mobile.ui.PremiumIconBadge(
+                    icon = icon,
+                    accent = accent,
+                    size = 36.dp,
+                    iconSize = 19.dp,
+                    cornerRadius = 10.dp,
+                )
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
+                    com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight,
                     contentDescription = null,
                     tint = colors.onSurfaceVariant.copy(alpha = 0.65f),
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2299,16 +2301,24 @@ private fun StudentMoreGroupRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(36.dp).background(accent.copy(alpha = 0.11f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-        }
+        com.schooldb.mobile.ui.PremiumIconBadge(
+            icon = icon,
+            accent = accent,
+            size = 36.dp,
+            iconSize = 19.dp,
+            cornerRadius = 10.dp,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, color = titleColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (badge != null) {
             val pillTint = if (badgeError) FamilyRed else accent
-            Surface(shape = CircleShape, color = pillTint.copy(alpha = 0.12f)) {
+            Surface(
+                shape = CircleShape,
+                color = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, pillTint, 0.12f),
+                border = BorderStroke(1.dp, androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, pillTint, 0.24f)),
+            ) {
                 Text(
                     text = badge,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -2318,7 +2328,7 @@ private fun StudentMoreGroupRow(
                 )
             }
         }
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(15.dp))
+        Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
     }
 }
 

@@ -76,14 +76,16 @@ class TeacherViewModel(
         if (_uiState.value.context?.teacherAccess?.attendance != true) {
             return showMessage("Attendance access is disabled for this teacher account.")
         }
-        if (period.attendanceLocked) return showMessage("This attendance session is locked.")
+        if (period.attendanceLocked && period.attendanceSessionId == null) {
+            return showMessage("This attendance session is locked.")
+        }
         _uiState.value = _uiState.value.copy(loading = true, message = null)
         viewModelScope.launch {
             try {
                 val sheet = withContext(Dispatchers.IO) { repository.openAttendance(period) }
                 _uiState.value = _uiState.value.copy(attendanceSheet = sheet, loading = false)
             } catch (error: Exception) {
-                fail(error)
+                showMessage(errorMessage(error))
             }
         }
     }
@@ -92,20 +94,95 @@ class TeacherViewModel(
         if (_uiState.value.context?.teacherAccess?.attendance != true) {
             return showMessage("Attendance access is disabled for this teacher account.")
         }
-        if (target.attendanceLocked) return showMessage("This attendance session is locked.")
+        if (target.attendanceLocked && target.attendanceSessionId == null) {
+            return showMessage("This attendance session is locked.")
+        }
         _uiState.value = _uiState.value.copy(loading = true, message = null, error = null)
         viewModelScope.launch {
             try {
                 val sheet = withContext(Dispatchers.IO) { repository.openDailyAttendance(target) }
                 _uiState.value = _uiState.value.copy(attendanceSheet = sheet, loading = false)
             } catch (error: Exception) {
-                fail(error)
+                showMessage(errorMessage(error))
+            }
+        }
+    }
+
+    fun selectAttendanceDate(date: String) {
+        val dashboard = _uiState.value.dashboard ?: return
+        if (date == dashboard.date) {
+            _uiState.value = _uiState.value.copy(
+                selectedAttendanceDate = null,
+                historyItems = emptyList(),
+                historyLoading = false,
+                historyError = null,
+            )
+            return
+        }
+        _uiState.value = _uiState.value.copy(
+            selectedAttendanceDate = date,
+            historyLoading = true,
+            historyError = null,
+        )
+        viewModelScope.launch {
+            try {
+                val classTeacherScopes = dashboard.dailyTargets
+                    .map { it.classId to it.sectionId }
+                    .toSet()
+                val items = withContext(Dispatchers.IO) {
+                    repository.historyByDate(
+                        date = date,
+                        classTeacherScopes = classTeacherScopes,
+                        teacherName = dashboard.teacherName,
+                    )
+                }
+                _uiState.value = _uiState.value.copy(
+                    historyItems = items,
+                    historyLoading = false,
+                    historyError = null,
+                )
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    historyItems = emptyList(),
+                    historyLoading = false,
+                    historyError = errorMessage(error),
+                )
+            }
+        }
+    }
+
+    fun openHistorySession(item: AttendanceHistoryItem) {
+        if (_uiState.value.context?.teacherAccess?.attendance != true) {
+            return showMessage("Attendance access is disabled for this teacher account.")
+        }
+        val title = when (item.sessionType) {
+            "PERIOD" -> item.subjectName ?: item.periodName ?: "Period attendance"
+            "MORNING" -> "Morning attendance"
+            "AFTERNOON" -> "Afternoon attendance"
+            else -> "Daily attendance"
+        }
+        val subtitle = "${item.className} · Section ${item.sectionName} · ${item.date}"
+        _uiState.value = _uiState.value.copy(loading = true, message = null)
+        viewModelScope.launch {
+            try {
+                val sheet = withContext(Dispatchers.IO) {
+                    repository.openSessionById(
+                        sessionId = item.sessionId,
+                        title = title,
+                        subtitle = subtitle,
+                        fallbackLocked = item.locked,
+                    )
+                }
+                _uiState.value = _uiState.value.copy(attendanceSheet = sheet, loading = false)
+            } catch (error: Exception) {
+                showMessage(errorMessage(error))
             }
         }
     }
 
     fun setStatus(studentId: String, status: AttendanceStatus) {
         val sheet = _uiState.value.attendanceSheet ?: return
+        if (sheet.locked) return
         _uiState.value = _uiState.value.copy(
             attendanceSheet = sheet.copy(
                 students = sheet.students.map { student ->
@@ -138,7 +215,7 @@ class TeacherViewModel(
                     )
                 }
             } catch (error: Exception) {
-                fail(error)
+                showMessage(errorMessage(error))
             }
         }
     }
@@ -166,7 +243,30 @@ class TeacherViewModel(
                     )
                 }
             } catch (error: Exception) {
-                fail(error)
+                showMessage(errorMessage(error))
+            }
+        }
+    }
+
+    fun requestUnlock(note: String) {
+        val sheet = _uiState.value.attendanceSheet ?: return
+        val clean = note.trim()
+        if (clean.length < 5) {
+            return showMessage("Please enter a short reason (at least 5 characters).")
+        }
+        _uiState.value = _uiState.value.copy(saving = true, message = null)
+        viewModelScope.launch {
+            try {
+                val request = withContext(Dispatchers.IO) {
+                    repository.requestUnlock(sheet.sessionId, clean)
+                }
+                _uiState.value = _uiState.value.copy(
+                    attendanceSheet = sheet.copy(unlockRequest = request),
+                    saving = false,
+                    message = "Approval request sent to the Principal.",
+                )
+            } catch (error: Exception) {
+                showMessage(errorMessage(error))
             }
         }
     }
@@ -188,13 +288,14 @@ class TeacherViewModel(
         _uiState.value = _uiState.value.copy(message = null)
     }
 
+    private fun errorMessage(error: Exception): String = when (error) {
+        is ApiException -> error.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
+        is IOException -> "Cannot reach SchoolDB. Check the server and your connection."
+        else -> "Something went wrong. Please try again."
+    }
+
     private fun fail(error: Exception) {
-        val message = when (error) {
-            is ApiException -> error.message
-            is IOException -> "Cannot reach SchoolDB. Check the server and your connection."
-            else -> "Something went wrong. Please try again."
-        }
-        _uiState.value = _uiState.value.copy(loading = false, saving = false, error = message)
+        _uiState.value = _uiState.value.copy(loading = false, saving = false, error = errorMessage(error))
     }
 
     private fun showMessage(message: String) {

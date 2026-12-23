@@ -390,7 +390,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
     val scope = rememberCoroutineScope()
     var openingDocument by remember(studentId) { mutableStateOf(false) }
     LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 32.dp),
+        Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

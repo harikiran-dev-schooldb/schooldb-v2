@@ -29,11 +29,11 @@ class HomeworkRepository(
                 add(
                     HomeworkItem(
                         id = item.getString("id"),
-                        allocationId = item.optString("allocationId").takeIf { it.isNotBlank() },
+                        allocationId = if (item.isNull("allocationId")) null else item.optString("allocationId").takeIf { it.isNotBlank() },
                         title = item.getString("title"),
-                        description = item.optString("description"),
+                        description = if (item.isNull("description")) "" else item.optString("description"),
                         assignedDate = item.getString("assignedDate").take(10),
-                        dueDate = item.optString("dueDate").takeIf { it.isNotBlank() }?.take(10),
+                        dueDate = if (item.isNull("dueDate")) null else item.optString("dueDate").takeIf { it.isNotBlank() }?.take(10),
                         active = item.optBoolean("active"),
                         className = item.getJSONObject("class").getString("name"),
                         sectionName = item.optJSONObject("section")?.optString("name").orEmpty(),

@@ -3,6 +3,7 @@ import { requireTeacherAttendanceSession, requireTeacherFeatureAccess } from "@/
 import { ApiResponse } from "@/lib/response";
 
 import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { getPendingAttendanceUnlockRequest } from "@/features/attendance/services/attendance-unlock-requests";
 import { canUnlockAttendance } from "@/features/attendance/policy";
 
 type Props = {
@@ -20,14 +21,14 @@ export async function GET(
     const tenant = await requireTeacherAttendanceSession(id);
     if (tenant.role === "TEACHER") await requireTeacherFeatureAccess("ATTENDANCE");
 
-    const result =
-      await attendanceService.getSession(
-        tenant.schoolId,
-        id
-      );
+    const [result, unlockRequest] = await Promise.all([
+      attendanceService.getSession(tenant.schoolId, id),
+      getPendingAttendanceUnlockRequest(tenant.schoolId, id),
+    ]);
 
     return ApiResponse.success({
       ...result,
+      unlockRequest,
       permissions: {
         canUnlockAttendance: canUnlockAttendance(
           tenant.role,

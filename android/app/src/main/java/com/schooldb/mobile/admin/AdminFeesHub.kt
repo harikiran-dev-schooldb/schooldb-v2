@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -118,13 +119,13 @@ private fun formatReceiptDate(iso: String): String = runCatching {
     LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("dd MMM"))
 }.getOrDefault(iso.take(10))
 
-private fun paymentModeAccent(mode: String): Color = when (mode.uppercase()) {
-    "UPI", "ONLINE" -> Color(0xFF4F46E5) // Indigo
-    "CASH" -> Color(0xFF059669) // Emerald
-    "BANK_TRANSFER" -> Color(0xFF0284C7) // Sky
-    "CARD" -> Color(0xFF7C3AED) // Violet
-    "CHEQUE", "DD" -> Color(0xFFD97706) // Amber
-    else -> Color(0xFF64748B) // Slate
+private fun paymentModeAccent(mode: String, isLight: Boolean = true): Color = when (mode.uppercase()) {
+    "UPI", "ONLINE" -> if (isLight) Color(0xFF4F46E5) else Color(0xFF818CF8)
+    "CASH" -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+    "BANK_TRANSFER" -> if (isLight) Color(0xFF0284C7) else Color(0xFF38BDF8)
+    "CARD" -> if (isLight) Color(0xFF7C3AED) else Color(0xFFA78BFA)
+    "CHEQUE", "DD" -> if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    else -> Color(0xFF64748B)
 }
 
 /** Finance hub combining live collection KPIs, overdue ageing, payment mode split and recent receipts. */
@@ -327,12 +328,13 @@ internal fun AdminFeesHub(
                             )
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = primary.copy(alpha = if (isLight) 0.12f else 0.24f),
+                                color = lerp(MaterialTheme.colorScheme.surface, primary, if (isLight) 0.11f else 0.22f),
+                                border = BorderStroke(1.dp, lerp(MaterialTheme.colorScheme.surface, primary, 0.24f)),
                             ) {
                                 Text(
                                     "${formatPercent(efficiency)} collected",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
                                     color = primary,
                                 )
@@ -405,7 +407,7 @@ internal fun AdminFeesHub(
                                     formatFeeWhole(outstanding),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFD97706),
+                                    color = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24),
                                 )
                             }
                             if (payload != null) {
@@ -483,14 +485,15 @@ internal fun AdminFeesHub(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Lucide.CircleAlert, null, Modifier.size(15.dp), tint = Color(0xFFDC2626))
+                                    val alertColor = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
+                                    Icon(Lucide.CircleAlert, null, Modifier.size(15.dp), tint = alertColor)
                                     Text("Overdue ageing", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 }
                                 Text(
                                     "${fees.totalOverdueCount} overdue · ${formatFeeCompact(fees.totalOverdueAmount)}",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFFDC2626),
+                                    color = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171),
                                 )
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -533,14 +536,14 @@ internal fun AdminFeesHub(
                                         Modifier
                                             .weight(w)
                                             .fillMaxHeight()
-                                            .background(paymentModeAccent(item.mode)),
+                                            .background(paymentModeAccent(item.mode, isLight)),
                                     )
                                 }
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 fees.paymentModes.forEach { item ->
-                                    val color = paymentModeAccent(item.mode)
+                                    val color = paymentModeAccent(item.mode, isLight)
                                     Row(
                                         Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -639,15 +642,13 @@ internal fun AdminFeesHub(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Surface(
-                                modifier = Modifier.size(36.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = modeColor.copy(alpha = if (isLight) 0.11f else 0.22f),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Lucide.WalletCards, null, Modifier.size(16.dp), tint = modeColor)
-                                }
-                            }
+                            com.schooldb.mobile.ui.PremiumIconBadge(
+                                icon = Lucide.WalletCards,
+                                accent = modeColor,
+                                size = 36.dp,
+                                iconSize = 16.dp,
+                                cornerRadius = 10.dp,
+                            )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     receipt.studentName,
@@ -753,13 +754,15 @@ private fun AgeingBucketTile(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
     val hasAmount = bucket.amount > 0.0 || bucket.count > 0
+    val displayAccent = if (!isLight && accent.luminance() < 0.35f) lerp(accent, Color.White, 0.42f) else accent
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        color = if (hasAmount) accent.copy(alpha = if (isLight) 0.09f else 0.20f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, if (hasAmount) accent.copy(alpha = 0.25f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        color = if (hasAmount) lerp(colors.surface, displayAccent, if (isLight) 0.09f else 0.18f) else colors.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, if (hasAmount) lerp(colors.surface, displayAccent, 0.28f) else colors.outlineVariant.copy(alpha = 0.5f)),
     ) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
@@ -770,7 +773,7 @@ private fun AgeingBucketTile(
                 label,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (hasAmount) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (hasAmount) displayAccent else colors.onSurfaceVariant,
             )
             Text(
                 if (hasAmount) formatFeeCompact(bucket.amount) else "₹0",
@@ -806,15 +809,13 @@ private fun FeeActionRowWithPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
-            modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = accent)
-            }
-        }
+        com.schooldb.mobile.ui.PremiumIconBadge(
+            icon = icon,
+            accent = accent,
+            size = 40.dp,
+            iconSize = 19.dp,
+            cornerRadius = 11.dp,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

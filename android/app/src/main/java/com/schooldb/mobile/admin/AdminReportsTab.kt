@@ -114,11 +114,15 @@ internal fun AdminReportsTab(
     } else 0.0
 
     val attendanceAccent = when {
-        report.attendancePercentage >= 90.0 -> Color(0xFF059669)
-        report.attendancePercentage >= 75.0 -> Color(0xFFD97706)
-        else -> Color(0xFFDC2626)
+        report.attendancePercentage >= 85.0 -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+        report.attendancePercentage >= 75.0 -> if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+        else -> if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
     }
-    val passAccent = if (report.passRate >= 85.0) Color(0xFF059669) else Color(0xFFD97706)
+    val passAccent = if (report.passRate >= 85.0) {
+        if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+    } else {
+        if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+    }
 
     // Partition decisionMetrics so domain tabs (Fees, Academics, Operations) can also surface relevant insights
     val financeSignals = remember(report.decisionMetrics) {
@@ -189,26 +193,16 @@ internal fun AdminReportsTab(
             ) {
                 listOf("Overview", "Attendance", "Fees", "Academics", "Operations").forEach { label ->
                     val selected = reportSection == label
-                    val primary = MaterialTheme.colorScheme.primary
-                    Surface(
+                    com.schooldb.mobile.ui.WorkspaceFilterChip(
+                        selected = selected,
                         onClick = {
                             if (!selected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 reportSection = label
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) primary.copy(alpha = if (isLight) 0.12f else 0.24f) else MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, if (selected) primary else MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Text(
-                            label,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+                        label = { Text(label) },
+                    )
                 }
             }
         }

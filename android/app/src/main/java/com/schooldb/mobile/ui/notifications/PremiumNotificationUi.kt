@@ -124,12 +124,13 @@ fun PremiumNotificationCard(
 ) {
     val style = categoryStyle(item.category)
     val dark = MaterialTheme.colorScheme.background.red < .2f
-    val accent = if (dark) style.dark else style.light
+    val colors = MaterialTheme.colorScheme
     val urgent = item.priority == "URGENT"
+    val accent = if (dark) style.dark else style.light
     val container = when {
-        urgent && !item.read -> MaterialTheme.colorScheme.error.copy(alpha = if (dark) .13f else .07f)
-        !item.read -> MaterialTheme.colorScheme.primary.copy(alpha = if (dark) .13f else .065f)
-        else -> MaterialTheme.colorScheme.surface
+        urgent && !item.read -> colors.error.copy(alpha = if (dark) .13f else .06f)
+        !item.read -> androidx.compose.ui.graphics.lerp(colors.surface, colors.primary, if (dark) .10f else .045f)
+        else -> colors.surface
     }
 
     Surface(
@@ -140,31 +141,25 @@ fun PremiumNotificationCard(
         border = BorderStroke(
             1.dp,
             when {
-                urgent && !item.read -> MaterialTheme.colorScheme.error.copy(alpha = .28f)
-                !item.read -> MaterialTheme.colorScheme.primary.copy(alpha = .24f)
-                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f)
+                urgent && !item.read -> colors.error.copy(alpha = .28f)
+                !item.read -> colors.primary.copy(alpha = .24f)
+                else -> colors.outlineVariant.copy(alpha = .78f)
             },
         ),
-        tonalElevation = if (item.read) 0.dp else 1.dp,
+        tonalElevation = 0.dp,
     ) {
         Box {
-            if (!item.read) {
-                Box(
-                    Modifier.matchParentSize().clip(MaterialTheme.shapes.large).background(
-                        Brush.linearGradient(listOf(accent.copy(alpha = .08f), Color.Transparent)),
-                    ),
-                )
-            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(13.dp),
             ) {
-                Box(
-                    Modifier.size(42.dp).background(accent.copy(alpha = if (dark) .16f else .10f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(style.icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
-                }
+                com.schooldb.mobile.ui.PremiumIconBadge(
+                    icon = style.icon,
+                    accent = accent,
+                    size = 40.dp,
+                    iconSize = 19.dp,
+                    cornerRadius = 11.dp,
+                )
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -179,7 +174,7 @@ fun PremiumNotificationCard(
                         )
                         if (!item.read) {
                             Spacer(Modifier.width(9.dp))
-                            Box(Modifier.size(8.dp).background(if (urgent) MaterialTheme.colorScheme.error else accent, CircleShape))
+                            Box(Modifier.size(8.dp).background(if (urgent) colors.error else accent, CircleShape))
                         }
                     }
                     Spacer(Modifier.height(5.dp))
@@ -202,7 +197,7 @@ fun PremiumNotificationCard(
                         )
                         Text("  •  ${notificationTime(item.publishedAt)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         if (urgent) {
-                            Text("  •  URGENT", color = MaterialTheme.colorScheme.error, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("  •  URGENT", color = colors.error, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (expanded && item.target.isNotBlank()) {

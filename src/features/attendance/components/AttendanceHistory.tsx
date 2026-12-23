@@ -34,6 +34,7 @@ import {
 import { refreshTable } from "@/lib/table-event";
 
 import { useAttendanceHistory } from "../hooks/useAttendanceHistory";
+import { AttendanceUnlockRequestsPanel } from "./AttendanceUnlockRequestsPanel";
 
 type Props = {
   schoolSlug: string;
@@ -230,6 +231,8 @@ export function AttendanceHistory({ schoolSlug }: Props) {
             </div>
           </div>
         </div>
+
+        <AttendanceUnlockRequestsPanel onOpenSession={openSession} />
 
         {/* Filters */}
         <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">

@@ -119,16 +119,13 @@ internal fun AdminGlobalSearchDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                }
+                com.schooldb.mobile.ui.PremiumIconBadge(
+                    icon = Lucide.Search,
+                    accent = MaterialTheme.colorScheme.primary,
+                    size = 40.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = 12.dp,
+                )
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Spotlight Search",

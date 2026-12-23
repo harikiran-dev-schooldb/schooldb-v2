@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun SchoolDbRoleHeader(
@@ -41,16 +41,13 @@ fun SchoolDbRoleHeader(
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
     val headerBrush = Brush.horizontalGradient(
-        colors = if (isLight) {
-            listOf(Color(0xFFEAF0FF), colors.surface)
-        } else {
-            listOf(colors.surfaceContainerHigh, colors.surface)
-        },
+        if (isLight) listOf(Color(0xFFEEF2FF), colors.surface)
+        else listOf(colors.surfaceContainerHigh, colors.surface),
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surface,
-        shadowElevation = 2.dp,
+        shadowElevation = if (isLight) 2.dp else 0.dp,
     ) {
         Column(Modifier.background(headerBrush)) {
             Row(
@@ -63,12 +60,9 @@ fun SchoolDbRoleHeader(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = colors.surface,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(
-                        1.dp,
-                        colors.primary.copy(alpha = if (isLight) 0.30f else 0.42f),
-                    ),
+                    color = if (isLight) colors.surface else Color(0xFFF8FAFC),
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, if (isLight) colors.primary.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f)),
                 ) {
                     Box(
                         modifier = Modifier.size(40.dp).padding(4.dp),
@@ -83,7 +77,7 @@ fun SchoolDbRoleHeader(
                 ) {
                     Text(
                         text = schoolName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
                         fontWeight = FontWeight.Bold,
                         color = colors.primary,
                         maxLines = 1,
@@ -104,7 +98,7 @@ fun SchoolDbRoleHeader(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp)
+                    .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
                             if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))

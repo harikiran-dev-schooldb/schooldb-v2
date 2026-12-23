@@ -92,6 +92,8 @@ export function MarkAttendance({ sessionId }: Props) {
   const [editing, setEditing] = useState(false);
 
   const [lockConfirmOpen, setLockConfirmOpen] = useState(false);
+  const [requestUnlockOpen, setRequestUnlockOpen] = useState(false);
+  const [unlockNote, setUnlockNote] = useState("");
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -450,6 +452,71 @@ export function MarkAttendance({ sessionId }: Props) {
       await reload();
     } catch {
       toast.error("Unable to unlock attendance.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function submitUnlockRequest() {
+    if (!data?.session?.id) return;
+    const note = unlockNote.trim();
+    if (note.length < 5) {
+      toast.error("Please enter a short reason (at least 5 characters).");
+      return;
+    }
+    try {
+      setSaving(true);
+      const response = await fetch(
+        `/api/v1/attendance/session/${data.session.id}/unlock-request`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        toast.error(result.message || "Unable to submit unlock request.");
+        return;
+      }
+      toast.success("Approval request sent to the Principal.");
+      setUnlockNote("");
+      setRequestUnlockOpen(false);
+      await reload();
+    } catch {
+      toast.error("Unable to submit unlock request.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function decideUnlockRequest(decision: "APPROVED" | "REJECTED") {
+    const requestId = data?.unlockRequest?.id;
+    if (!requestId) return;
+    try {
+      setSaving(true);
+      const response = await fetch(
+        `/api/v1/attendance/unlock-requests/${requestId}/decide`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision }),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        toast.error(result.message || "Unable to record decision.");
+        return;
+      }
+      toast.success(
+        decision === "APPROVED"
+          ? "Request approved and attendance unlocked."
+          : "Unlock request rejected.",
+      );
+      refreshTable("attendance");
+      await reload();
+    } catch {
+      toast.error("Unable to record decision.");
     } finally {
       setSaving(false);
     }
@@ -988,35 +1055,111 @@ export function MarkAttendance({ sessionId }: Props) {
 
       {data.session.locked && (
         <Card className="rounded-2xl border-border/60 bg-card shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400">
-                <LockKeyhole className="size-5" />
+          <CardContent className="flex flex-col gap-3 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                  <LockKeyhole className="size-5" />
+                </div>
+
+                <div>
+                  <p className="text-sm font-semibold">Attendance Locked</p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {data.unlockRequest
+                      ? `Pending Principal approval · requested by ${data.unlockRequest.makerName}`
+                      : "Changes require Principal or Super Admin approval."}
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <p className="text-sm font-semibold">Attendance Locked</p>
-
-                <p className="text-xs text-muted-foreground">
-                  Only a Super Admin or Principal can unlock this session.
-                </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {data.permissions.canUnlockAttendance ? (
+                  data.unlockRequest ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void decideUnlockRequest("REJECTED")}
+                        disabled={saving}
+                      >
+                        Reject
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => void decideUnlockRequest("APPROVED")}
+                        disabled={saving}
+                        className="gap-2"
+                      >
+                        {saving ? <Loader2 className="size-4 animate-spin" /> : <LockOpen className="size-4" />}
+                        Approve &amp; unlock
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void unlockAttendance()}
+                      disabled={saving}
+                      className="gap-2"
+                    >
+                      {saving ? <Loader2 className="size-4 animate-spin" /> : <LockOpen className="size-4" />}
+                      {saving ? "Unlocking..." : "Unlock for correction"}
+                    </Button>
+                  )
+                ) : data.unlockRequest ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
+                    <Clock3 className="size-3.5" />
+                    Pending approval
+                  </span>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => setRequestUnlockOpen(true)}
+                    disabled={saving}
+                    className="gap-2"
+                  >
+                    <LockOpen className="size-4" />
+                    Request approval
+                  </Button>
+                )}
               </div>
             </div>
-            {data.permissions.canUnlockAttendance && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void unlockAttendance()}
-                disabled={saving}
-                className="gap-2"
-              >
-                {saving ? <Loader2 className="size-4 animate-spin" /> : <LockOpen className="size-4" />}
-                {saving ? "Unlocking..." : "Unlock for correction"}
-              </Button>
+            {data.unlockRequest?.requestNote && (
+              <div className="rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground">
+                <span className="font-semibold">Reason:</span> {data.unlockRequest.requestNote}
+              </div>
             )}
           </CardContent>
         </Card>
       )}
+
+      <AlertDialog open={requestUnlockOpen} onOpenChange={setRequestUnlockOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Request Principal approval</AlertDialogTitle>
+            <AlertDialogDescription>
+              Explain why this locked attendance register needs updating. The Principal or Super Admin will review and unlock it for correction.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <textarea
+            value={unlockNote}
+            onChange={(event) => setUnlockNote(event.target.value.slice(0, 500))}
+            rows={3}
+            placeholder="Example: Student arrived late after morning assembly."
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={() => void submitUnlockRequest()}
+              disabled={saving || unlockNote.trim().length < 5}
+            >
+              {saving ? "Submitting..." : "Submit request"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={lockConfirmOpen} onOpenChange={setLockConfirmOpen}>
         <AlertDialogContent>

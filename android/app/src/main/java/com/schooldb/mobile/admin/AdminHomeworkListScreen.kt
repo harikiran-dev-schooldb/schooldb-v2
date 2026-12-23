@@ -311,15 +311,13 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = AdminWebIndigo.copy(alpha = if (isLight) 0.10f else 0.22f),
-                                    modifier = Modifier.size(44.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Lucide.BookOpenCheck, null, modifier = Modifier.size(20.dp), tint = AdminWebIndigo)
-                                    }
-                                }
+                                com.schooldb.mobile.ui.PremiumIconBadge(
+                                    icon = Lucide.BookOpenCheck,
+                                    accent = MaterialTheme.colorScheme.primary,
+                                    size = 44.dp,
+                                    iconSize = 20.dp,
+                                    cornerRadius = 13.dp,
+                                )
                                 Text(
                                     if (searchQuery.isNotBlank()) "No matching homework" else "No homework in this period",
                                     style = MaterialTheme.typography.titleSmall,

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ClipboardList
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
@@ -603,11 +604,31 @@ internal fun MobileAdmissionsScreen(
                     if (rows.isEmpty() && !busy) {
                         item {
                             AdminCard(Modifier.fillMaxWidth()) {
-                                Text(
-                                    "No records on this page.",
-                                    modifier = Modifier.padding(18.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    com.schooldb.mobile.ui.PremiumIconBadge(
+                                        icon = Lucide.ClipboardList,
+                                        accent = MaterialTheme.colorScheme.primary,
+                                        size = 38.dp,
+                                        iconSize = 18.dp,
+                                        cornerRadius = 11.dp,
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            "No matching records",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            "Try switching the status filter or admission year.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

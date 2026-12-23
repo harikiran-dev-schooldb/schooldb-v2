@@ -106,10 +106,12 @@ internal fun AdminRecordScreen(
         else -> "Exam details"
     }
     val api = remember { AuthenticatedApiClient() }
+    val scope = rememberCoroutineScope()
     var data by remember(id) { mutableStateOf<JSONObject?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var revision by remember(id) { mutableIntStateOf(0) }
     var loading by remember(id) { mutableStateOf(true) }
+    var deciding by remember(id) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     LaunchedEffect(id, revision) {
         loading = true
@@ -156,6 +158,94 @@ internal fun AdminRecordScreen(
                                 ),
                                 hero = true,
                             )
+                        }
+                        val unlockReq = record.optJSONObject("unlockRequest")?.takeIf { it.optString("id").isNotBlank() }
+                        val canUnlock = record.optJSONObject("permissions")?.optBoolean("canUnlockAttendance") == true
+                        if (unlockReq != null && session?.optBoolean("locked") == true && canUnlock) {
+                            item {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            "Pending unlock request",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            "Requested by ${unlockReq.optString("makerName", "Teacher")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        unlockReq.optString("requestNote").takeIf { it.isNotBlank() && it != "null" }?.let { note ->
+                                            Text(note, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            androidx.compose.material3.OutlinedButton(
+                                                onClick = {
+                                                    val reqId = unlockReq.getString("id")
+                                                    deciding = true
+                                                    scope.launch {
+                                                        try {
+                                                            withContext(Dispatchers.IO) {
+                                                                api.post(
+                                                                    "api/v1/attendance/unlock-requests/$reqId/decide",
+                                                                    JSONObject().put("decision", "REJECTED"),
+                                                                )
+                                                            }
+                                                            revision++
+                                                        } catch (failure: Exception) {
+                                                            error = failure.message ?: "Unable to reject request."
+                                                        } finally {
+                                                            deciding = false
+                                                        }
+                                                    }
+                                                },
+                                                enabled = !deciding,
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(10.dp),
+                                            ) {
+                                                Text("Reject")
+                                            }
+                                            Button(
+                                                onClick = {
+                                                    val reqId = unlockReq.getString("id")
+                                                    deciding = true
+                                                    scope.launch {
+                                                        try {
+                                                            withContext(Dispatchers.IO) {
+                                                                api.post(
+                                                                    "api/v1/attendance/unlock-requests/$reqId/decide",
+                                                                    JSONObject().put("decision", "APPROVED"),
+                                                                )
+                                                            }
+                                                            revision++
+                                                        } catch (failure: Exception) {
+                                                            error = failure.message ?: "Unable to approve request."
+                                                        } finally {
+                                                            deciding = false
+                                                        }
+                                                    }
+                                                },
+                                                enabled = !deciding,
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(10.dp),
+                                            ) {
+                                                Text("Approve & unlock")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         item {
                             val counts = students.groupingBy { student ->

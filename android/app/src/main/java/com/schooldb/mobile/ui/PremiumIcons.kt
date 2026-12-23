@@ -39,20 +39,25 @@ internal fun PremiumIconBadge(
 ) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
+    val effectiveAccent = if (!isLight && !filled && accent.luminance() < 0.32f) {
+        lerp(accent, Color.White, 0.38f)
+    } else {
+        accent
+    }
     val containerColor = if (filled) {
         accent
     } else {
-        lerp(colors.surface, accent, if (isLight) 0.11f else 0.22f)
+        lerp(colors.surface, effectiveAccent, if (isLight) 0.11f else 0.18f)
     }
     val borderColor = if (filled) {
         Color.Transparent
     } else {
-        lerp(colors.surface, accent, if (isLight) 0.20f else 0.34f)
+        lerp(colors.surface, effectiveAccent, if (isLight) 0.22f else 0.34f)
     }
     val tintColor = if (filled) {
         if (accent.luminance() > 0.5f) Color(0xFF0B1220) else Color.White
     } else {
-        accent
+        effectiveAccent
     }
 
     Surface(

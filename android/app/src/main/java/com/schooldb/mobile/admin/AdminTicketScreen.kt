@@ -64,6 +64,7 @@ import com.schooldb.mobile.network.ApiException
 import com.schooldb.mobile.network.AuthenticatedApiClient
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RefreshCw
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -184,7 +185,18 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
     var note by rememberSaveable(id) { mutableStateOf("") }
     var pendingStatus by rememberSaveable(id) { mutableStateOf<String?>(null) }
     val haptic = LocalHapticFeedback.current
-    pendingStatus?.let { next -> SchoolDbPremiumDialog(onDismissRequest={pendingStatus=null},title={Text("Change ticket status?")},text={Text("Move this ticket to "+next.replace('_',' ')+"?")},confirmButton={TextButton(onClick={pendingStatus=null;viewModel.updateStatus(id,next)}){Text("Confirm")}},dismissButton={TextButton(onClick={pendingStatus=null}){Text("Cancel")}}) }
+    pendingStatus?.let { next ->
+        com.schooldb.mobile.ui.SchoolDbConfirmDialog(
+            eyebrow = "Support ticket",
+            title = "Change ticket status?",
+            description = "Move this ticket to " + next.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase) + "?",
+            confirmLabel = "Confirm",
+            icon = Lucide.RefreshCw,
+            tone = com.schooldb.mobile.ui.SchoolDbDialogTone.PRIMARY,
+            onConfirm = { pendingStatus = null; viewModel.updateStatus(id, next) },
+            onDismiss = { pendingStatus = null },
+        )
+    }
     val requestBack = rememberFormBackAction(note.isNotBlank(), state.saving, onBack)
     LaunchedEffect(id) { viewModel.load(id) }
 

@@ -626,19 +626,20 @@ private fun OutstandingStudentCard(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Surface(
-                            shape = RoundedCornerShape(5.dp),
-                            color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
+                            shape = RoundedCornerShape(6.dp),
+                            color = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, accent, if (isLight) 0.11f else 0.22f),
+                            border = BorderStroke(1.dp, androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, accent, 0.24f)),
                         ) {
                             Text(
                                 if (isOverdue) "${item.maxOverdueDays}d overdue" else if (item.hasPartial) "Partial" else "Pending",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accent,
                             )
                         }
                         if (clickable) {
-                            Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(com.schooldb.mobile.ui.SchoolDbNavIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                         }
                     }
                 }
@@ -741,12 +742,13 @@ private fun OutstandingInstallmentCard(
                     color = accent,
                 )
                 Surface(
-                    shape = RoundedCornerShape(5.dp),
-                    color = accent.copy(alpha = if (isLight) 0.11f else 0.22f),
+                    shape = RoundedCornerShape(6.dp),
+                    color = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, accent, if (isLight) 0.11f else 0.22f),
+                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, accent, 0.24f)),
                 ) {
                     Text(
                         if (isOverdue) "${item.overdueDays}d overdue" else item.status.lowercase().replaceFirstChar(Char::uppercase),
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = accent,
@@ -759,20 +761,19 @@ private fun OutstandingInstallmentCard(
 
 @Composable
 private fun OutstandingClassPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val accent = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(9.dp),
-        color = if (selected) accent.copy(alpha = if (isLight) 0.12f else 0.22f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant),
+        color = if (selected) colors.primary else colors.surface,
+        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
     ) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) colors.onPrimary else colors.onSurface,
         )
     }
 }

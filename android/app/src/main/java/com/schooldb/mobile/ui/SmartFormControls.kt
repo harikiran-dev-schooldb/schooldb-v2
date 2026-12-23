@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.TriangleAlert
 import java.time.LocalDate
 
 @Composable
@@ -61,6 +63,16 @@ internal fun rememberProtectedFormBack(dirty:Boolean,busy:Boolean,onBack:()->Uni
     var confirm by remember{mutableStateOf(false)}
     val request:()->Unit={if(!busy){if(dirty)confirm=true else onBack()}}
     BackHandler(onBack=request)
-    if(confirm)SchoolDbPremiumDialog(onDismissRequest={confirm=false},title={Text("Discard unsaved changes?")},text={Text("Your changes have not been saved.")},confirmButton={TextButton(onClick={confirm=false;onBack()}){Text("Discard")}},dismissButton={TextButton(onClick={confirm=false}){Text("Keep editing")}})
+    if(confirm) SchoolDbConfirmDialog(
+        eyebrow = "Unsaved changes",
+        title = "Discard unsaved changes?",
+        description = "Your changes have not been saved and will be lost if you leave.",
+        confirmLabel = "Discard",
+        dismissLabel = "Keep editing",
+        icon = Lucide.TriangleAlert,
+        tone = SchoolDbDialogTone.WARNING,
+        onConfirm = { confirm = false; onBack() },
+        onDismiss = { confirm = false },
+    )
     return request
 }

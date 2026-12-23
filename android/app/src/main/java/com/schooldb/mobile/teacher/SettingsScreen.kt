@@ -233,39 +233,34 @@ fun SettingsScreen(
     }
 
     if (showSignOutConfirmation) {
-        SchoolDbPremiumDialog(
-            onDismissRequest = { showSignOutConfirmation = false },
-            title = { Text("Sign out of SchoolDB?") },
-            text = { Text("You’ll need to sign in again to access your school workspace.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutConfirmation = false
-                        onSignOut()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
-                ) { Text("Sign out") }
+        com.schooldb.mobile.ui.SchoolDbConfirmDialog(
+            eyebrow = "Account",
+            title = "Sign out of SchoolDB?",
+            description = "You’ll need to sign in again to access your school workspace.",
+            confirmLabel = "Sign out",
+            icon = Lucide.LogOut,
+            tone = com.schooldb.mobile.ui.SchoolDbDialogTone.DESTRUCTIVE,
+            onConfirm = {
+                showSignOutConfirmation = false
+                onSignOut()
             },
-            dismissButton = {
-                TextButton(onClick = { showSignOutConfirmation = false }) { Text("Cancel") }
-            },
+            onDismiss = { showSignOutConfirmation = false },
         )
     }
 
     if (showResetConfirmation) {
-        SchoolDbPremiumDialog(
-            onDismissRequest = { showResetConfirmation = false },
-            title = { Text("Reset preferences?") },
-            text = { Text("The notice badge and start screen will return to their defaults.") },
-            confirmButton = {
-                Button(onClick = {
-                    AppPreferences.reset()
-                    showResetConfirmation = false
-                }) { Text("Reset") }
+        com.schooldb.mobile.ui.SchoolDbConfirmDialog(
+            eyebrow = "Preferences",
+            title = "Reset preferences?",
+            description = "The notice badge and start screen will return to their defaults.",
+            confirmLabel = "Reset",
+            icon = Lucide.RotateCcw,
+            tone = com.schooldb.mobile.ui.SchoolDbDialogTone.WARNING,
+            onConfirm = {
+                AppPreferences.reset()
+                showResetConfirmation = false
             },
-            dismissButton = {
-                TextButton(onClick = { showResetConfirmation = false }) { Text("Cancel") }
-            },
+            onDismiss = { showResetConfirmation = false },
         )
     }
 }

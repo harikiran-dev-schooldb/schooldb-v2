@@ -10,6 +10,7 @@ class AttendanceFilterTest {
     )
     @Test fun filtersByNameAndStatus() {
         assertEquals(listOf(rows[1]), filterAttendanceStudents(rows, "ravi", "ABSENT"))
+        assertEquals(listOf(rows[1]), filterAttendanceStudents(rows, "", "EXCEPTIONS"))
         assertTrue(filterAttendanceStudents(rows, "ravi", "PRESENT").isEmpty())
     }
     @Test fun rollAndAdmissionSearchDoNotModifyRoster() {

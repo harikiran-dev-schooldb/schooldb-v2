@@ -22,11 +22,11 @@ internal fun WorkspacePageHeader(
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
     val headerBrush = Brush.horizontalGradient(
-        if (isLight) listOf(Color(0xFFEAF0FF), colors.surface)
+        if (isLight) listOf(Color(0xFFEEF2FF), colors.surface)
         else listOf(colors.surfaceContainerHigh, colors.surface),
     )
     Column(modifier.fillMaxWidth()) {
-        Surface(color = colors.surface, shadowElevation = 2.dp) {
+        Surface(color = colors.surface, shadowElevation = if (isLight) 2.dp else 0.dp) {
             Column(Modifier.background(headerBrush)) {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -42,7 +42,7 @@ internal fun WorkspacePageHeader(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(2.5.dp)
+                        .height(2.dp)
                         .background(
                             Brush.horizontalGradient(
                                 if (isLight) listOf(Color(0xFF1E3BB5), Color(0xFF2E54E4), Color(0xFF1E3BB5))

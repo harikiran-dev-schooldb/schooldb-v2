@@ -3,7 +3,6 @@ package com.schooldb.support
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -24,7 +23,6 @@ class EmbeddedSupportActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val school = intent.getStringExtra("school").orEmpty()
         val userId = intent.getStringExtra("user").orEmpty()
         val sessionId = intent.getStringExtra("session").orEmpty()
