@@ -24,6 +24,7 @@ android/app/google-services.json
 # next.js
 /.next/
 /out/
+/.amplify/
 
 # production
 /build

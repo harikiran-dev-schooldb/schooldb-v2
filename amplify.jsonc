@@ -1,0 +1,8 @@
+{
+  "name": "schooldb-staging",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx prisma generate && npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}
