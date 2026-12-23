@@ -8,8 +8,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -112,8 +114,8 @@ internal fun AdminReportsTab(
     } else 0.0
 
     val attendanceAccent = when {
-        report.attendancePercentage >= 85.0 -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
-        report.attendancePercentage >= 75.0 -> if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+        report.attendancePercentage >= 90.0 -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+        report.attendancePercentage >= 75.0 -> if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
         else -> if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
     }
     val passAccent = if (report.passRate >= 85.0) {
@@ -183,25 +185,42 @@ internal fun AdminReportsTab(
             item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))) }
         }
 
-        // Keep every report section visible instead of clipping the first tab after scrolling.
+        // Compact single-row section tabs so all 5 stay visible on standard phones without orphan wrapping.
         item {
-            FlowRow(
-                Modifier.fillMaxWidth(),
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 listOf("Overview", "Attendance", "Fees", "Academics", "Operations").forEach { label ->
                     val selected = reportSection == label
-                    com.schooldb.mobile.ui.WorkspaceFilterChip(
-                        selected = selected,
+                    Surface(
                         onClick = {
                             if (!selected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 reportSection = label
                             }
                         },
-                        label = { Text(label) },
-                    )
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.heightIn(min = 40.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -587,7 +606,7 @@ internal fun AdminReportsTab(
                 val sortedSubjects = remember(report.subjects) { report.subjects.sortedByDescending { it.second } }
                 ReportCard(
                     title = "Subject performance",
-                    subtitle = "Average marks (%) — color-coded by mastery tier",
+                    subtitle = "Average marks (%) across graded exams",
                     badgeIcon = Lucide.BookOpenCheck,
                 ) {
                     if (sortedSubjects.isEmpty()) {
@@ -598,13 +617,7 @@ internal fun AdminReportsTab(
                                 Triple(name, score, "${formatReportNum(score)}%")
                             },
                             maximum = 100.0,
-                            colorFor = { score ->
-                                when {
-                                    score >= 75.0 -> Color(0xFF059669)
-                                    score >= 60.0 -> Color(0xFF2345C8)
-                                    else -> Color(0xFFD97706)
-                                }
-                            },
+                            colorFor = { Color(0xFF2345C8) },
                         )
                     }
                     if (onOpenExams != null) {
