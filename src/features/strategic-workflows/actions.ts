@@ -17,6 +17,7 @@ import { prisma } from "@/lib/prisma";
 
 const allowedRoles = ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"];
 const workflowTypes = [
+  "REPORT_REVIEW",
   "LESSON_PLAN",
   "ASSIGNMENT_SUBMISSION",
   "PARENT_TEACHER_MEETING",

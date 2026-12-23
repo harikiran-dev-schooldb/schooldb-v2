@@ -11,11 +11,14 @@ import { WORKFLOW_STATUSES, workflowLabel } from "./constants";
 
 const field = "h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10";
 
-export function StrategicWorkflowUpdateForm({ schoolSlug, workflowId, status }: { schoolSlug: string; workflowId: string; status: string }) {
+export function StrategicWorkflowUpdateForm({ schoolSlug, workflowId, status, onUpdated }: { schoolSlug: string; workflowId: string; status: string; onUpdated?: () => void }) {
   const [state, action, pending] = useActionState(updateStrategicWorkflow.bind(null, schoolSlug, workflowId), { error: "", success: false });
   useEffect(() => {
-    if (state.success) toast.success(state.message || "Workflow updated.");
-  }, [state]);
+    if (state.success) {
+      toast.success(state.message || "Workflow updated.");
+      onUpdated?.();
+    }
+  }, [state, onUpdated]);
   return (
     <form action={action} className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
       <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Status

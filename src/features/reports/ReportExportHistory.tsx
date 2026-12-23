@@ -98,7 +98,7 @@ export function ReportExportHistory() {
   };
 
   return (
-    <Card className="premium-card mt-5 overflow-hidden rounded-2xl print:hidden">
+    <Card id="report-export-history" className="premium-card mt-5 overflow-hidden rounded-2xl print:hidden">
       <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 px-4 py-3.5 sm:px-5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">

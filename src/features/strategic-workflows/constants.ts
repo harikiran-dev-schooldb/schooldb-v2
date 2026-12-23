@@ -9,6 +9,7 @@ export const WORKFLOW_TYPES: Array<{
   label: string;
   description: string;
 }> = [
+  { value: "REPORT_REVIEW", label: "Report review", description: "Assign report findings and record review outcomes." },
   { value: "LESSON_PLAN", label: "Lesson plan", description: "Plan teaching objectives, resources and syllabus progress." },
   { value: "ASSIGNMENT_SUBMISSION", label: "Assignment review", description: "Track submissions, reviews, rubrics and resubmissions." },
   { value: "PARENT_TEACHER_MEETING", label: "Parent-teacher meeting", description: "Schedule a meeting and retain agreed actions." },

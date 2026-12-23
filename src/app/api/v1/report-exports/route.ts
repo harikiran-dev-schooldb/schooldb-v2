@@ -10,6 +10,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 import { prisma } from "@/lib/prisma";
+import { STUDIO_CATALOG, studioConfigSchema } from "@/features/reports/studio-core";
 
 export const maxDuration = 300;
 
@@ -72,6 +73,7 @@ export async function GET() {
           createdAt: true,
           completedAt: true,
           expiresAt: true,
+          filters: true,
           requestedBy: {
             select: {
               firstName: true,
@@ -149,13 +151,16 @@ export async function GET() {
       );
     });
 
-    const queuedJobs = jobs.map(({ requestedBy, ...job }) => ({
-      ...job,
-      direct: false,
-      performedBy: [requestedBy.firstName, requestedBy.lastName].filter(Boolean).join(" ") || requestedBy.email,
-      performedByRole: requestedBy.memberships[0]?.role ?? null,
-      reportType: "School summary",
-    }));
+    const queuedJobs = jobs.map(({ requestedBy, filters, ...job }) => {
+      const studio = filters && typeof filters === "object" && !Array.isArray(filters) && "studio" in filters ? studioConfigSchema.safeParse(filters.studio) : null;
+      return {
+        ...job,
+        direct: false,
+        performedBy: [requestedBy.firstName, requestedBy.lastName].filter(Boolean).join(" ") || requestedBy.email,
+        performedByRole: requestedBy.memberships[0]?.role ?? null,
+        reportType: studio?.success ? STUDIO_CATALOG[studio.data.kind].title : "School summary",
+      };
+    });
     const history = [...queuedJobs, ...deduplicatedDownloads]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, 100);

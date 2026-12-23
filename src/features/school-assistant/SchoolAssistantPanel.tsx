@@ -38,6 +38,7 @@ export function SchoolAssistantPanel({ schoolSlug, availableTopics, aiAvailable 
     <header>
       <p className="text-xs font-bold uppercase tracking-widest text-primary">SchoolDB · Intelligent workspace</p>
       <h2 className="mt-1 text-xl font-bold">School Assistant</h2>
+      <Link href={`/${schoolSlug}/reports#report-studio`} className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4">Open Report Studio for class filters, custom dates, exports and assigned reviews</Link>
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Ask about your school using the supported topics below. Answers use authorized aggregate reports for the active academic year and default report period, not the filters elsewhere on this page. The assistant cannot access individual records or make changes.</p>
     </header>
     <div className="flex flex-wrap gap-2">

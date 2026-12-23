@@ -5,6 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ReportExportCenter } from "@/features/reports/ReportExportCenter";
 import { ReportExportHistory } from "@/features/reports/ReportExportHistory";
 import { ReportsFilters } from "@/features/reports/ReportsFilters";
+import { ReportStudio } from "@/features/reports/ReportStudio";
+import { PrincipalBriefing } from "@/features/reports/PrincipalBriefing";
+import { STUDIO_CATALOG, type StudioKind } from "@/features/reports/studio-core";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -16,6 +19,7 @@ type Props = {
     sectionId?: string;
     from?: string;
     to?: string;
+    studio?: string;
   }>;
 };
 
@@ -119,7 +123,14 @@ export default async function ReportsPage({ params, searchParams }: Props) {
     <PageContainer>
       <PageHeader
         title="Reports"
-        description="Download student, academic, finance, staff, library, transport and operational reports from one page."
+        description="Ask for a report, save your formats and track the decisions that follow."
+      />
+      <PrincipalBriefing actor={membership} />
+      <ReportStudio
+        key={`studio:${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
+        schoolSlug={schoolSlug}
+        initial={scope}
+        initialKind={requested.studio && Object.hasOwn(STUDIO_CATALOG, requested.studio) ? requested.studio as StudioKind : "attendance"}
       />
       <ReportsFilters
         key={`${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}

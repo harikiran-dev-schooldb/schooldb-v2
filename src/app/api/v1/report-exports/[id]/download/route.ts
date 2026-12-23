@@ -3,6 +3,8 @@ import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { readPrivateReportExport } from "@/lib/private-storage";
 import { prisma } from "@/lib/prisma";
+import { assertStudioAccess } from "@/features/reports/studio-access";
+import { studioConfigSchema } from "@/features/reports/studio-core";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -17,9 +19,12 @@ export async function GET(_request: Request, { params }: Props) {
         requestedByUserId: membership.userId,
         status: "READY",
       },
-      select: { storageKey: true, filename: true, contentType: true, expiresAt: true },
+      select: { storageKey: true, filename: true, contentType: true, expiresAt: true, filters: true },
     });
     if (!job?.storageKey) throw new ApiError(404, "Report export is not ready.");
+    if (job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) && "studio" in job.filters) {
+      assertStudioAccess(membership, studioConfigSchema.parse(job.filters.studio).kind);
+    }
     if (job.expiresAt && job.expiresAt <= new Date()) {
       throw new ApiError(410, "This report export has expired. Please create it again.");
     }

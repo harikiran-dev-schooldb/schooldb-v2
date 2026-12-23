@@ -166,19 +166,31 @@ export async function processReportExportJob(jobId: string) {
   if (claimed.count !== 1) return job;
 
   try {
-    const report = await getSchoolReport(job.schoolId, filtersFromJson(job.filters));
-    if (!report) throw new Error("Create an academic year before exporting reports.");
-
     const requestedBy = [job.requestedBy.firstName, job.requestedBy.lastName]
       .filter(Boolean)
       .join(" ")
       .trim() || job.requestedBy.email || "SchoolDB authorized user";
-    const output = createSchoolReportCsv(report, {
+    const json = job.filters && typeof job.filters === "object" && !Array.isArray(job.filters) ? job.filters : {};
+    let output: { contents: Buffer; filename: string; rowCount: number; contentType?: string };
+    if ("studio" in json) {
+      const [{ studioConfigSchema }, { assertStudioAccess }, { generateStudioReport }, { createStudioWorkbook }] = await Promise.all([
+        import("./studio-core"), import("./studio-access"), import("./studio.service"), import("./studio-export"),
+      ]);
+      const config = studioConfigSchema.parse(json.studio);
+      const actor = await prisma.membership.findFirst({ where: { schoolId: job.schoolId, userId: job.requestedByUserId, isActive: true }, include: { school: true, user: true } });
+      if (!actor) throw new Error("An active school membership is required.");
+      assertStudioAccess(actor, config.kind);
+      output = await createStudioWorkbook(await generateStudioReport(job.schoolId, config), requestedBy);
+    } else {
+      const report = await getSchoolReport(job.schoolId, filtersFromJson(job.filters));
+      if (!report) throw new Error("Create an academic year before exporting reports.");
+      output = createSchoolReportCsv(report, {
       reportId: job.id,
       generatedBy: requestedBy,
       generatedAt: new Date(),
-    });
-    const storageKey = await savePrivateReportExport(output.contents);
+      });
+    }
+    const storageKey = await savePrivateReportExport(output.contents, output.contentType);
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REPORT_EXPORT_RETENTION_DAYS);
 
@@ -187,7 +199,7 @@ export async function processReportExportJob(jobId: string) {
       data: {
         status: "READY",
         filename: output.filename,
-        contentType: "text/csv; charset=utf-8",
+        contentType: output.contentType ?? "text/csv; charset=utf-8",
         storageKey,
         rowCount: output.rowCount,
         completedAt: new Date(),

@@ -164,6 +164,7 @@ model School {
   supportTicketAttachments      SupportTicketAttachment[]
   studentProfileImageRequests   StudentProfileImageRequest[]
   reportExportJobs              ReportExportJob[]
+  savedSchoolReports            SavedSchoolReport[]
   staffAttendances              StaffAttendance[]
   staffLeaveRequests            StaffLeaveRequest[]
   salaryStructures              SalaryStructure[]
@@ -296,6 +297,7 @@ model User {
   performedStudentActivities  StudentActivity[]              @relation("StudentActivityPerformer")
   studentProfileImageRequests StudentProfileImageRequest[]
   reportExportJobs            ReportExportJob[]
+  savedSchoolReports          SavedSchoolReport[]
   submittedDirectUpiPayments  DirectUpiPaymentSubmission[]   @relation("DirectUpiSubmittedBy")
   reviewedDirectUpiPayments   DirectUpiPaymentSubmission[]   @relation("DirectUpiReviewedBy")
   ownedStrategicWorkflows     StrategicWorkflow[]            @relation("StrategicWorkflowOwner")
@@ -2877,6 +2879,7 @@ model StudentActivity {
 }
 
 enum StrategicWorkflowType {
+  REPORT_REVIEW
   LESSON_PLAN
   ASSIGNMENT_SUBMISSION
   PARENT_TEACHER_MEETING
@@ -3319,6 +3322,25 @@ model ReportExportJob {
   @@index([schoolId, createdAt(sort: Desc)])
   @@index([status, createdAt])
   @@index([requestedByUserId, createdAt(sort: Desc)])
+}
+
+model SavedSchoolReport {
+  id          String    @id @default(cuid())
+  schoolId    String
+  userId      String
+  name        String    @db.VarChar(100)
+  config      Json
+  schedule    String    @default("NONE") @db.VarChar(10)
+  nextRunAt   DateTime?
+  lastRunAt   DateTime?
+  lastJobId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, userId, createdAt])
+  @@index([schedule, nextRunAt])
 }
 
 enum Role {

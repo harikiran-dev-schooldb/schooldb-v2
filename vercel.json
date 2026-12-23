@@ -8,6 +8,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/reports",
+      "schedule": "30 2 * * *"
+    },
+    {
       "path": "/api/cron/whatsapp",
       "schedule": "30 2 * * *"
     },

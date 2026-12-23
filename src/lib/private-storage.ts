@@ -336,7 +336,8 @@ export async function savePrivateReportExport(
     throw new Error("Generated report must be smaller than 25 MB");
   }
 
-  const storageKey = `${randomUUID()}.csv`;
+  const extension = contentType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ? "xlsx" : "csv";
+  const storageKey = `${randomUUID()}.${extension}`;
   if (hasBlobCredentials()) {
     const blob = await put(`report-exports/${storageKey}`, contents, {
       access: "private",
