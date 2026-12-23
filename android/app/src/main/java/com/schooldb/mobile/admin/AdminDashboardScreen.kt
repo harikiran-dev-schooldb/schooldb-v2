@@ -113,6 +113,8 @@ import com.composables.icons.lucide.Boxes
 import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.Bus
 import com.composables.icons.lucide.Cake
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.CalendarRange
@@ -1523,9 +1525,9 @@ private fun MoreTab(
         AdminTool("Command centre", "LIVE REVIEW", "Approvals & interventions", Lucide.Sparkles, "command-centre", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
         AdminTool("Workflows", "ACTION CENTER", "Deadlines & follow-ups", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFB45309), Color(0xFFB45309))),
         AdminTool("Staff & attendance", "STAFF", "Today’s staff register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.UserRoundSearch, "visitors", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.Shield, "visitors", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
         AdminTool("Student health", "FRONT OFFICE", "Clinic visits & follow-up", Lucide.Activity, "health", listOf(Color(0xFFB91C1C), Color(0xFFB91C1C))),
-        AdminTool("Student pickup", "FRONT OFFICE", "Authorized pickups & codes", Lucide.Bus, "pickup", listOf(Color(0xFF047857), Color(0xFF047857))),
+        AdminTool("Student pickup", "FRONT OFFICE", "Authorized pickups & codes", Lucide.ShieldCheck, "pickup", listOf(Color(0xFF047857), Color(0xFF047857))),
         AdminTool("Maintenance tickets", "FRONT OFFICE", "Facility & equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFB45309), Color(0xFFB45309))),
         AdminTool("Queries", "SUPPORT", "Parent & school support", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
     )
@@ -1598,7 +1600,7 @@ private fun MoreTab(
         if (search.isBlank()) item {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 listOf("All", "Academics", "People", "Finance", "Operations").forEach { category ->
                     WorkspaceFilterChip(
@@ -1823,9 +1825,9 @@ private fun StaffToolsTab(
         if ("INVENTORY" in modules) add(AdminTool("Inventory", "ASSETS", "Stock, condition and reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
         if ("ADMISSIONS" in modules) add(AdminTool("Admissions", "FRONT DESK", "Applications awaiting front-office follow-up", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF2345C8))))
         if ("FRONT_OFFICE" in modules) {
-            add(AdminTool("Visitors", "SECURITY", "Gate passes and visitor check-in status", Lucide.UserRoundSearch, "visitors", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))))
+            add(AdminTool("Visitors", "SECURITY", "Gate passes and visitor check-in status", Lucide.Shield, "visitors", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))))
             add(AdminTool("Student health", "CARE", "Clinic visits and follow-up records", Lucide.Activity, "health", listOf(Color(0xFFFDA4AF), Color(0xFFE11D48))))
-            add(AdminTool("Student pickup", "SAFETY", "Authorized pickup people and codes", Lucide.Bus, "pickup", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
+            add(AdminTool("Student pickup", "SAFETY", "Authorized pickup people and codes", Lucide.ShieldCheck, "pickup", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
             add(AdminTool("Maintenance", "FACILITIES", "Open facility and equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
         }
         if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))))

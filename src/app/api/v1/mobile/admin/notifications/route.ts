@@ -28,24 +28,32 @@ async function notificationContext() {
 export async function GET() {
   return apiHandler(async () => {
     const { membership, where } = await notificationContext();
-    const rows = await prisma.announcement.findMany({
-      where,
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-      take: 50,
-      select: {
-        id: true,
-        title: true,
-        body: true,
-        category: true,
-        priority: true,
-        targetLabel: true,
-        publishedAt: true,
-        reads: { where: { userId: membership.userId }, select: { id: true } },
-      },
-    });
+    const [rows, totalUnread] = await Promise.all([
+      prisma.announcement.findMany({
+        where,
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+        take: 50,
+        select: {
+          id: true,
+          title: true,
+          body: true,
+          category: true,
+          priority: true,
+          targetLabel: true,
+          publishedAt: true,
+          reads: { where: { userId: membership.userId }, select: { id: true } },
+        },
+      }),
+      prisma.announcement.count({
+        where: {
+          ...where,
+          reads: { none: { userId: membership.userId } },
+        },
+      }),
+    ]);
     const items = rows.map(({ reads, ...item }) => ({ ...item, read: reads.length > 0 }));
     return ApiResponse.success({
-      unreadCount: items.filter((item) => !item.read).length,
+      unreadCount: totalUnread,
       items,
     });
   });

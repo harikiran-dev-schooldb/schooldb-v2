@@ -347,16 +347,26 @@ internal fun PrincipalCommandCentre(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text("Priority signals", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            com.schooldb.mobile.ui.WorkspaceFilterChip(
-                                selected = priorityOnly,
+                            Surface(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     priorityOnly = !priorityOnly
                                 },
-                                label = {
-                                    Text(if (priorityOnly) "Urgent only" else "All (${signals.size})")
-                                },
-                            )
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (priorityOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (priorityOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                            ) {
+                                Text(
+                                    text = if (priorityOnly) "Urgent only" else "All (${signals.size})",
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (priorityOnly) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
                     if (visibleSignals.isEmpty()) {

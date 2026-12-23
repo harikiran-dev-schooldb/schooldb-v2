@@ -206,7 +206,7 @@ fun AdminNotificationsScreen(onBack: () -> Unit, onCreate: (() -> Unit)?) {
         topBar = {
             AdminPremiumPageHeader(
                 title = "Announcements",
-                subtitle = if (unreadCount > 0) "$unreadCount unread · ${state.items.size} total" else "${state.items.size} announcements",
+                subtitle = if (unreadCount > 0) "$unreadCount unread · latest ${state.items.size}" else "Latest ${state.items.size} announcements",
                 onBack = onBack,
                 actionIcon = Lucide.RefreshCw,
                 actionDescription = "Refresh announcements",

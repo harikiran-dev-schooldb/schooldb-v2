@@ -83,6 +83,8 @@ import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.BookOpenCheck
 import com.composables.icons.lucide.Boxes
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.Bus
 import com.composables.icons.lucide.Cake
@@ -1384,9 +1386,9 @@ internal fun AdminSectionScreen(
                                     "transport" -> Lucide.Bus to Color(0xFF0284C7)
                                     "calendar" -> Lucide.Calendar to Color(0xFF2345C8)
                                     "inventory" -> Lucide.Boxes to Color(0xFFD97706)
-                                    "visitors" -> Lucide.UserRoundSearch to Color(0xFF2345C8)
+                                    "visitors" -> Lucide.Shield to Color(0xFF2345C8)
                                     "health" -> Lucide.Activity to Color(0xFFE11D48)
-                                    "pickup" -> Lucide.Bus to Color(0xFF059669)
+                                    "pickup" -> Lucide.ShieldCheck to Color(0xFF059669)
                                     "maintenance" -> Lucide.CircleAlert to Color(0xFFD97706)
                                     "queries" -> Lucide.MessageSquareText to Color(0xFF2345C8)
                                     "staff" -> Lucide.BriefcaseBusiness to Color(0xFF2345C8)
@@ -2079,12 +2081,10 @@ private fun CalendarLegendDot(label: String, color: Color) {
 }
 
 private val SectionAvatarPalette = listOf(
-    Color(0xFF4F46E5),
-    Color(0xFF0284C7),
-    Color(0xFF059669),
-    Color(0xFF7C3AED),
-    Color(0xFFD97706),
-    Color(0xFFE11D48),
+    Color(0xFF2345C8),
+    Color(0xFF334155),
+    Color(0xFF1E3A8A),
+    Color(0xFF475569),
 )
 
 private fun sectionAccentColor(seed: String): Color =
