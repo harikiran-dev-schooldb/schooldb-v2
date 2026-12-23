@@ -404,6 +404,7 @@ model AnnouncementRead {
 
   @@unique([announcementId, userId])
   @@index([userId])
+  @@index([userId, announcementId])
 }
 
 model PushDevice {
@@ -2296,6 +2297,7 @@ model Attendance {
   @@unique([sessionId, studentId])
   @@index([studentId])
   @@index([schoolId, studentId])
+  @@index([sessionId, status])
 }
 
 model Homework {
@@ -2541,6 +2543,7 @@ model StudentFeeInstallment {
   @@index([feeInstallmentId])
   @@index([dueDate])
   @@index([status])
+  @@index([studentFeeItemId, status, dueDate])
 }
 
 model FeePayment {
@@ -2842,6 +2845,7 @@ model StudentExamMark {
   @@index([schoolId])
   @@index([studentEnrollmentId])
   @@index([examScheduleId])
+  @@index([schoolId, studentEnrollmentId, status])
 }
 
 model StudentActivity {
