@@ -86,10 +86,12 @@ import com.composables.icons.lucide.Clock3
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutGrid
+import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.TrendingUp
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.X
 import androidx.compose.material3.OutlinedTextField
@@ -687,11 +689,11 @@ private fun TeacherMoreScreen(
                     }
                     if (access.results) {
                         SchoolDbMenuDivider()
-                        MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Academic improvement", subtitle = "Assigned learning plans and parent contact", onClick = onOpenImprovement)
+                        MoreMenuItem(icon = Lucide.TrendingUp, title = "Academic improvement", subtitle = "Assigned learning plans and parent contact", onClick = onOpenImprovement)
                     }
                     if (onOpenSupport != null) {
                         SchoolDbMenuDivider()
-                        MoreMenuItem(icon = Icons.AutoMirrored.Outlined.Assignment, title = "Support Desk", subtitle = "School support tickets and updates", onClick = onOpenSupport)
+                        MoreMenuItem(icon = Lucide.LifeBuoy, title = "Support Desk", subtitle = "School support tickets and updates", onClick = onOpenSupport)
                     }
                     if (!access.timetable && !access.students && !canUseResults && !access.results && onOpenSupport == null) {
                         Text(
@@ -1831,13 +1833,14 @@ private fun DashboardContent(
                 quickActions.chunked(2).forEach { actions ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         actions.forEach { (label, action) ->
-                            val (tileIcon, tileAccent) = when {
-                                label.contains("attendance", true) -> Lucide.CalendarCheck to Color(0xFF059669)
-                                label.contains("homework", true) -> Lucide.ClipboardCheck to Color(0xFF2345C8)
-                                label.contains("timetable", true) -> Lucide.CalendarClock to Color(0xFF0284C7)
-                                label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck to Color(0xFFD97706)
-                                label.contains("student", true) -> Lucide.Users to Color(0xFF2345C8)
-                                else -> Lucide.Bell to Color(0xFFDC2626)
+                            val tileAccent = Color(0xFF2345C8)
+                            val tileIcon = when {
+                                label.contains("attendance", true) -> Lucide.CalendarCheck
+                                label.contains("homework", true) -> Lucide.ClipboardCheck
+                                label.contains("timetable", true) -> Lucide.CalendarClock
+                                label.contains("exam", true) || label.contains("result", true) -> Lucide.BookOpenCheck
+                                label.contains("student", true) -> Lucide.Users
+                                else -> Lucide.Bell
                             }
                             Surface(
                                 onClick = action,

@@ -385,6 +385,7 @@ async listSessions(
     sectionId?: string;
     date?: string;
     status?: "COMPLETED" | "PENDING";
+    scope?: Prisma.AttendanceSessionWhereInput;
   }
 ) {
   const page = query.page ?? 1;
@@ -406,6 +407,7 @@ async listSessions(
 
     date,
     status: query.status,
+    scope: query.scope,
   };
 
   const [sessions, total] =

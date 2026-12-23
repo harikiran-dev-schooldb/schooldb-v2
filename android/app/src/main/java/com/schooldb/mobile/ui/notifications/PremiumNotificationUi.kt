@@ -84,7 +84,7 @@ private fun categoryStyle(category: String) = when {
     category.contains("ATTENDANCE") -> CategoryStyle(Lucide.ClipboardCheck, Color(0xFF008B83), Color(0xFF72D8CF))
     category.contains("EXAM") || category.contains("RESULT") ->
         CategoryStyle(Lucide.GraduationCap, Color(0xFF3154D9), Color(0xFF8DB8FF))
-    else -> CategoryStyle(Lucide.Bell, Color(0xFFD97706), Color(0xFFFFC36B))
+    else -> CategoryStyle(Lucide.Bell, Color(0xFF2345C8), Color(0xFF7FA2FF))
 }
 
 @Composable

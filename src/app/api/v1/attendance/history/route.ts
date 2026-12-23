@@ -1,13 +1,28 @@
 import { apiHandler } from "@/lib/api";
-import { requirePermission } from "@/lib/auth";
+import {
+  classTeacherScope,
+  requireCurrentTeacher,
+  requirePermission,
+  requireTeacherFeatureAccess,
+} from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
 import { ApiResponse } from "@/lib/response";
 
 import { attendanceService } from "@/features/attendance/services/attendance.service";
+import { teacherAttendanceHistoryScope } from "@/features/attendance/services/attendance-history-scope";
 
 export async function GET(req: Request) {
   return apiHandler(async () => {
     const tenant = await requirePermission(PERMISSIONS.ATTENDANCE_READ);
+    let teacherScope: ReturnType<typeof teacherAttendanceHistoryScope> | undefined;
+    if (tenant.role === "TEACHER") {
+      await requireTeacherFeatureAccess("ATTENDANCE");
+      const [teacher, assignments] = await Promise.all([
+        requireCurrentTeacher(tenant.schoolId),
+        classTeacherScope(tenant.schoolId),
+      ]);
+      teacherScope = teacherAttendanceHistoryScope(teacher.id, assignments);
+    }
 
     const { searchParams } =
       new URL(req.url);
@@ -62,6 +77,7 @@ export async function GET(req: Request) {
           sectionId,
           date,
           status,
+          scope: teacherScope,
         }
       );
 

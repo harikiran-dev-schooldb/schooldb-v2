@@ -232,47 +232,39 @@ class TeacherRepository(
         )
     }
 
-    suspend fun historyByDate(
-        date: String,
-        classTeacherScopes: Set<Pair<String, String>>,
-        teacherName: String,
-    ): List<AttendanceHistoryItem> {
-        val data = api.get("api/v1/attendance/history?date=$date&page=1&pageSize=100")
-        val rows = data.optJSONArray("data") ?: JSONArray()
+    suspend fun historyByDate(date: String): List<AttendanceHistoryItem> {
         return buildList {
-            repeat(rows.length()) { index ->
-                val item = rows.getJSONObject(index)
-                val classId = item.getString("classId")
-                val sectionId = item.getString("sectionId")
-                val sessionType = item.optString("sessionType", "DAILY")
-                val rowTeacher = item.optNullableString("teacherName")
-                val allowed = if (sessionType == "PERIOD") {
-                    rowTeacher != null && rowTeacher.equals(teacherName, ignoreCase = true)
-                } else {
-                    (classId to sectionId) in classTeacherScopes
+            var page = 1
+            var totalPages: Int
+            do {
+                val data = api.get("api/v1/attendance/history?date=$date&page=$page&pageSize=100")
+                val rows = data.optJSONArray("data") ?: JSONArray()
+                repeat(rows.length()) { index ->
+                    val item = rows.getJSONObject(index)
+                    add(
+                        AttendanceHistoryItem(
+                            sessionId = item.getString("id"),
+                            date = item.optString("attendanceDate").take(10).ifBlank { date },
+                            sessionType = item.optString("sessionType", "DAILY"),
+                            classId = item.getString("classId"),
+                            className = item.optString("className"),
+                            sectionId = item.getString("sectionId"),
+                            sectionName = item.optString("sectionName"),
+                            teacherName = item.optNullableString("teacherName"),
+                            subjectName = item.optNullableString("subjectName"),
+                            periodName = item.optNullableString("periodName"),
+                            totalStudents = item.optInt("totalStudents"),
+                            present = item.optInt("present"),
+                            absent = item.optInt("absent"),
+                            late = item.optInt("late"),
+                            leave = item.optInt("leave"),
+                            locked = item.optBoolean("completed"),
+                        ),
+                    )
                 }
-                if (!allowed) return@repeat
-                add(
-                    AttendanceHistoryItem(
-                        sessionId = item.getString("id"),
-                        date = item.optString("attendanceDate").take(10).ifBlank { date },
-                        sessionType = sessionType,
-                        classId = classId,
-                        className = item.optString("className"),
-                        sectionId = sectionId,
-                        sectionName = item.optString("sectionName"),
-                        teacherName = rowTeacher,
-                        subjectName = item.optNullableString("subjectName"),
-                        periodName = item.optNullableString("periodName"),
-                        totalStudents = item.optInt("totalStudents"),
-                        present = item.optInt("present"),
-                        absent = item.optInt("absent"),
-                        late = item.optInt("late"),
-                        leave = item.optInt("leave"),
-                        locked = item.optBoolean("completed"),
-                    ),
-                )
-            }
+                totalPages = data.optInt("totalPages", 1).coerceAtLeast(1)
+                page++
+            } while (page <= totalPages)
         }
     }
 

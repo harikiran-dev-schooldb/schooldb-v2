@@ -110,7 +110,8 @@ internal fun AdminHomeTab(
             })
         }
         if (allowed("attendance") && dashboard.unmarkedAttendanceToday > 0) {
-            add(DashboardAction("Unmarked attendance", "${dashboard.unmarkedAttendanceToday} open registers today", Lucide.CalendarCheck, errorAccent) {
+            val openCount = dashboard.unmarkedAttendanceToday
+            add(DashboardAction("Unmarked attendance", "$openCount open register${if (openCount == 1) "" else "s"} today", Lucide.CalendarCheck, errorAccent) {
                 onQueue("attendance", "UNMARKED")
             })
         }

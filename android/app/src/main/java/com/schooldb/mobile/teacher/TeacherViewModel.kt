@@ -126,15 +126,8 @@ class TeacherViewModel(
         )
         viewModelScope.launch {
             try {
-                val classTeacherScopes = dashboard.dailyTargets
-                    .map { it.classId to it.sectionId }
-                    .toSet()
                 val items = withContext(Dispatchers.IO) {
-                    repository.historyByDate(
-                        date = date,
-                        classTeacherScopes = classTeacherScopes,
-                        teacherName = dashboard.teacherName,
-                    )
+                    repository.historyByDate(date)
                 }
                 _uiState.value = _uiState.value.copy(
                     historyItems = items,

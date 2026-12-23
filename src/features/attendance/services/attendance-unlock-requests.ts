@@ -314,12 +314,16 @@ export async function decideAttendanceUnlockRequest(
           id: current.entityId,
           schoolId: actor.schoolId,
           locked: true,
+          updatedAt: current.entityRevision,
         },
         data: {
           locked: false,
         },
       });
       unlocked = unlockResult.count === 1;
+      if (!unlocked) {
+        throw new ApiError(409, "This register changed since the unlock request. Reject this request and submit a new one.");
+      }
     }
 
     await writeAuditLog(tx, {

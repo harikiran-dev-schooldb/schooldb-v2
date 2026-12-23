@@ -155,7 +155,7 @@ internal fun StudentWebDashboard(
                     StudentSummaryTile("Next exam", nextExam?.let { dayLabel(it.startDate) }
                         ?: if (details == null) "—" else "None",
                         nextExam?.title ?: if (details == null) "Schedule not loaded" else "No upcoming exam in calendar",
-                        Icons.Outlined.CalendarMonth, amber, Modifier.weight(1f)) { onOpen(StudentHomeDestination.EXAMS) }
+                        Icons.Outlined.CalendarMonth, if (nextExam != null) amber else colors.primary, Modifier.weight(1f)) { onOpen(StudentHomeDestination.EXAMS) }
                 }
             }
         }

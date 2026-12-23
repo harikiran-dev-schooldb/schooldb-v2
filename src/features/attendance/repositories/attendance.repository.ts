@@ -388,11 +388,13 @@ listSessions(
     sectionId?: string;
     date?: Date;
     status?: "COMPLETED" | "PENDING";
+    scope?: Prisma.AttendanceSessionWhereInput;
   }
 ) {
   return prisma.attendanceSession.findMany({
     where: {
       schoolId,
+      ...(options?.scope && { AND: [options.scope] }),
 
       ...(options?.academicYearId && {
         academicYearId: options.academicYearId,
@@ -452,11 +454,13 @@ countSessions(
     sectionId?: string;
     date?: Date;
     status?: "COMPLETED" | "PENDING";
+    scope?: Prisma.AttendanceSessionWhereInput;
   }
 ) {
   return prisma.attendanceSession.count({
     where: {
       schoolId,
+      ...(options?.scope && { AND: [options.scope] }),
 
       ...(options?.academicYearId && {
         academicYearId: options.academicYearId,

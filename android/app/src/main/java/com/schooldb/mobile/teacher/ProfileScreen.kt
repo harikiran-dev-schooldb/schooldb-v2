@@ -165,7 +165,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
                     value = profile.subjectCount.toString(),
                     description = "Active subjects",
                     icon = Icons.Outlined.School,
-                    accent = Color(0xFF059669),
+                    accent = Color(0xFF2345C8),
                     modifier = Modifier.weight(1f),
                 )
             }

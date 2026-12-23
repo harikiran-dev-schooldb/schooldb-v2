@@ -249,10 +249,9 @@ private fun StudentPremiumNavigation(
             ) {
                 items.forEach { item ->
                     val active = item.tab == selected
-                    val pillColor = if (active) {
-                        colors.primary.copy(alpha = if (isLight) 0.11f else 0.24f)
-                    } else Color.Transparent
-                    val contentColor = if (active) colors.primary else colors.onSurfaceVariant
+                    val pillColor = if (active) colors.primary else Color.Transparent
+                    val iconTint = if (active) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.78f)
+                    val labelColor = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.78f)
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -269,16 +268,6 @@ private fun StudentPremiumNavigation(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (active) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .width(24.dp)
-                                    .height(2.5.dp)
-                                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
-                                    .background(colors.primary),
-                            )
-                        }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -293,15 +282,15 @@ private fun StudentPremiumNavigation(
                                 Icon(
                                     imageVector = if (active) com.schooldb.mobile.ui.SchoolDbNavIcons.filledFor(item.tab.label, item.icon) else item.icon,
                                     contentDescription = item.tab.label,
-                                    modifier = Modifier.size(if (active) 21.dp else 20.dp),
-                                    tint = contentColor,
+                                    modifier = Modifier.size(if (active) 21.dp else 19.dp),
+                                    tint = iconTint,
                                 )
                             }
                             Text(
                                 text = item.tab.label,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = contentColor,
+                                color = labelColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
