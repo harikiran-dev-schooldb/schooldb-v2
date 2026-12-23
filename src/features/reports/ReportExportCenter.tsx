@@ -359,7 +359,11 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
           <ScopeItem label="Academic year" value={filters.academicYearId ? (labels?.academicYear ?? "Selected") : "Required"} />
           <ScopeItem label="Class" value={filters.classId ? (labels?.className ?? "Selected") : "All classes"} />
           <ScopeItem label="Section" value={filters.sectionId ? (labels?.sectionName ?? "Selected") : "All sections"} />
-          <ScopeItem label="Dates" value={filters.from && filters.to ? `${formatShortDate(filters.from)} – ${formatShortDate(filters.to)}` : "Not selected"} />
+          <ScopeItem
+            label="Dates"
+            value={filters.from && filters.to ? `${formatShortDate(filters.from)} – ${formatShortDate(filters.to)}` : "Not selected"}
+            className="col-span-2"
+          />
         </div>
       </div>
 
@@ -413,8 +417,8 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
   );
 }
 
-function ScopeItem({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border border-border/60 bg-muted/40 px-3 py-2.5"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 truncate font-semibold text-foreground">{value}</p></div>;
+function ScopeItem({ label, value, className }: { label: string; value: string; className?: string }) {
+  return <div className={cn("rounded-xl border border-border/60 bg-muted/40 px-3 py-2.5", className)}><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 break-words font-semibold text-foreground">{value}</p></div>;
 }
 
 function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {

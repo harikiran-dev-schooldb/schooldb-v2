@@ -119,7 +119,7 @@ export const navigation: NavigationItem[] = [
       { title: "Smart Pipeline", href: "admissions/pipeline" },
       { title: "Approval Inbox", href: "admissions/governance" },
       { title: "Applications", href: "admissions", exact: true },
-      { title: "Enquiries & Follow-ups", href: "admissions/intake" },
+      { title: "Enquiries", href: "admissions/intake" },
       { title: "Fee Structure", href: "admissions/fees" },
       { title: "Entrance & Interviews", href: "admissions/reviews" },
       { title: "Seat Capacity", href: "admissions/planning", roles: ADMIN_ROLES },
@@ -302,7 +302,7 @@ export const navigation: NavigationItem[] = [
     icon: Megaphone,
     roles: STAFF_ROLES,
     children: [
-      { title: "Create Announcements", href: "notifications", roles: TEACHING_ROLES },
+      { title: "Announcements", href: "notifications", roles: TEACHING_ROLES },
       { title: "My Inbox", href: "notification-inbox", roles: STAFF_ROLES },
       { title: "Parent–Teacher Inbox", href: "messages", roles: [...ADMIN_ROLES, "TEACHER"] },
       { title: "Automation & Alerts", href: "automations", roles: ADMIN_ROLES },

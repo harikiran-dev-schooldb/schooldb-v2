@@ -151,7 +151,7 @@ export function PaymentHistoryFilters({
                   onSearch();
                 }
               }}
-              placeholder="Student, admission no. or receipt..."
+              placeholder="Name, adm. no. or receipt…"
               className="h-10 rounded-xl border-border/70 bg-background shadow-none pl-10"
             />
           </div>

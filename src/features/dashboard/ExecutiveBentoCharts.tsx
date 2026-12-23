@@ -84,8 +84,8 @@ export function InteractiveDonutCard({
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
-        <div className="relative size-[168px] shrink-0">
+      <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-4">
+        <div className="relative size-[152px] shrink-0">
           <svg
             viewBox={`0 0 ${size} ${size}`}
             className="-rotate-90 size-full overflow-visible"
@@ -138,12 +138,12 @@ export function InteractiveDonutCard({
           </div>
         </div>
 
-        <ul className="w-full min-w-0 flex-1 space-y-1.5">
+        <ul className="grid w-full min-w-0 grid-cols-2 gap-1.5">
           {arcs.length ? (
             arcs.map((arc) => {
               const isSelected = activeId === arc.id;
               return (
-                <li key={arc.id}>
+                <li key={arc.id} className="min-w-0">
                   <button
                     type="button"
                     onMouseEnter={() => setActiveId(arc.id)}
@@ -151,32 +151,29 @@ export function InteractiveDonutCard({
                     onFocus={() => setActiveId(arc.id)}
                     onBlur={() => setActiveId(null)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors",
-                      isSelected ? "bg-muted/80" : "hover:bg-muted/50",
+                      "flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors",
+                      isSelected ? "border-border/80 bg-muted/80" : "bg-muted/30 hover:bg-muted/60",
                     )}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5">
                       <span
-                        className="size-2.5 shrink-0 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: arc.color }}
                         aria-hidden="true"
                       />
-                      <span className="truncate text-xs font-semibold text-foreground">
+                      <span className="text-xs font-semibold text-foreground">
                         {arc.label}
                       </span>
                     </span>
                     <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
                       {arc.value.toLocaleString("en-IN")}
-                      <span className="ml-1.5 text-[11px] font-medium text-muted-foreground">
-                        {arc.pct}%
-                      </span>
                     </span>
                   </button>
                 </li>
               );
             })
           ) : (
-            <li className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+            <li className="col-span-2 rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
               No installment data yet
             </li>
           )}

@@ -21,10 +21,16 @@ type Props = {
 };
 
 function money(value: number) {
-  return `₹${Number(value).toLocaleString("en-IN")}`;
+  return `₹${Number(value).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 function getModeLabel(mode: string) {
+  if (mode === "UPI" || mode === "NEFT" || mode === "RTGS" || mode === "IMPS") {
+    return mode;
+  }
   return mode
     .replaceAll("_", " ")
     .toLowerCase()

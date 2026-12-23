@@ -1011,7 +1011,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.description}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted-foreground">{item.description}</p>
                       </div>
                       <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                     </Link>

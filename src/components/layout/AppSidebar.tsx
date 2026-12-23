@@ -382,7 +382,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
         <nav
           aria-label="Main workspace navigation"
           className={cn(
-            "flex-1 overscroll-contain overflow-y-auto py-3 sm:py-4",
+            "min-h-0 flex-1 overscroll-contain overflow-y-auto pt-3 pb-5 sm:pt-4",
             "[scrollbar-width:thin]",
             "[scrollbar-color:rgba(100,116,139,0.15)_transparent]",
             collapsed ? "px-2" : "px-3",
@@ -523,12 +523,20 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                           <div className="space-y-0.5">
                             {item.children!.map((child) => {
                               const href = `/${school.slug}/${child.href}`;
-
-                              const active = isRouteActive(
+                              const matches = isRouteActive(
                                 pathname,
                                 href,
                                 child.exact,
                               );
+                              const hasLongerMatch = matches && item.children!.some((sibling) => {
+                                if (sibling.href === child.href) return false;
+                                const siblingHref = `/${school.slug}/${sibling.href}`;
+                                return (
+                                  siblingHref.length > href.length &&
+                                  isRouteActive(pathname, siblingHref, sibling.exact)
+                                );
+                              });
+                              const active = matches && !hasLongerMatch;
 
                               return (
                                 <Link
@@ -702,7 +710,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             ================================================================== */}
 
         {!collapsed && (
-          <div className="px-3 pb-2">
+          <div className="shrink-0 border-t border-sidebar-border/70 bg-sidebar px-3 pt-2 pb-2">
             <div
               className={cn(
                 "flex items-center gap-2",

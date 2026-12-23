@@ -187,14 +187,17 @@ export function StudentToolbar({
             />
           </div>
 
-          <div className="w-[128px] shrink-0">
+          <div className="w-[144px] shrink-0">
             <Select
               value={gender}
               onValueChange={(value) =>
                 onGenderChange(value as "ALL" | "MALE" | "FEMALE" | "OTHER")
               }
             >
-              <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
+              <SelectTrigger
+                aria-label="Gender filter"
+                className="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
+              >
                 <SelectValue placeholder="All genders" />
               </SelectTrigger>
               <SelectContent>
@@ -206,7 +209,7 @@ export function StudentToolbar({
             </Select>
           </div>
 
-          <div className="w-[152px] shrink-0">
+          <div className="w-[172px] shrink-0">
             <Select
               value={rteFilter}
               onValueChange={(value) =>

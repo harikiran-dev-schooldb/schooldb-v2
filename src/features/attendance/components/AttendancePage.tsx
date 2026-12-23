@@ -526,12 +526,27 @@ export function AttendancePage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                <AcademicYearSelect value={academicYearId} onChange={changeAcademicYear} disabled={loading} />
-                <SyllabusSelect value={syllabusId} onChange={changeSyllabus} disabled={loading} allowAll={!isTeacher} />
-                <AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={changeBranch} disabled={loading || !syllabusId} allowAll={!isTeacher} />
-                <ClassSelect syllabusId={syllabusId} branchId={branchId} academicYearId={academicYearId} purpose={isTeacher ? "attendance" : undefined} value={classId} onChange={changeClass} disabled={loading || !branchId} allowAll={!isTeacher} />
-                <SectionSelect classId={classId} academicYearId={academicYearId} purpose={isTeacher ? "attendance" : undefined} value={sectionId} onChange={setSectionId} disabled={loading || !classId} />
+              <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-1">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">Academic year</p>
+                  <AcademicYearSelect value={academicYearId} onChange={changeAcademicYear} disabled={loading} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">Syllabus</p>
+                  <SyllabusSelect value={syllabusId} onChange={changeSyllabus} disabled={loading} allowAll={!isTeacher} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">Branch</p>
+                  <AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={changeBranch} disabled={loading || !syllabusId} allowAll={!isTeacher} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">Class</p>
+                  <ClassSelect syllabusId={syllabusId} branchId={branchId} academicYearId={academicYearId} purpose={isTeacher ? "attendance" : undefined} value={classId} onChange={changeClass} disabled={loading || !branchId} allowAll={!isTeacher} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">Section</p>
+                  <SectionSelect classId={classId} academicYearId={academicYearId} purpose={isTeacher ? "attendance" : undefined} value={sectionId} onChange={setSectionId} disabled={loading || !classId} />
+                </div>
               </div>
 
               <div className="mt-5 flex items-center gap-3 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3">

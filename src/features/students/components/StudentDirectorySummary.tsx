@@ -166,7 +166,7 @@ export function StudentDirectorySummary({
     ...(summary.attendance
       ? [
           {
-            title: "Today's attendance",
+            title: "Attendance",
             value: summary.attendance.marked > 0 ? `${summary.attendance.percentage}%` : "—",
             description:
               summary.attendance.marked > 0
@@ -222,7 +222,7 @@ export function StudentDirectorySummary({
                     <p className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-muted-foreground">
                       {card.title}
                     </p>
-                    <p className="mt-1.5 truncate text-xl font-black tracking-tight tabular-nums text-foreground sm:text-2xl">
+                    <p className="mt-1.5 break-all text-lg font-black leading-tight tracking-tight tabular-nums text-foreground sm:text-xl">
                       {card.value}
                     </p>
                   </div>
