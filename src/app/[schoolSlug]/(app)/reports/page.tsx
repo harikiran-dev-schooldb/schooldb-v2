@@ -20,6 +20,7 @@ type Props = {
     from?: string;
     to?: string;
     studio?: string;
+    view?: string;
   }>;
 };
 
@@ -131,23 +132,25 @@ export default async function ReportsPage({ params, searchParams }: Props) {
         schoolSlug={schoolSlug}
         initial={scope}
         initialKind={requested.studio && Object.hasOwn(STUDIO_CATALOG, requested.studio) ? requested.studio as StudioKind : "attendance"}
+        initialView={requested.view}
+        standardReports={
+          <>
+            <ReportsFilters
+              key={`${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
+              schoolSlug={schoolSlug}
+              initial={scope}
+              view="standard"
+            />
+            <ReportExportCenter
+              schoolSlug={schoolSlug}
+              filters={scope}
+              labels={{ academicYear: academicYear.name, className: selectedClass?.name, sectionName: selectedSection?.name }}
+              exams={exams}
+            />
+          </>
+        }
+        history={<ReportExportHistory />}
       />
-      <ReportsFilters
-        key={`${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
-        schoolSlug={schoolSlug}
-        initial={scope}
-      />
-      <ReportExportCenter
-        schoolSlug={schoolSlug}
-        filters={scope}
-        labels={{
-          academicYear: academicYear.name,
-          className: selectedClass?.name,
-          sectionName: selectedSection?.name,
-        }}
-        exams={exams}
-      />
-      <ReportExportHistory />
     </PageContainer>
   );
 }

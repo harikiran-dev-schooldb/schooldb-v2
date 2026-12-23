@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 type Props = {
   schoolSlug: string;
   routePath?: "reports" | "management-analytics";
+  view?: "standard";
   initial: {
     academicYearId: string;
     classId: string;
@@ -22,7 +23,7 @@ type Props = {
   };
 };
 
-export function ReportsFilters({ schoolSlug, routePath = "reports", initial }: Props) {
+export function ReportsFilters({ schoolSlug, routePath = "reports", initial, view }: Props) {
   const router = useRouter();
   const [academicYearId, setAcademicYearId] = useState(initial.academicYearId);
   const [classId, setClassId] = useState(initial.classId);
@@ -34,15 +35,16 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial }: P
     const params = new URLSearchParams({ academicYearId, from, to });
     if (classId) params.set("classId", classId);
     if (sectionId) params.set("sectionId", sectionId);
+    if (view) params.set("view", view);
     return params.toString();
-  }, [academicYearId, classId, sectionId, from, to]);
+  }, [academicYearId, classId, sectionId, from, to, view]);
 
   function applyFilters() {
     router.push(`/${schoolSlug}/${routePath}?${query}`);
   }
 
   function resetFilters() {
-    router.push(`/${schoolSlug}/${routePath}`);
+    router.push(`/${schoolSlug}/${routePath}${view ? `?view=${view}` : ""}`);
   }
 
   return (
@@ -74,7 +76,7 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial }: P
               setSectionId("");
 
               router.push(
-                `/${schoolSlug}/${routePath}?academicYearId=${encodeURIComponent(value)}`,
+                `/${schoolSlug}/${routePath}?academicYearId=${encodeURIComponent(value)}${view ? `&view=${view}` : ""}`,
               );
             }}
           />

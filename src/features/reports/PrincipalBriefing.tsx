@@ -20,5 +20,28 @@ export async function PrincipalBriefing({ actor }: { actor: StudioActor }) {
     { icon: UsersRound, title: "Admissions to review", value: `${report.admissions.submitted + report.admissions.underReview} applications`, detail: `Current status of applications in ${report.scope.from} to ${report.scope.to}`, href: `/${actor.school.slug}/admissions/reviews` },
     ...(canReview ? [{ icon: ClipboardCheck, title: "My overdue report reviews", value: String(tasks), detail: "Live assigned reviews you created; complete or record the next action", href: `/${actor.school.slug}/strategic-workflows?type=REPORT_REVIEW` }] : []),
   ];
-  return <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-6 print:hidden"><header><p className="text-xs font-bold uppercase tracking-widest text-primary">Principal’s briefing · {today}</p><h2 className="mt-1 text-xl font-bold">Where your attention is needed</h2><p className="mt-1 text-xs text-muted-foreground">{report.scope.academicYearName} · Prepared {new Date(report.scope.generatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST. Each finding states its reporting basis.</p></header><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{items.map(item => <Link key={item.title} href={item.href} className="group rounded-xl border p-4 transition-colors hover:border-primary/40 hover:bg-muted/20"><div className="flex items-center justify-between text-primary"><item.icon className="size-4" /><ArrowRight className="size-4 opacity-0 transition-opacity group-hover:opacity-100" /></div><p className="mt-3 text-xs font-medium text-muted-foreground">{item.title}</p><p className="mt-1 text-xl font-bold tabular-nums">{item.value}</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{item.detail}</p></Link>)}</div></section>;
+  const tones = [
+    "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300",
+    "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
+    "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300",
+    "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300",
+  ];
+  return (
+    <section className="space-y-3 print:hidden" aria-label="Principal’s briefing">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" /><h2 className="text-xs font-semibold text-foreground">Principal’s briefing</h2><span className="text-[11px] text-muted-foreground">{today}</span></div>
+        <p className="text-[10px] text-muted-foreground">{report.scope.academicYearName} · Updated {new Date(report.scope.generatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</p>
+      </header>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {items.map((item, index) => (
+          <Link key={item.title} href={item.href} className="group relative min-w-0 rounded-2xl border border-border/80 bg-card p-4 transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-sm">
+            <div className="flex items-center justify-between gap-3"><p className="text-[11px] font-medium text-muted-foreground">{item.title}</p><span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${tones[index]}`}><item.icon className="size-4" /></span></div>
+            <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{item.value}</p>
+            <p className="mt-2 pr-4 text-[10px] leading-relaxed text-muted-foreground">{item.detail}</p>
+            <ArrowRight className="absolute bottom-4 right-4 size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
