@@ -494,6 +494,7 @@ private fun TeacherShell(
 
                 TeacherTab.HOMEWORK -> {
                     if (access.homework) HomeworkScreen(
+                        showBack = false,
                         onBack = {
                             tab = TeacherTab.HOME
                         },

@@ -3812,8 +3812,8 @@ private fun ResultCard(
 }
 
 private fun annualCalculationLabel(method: String?) = when (method) {
-    "WEIGHTED_EXAMS" -> "Weighted annual score"
-    "TOTAL_MARKS" -> "Annual score by marks"
+    "WEIGHTED_EXAMS" -> "Annual score"
+    "TOTAL_MARKS" -> "Annual score"
     else -> "Annual average"
 }
 
@@ -3918,10 +3918,11 @@ private fun FamilyError(message: String, onRefresh: () -> Unit, modifier: Modifi
     ConnectionStateScreen(message = message, onRetry = onRefresh, modifier = modifier)
 }
 
-private fun statusColor(status: String) = when (status) {
-    "PRESENT", "PASS", "PAID", "RETURNED" -> FamilyGreen
-    "ABSENT", "FAIL", "OVERDUE" -> FamilyRed
+private fun statusColor(status: String) = when (status.uppercase()) {
+    "PRESENT", "PASS", "PAID", "RETURNED", "APPROVED" -> FamilyGreen
+    "ABSENT", "FAIL", "OVERDUE", "REJECTED" -> FamilyRed
     "BORROWED" -> FamilyIndigo
+    "CANCELLED" -> Color(0xFF64748B)
     else -> FamilyAmber
 }
 

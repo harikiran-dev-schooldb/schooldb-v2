@@ -67,6 +67,7 @@ import java.time.LocalDate
 @Composable
 fun HomeworkScreen(
     onBack: () -> Unit,
+    showBack: Boolean = true,
     viewModel: HomeworkViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,6 +95,7 @@ fun HomeworkScreen(
             state = state,
             snackbar = snackbar,
             onBack = onBack,
+            showBack = showBack,
             onRefresh = viewModel::refresh,
             onCreate = viewModel::startCreating,
             onEdit = viewModel::startEditing,
@@ -107,6 +109,7 @@ private fun HomeworkListScreen(
     state: HomeworkUiState,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
+    showBack: Boolean = true,
     onRefresh: () -> Unit,
     onCreate: () -> Unit,
     onEdit: (HomeworkItem) -> Unit,
@@ -117,8 +120,10 @@ private fun HomeworkListScreen(
         topBar = {
             WorkspacePageHeader(
                 navigationIcon = {
-                    SchoolDbHeaderAction(onClick = onBack) {
-                        Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                    if (showBack) {
+                        SchoolDbHeaderAction(onClick = onBack) {
+                            Icon(Lucide.ArrowLeft, contentDescription = "Back", modifier = Modifier.size(20.dp))
+                        }
                     }
                 },
                 title = {
