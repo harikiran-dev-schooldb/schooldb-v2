@@ -95,24 +95,14 @@ export function InventoryManager({ data }: { data: OperationsData }) {
 
   return (
     <div className="space-y-5 pb-10">
-      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">School stock</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">Know what is available before you buy again.</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Use this register for supplies and equipment. Receive stock when it arrives, issue it when someone takes it, and keep the balance visible.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:min-w-72">
-            <MetricCard label="Items" value={items.length} icon={Boxes} />
-            <MetricCard label="Units" value={totalUnits} icon={Warehouse} tone="emerald" />
-          </div>
-        </div>
-      </section>
-
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <MetricCard label="Items" value={items.length} detail="Tracked SKUs" icon={Boxes} />
+        <MetricCard label="Units" value={totalUnits} detail="Total in stock" icon={Warehouse} tone="emerald" />
         <MetricCard label="Low stock" value={lowStock.length} detail="At or below reorder level" icon={AlertTriangle} tone={lowStock.length ? "rose" : "emerald"} />
         <MetricCard label="Stock value" value={formatCurrency(totalValue)} detail="Quantity × unit cost" icon={CircleDollarSign} tone="amber" />
-        <MetricCard label="Locations" value={new Set(items.map((item) => item.location).filter(Boolean)).size} detail="Locations in use" icon={Warehouse} />
+        <div className="col-span-2 sm:col-span-1">
+          <MetricCard label="Locations" value={new Set(items.map((item) => item.location).filter(Boolean)).size} detail="Locations in use" icon={Warehouse} />
+        </div>
       </div>
 
       <SegmentedSwitch

@@ -33,6 +33,7 @@ export function HomeworkDialog({
       <HomeworkForm
         mode={mode}
         homeworkId={homeworkId}
+        embedded
         onSuccess={() => {
           onSuccess();
           onOpenChange(false);

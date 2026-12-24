@@ -9,6 +9,11 @@ import {
   queueStaffAttendanceCorrectionWhatsappAlert,
   queueStaffAttendanceWhatsappAlert,
 } from "@/features/whatsapp/service";
+import { findPayrollEntryPayslip } from "./repository";
+
+export async function getPayrollEntryPayslip(schoolId: string, entryId: string) {
+  return findPayrollEntryPayslip(schoolId, entryId);
+}
 
 const dateValue = z.string().date().transform((value) => new Date(`${value}T00:00:00.000Z`));
 const optionalText = (max = 500) => z.string().trim().max(max).optional().transform((value) => value || null);

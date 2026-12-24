@@ -32,3 +32,23 @@ export async function listStudentCalendarPage(schoolSlug: string, query: { perio
   const events = await prisma.schoolCalendarEvent.findMany({ where, orderBy: [{ startDate: period === "UPCOMING" ? "asc" : "desc" }, { id: "asc" }], skip: pagination.skip, take: pagination.take });
   return { events, total, pagination, period, periodOptions, category, categoryOptions };
 }
+
+export async function getCalendarManagementPageData(
+  schoolId: string,
+  page: number,
+  pageSize: number,
+) {
+  const { findActiveCalendarAcademicYear, findCalendarEventsPage } = await import(
+    "./repository"
+  );
+  const [academicYear, [events, totalCount]] = await Promise.all([
+    findActiveCalendarAcademicYear(schoolId),
+    findCalendarEventsPage(schoolId, (page - 1) * pageSize, pageSize),
+  ]);
+  return {
+    academicYearId: academicYear?.id ?? null,
+    events,
+    totalCount,
+    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+  };
+}

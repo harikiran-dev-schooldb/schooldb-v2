@@ -94,3 +94,39 @@ export async function unreadNotificationCount(schoolSlug: string) {
     where: { ...where, reads: { none: { userId: membership.userId } } },
   });
 }
+
+export async function getNotificationsManagementPageData(params: {
+  schoolId: string;
+  teacherId?: string;
+  userId?: string;
+  page: number;
+  pageSize: number;
+}) {
+  const {
+    findActiveNotificationsAcademicYear,
+    findActiveTeacherClassAssignments,
+    findAnnouncementsPage,
+  } = await import("./repository");
+
+  const [academicYear, [announcements, totalCount], classAssignments] =
+    await Promise.all([
+      findActiveNotificationsAcademicYear(params.schoolId),
+      findAnnouncementsPage({
+        schoolId: params.schoolId,
+        createdByUserId: params.teacherId ? params.userId : undefined,
+        skip: (params.page - 1) * params.pageSize,
+        take: params.pageSize,
+      }),
+      params.teacherId
+        ? findActiveTeacherClassAssignments(params.schoolId, params.teacherId)
+        : Promise.resolve([]),
+    ]);
+
+  return {
+    academicYearId: academicYear?.id ?? null,
+    announcements,
+    totalCount,
+    totalPages: Math.max(1, Math.ceil(totalCount / params.pageSize)),
+    classAssignments,
+  };
+}

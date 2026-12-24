@@ -34,7 +34,7 @@ export default async function TransportPage({ params }: { params: Promise<{ scho
 
   return (
     <PageContainer>
-      <PageHeader title="Transport management" description="Manage the school fleet, routes, boarding stops and student travel assignments." />
+      <PageHeader title="Transport Management" description="Manage the school fleet, routes, boarding stops and student travel assignments." />
       <TransportManager
         key={`${data.vehicles.length}-${data.routes.length}-${data.assignments.length}`}
         data={data}

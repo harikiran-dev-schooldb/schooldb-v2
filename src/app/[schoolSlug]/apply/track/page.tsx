@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdmissionTracker } from "@/features/admissions/AdmissionTracker";
-import { prisma } from "@/lib/prisma";
+import { admissionPublicTrackSchool } from "@/features/admissions/admission.service";
 
 export default async function TrackAdmissionPage({
   params,
@@ -11,10 +11,7 @@ export default async function TrackAdmissionPage({
   params: Promise<{ schoolSlug: string }>;
 }) {
   const { schoolSlug } = await params;
-  const school = await prisma.school.findUnique({
-    where: { slug: schoolSlug },
-    select: { name: true },
-  });
+  const school = await admissionPublicTrackSchool(schoolSlug);
   if (!school) notFound();
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10">

@@ -33,6 +33,7 @@ import { homeworkSchema, HomeworkFormInput } from "../schemas/homework.schema";
 type Props = {
   mode: "create" | "edit";
   homeworkId?: string;
+  embedded?: boolean;
   onSuccess?: () => void;
 };
 
@@ -59,7 +60,7 @@ function createDefaults(): HomeworkFormInput {
   };
 }
 
-export function HomeworkForm({ mode, homeworkId, onSuccess = noop }: Props) {
+export function HomeworkForm({ mode, homeworkId, embedded = false, onSuccess = noop }: Props) {
   const [saving, setSaving] = useState(false);
   const [loadingHomework, setLoadingHomework] = useState(
     mode === "edit" && Boolean(homeworkId),
@@ -185,21 +186,27 @@ export function HomeworkForm({ mode, homeworkId, onSuccess = noop }: Props) {
         event.preventDefault();
         void requestConfirmation();
       }}
-      className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+      className={
+        embedded
+          ? "space-y-5"
+          : "space-y-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+      }
     >
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Send className="size-5" />
+      {!embedded && (
+        <div className="flex items-start gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Send className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">
+              {mode === "create" ? "Create homework" : "Edit homework"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Share clear instructions with a class or a specific section.
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="text-lg font-bold">
-            {mode === "create" ? "Create homework" : "Edit homework"}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Share clear instructions with a class or a specific section.
-          </p>
-        </div>
-      </div>
+      )}
 
       <FormField
         label="Title"

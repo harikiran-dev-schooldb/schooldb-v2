@@ -82,14 +82,21 @@ export function PlanningEditor({ years, classes, mode, admin, counts }: { years:
   const utilization = summary.total ? Math.min(100, Math.round(occupied / summary.total * 100)) : 0;
 
   return <div className="space-y-5">
-    <section className="relative overflow-hidden rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:p-7">
-      <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-primary/[0.08] blur-3xl" />
-      <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between"><div className="max-w-2xl">
-        <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">{mode === "fees" ? <WalletCards className="size-6" /> : <Armchair className="size-6" />}</div>
-        <p className="section-label">Admissions planning</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{mode === "fees" ? "Build a clear parent-ready fee plan" : "Plan every seat with confidence"}</h2>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{mode === "fees" ? "Set the fee for one term and the number of terms. The annual fee is calculated automatically." : "Compare capacity with admitted, reserved, and pending applicants before enforcing a class limit."}</p>
-      </div><div className="w-full rounded-2xl border border-border/60 bg-background/80 p-3 backdrop-blur-md sm:w-72"><AdmissionSelect label="Academic year" options={years} value={yearId} onChange={setYearId} /></div></div>
-    </section>
+    <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          {mode === "fees" ? <WalletCards className="size-4.5" /> : <Armchair className="size-4.5" />}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {mode === "fees"
+            ? "Set the fee for one term and the number of terms to calculate annual quotes automatically."
+            : "Compare class capacity with admitted, reserved, and pending applicants before enforcing limits."}
+        </p>
+      </div>
+      <div className="w-full shrink-0 sm:w-64">
+        <AdmissionSelect label="Academic year" options={years} value={yearId} onChange={setYearId} />
+      </div>
+    </div>
 
     <section aria-label="Planning summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="Configured" value={`${summary.configured}/${classes.length}`} helper={`${readiness}% of classes are ready`} tone={readiness === 100 ? "success" : "warning"} />

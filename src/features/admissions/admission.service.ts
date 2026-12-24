@@ -32,6 +32,41 @@ function contactNumbers(input: PublicAdmissionInput) {
   );
 }
 
+import {
+  findPublicEnquirySchool,
+  findPublicTrackSchool,
+  groupAdmissionApplicationsByStatus,
+} from "./admission.repository";
+
+export async function admissionPublicEnquiryOptions(schoolSlug: string) {
+  return findPublicEnquirySchool(schoolSlug);
+}
+
+export async function admissionPublicTrackSchool(schoolSlug: string) {
+  return findPublicTrackSchool(schoolSlug);
+}
+
+export async function getAdmissionSeatCounts(schoolId: string) {
+  const groups = await groupAdmissionApplicationsByStatus(schoolId);
+  const counts: Record<
+    string,
+    { admitted: number; pending: number; reserved: number }
+  > = {};
+  for (const row of groups) {
+    const key = `${row.academicYearId}:${row.applyingClassId}`;
+    const entry = counts[key] ?? { admitted: 0, pending: 0, reserved: 0 };
+    if (row.status === "CONVERTED") entry.admitted += row._count._all;
+    else if (row.status === "APPROVED") entry.reserved += row._count._all;
+    else if (
+      ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "WAITLISTED"].includes(row.status)
+    ) {
+      entry.pending += row._count._all;
+    }
+    counts[key] = entry;
+  }
+  return counts;
+}
+
 export async function admissionPublicOptions(schoolSlug: string) {
   const school = await prisma.school.findUnique({
     where: { slug: schoolSlug },

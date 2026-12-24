@@ -127,7 +127,7 @@ export default async function StrategicWorkflowsPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Strategic workflows"
+        title="Strategic Workflows"
         description="Run learning, family engagement, wellbeing, transport, procurement, substitutions and early intervention from one accountable workspace."
         actions={isAdmin && canCreate ? <EarlyWarningScanButton schoolSlug={schoolSlug} /> : undefined}
       />

@@ -209,14 +209,51 @@ export function StaffOperationsManager({ data }: { data: OperationsData }) {
         <TabsContent value="attendance" className="space-y-5">
           <StaffAttendanceCards data={data} />
           <details className="rounded-2xl border bg-card p-4">
-            <summary className="cursor-pointer text-sm font-semibold">Import biometric attendance (optional)</summary>
+            <summary className="cursor-pointer text-sm font-semibold">
+              Import biometric attendance (optional)
+            </summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
               <div>
-                <p className="text-sm text-muted-foreground">Use a CSV with employeeId, date and status columns. Existing employee/date entries are updated.</p>
-                <Input className="mt-3" type="file" accept=".csv,text/csv" aria-label="Choose attendance CSV" onChange={(event) => { const file = event.target.files?.[0]; if (file) parseCsv(file); }} />
-                <p className="mt-2 text-xs text-muted-foreground">{csvRows.length} rows ready · up to 3,000 rows</p>
+                <p className="text-sm text-muted-foreground">
+                  Use a CSV with employeeId, date and status columns. Existing
+                  employee/date entries are updated.
+                </p>
+                <Input
+                  className="mt-3"
+                  type="file"
+                  accept=".csv,text/csv"
+                  aria-label="Choose attendance CSV"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) parseCsv(file);
+                  }}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {csvRows.length} rows ready · up to 3,000 rows
+                </p>
               </div>
-              <Button type="button" disabled={!csvRows.length || importPending} onClick={() => startImport(async () => { try { await operationRequest("IMPORT_ATTENDANCE", csvRows); toast.success(`${csvRows.length} attendance records imported.`); setCsvRows([]); router.refresh(); } catch (error) { toast.error(error instanceof Error ? error.message : "Import failed."); } })}>
+              <Button
+                type="button"
+                disabled={!csvRows.length || importPending}
+                onClick={() =>
+                  startImport(async () => {
+                    try {
+                      await operationRequest("IMPORT_ATTENDANCE", csvRows);
+                      toast.success(
+                        `${csvRows.length} attendance records imported.`,
+                      );
+                      setCsvRows([]);
+                      router.refresh();
+                    } catch (error) {
+                      toast.error(
+                        error instanceof Error
+                          ? error.message
+                          : "Import failed.",
+                      );
+                    }
+                  })
+                }
+              >
                 {importPending ? "Importing…" : "Import CSV"}
               </Button>
             </div>
@@ -389,12 +426,12 @@ export function StaffOperationsManager({ data }: { data: OperationsData }) {
           <div className="grid gap-5 xl:grid-cols-[0.7fr_1.3fr]">
             <Card>
               <CardHeader>
-                  <CardTitle>Prepare monthly payroll</CardTitle>
-                  <CardDescription>
+                <CardTitle>Prepare monthly payroll</CardTitle>
+                <CardDescription>
                   Creates one draft payslip from each active salary structure.
                   Review it, then record payments individually. Attendance is
                   not converted into deductions here.
-                  </CardDescription>
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form
@@ -550,7 +587,10 @@ function LeaveTable({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const safePage = Math.min(
+    page,
+    Math.max(1, Math.ceil(rows.length / pageSize)),
+  );
   const paginatedRows = useMemo(
     () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
     [rows, safePage, pageSize],
@@ -571,85 +611,85 @@ function LeaveTable({
           />
         ) : (
           <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-sm">
-              <thead className="border-y bg-muted/30">
-                <tr>
-                  {[
-                    "Staff",
-                    "Leave",
-                    "Dates",
-                    "Days",
-                    "Reason",
-                    "Status",
-                    "Actions",
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
-                    >
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedRows.map((row) => (
-                  <tr key={String(row.id)} className="border-b last:border-0">
-                    <td className="px-5 py-4 font-semibold">
-                      {nested(row, "teacher", "fullName")}
-                    </td>
-                    <td className="px-5 py-4">{titleCase(row.leaveType)}</td>
-                    <td className="px-5 py-4">
-                      {formatDate(row.startDate)} – {formatDate(row.endDate)}
-                    </td>
-                    <td className="px-5 py-4">{String(row.days)}</td>
-                    <td className="max-w-64 truncate px-5 py-4">
-                      {String(row.reason)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge value={row.status} />
-                    </td>
-                    <td className="px-5 py-4">
-                      {row.status === "PENDING" ? (
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() => onDecision(row, "APPROVED")}
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onDecision(row, "REJECTED")}
-                          >
-                            Reject
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {String(row.decisionNote ?? "Decision recorded")}
-                        </span>
-                      )}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-sm">
+                <thead className="border-y bg-muted/30">
+                  <tr>
+                    {[
+                      "Staff",
+                      "Leave",
+                      "Dates",
+                      "Days",
+                      "Reason",
+                      "Status",
+                      "Actions",
+                    ].map((heading) => (
+                      <th
+                        key={heading}
+                        className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
+                      >
+                        {heading}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <PaginationBar
-            page={safePage}
-            pageSize={pageSize}
-            totalItems={rows.length}
-            onPageChange={setPage}
-            onPageSizeChange={(next) => {
-              setPageSize(next);
-              setPage(1);
-            }}
-            itemLabel="requests"
-            className="border-t border-border/60 px-5 py-3.5"
-          />
+                </thead>
+                <tbody>
+                  {paginatedRows.map((row) => (
+                    <tr key={String(row.id)} className="border-b last:border-0">
+                      <td className="px-5 py-4 font-semibold">
+                        {nested(row, "teacher", "fullName")}
+                      </td>
+                      <td className="px-5 py-4">{titleCase(row.leaveType)}</td>
+                      <td className="px-5 py-4">
+                        {formatDate(row.startDate)} – {formatDate(row.endDate)}
+                      </td>
+                      <td className="px-5 py-4">{String(row.days)}</td>
+                      <td className="max-w-64 truncate px-5 py-4">
+                        {String(row.reason)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge value={row.status} />
+                      </td>
+                      <td className="px-5 py-4">
+                        {row.status === "PENDING" ? (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => onDecision(row, "APPROVED")}
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onDecision(row, "REJECTED")}
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {String(row.decisionNote ?? "Decision recorded")}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={rows.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="requests"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </>
         )}
       </CardContent>
@@ -660,7 +700,10 @@ function SalaryTable({ rows }: { rows: Row[] }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
-  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const safePage = Math.min(
+    page,
+    Math.max(1, Math.ceil(rows.length / pageSize)),
+  );
   const paginatedRows = useMemo(
     () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
     [rows, safePage, pageSize],
@@ -678,79 +721,82 @@ function SalaryTable({ rows }: { rows: Row[] }) {
           />
         ) : (
           <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-sm">
-              <thead className="border-y bg-muted/30">
-                <tr>
-                  {[
-                    "Staff",
-                    "Effective",
-                    "Basic",
-                    "Allowances",
-                    "Deductions",
-                    "Estimated net",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedRows.map((row) => {
-                  const allowances = row.allowances as Record<string, number>;
-                  const deductions = row.deductions as Record<string, number>;
-                  const allowance = Object.values(allowances).reduce(
-                    (a, b) => a + Number(b),
-                    0,
-                  );
-                  const deduction = Object.values(deductions).reduce(
-                    (a, b) => a + Number(b),
-                    0,
-                  );
-                  return (
-                    <tr key={String(row.id)} className="border-b last:border-0">
-                      <td className="px-5 py-4 font-semibold">
-                        {nested(row, "teacher", "fullName")}
-                      </td>
-                      <td className="px-5 py-4">
-                        {formatDate(row.effectiveFrom)}
-                      </td>
-                      <td className="px-5 py-4">
-                        {formatCurrency(row.basicSalary)}
-                      </td>
-                      <td className="px-5 py-4 text-emerald-700">
-                        +{formatCurrency(allowance)}
-                      </td>
-                      <td className="px-5 py-4 text-rose-700">
-                        −{formatCurrency(deduction)}
-                      </td>
-                      <td className="px-5 py-4 font-bold">
-                        {formatCurrency(
-                          Number(row.basicSalary) + allowance - deduction,
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <PaginationBar
-            page={safePage}
-            pageSize={pageSize}
-            totalItems={rows.length}
-            onPageChange={setPage}
-            onPageSizeChange={(next) => {
-              setPageSize(next);
-              setPage(1);
-            }}
-            itemLabel="structures"
-            className="border-t border-border/60 px-5 py-3.5"
-          />
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-sm">
+                <thead className="border-y bg-muted/30">
+                  <tr>
+                    {[
+                      "Staff",
+                      "Effective",
+                      "Basic",
+                      "Allowances",
+                      "Deductions",
+                      "Estimated net",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedRows.map((row) => {
+                    const allowances = row.allowances as Record<string, number>;
+                    const deductions = row.deductions as Record<string, number>;
+                    const allowance = Object.values(allowances).reduce(
+                      (a, b) => a + Number(b),
+                      0,
+                    );
+                    const deduction = Object.values(deductions).reduce(
+                      (a, b) => a + Number(b),
+                      0,
+                    );
+                    return (
+                      <tr
+                        key={String(row.id)}
+                        className="border-b last:border-0"
+                      >
+                        <td className="px-5 py-4 font-semibold">
+                          {nested(row, "teacher", "fullName")}
+                        </td>
+                        <td className="px-5 py-4">
+                          {formatDate(row.effectiveFrom)}
+                        </td>
+                        <td className="px-5 py-4">
+                          {formatCurrency(row.basicSalary)}
+                        </td>
+                        <td className="px-5 py-4 text-emerald-700">
+                          +{formatCurrency(allowance)}
+                        </td>
+                        <td className="px-5 py-4 text-rose-700">
+                          −{formatCurrency(deduction)}
+                        </td>
+                        <td className="px-5 py-4 font-bold">
+                          {formatCurrency(
+                            Number(row.basicSalary) + allowance - deduction,
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={rows.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="structures"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </>
         )}
       </CardContent>
@@ -810,7 +856,10 @@ function PayrollTable({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
-  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const safePage = Math.min(
+    page,
+    Math.max(1, Math.ceil(rows.length / pageSize)),
+  );
   const paginatedRows = useMemo(
     () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
     [rows, safePage, pageSize],
@@ -831,92 +880,92 @@ function PayrollTable({
           />
         ) : (
           <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead className="border-y bg-muted/30">
-                <tr>
-                  {[
-                    "Period",
-                    "Staff",
-                    "Basic",
-                    "Allowances",
-                    "Deductions",
-                    "Net salary",
-                    "Status",
-                    "Actions",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedRows.map((row) => (
-                  <tr key={String(row.id)} className="border-b last:border-0">
-                    <td className="px-5 py-4">
-                      {nested(row, "payrollRun", "month")}/
-                      {nested(row, "payrollRun", "year")}
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="font-semibold">
-                        {nested(row, "teacher", "fullName")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {nested(row, "teacher", "employeeId")}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      {formatCurrency(row.basicSalary)}
-                    </td>
-                    <td className="px-5 py-4">
-                      {formatCurrency(row.allowanceTotal)}
-                    </td>
-                    <td className="px-5 py-4">
-                      {formatCurrency(row.deductionTotal)}
-                    </td>
-                    <td className="px-5 py-4 font-bold">
-                      {formatCurrency(row.netSalary)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge value={row.paymentStatus} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex gap-2">
-                        <Button asChild size="sm" variant="outline">
-                          <a
-                            href={`/${schoolSlug}/staff-operations/payslips/${String(row.id)}`}
-                          >
-                            Payslip
-                          </a>
-                        </Button>
-                        {row.paymentStatus !== "PAID" ? (
-                          <Button size="sm" onClick={() => onPayment(row)}>
-                            Record payment
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-sm">
+                <thead className="border-y bg-muted/30">
+                  <tr>
+                    {[
+                      "Period",
+                      "Staff",
+                      "Basic",
+                      "Allowances",
+                      "Deductions",
+                      "Net salary",
+                      "Status",
+                      "Actions",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="px-5 py-3 text-left text-xs uppercase text-muted-foreground"
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <PaginationBar
-            page={safePage}
-            pageSize={pageSize}
-            totalItems={rows.length}
-            onPageChange={setPage}
-            onPageSizeChange={(next) => {
-              setPageSize(next);
-              setPage(1);
-            }}
-            itemLabel="payslips"
-            className="border-t border-border/60 px-5 py-3.5"
-          />
+                </thead>
+                <tbody>
+                  {paginatedRows.map((row) => (
+                    <tr key={String(row.id)} className="border-b last:border-0">
+                      <td className="px-5 py-4">
+                        {nested(row, "payrollRun", "month")}/
+                        {nested(row, "payrollRun", "year")}
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="font-semibold">
+                          {nested(row, "teacher", "fullName")}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {nested(row, "teacher", "employeeId")}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4">
+                        {formatCurrency(row.basicSalary)}
+                      </td>
+                      <td className="px-5 py-4">
+                        {formatCurrency(row.allowanceTotal)}
+                      </td>
+                      <td className="px-5 py-4">
+                        {formatCurrency(row.deductionTotal)}
+                      </td>
+                      <td className="px-5 py-4 font-bold">
+                        {formatCurrency(row.netSalary)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge value={row.paymentStatus} />
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex gap-2">
+                          <Button asChild size="sm" variant="outline">
+                            <a
+                              href={`/${schoolSlug}/staff-operations/payslips/${String(row.id)}`}
+                            >
+                              Payslip
+                            </a>
+                          </Button>
+                          {row.paymentStatus !== "PAID" ? (
+                            <Button size="sm" onClick={() => onPayment(row)}>
+                              Record payment
+                            </Button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar
+              page={safePage}
+              pageSize={pageSize}
+              totalItems={rows.length}
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+              itemLabel="payslips"
+              className="border-t border-border/60 px-5 py-3.5"
+            />
           </>
         )}
       </CardContent>

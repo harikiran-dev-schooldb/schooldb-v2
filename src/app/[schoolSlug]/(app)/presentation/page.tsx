@@ -26,7 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getPresentationPageData } from "@/features/presentation/service";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { hasModuleAccess } from "@/lib/staff-permissions";
@@ -85,16 +85,8 @@ export default async function PresentationModePage({
   );
   const schoolId = membership.schoolId;
   const demoTour = schoolSlug === "demo" && membership.school.slug === "demo";
-  const academicYear = await prisma.academicYear.findFirst({
-    where: { schoolId, active: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true, name: true },
-  });
-  const academicYearId = academicYear?.id;
-  const canReadDecisionEvidence = demoTour && ["management-analytics", "exams"].every(route => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route)) && hasModuleAccess(membership, "REPORTS", "VIEW") && hasModuleAccess(membership, "LEARNING", "VIEW");
-  const demoEvidence = canReadDecisionEvidence && academicYearId ? await getDecisionEvidence({schoolId, academicYearId, from: "2026-06-12", to: "2026-12-11"}).catch(() => null) : null;
-
-  const [
+  const {
+    academicYear,
     activeStudents,
     activeTeachers,
     activeClasses,
@@ -105,50 +97,10 @@ export default async function PresentationModePage({
     feeAssignments,
     successfulPayments,
     announcements,
-  ] = await Promise.all([
-    prisma.student.count({ where: { schoolId, status: "ACTIVE" } }),
-    prisma.teacher.count({ where: { schoolId, active: true } }),
-    prisma.class.count({ where: { schoolId, active: true } }),
-    prisma.section.count({
-      where: { active: true, class: { schoolId, active: true } },
-    }),
-    academicYearId
-      ? prisma.attendanceSession.count({
-          where: { schoolId, academicYearId },
-        })
-      : Promise.resolve(0),
-    academicYearId
-      ? prisma.homework.count({
-          where: { schoolId, academicYearId, active: true },
-        })
-      : Promise.resolve(0),
-    academicYearId
-      ? prisma.exam.count({
-          where: { schoolId, academicYearId, active: true },
-        })
-      : Promise.resolve(0),
-    academicYearId
-      ? prisma.studentFee.count({
-          where: {
-            schoolId,
-            active: true,
-            studentEnrollment: { academicYearId, active: true },
-          },
-        })
-      : Promise.resolve(0),
-    academicYearId
-      ? prisma.feePayment.count({
-          where: {
-            schoolId,
-            status: "SUCCESS",
-            studentEnrollment: { academicYearId, active: true },
-          },
-        })
-      : Promise.resolve(0),
-    prisma.announcement.count({
-      where: { schoolId, archived: false },
-    }),
-  ]);
+  } = await getPresentationPageData(schoolId);
+  const academicYearId = academicYear?.id;
+  const canReadDecisionEvidence = demoTour && ["management-analytics", "exams"].every(route => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route)) && hasModuleAccess(membership, "REPORTS", "VIEW") && hasModuleAccess(membership, "LEARNING", "VIEW");
+  const demoEvidence = canReadDecisionEvidence && academicYearId ? await getDecisionEvidence({schoolId, academicYearId, from: "2026-06-12", to: "2026-12-11"}).catch(() => null) : null;
 
   const proofPoints = [
     {
@@ -223,36 +175,39 @@ export default async function PresentationModePage({
           </Button>
         </header>
 
-        <section className="mt-6 overflow-hidden rounded-[32px] bg-slate-950 px-6 py-8 text-white shadow-[0_28px_90px_rgba(15,23,42,0.18)] sm:px-9 sm:py-10 lg:px-12 lg:py-12">
-          <div className="grid items-center gap-9 lg:grid-cols-[1.35fr_0.65fr]">
+        <section className="relative mt-6 overflow-hidden rounded-[28px] border border-primary/20 bg-card px-6 py-8 text-foreground shadow-sm sm:px-9 sm:py-10 lg:px-12 lg:py-11">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
+          <div className="grid items-center gap-8 pl-2 lg:grid-cols-[1.35fr_0.65fr]">
             <div>
-              <div className="flex items-center gap-2 text-teal-300">
+              <div className="flex items-center gap-2 text-primary">
                 <Sparkles className="size-4" />
                 <span className="text-xs font-black uppercase tracking-[0.2em]">
                   One secure school workspace
                 </span>
               </div>
-              <h2 className="mt-5 max-w-4xl text-3xl font-black leading-tight tracking-[-0.045em] sm:text-4xl lg:text-5xl">
+              <h2 className="mt-4 max-w-4xl text-3xl font-black leading-tight tracking-[-0.04em] text-foreground sm:text-4xl lg:text-[2.75rem]">
                 Everyday school operations, connected from admission to family self-service.
               </h2>
-              <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-300 sm:text-base">
+              <p className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">
                 This view uses live aggregate counts only. Student identities, contact details,
                 receipts, messages and individual records stay hidden throughout the presentation.
               </p>
             </div>
-            <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6">
+            <div className="rounded-2xl border border-border/80 bg-muted/40 p-6">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="size-7 text-teal-300" />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
+                  <ShieldCheck className="size-6" />
+                </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Active academic year
                   </p>
-                  <p className="mt-1 text-2xl font-black">
+                  <p className="mt-0.5 text-xl font-black text-foreground">
                     {academicYear?.name || "Not configured"}
                   </p>
                 </div>
               </div>
-              <div className="mt-6 space-y-3 text-sm text-slate-300">
+              <div className="mt-5 space-y-2.5 text-sm text-muted-foreground">
                 <SafetyLine text="No personal names or phone numbers" />
                 <SafetyLine text="No payments, messages or exports" />
                 <SafetyLine text="No record creation or editing" />
@@ -323,7 +278,7 @@ export default async function PresentationModePage({
               return (
                 <Card key={item.title} className="border border-border/80 bg-card/95 shadow-sm">
                   <CardHeader>
-                    <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
+                    <div className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                       <Icon className="size-5" />
                     </div>
                     <CardTitle>{item.title}</CardTitle>
@@ -434,7 +389,7 @@ function MetricCard({
 function SafetyLine({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <CheckCircle2 className="size-4 shrink-0 text-teal-300" />
+      <CheckCircle2 className="size-4 shrink-0 text-teal-600 dark:text-teal-400" />
       <span>{text}</span>
     </div>
   );
@@ -452,7 +407,7 @@ function DemoStep({
   return (
     <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 items-center justify-center rounded-xl bg-slate-950 text-[11px] font-black text-white dark:bg-slate-100 dark:text-slate-900">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-[11px] font-black text-primary">
           {number}
         </span>
         <p className="font-bold">{title}</p>

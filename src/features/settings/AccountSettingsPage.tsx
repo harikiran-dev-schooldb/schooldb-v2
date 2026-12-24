@@ -71,18 +71,26 @@ export function AccountSettingsPage({
 
       <section className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
         <div className="space-y-5">
-          <Card className="overflow-hidden">
-            <div className="h-24 bg-primary" />
-            <CardContent className="-mt-12 pb-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                <Avatar className="size-24 border-4 border-background shadow-lg">
+          <Card className="relative overflow-hidden border-primary/20">
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1.5 bg-primary"
+            />
+            <CardContent className="p-6 pl-7">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <Avatar className="size-20 border-2 border-primary/20 shadow-sm">
                   <AvatarImage src={imageUrl ?? undefined} alt={`${name} profile`} />
                   <AvatarFallback className="bg-primary/10 text-2xl font-bold text-primary">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1 pb-1">
-                  <h2 className="truncate text-xl font-bold tracking-tight">{name}</h2>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+                    {schoolName}
+                  </p>
+                  <h2 className="mt-0.5 truncate text-xl font-bold tracking-tight">
+                    {name}
+                  </h2>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Badge>{roleLabel}</Badge>
                     {designation && designation !== roleLabel && (
