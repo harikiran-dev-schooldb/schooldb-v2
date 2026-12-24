@@ -12,10 +12,24 @@ type ImportMetadata = { kind?: string; createdIds?: string[]; created?: number; 
 export async function GET() {
   return apiHandler(async () => {
     const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"]);
-    const [imports, rollbacks] = await Promise.all([
-      prisma.auditLog.findMany({ where: { schoolId: member.schoolId, action: "IMPORT", module: "SYSTEM", metadata: { path: ["bulkAdmin"], equals: true } }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, entityType: true, summary: true, metadata: true, actorName: true, createdAt: true } }),
-      prisma.auditLog.findMany({ where: { schoolId: member.schoolId, action: "DELETE", module: "SYSTEM", metadata: { path: ["bulkRollback"], equals: true } }, select: { entityId: true } }),
-    ]);
+    const imports = await prisma.auditLog.findMany({
+      where: { schoolId: member.schoolId, action: "IMPORT", module: "SYSTEM", metadata: { path: ["bulkAdmin"], equals: true } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, entityType: true, summary: true, metadata: true, actorName: true, createdAt: true },
+    });
+    const rollbacks = imports.length > 0
+      ? await prisma.auditLog.findMany({
+          where: {
+            schoolId: member.schoolId,
+            action: "DELETE",
+            module: "SYSTEM",
+            entityId: { in: imports.map((item) => item.id) },
+            metadata: { path: ["bulkRollback"], equals: true },
+          },
+          select: { entityId: true },
+        })
+      : [];
     const rolledBack = new Set(rollbacks.map((r) => r.entityId));
     return ApiResponse.success(imports.filter(item=>canAccessAdminImport(member,item.entityType,false)).map((item) => ({ id:item.id, entityType:item.entityType, summary:item.summary, actorName:item.actorName, createdAt:item.createdAt, rollbackAvailable: !rolledBack.has(item.id) && Boolean((item.metadata as ImportMetadata | null)?.rollbackAvailable) })));
   });

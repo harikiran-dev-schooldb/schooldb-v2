@@ -1,3 +1,4 @@
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { apiHandler } from "@/lib/api";
 import { ApiResponse } from "@/lib/response";
 import {
@@ -30,12 +31,19 @@ export async function GET(req: Request) {
     if (assignedFrom && !/^\d{4}-\d{2}-\d{2}$/.test(assignedFrom)) {
       return ApiResponse.error("Invalid assignedFrom date.", 400);
     }
-    const teacherScope = tenant.role === "TEACHER"
-      ? await teacherClassScope(tenant.schoolId)
-      : undefined;
+    const [academicYearId, teacherScope] = await Promise.all([
+      resolveDefaultAcademicYearId(
+        tenant.schoolId,
+        searchParams.get("academicYearId"),
+      ),
+      tenant.role === "TEACHER"
+        ? teacherClassScope(tenant.schoolId)
+        : Promise.resolve(undefined),
+    ]);
     const homework = await homeworkService.list(tenant.schoolId, {
       page,
       pageSize,
+      academicYearId,
       search,
       syllabusId,
       branchId,

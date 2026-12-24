@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 export type HomeworkListFilters = {
   schoolId: string;
+  academicYearId?: string;
   search?: string;
   syllabusId?: string;
   branchId?: string;
@@ -30,6 +31,14 @@ export function homeworkListWhere(query: HomeworkListFilters): Prisma.HomeworkWh
         ],
       }
     : null;
+  const yearFilter: Prisma.HomeworkWhereInput | null = query.academicYearId
+    ? {
+        OR: [
+          { academicYearId: query.academicYearId },
+          { academicYearId: null },
+        ],
+      }
+    : null;
 
   return {
     schoolId: query.schoolId,
@@ -46,6 +55,6 @@ export function homeworkListWhere(query: HomeworkListFilters): Prisma.HomeworkWh
       : {}),
     // Keep the assignment restriction when a teacher searches by title,
     // description, class, or section.
-    AND: [scope, search].filter((item): item is Prisma.HomeworkWhereInput => item !== null),
+    AND: [scope, search, yearFilter].filter((item): item is Prisma.HomeworkWhereInput => item !== null),
   };
 }

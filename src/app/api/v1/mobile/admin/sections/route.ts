@@ -364,6 +364,7 @@ export async function GET(request: Request) {
     }
 
     if (section === "attendance") {
+      const attendanceYearId = requestedYear?.toUpperCase() === "ALL" ? undefined : (yearId ?? activeYearId);
       const parsedFrom = parseIsoDate(searchParams.get("fromDate"));
       const parsedTo = parseIsoDate(searchParams.get("toDate"));
       let rangeStart = parsedFrom ?? parsedTo ?? today;
@@ -378,7 +379,7 @@ export async function GET(request: Request) {
       const where: Prisma.AttendanceSessionWhereInput = {
         schoolId,
         attendanceDate: dateFilter,
-        ...(yearId ? { academicYearId: yearId } : {}),
+        ...(attendanceYearId ? { academicYearId: attendanceYearId } : {}),
         ...(status === "UNMARKED" ? { locked: false, records: { none: {} } } : {}),
         ...(status === "LOCKED" ? { locked: true } : {}),
         ...(status === "OPEN" ? { locked: false } : {}),
@@ -405,7 +406,7 @@ export async function GET(request: Request) {
         prisma.attendanceSession.findMany({
           where: {
             schoolId,
-            ...(yearId ? { academicYearId: yearId } : {}),
+            ...(attendanceYearId ? { academicYearId: attendanceYearId } : {}),
             attendanceDate: { gte: monthStart, lte: monthEnd },
           },
           select: {
@@ -486,6 +487,7 @@ export async function GET(request: Request) {
         page,
         pageSize: PAGE_SIZE,
         years,
+        selectedYearId: attendanceYearId ?? "",
         fromDate: rangeStart.toISOString().slice(0, 10),
         toDate: rangeEnd.toISOString().slice(0, 10),
         calendar: {

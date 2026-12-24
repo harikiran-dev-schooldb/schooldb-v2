@@ -9,6 +9,7 @@ import { ApiResponse } from "@/lib/response";
 
 import { examService } from "@/features/exams/services/exam.service";
 import { createExamSchema } from "@/features/exams/schemas/exam.schema";
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { recordAuditLog } from "@/lib/audit";
 
 export async function GET(request: Request) {
@@ -24,7 +25,10 @@ export async function GET(request: Request) {
           ...classAssignments.map((item) => ({ ...item, subjectId: undefined })),
         ])
       : undefined;
-    const academicYearId = new URL(request.url).searchParams.get("academicYearId")?.trim() || undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      new URL(request.url).searchParams.get("academicYearId"),
+    );
     const exams = await examService.getAll(tenant.schoolId, teacherScope, academicYearId);
     return ApiResponse.success(exams);
   });

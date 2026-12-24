@@ -47,11 +47,16 @@ export async function GET(request: Request) {
       }) : Promise.resolve([]),
       prisma.studentFeeInstallment.findMany({
         where: {
+          status: { in: ["PENDING", "PARTIAL"] },
           studentFeeItem: {
             studentFee: {
               schoolId: membership.schoolId,
               active: true,
-              studentEnrollment: { studentId: { in: studentIds }, active: true },
+              studentEnrollment: {
+                studentId: { in: studentIds },
+                active: true,
+                academicYear: { active: true },
+              },
             },
           },
         },
@@ -70,8 +75,16 @@ export async function GET(request: Request) {
       prisma.studentExamMark.findMany({
         where: {
           schoolId: membership.schoolId,
-          studentEnrollment: { studentId: { in: studentIds } },
-          examSchedule: { exam: { status: "COMPLETED" } },
+          studentEnrollment: {
+            studentId: { in: studentIds },
+            academicYear: { active: true },
+          },
+          examSchedule: {
+            exam: {
+              status: "COMPLETED",
+              academicYear: { active: true },
+            },
+          },
         },
         select: {
           studentEnrollment: { select: { studentId: true } },

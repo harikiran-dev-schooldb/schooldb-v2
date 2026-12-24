@@ -1,5 +1,6 @@
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { redactContactPhonesDeep } from "@/features/contact-access/preview";
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { apiHandler } from "@/lib/api";
 import { requireTenant } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
@@ -13,10 +14,10 @@ export async function GET(request: Request) {
     const { searchParams } =
       new URL(request.url);
 
-    const academicYearId =
-      searchParams.get(
-        "academicYearId",
-      ) || undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      searchParams.get("academicYearId"),
+    );
 
     const classId =
       searchParams.get("classId") ||

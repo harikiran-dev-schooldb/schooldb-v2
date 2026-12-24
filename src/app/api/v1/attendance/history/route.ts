@@ -1,4 +1,5 @@
 import { apiHandler } from "@/lib/api";
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import {
   classTeacherScope,
   requireCurrentTeacher,
@@ -35,10 +36,10 @@ export async function GET(req: Request) {
       searchParams.get("pageSize") ?? 25
     );
 
-    const academicYearId =
-      searchParams.get(
-        "academicYearId"
-      ) ?? undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      searchParams.get("academicYearId"),
+    );
 
     const classId =
       searchParams.get("classId") ??

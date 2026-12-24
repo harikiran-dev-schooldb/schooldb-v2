@@ -61,6 +61,7 @@ export const homeworkService = {
     query: {
       page: number;
       pageSize: number;
+      academicYearId?: string;
       search?: string;
       syllabusId?: string;
       branchId?: string;

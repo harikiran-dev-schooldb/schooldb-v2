@@ -1,3 +1,4 @@
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { apiHandler } from "@/lib/api";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
@@ -12,6 +13,10 @@ export async function GET(req: Request) {
 
     const search =
       searchParams.get("search")?.trim() || undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      searchParams.get("academicYearId"),
+    );
 
     const payments =
       await prisma.feePayment.findMany({
@@ -19,6 +24,10 @@ export async function GET(req: Request) {
           schoolId: tenant.schoolId,
 
           status: "VOID",
+
+          ...(academicYearId
+            ? { studentEnrollment: { academicYearId } }
+            : {}),
 
           ...(search
             ? {
@@ -59,6 +68,8 @@ export async function GET(req: Request) {
         orderBy: {
           voidedAt: "desc",
         },
+
+        take: 500,
 
         select: {
           id: true,

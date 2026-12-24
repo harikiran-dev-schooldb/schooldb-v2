@@ -40,6 +40,7 @@ model AcademicYear {
   complianceDeadlines             ComplianceDeadline[]
 
   @@unique([schoolId, name])
+  @@index([schoolId, active, startDate(sort: Desc)])
 }
 
 model AcademicPeriod {
@@ -405,7 +406,6 @@ model AnnouncementRead {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([announcementId, userId])
-  @@index([userId])
   @@index([userId, announcementId])
 }
 
@@ -743,7 +743,6 @@ model Student {
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
-  @@index([schoolId])
   @@index([status])
   @@index([schoolId, fullName])
   @@index([schoolId, phone])
@@ -1433,7 +1432,6 @@ model Class {
   classTeacherAssignments ClassTeacherAssignment[]
 
   @@unique([branchId, name])
-  @@index([schoolId])
   @@index([schoolId, branchId])
 }
 
@@ -1654,15 +1652,11 @@ model StudentEnrollment {
 
   @@unique([studentId, academicYearId])
   @@unique([academicYearId, classId, sectionId, rollNo])
-  @@index([schoolId])
-  @@index([studentId])
-  @@index([academicYearId])
   @@index([classId])
   @@index([sectionId])
-  @@index([schoolId, active])
   @@index([schoolId, active, classId, sectionId])
   @@index([schoolId, academicYearId, active])
-  @@index([academicYearId, classId, sectionId])
+  @@index([schoolId, academicYearId, classId, sectionId, active])
 }
 
 model AttendanceComplianceCase {
@@ -2000,7 +1994,6 @@ model Subject {
   allocations        TeacherAllocation[]
 
   @@unique([schoolId, name])
-  @@index([schoolId])
 }
 
 model Teacher {
@@ -2054,7 +2047,6 @@ model Teacher {
 
   @@unique([schoolId, id])
   @@unique([schoolId, employeeId])
-  @@index([schoolId])
   @@index([schoolId, active, fullName])
   @@index([schoolId, clerkId, active])
 }
@@ -2138,7 +2130,6 @@ model PayrollRun {
   entries     PayrollEntry[]
 
   @@unique([schoolId, year, month])
-  @@index([schoolId, year, month])
 }
 
 model PayrollEntry {
@@ -2187,7 +2178,6 @@ model TeacherAllocation {
   timetables     Timetable[]
 
   @@unique([schoolId, academicYearId, teacherId, subjectId, classId, sectionId])
-  @@index([schoolId])
   @@index([schoolId, active, academicYearId])
   @@index([schoolId, teacherId, active])
 }
@@ -2229,7 +2219,6 @@ model Period {
   timetables         Timetable[]
 
   @@unique([schoolId, name])
-  @@index([schoolId])
 }
 
 model Timetable {
@@ -2248,8 +2237,6 @@ model Timetable {
   teacherAllocation   TeacherAllocation @relation(fields: [teacherAllocationId], references: [id])
 
   @@unique([academicYearId, day, periodId, teacherAllocationId])
-  @@index([schoolId])
-  @@index([academicYearId])
   @@index([teacherAllocationId])
   @@index([periodId])
   @@index([schoolId, academicYearId, day, periodId])
@@ -2281,6 +2268,7 @@ model AttendanceSession {
 
   @@index([schoolId, attendanceDate])
   @@index([schoolId, academicYearId, classId, sectionId, attendanceDate])
+  @@index([schoolId, academicYearId, attendanceDate(sort: Desc)])
 }
 
 model Attendance {
@@ -2326,15 +2314,14 @@ model Homework {
 
   attachment     HomeworkAttachment?
 
-  @@index([schoolId])
   @@index([academicYearId])
   @@index([teacherId])
   @@index([subjectId])
   @@index([classId])
   @@index([sectionId])
-  @@index([schoolId, academicYearId])
   @@index([schoolId, dueDate])
   @@index([schoolId, active, assignedDate])
+  @@index([schoolId, academicYearId, active, assignedDate(sort: Desc)])
 }
 
 model HomeworkAttachment {
@@ -2398,7 +2385,6 @@ model FeePlan {
   studentFees         StudentFee[]
 
   @@unique([schoolId, academicYearId, name])
-  @@index([schoolId, academicYearId])
 }
 
 model FeePlanClass {
@@ -2447,7 +2433,6 @@ model FeePlanCustomInstallment {
   feePlanItem   FeePlanItem @relation(fields: [feePlanItemId], references: [id], onDelete: Cascade)
 
   @@unique([feePlanItemId, sequence])
-  @@index([feePlanItemId])
 }
 
 model FeeInstallment {
@@ -2541,7 +2526,6 @@ model StudentFeeInstallment {
   feeInstallment       FeeInstallment?              @relation(fields: [feeInstallmentId], references: [id])
   studentFeeItem       StudentFeeItem               @relation(fields: [studentFeeItemId], references: [id], onDelete: Cascade)
 
-  @@index([studentFeeItemId])
   @@index([feeInstallmentId])
   @@index([dueDate])
   @@index([status])
@@ -2573,10 +2557,10 @@ model FeePayment {
   allocations         FeePaymentAllocation[]
 
   @@unique([schoolId, receiptNo])
-  @@index([schoolId, studentEnrollmentId])
   @@index([paymentDate])
   @@index([status])
   @@index([schoolId, status, paymentDate])
+  @@index([schoolId, studentEnrollmentId, status])
 }
 
 model FeePaymentAllocation {
@@ -2745,9 +2729,8 @@ model Exam {
   studentFollowUps StudentFollowUp[]
 
   @@unique([schoolId, academicYearId, name])
-  @@index([schoolId])
   @@index([academicYearId])
-  @@index([schoolId, academicYearId])
+  @@index([schoolId, active, academicYearId, startDate(sort: Desc)])
 }
 
 enum StudentFollowUpSource {
@@ -2823,7 +2806,6 @@ model ExamSchedule {
 
   @@unique([examId, classId, sectionId, subjectId])
   @@index([schoolId])
-  @@index([examId])
   @@index([classId, sectionId])
   @@index([subjectId])
 }
@@ -2844,9 +2826,7 @@ model StudentExamMark {
   studentEnrollment   StudentEnrollment @relation(fields: [studentEnrollmentId], references: [id], onDelete: Cascade)
 
   @@unique([examScheduleId, studentEnrollmentId])
-  @@index([schoolId])
   @@index([studentEnrollmentId])
-  @@index([examScheduleId])
   @@index([schoolId, studentEnrollmentId, status])
 }
 
@@ -2870,7 +2850,6 @@ model StudentActivity {
 
   @@unique([studentId, type, sourceType, sourceId])
   @@index([schoolId])
-  @@index([studentId])
   @@index([enrollmentId])
   @@index([performedByUserId])
   @@index([sourceType, sourceId])
@@ -2981,7 +2960,6 @@ model ClassSubject {
 
   @@unique([academicYearId, classId, subjectId])
   @@index([schoolId])
-  @@index([academicYearId, classId])
   @@index([subjectId])
 }
 
@@ -3841,7 +3819,6 @@ model ModuleContactRotation {
   sourceRecord       EncryptedModuleContact @relation(fields: [schoolId, recordId], references: [schoolId, id], onDelete: Cascade)
 
   @@unique([schoolId, keyVersionId, recordId])
-  @@index([schoolId, keyVersionId])
 }
 
 model StudentContactMigrationReview {

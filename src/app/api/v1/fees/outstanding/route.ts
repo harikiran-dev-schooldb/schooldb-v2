@@ -1,5 +1,6 @@
 import { apiHandler } from "@/lib/api";
 import { parseFeeColumnSort, OUTSTANDING_SORT_COLUMNS } from "@/features/fees/fee-table-sort";
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { requireRole, requireTeacherFeatureAccess, teacherClassScope } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 
@@ -33,10 +34,10 @@ export async function GET(req: Request) {
       searchParams.get("sectionId") ||
       undefined;
 
-    const academicYearId =
-      searchParams.get(
-        "academicYearId",
-      ) || undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      searchParams.get("academicYearId"),
+    );
 
     const installmentName =
       searchParams.get("installmentName")?.trim() || undefined;

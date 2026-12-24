@@ -40,27 +40,36 @@ export async function POST(request: Request) {
         ? `Priority changed to ${parsed.data.priority}`
         : parsed.data.assignedToId ? "Ticket assigned in bulk" : "Ticket unassigned in bulk";
     await prisma.$transaction(async (tx) => {
-      for (const ticket of tickets) {
-        const nextStatus = parsed.data.status ??
-          (parsed.data.assignedToId && ticket.status === "OPEN" ? SupportTicketStatus.ASSIGNED : undefined);
-        await tx.supportTicket.update({
-          where: { id: ticket.id },
-          data: {
-            status: nextStatus,
-            followUpAt: nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? null : undefined,
-            followUpNotifiedAt: nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? null : undefined,
-            parentConfirmedAt: nextStatus && nextStatus !== "RESOLVED" && nextStatus !== "CLOSED" ? null : undefined,
-            priority: parsed.data.priority,
-            assignedToId: parsed.data.assignedToId,
-            resolvedAt: nextStatus
-              ? nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? new Date() : null
-              : undefined,
-          },
-        });
-        await tx.supportTicketActivity.create({
-          data: { schoolId: actor.schoolId, ticketId: ticket.id, actorId: actor.userId, action: "BULK_UPDATED", detail },
-        });
-      }
+      const now = new Date();
+      await Promise.all(
+        tickets.map((ticket) => {
+          const nextStatus = parsed.data.status ??
+            (parsed.data.assignedToId && ticket.status === "OPEN" ? SupportTicketStatus.ASSIGNED : undefined);
+          return tx.supportTicket.update({
+            where: { id: ticket.id },
+            data: {
+              status: nextStatus,
+              followUpAt: nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? null : undefined,
+              followUpNotifiedAt: nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? null : undefined,
+              parentConfirmedAt: nextStatus && nextStatus !== "RESOLVED" && nextStatus !== "CLOSED" ? null : undefined,
+              priority: parsed.data.priority,
+              assignedToId: parsed.data.assignedToId,
+              resolvedAt: nextStatus
+                ? nextStatus === "RESOLVED" || nextStatus === "CLOSED" ? now : null
+                : undefined,
+            },
+          });
+        }),
+      );
+      await tx.supportTicketActivity.createMany({
+        data: tickets.map((ticket) => ({
+          schoolId: actor.schoolId,
+          ticketId: ticket.id,
+          actorId: actor.userId,
+          action: "BULK_UPDATED",
+          detail,
+        })),
+      });
     });
     await Promise.all(tickets.map((ticket) => sendSupportPush({
       schoolId: actor.schoolId,

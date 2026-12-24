@@ -1,5 +1,6 @@
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { redactContactPhonesDeep } from "@/features/contact-access/preview";
+import { resolveDefaultAcademicYearId } from "@/lib/academic-year";
 import { apiHandler } from "@/lib/api";
 import { requirePermission, requireRole } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/access-control";
@@ -65,7 +66,10 @@ export async function GET(req: Request) {
     const sort = parseFeeColumnSort(searchParams, PAYMENT_SORT_COLUMNS);
     const search = searchParams.get("search")?.trim() || undefined;
     const paymentMode = searchParams.get("paymentMode") || undefined;
-    const academicYearId = searchParams.get("academicYearId") || undefined;
+    const academicYearId = await resolveDefaultAcademicYearId(
+      tenant.schoolId,
+      searchParams.get("academicYearId"),
+    );
     const installmentName = searchParams.get("installmentName") || undefined;
     const fromDate = searchParams.get("fromDate") || undefined;
     const toDate = searchParams.get("toDate") || undefined;

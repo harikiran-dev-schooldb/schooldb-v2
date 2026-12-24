@@ -44,34 +44,147 @@ export async function POST(request: Request) {
     const shift = (date: Date | null) => date ? new Date(date.getTime() + shiftMs) : null;
     const summary = await prisma.$transaction(async (tx) => {
       const result = { classSubjects: 0, allocations: 0, classTeachers: 0, timetable: 0, feePlans: 0, periodsReused: info.counts.periods };
-      const subjects = await tx.classSubject.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } });
-      for (const row of subjects) {
-        const exists = await tx.classSubject.findUnique({ where: { academicYearId_classId_subjectId: { academicYearId: info.target.id, classId: row.classId, subjectId: row.subjectId } } });
-        if (!exists) { await tx.classSubject.create({ data: { schoolId: member.schoolId, academicYearId: info.target.id, classId: row.classId, subjectId: row.subjectId, active: row.active } }); result.classSubjects++; }
+      const [subjects, allocations, teachers, slots, plans, existingTargetPlans] = await Promise.all([
+        tx.classSubject.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } }),
+        tx.teacherAllocation.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } }),
+        tx.classTeacherAssignment.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } }),
+        tx.timetable.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } }),
+        tx.feePlan.findMany({
+          where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true },
+          include: { classes: true, items: { include: { installments: true, customInstallments: true } } },
+        }),
+        tx.feePlan.findMany({
+          where: { schoolId: member.schoolId, academicYearId: info.target.id },
+          select: { name: true },
+        }),
+      ]);
+
+      if (subjects.length > 0) {
+        const createdSubjects = await tx.classSubject.createMany({
+          data: subjects.map((row) => ({
+            schoolId: member.schoolId,
+            academicYearId: info.target.id,
+            classId: row.classId,
+            subjectId: row.subjectId,
+            active: row.active,
+          })),
+          skipDuplicates: true,
+        });
+        result.classSubjects = createdSubjects.count;
       }
-      const allocations = await tx.teacherAllocation.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } });
+
       const allocationMap = new Map<string, string>();
-      for (const row of allocations) {
-        const key = { schoolId_academicYearId_teacherId_subjectId_classId_sectionId: { schoolId: member.schoolId, academicYearId: info.target.id, teacherId: row.teacherId, subjectId: row.subjectId, classId: row.classId, sectionId: row.sectionId } };
-        let target = await tx.teacherAllocation.findUnique({ where: key });
-        if (!target) { target = await tx.teacherAllocation.create({ data: { schoolId: member.schoolId, academicYearId: info.target.id, teacherId: row.teacherId, subjectId: row.subjectId, classId: row.classId, sectionId: row.sectionId, active: row.active, remarks: row.remarks } }); result.allocations++; }
-        allocationMap.set(row.id, target.id);
+      if (allocations.length > 0) {
+        const createdAllocations = await tx.teacherAllocation.createMany({
+          data: allocations.map((row) => ({
+            schoolId: member.schoolId,
+            academicYearId: info.target.id,
+            teacherId: row.teacherId,
+            subjectId: row.subjectId,
+            classId: row.classId,
+            sectionId: row.sectionId,
+            active: row.active,
+            remarks: row.remarks,
+          })),
+          skipDuplicates: true,
+        });
+        result.allocations = createdAllocations.count;
+
+        const targetAllocations = await tx.teacherAllocation.findMany({
+          where: { schoolId: member.schoolId, academicYearId: info.target.id },
+          select: { id: true, teacherId: true, subjectId: true, classId: true, sectionId: true },
+        });
+        const targetByKey = new Map(
+          targetAllocations.map((row) => [
+            `${row.teacherId}|${row.subjectId}|${row.classId}|${row.sectionId}`,
+            row.id,
+          ]),
+        );
+        for (const row of allocations) {
+          const targetId = targetByKey.get(`${row.teacherId}|${row.subjectId}|${row.classId}|${row.sectionId}`);
+          if (targetId) allocationMap.set(row.id, targetId);
+        }
       }
-      const teachers = await tx.classTeacherAssignment.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } });
-      for (const row of teachers) {
-        const key = { schoolId_academicYearId_classId_sectionId: { schoolId: member.schoolId, academicYearId: info.target.id, classId: row.classId, sectionId: row.sectionId } };
-        if (!await tx.classTeacherAssignment.findUnique({ where: key })) { await tx.classTeacherAssignment.create({ data: { schoolId: member.schoolId, academicYearId: info.target.id, teacherId: row.teacherId, classId: row.classId, sectionId: row.sectionId, active: row.active, remarks: row.remarks } }); result.classTeachers++; }
+
+      if (teachers.length > 0) {
+        const createdTeachers = await tx.classTeacherAssignment.createMany({
+          data: teachers.map((row) => ({
+            schoolId: member.schoolId,
+            academicYearId: info.target.id,
+            teacherId: row.teacherId,
+            classId: row.classId,
+            sectionId: row.sectionId,
+            active: row.active,
+            remarks: row.remarks,
+          })),
+          skipDuplicates: true,
+        });
+        result.classTeachers = createdTeachers.count;
       }
-      const slots = await tx.timetable.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true } });
-      for (const row of slots) {
-        const allocationId = allocationMap.get(row.teacherAllocationId); if (!allocationId) continue;
-        const key = { academicYearId_day_periodId_teacherAllocationId: { academicYearId: info.target.id, day: row.day, periodId: row.periodId, teacherAllocationId: allocationId } };
-        if (!await tx.timetable.findUnique({ where: key })) { await tx.timetable.create({ data: { schoolId: member.schoolId, academicYearId: info.target.id, teacherAllocationId: allocationId, periodId: row.periodId, day: row.day, active: row.active } }); result.timetable++; }
+
+      const timetableData = slots.flatMap((row) => {
+        const allocationId = allocationMap.get(row.teacherAllocationId);
+        if (!allocationId) return [];
+        return [{
+          schoolId: member.schoolId,
+          academicYearId: info.target.id,
+          teacherAllocationId: allocationId,
+          periodId: row.periodId,
+          day: row.day,
+          active: row.active,
+        }];
+      });
+      if (timetableData.length > 0) {
+        const createdSlots = await tx.timetable.createMany({
+          data: timetableData,
+          skipDuplicates: true,
+        });
+        result.timetable = createdSlots.count;
       }
-      const plans = await tx.feePlan.findMany({ where: { schoolId: member.schoolId, academicYearId: info.source.id, active: true }, include: { classes: true, items: { include: { installments: true, customInstallments: true } } } });
+
+      const existingPlanNames = new Set(existingTargetPlans.map((plan) => plan.name));
       for (const plan of plans) {
-        if (await tx.feePlan.findUnique({ where: { schoolId_academicYearId_name: { schoolId: member.schoolId, academicYearId: info.target.id, name: plan.name } } })) continue;
-        await tx.feePlan.create({ data: { schoolId: member.schoolId, academicYearId: info.target.id, name: plan.name, description: plan.description, active: plan.active, appliesToAllClasses: plan.appliesToAllClasses, classes: { create: plan.classes.map((c) => ({ classId: c.classId })) }, items: { create: plan.items.map((item) => ({ feeCategoryId: item.feeCategoryId, frequency: item.frequency, amount: item.amount, mandatory: item.mandatory, installments: { create: item.installments.map((i) => ({ academicPeriodId: null, name: i.name, amount: i.amount, dueDate: shift(i.dueDate)!, sequence: i.sequence, periodStart: shift(i.periodStart), periodEnd: shift(i.periodEnd) })) }, customInstallments: { create: item.customInstallments.map((i) => ({ name: i.name, amount: i.amount, dueDate: shift(i.dueDate)!, sequence: i.sequence, periodStart: shift(i.periodStart), periodEnd: shift(i.periodEnd) })) } })) } } });
+        if (existingPlanNames.has(plan.name)) continue;
+        await tx.feePlan.create({
+          data: {
+            schoolId: member.schoolId,
+            academicYearId: info.target.id,
+            name: plan.name,
+            description: plan.description,
+            active: plan.active,
+            appliesToAllClasses: plan.appliesToAllClasses,
+            classes: { create: plan.classes.map((c) => ({ classId: c.classId })) },
+            items: {
+              create: plan.items.map((item) => ({
+                feeCategoryId: item.feeCategoryId,
+                frequency: item.frequency,
+                amount: item.amount,
+                mandatory: item.mandatory,
+                installments: {
+                  create: item.installments.map((i) => ({
+                    academicPeriodId: null,
+                    name: i.name,
+                    amount: i.amount,
+                    dueDate: shift(i.dueDate)!,
+                    sequence: i.sequence,
+                    periodStart: shift(i.periodStart),
+                    periodEnd: shift(i.periodEnd),
+                  })),
+                },
+                customInstallments: {
+                  create: item.customInstallments.map((i) => ({
+                    name: i.name,
+                    amount: i.amount,
+                    dueDate: shift(i.dueDate)!,
+                    sequence: i.sequence,
+                    periodStart: shift(i.periodStart),
+                    periodEnd: shift(i.periodEnd),
+                  })),
+                },
+              })),
+            },
+          },
+        });
         result.feePlans++;
       }
       return result;
