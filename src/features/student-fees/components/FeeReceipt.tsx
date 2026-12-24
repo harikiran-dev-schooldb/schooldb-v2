@@ -213,10 +213,10 @@ export function FeeReceipt({ paymentId }: Props) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="w-full max-w-3xl space-y-5">
-          <div className="h-16 animate-pulse rounded-2xl bg-slate-200" />
-          <div className="h-[700px] animate-pulse rounded-[2rem] bg-slate-200" />
+          <div className="h-16 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-[700px] animate-pulse rounded-[2rem] bg-muted" />
         </div>
       </div>
     );
@@ -224,17 +224,17 @@ export function FeeReceipt({ paymentId }: Props) {
 
   if (!payment) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-rose-50">
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="rounded-3xl border border-border bg-card p-10 text-center shadow-sm">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-rose-500/10">
             <Receipt className="size-7 text-rose-500" />
           </div>
 
-          <h2 className="mt-5 text-xl font-black text-slate-900">
+          <h2 className="mt-5 text-xl font-black text-foreground">
             Receipt Not Found
           </h2>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             We couldn&apos;t retrieve this payment receipt.
           </p>
         </div>
@@ -248,19 +248,19 @@ export function FeeReceipt({ paymentId }: Props) {
   return (
     <>
       {/* TOP ACTION BAR */}
-      <div className="print:hidden sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-xl">
+      <div className="print:hidden sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <p className="text-[10px] font-bold tracking-[0.18em] text-slate-400 uppercase">
+            <p className="text-[10px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
               SchoolDB Finance
             </p>
 
-            <p className="mt-1 font-black text-slate-900">Payment Receipt</p>
+            <p className="mt-1 font-black text-foreground">Payment Receipt</p>
           </div>
 
           <Button
             onClick={() => window.print()}
-            className="w-full rounded-xl bg-indigo-600 px-5 shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 sm:w-auto"
+            className="w-full rounded-xl bg-primary px-5 shadow-sm hover:bg-primary/90 sm:w-auto"
           >
             <Printer className="mr-2 size-4" />
             Print Receipt
@@ -268,7 +268,7 @@ export function FeeReceipt({ paymentId }: Props) {
         </div>
       </div>
 
-      <main className="min-h-screen bg-slate-50 px-4 py-8 md:px-6 md:py-10 print:bg-white print:p-0">
+      <main className="min-h-screen bg-background px-4 py-8 md:px-6 md:py-10 print:bg-white print:p-0">
         <div
           id="fee-receipt"
           className="theme-force-light mx-auto max-w-4xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl shadow-slate-200/50 print:max-w-none print:rounded-none print:border-0 print:shadow-none"

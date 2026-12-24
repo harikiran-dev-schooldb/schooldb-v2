@@ -114,7 +114,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
                     ? "Create maintenance ticket"
                     : "Update maintenance ticket"}
                 </h2>
-                <p className="mt-1 text-sm leading-5 text-slate-500">
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">
                   {view === "create"
                     ? "Report an issue with enough detail for assignment and cost planning."
                     : "Search tickets and update ownership, costs, progress, or resolution."}
@@ -170,16 +170,16 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
                 )
               }
             >
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] sm:p-6">
-                <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
+              <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-start gap-3 border-b border-border/70 pb-4">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
                     1
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-sm font-bold text-foreground">
                       Issue details
                     </h3>
-                    <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                       Describe the problem, its location, priority, and impact.
                     </p>
                   </div>
@@ -234,16 +234,16 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] sm:p-6">
-                <div className="mb-5 flex items-start gap-3 border-b border-slate-100 pb-4">
+              <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                <div className="mb-5 flex items-start gap-3 border-b border-border/70 pb-4">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-black text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
                     2
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-sm font-bold text-foreground">
                       Assignment and planning
                     </h3>
-                    <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                       These details can be refined later from the Update view.
                     </p>
                   </div>
@@ -277,9 +277,9 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
           <CardContent className="px-5 py-6 sm:px-6 sm:py-7">
             <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  className="h-11 rounded-2xl border-slate-200 bg-white pl-10"
+                  className="h-11 rounded-2xl border-input bg-background pl-10"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search ticket, issue, location or assignee"
@@ -409,7 +409,7 @@ function SummaryItem({
   }[tone];
 
   return (
-    <div className="flex items-center gap-3 border-b border-slate-200/70 px-5 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-6">
+    <div className="flex items-center gap-3 border-b border-border/70 px-5 py-3.5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 sm:px-6">
       <span
         className={cn(
           "flex size-9 items-center justify-center rounded-xl ring-1",
@@ -419,10 +419,10 @@ function SummaryItem({
         <Icon className="size-4" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-base font-black leading-none text-slate-950">
+        <p className="truncate text-base font-black leading-none text-foreground">
           {value}
         </p>
-        <p className="mt-1 truncate text-xs font-medium text-slate-500">{label}</p>
+        <p className="mt-1 truncate text-xs font-medium text-muted-foreground">{label}</p>
       </div>
     </div>
   );
@@ -430,18 +430,18 @@ function SummaryItem({
 
 function TicketCard({ row, onEdit }: { row: Row; onEdit: () => void }) {
   return (
-    <article className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,0.045)] sm:p-5">
+    <article className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-slate-500">
+            <span className="font-mono text-xs font-bold text-muted-foreground">
               {String(row.ticketNo)}
             </span>
             <StatusBadge value={row.priority} />
             <StatusBadge value={row.status} />
           </div>
-          <h3 className="mt-2 font-bold text-slate-950">{String(row.title)}</h3>
-          <p className="mt-1 line-clamp-2 text-sm leading-5 text-slate-500">
+          <h3 className="mt-2 font-bold text-foreground">{String(row.title)}</h3>
+          <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
             {String(row.description)}
           </p>
         </div>
@@ -449,7 +449,7 @@ function TicketCard({ row, onEdit }: { row: Row; onEdit: () => void }) {
           Update
         </Button>
       </div>
-      <div className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:grid-cols-3">
+      <div className="mt-4 grid gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground sm:grid-cols-3">
         <span>Location: {String(row.location ?? "—")}</span>
         <span>Assigned: {String(row.assignedTo ?? "Unassigned")}</span>
         <span>Due: {formatDate(row.dueDate)}</span>

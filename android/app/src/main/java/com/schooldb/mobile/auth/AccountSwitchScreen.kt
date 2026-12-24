@@ -79,8 +79,11 @@ fun AccountSwitchScreen(
         },
     ) { padding ->
         when {
-            state.loading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            state.loading -> Column(
+                Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                com.schooldb.mobile.ui.WorkspaceListSkeletonCard(rows = 4)
             }
             state.error != null && state.accounts.isEmpty() -> Box(
                 Modifier.fillMaxSize().padding(padding),

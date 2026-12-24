@@ -110,29 +110,29 @@ export default async function LeaveRequestsManagementPage({
         </div>
       </div>
 
-      <form className="mt-3 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <form className="mt-3 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
         {selectedType !== "ALL" && <input type="hidden" name="type" value={selectedType} />}
-        <label className="grid gap-1.5 text-xs font-bold text-slate-600">Class
-          <select name="classId" defaultValue={query.classId ?? ""} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800">
+        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">Class
+          <select name="classId" defaultValue={query.classId ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground">
             <option value="">All classes</option>
             {filterOptions.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-xs font-bold text-slate-600">Section
-          <select name="sectionId" defaultValue={query.sectionId ?? ""} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800">
+        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">Section
+          <select name="sectionId" defaultValue={query.sectionId ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground">
             <option value="">All sections</option>
             {availableSections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-xs font-bold text-slate-600">From date
-          <input name="from" type="date" defaultValue={query.from ?? ""} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800" />
+        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">From date
+          <input name="from" type="date" defaultValue={query.from ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground" />
         </label>
-        <label className="grid gap-1.5 text-xs font-bold text-slate-600">To date
-          <input name="to" type="date" defaultValue={query.to ?? ""} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800" />
+        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">To date
+          <input name="to" type="date" defaultValue={query.to ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground" />
         </label>
         <div className="flex items-end gap-2">
-          <button type="submit" className="h-10 flex-1 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white hover:bg-indigo-700">Apply</button>
-          <Link href={selectedType === "ALL" ? `/${schoolSlug}/leave-requests` : `/${schoolSlug}/leave-requests?type=${selectedType}`} className="flex h-10 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-600 hover:bg-slate-50">Clear</Link>
+          <button type="submit" className="h-10 flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90">Apply</button>
+          <Link href={selectedType === "ALL" ? `/${schoolSlug}/leave-requests` : `/${schoolSlug}/leave-requests?type=${selectedType}`} className="flex h-10 items-center rounded-xl border border-border px-3 text-sm font-bold text-muted-foreground hover:bg-muted">Clear</Link>
         </div>
       </form>
 
@@ -146,7 +146,7 @@ export default async function LeaveRequestsManagementPage({
           if (query.from) filterQuery.set("from", query.from);
           if (query.to) filterQuery.set("to", query.to);
           const href = `/${schoolSlug}/leave-requests${filterQuery.size ? `?${filterQuery.toString()}` : ""}`;
-          return <Link key={filter} href={href} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${active ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"}`}>{filter === "ALL" ? "All" : requestTypeLabel[filter]}</Link>;
+          return <Link key={filter} href={href} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${active ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>{filter === "ALL" ? "All" : requestTypeLabel[filter]}</Link>;
         })}
       </div>
 
@@ -177,8 +177,8 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
         const studentName = request.student.fullName || `Student ${request.student.admissionNo}`;
         const time = requestTime(request);
         return (
-          <article key={request.id} className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_45px_rgba(15,23,42,0.07)] transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_24px_55px_rgba(79,70,229,0.1)] sm:p-6">
-            <div className={`absolute inset-y-0 left-0 w-1.5 ${request.status === "APPROVED" ? "bg-emerald-400" : request.status === "PENDING" ? "bg-amber-400" : request.status === "REJECTED" ? "bg-rose-400" : "bg-slate-300"}`} />
+          <article key={request.id} className="relative overflow-hidden rounded-[24px] border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/35 sm:p-6">
+            <div className={`absolute inset-y-0 left-0 w-1.5 ${request.status === "APPROVED" ? "bg-emerald-400" : request.status === "PENDING" ? "bg-amber-400" : request.status === "REJECTED" ? "bg-rose-400" : "bg-muted-foreground/40"}`} />
             <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
               <div className="flex gap-4">
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary font-black text-primary">{studentName.split(" ").slice(0,2).map((part) => part[0]).join("")}</div>
@@ -197,7 +197,7 @@ function RequestList({ title, totalCount, requests, schoolSlug }: { title: strin
               </div>
               {request.status === "PENDING" && <LeaveDecisionControl schoolSlug={schoolSlug} requestId={request.id} studentName={studentName} />}
             </div>
-            <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="mt-5 rounded-2xl border border-border/70 bg-muted/40 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Reason</p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{request.reason}</p>
             </div>

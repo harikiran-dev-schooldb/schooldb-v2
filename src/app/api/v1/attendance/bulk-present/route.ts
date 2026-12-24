@@ -101,31 +101,33 @@ export async function POST(req: Request) {
       let attendanceCount = 0;
 
       for (const group of groups.values()) {
-        const session = await tx.attendanceSession.upsert({
+        const existingSession = await tx.attendanceSession.findFirst({
           where: {
-            id: "__not_used__",
-          },
-
-          create: {
             schoolId: tenant.schoolId,
-
             academicYearId: body.academicYearId,
-
             classId: group.classId,
-
             sectionId: group.sectionId,
-
             sessionType: body.sessionType,
-
-            periodId: undefined,
-
             attendanceDate: date,
-
-            locked: false,
           },
-
-          update: {},
+          select: { id: true },
         });
+
+        const session =
+          existingSession ??
+          (await tx.attendanceSession.create({
+            data: {
+              schoolId: tenant.schoolId,
+              academicYearId: body.academicYearId,
+              classId: group.classId,
+              sectionId: group.sectionId,
+              sessionType: body.sessionType,
+              periodId: undefined,
+              attendanceDate: date,
+              locked: false,
+            },
+            select: { id: true },
+          }));
 
         sessionCount++;
 
@@ -137,31 +139,29 @@ export async function POST(req: Request) {
           )
           .map((enrollment) => enrollment.studentId);
 
-        for (const studentId of studentIds) {
-          await tx.attendance.upsert({
-            where: {
-              sessionId_studentId: {
-                sessionId: session.id,
-                studentId,
-              },
-            },
-
-            create: {
+        if (studentIds.length > 0) {
+          await tx.attendance.createMany({
+            data: studentIds.map((studentId) => ({
               schoolId: tenant.schoolId,
-
               sessionId: session.id,
-
               studentId,
-
               status: "PRESENT",
-            },
+            })),
+            skipDuplicates: true,
+          });
 
-            update: {
+          await tx.attendance.updateMany({
+            where: {
+              schoolId: tenant.schoolId,
+              sessionId: session.id,
+              studentId: { in: studentIds },
+            },
+            data: {
               status: "PRESENT",
             },
           });
 
-          attendanceCount++;
+          attendanceCount += studentIds.length;
         }
       }
 

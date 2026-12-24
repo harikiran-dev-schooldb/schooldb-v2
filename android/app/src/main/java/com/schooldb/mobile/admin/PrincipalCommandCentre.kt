@@ -155,11 +155,8 @@ internal fun PrincipalCommandCentre(
                     }
                 }
             } else if (data == null) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
+                item { AdminMetricSkeletonRow() }
+                item { AdminListSkeletonCard(rows = 4) }
             } else if (selectedThread != null) {
                 val thread = data.optJSONObject("thread")
                 if (thread == null) {

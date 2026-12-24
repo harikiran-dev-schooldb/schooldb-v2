@@ -324,9 +324,20 @@ fun AdminTicketScreen(id: String, canManage: Boolean, onBack: () -> Unit) {
                     },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(16.dp),
-                        enabled = note.isNotBlank() && !state.saving) { Text("Send reply") }
+                        enabled = note.isNotBlank() && !state.saving,
+                    ) {
+                        if (state.saving) {
+                            CircularProgressIndicator(
+                                Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Text("Send reply")
+                        }
+                    }
                 }
-                if (state.loading || state.saving) item { CircularProgressIndicator() }
+                if (state.loading) item { AdminListSkeletonCard(rows = 3) }
                 state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
             }
         }
