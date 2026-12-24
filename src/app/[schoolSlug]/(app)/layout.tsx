@@ -19,13 +19,15 @@ export default async function SchoolAppLayout({
   children: React.ReactNode;
   params: Promise<{ schoolSlug: string }>;
 }) {
-  const { userId, sessionId } = await auth();
+  const [{ userId, sessionId }, { schoolSlug }, requestHeaders] = await Promise.all([
+    auth(),
+    params,
+    headers(),
+  ]);
 
   if (!userId) {
     redirect("/login");
   }
-
-  const { schoolSlug } = await params;
 
   const user = await syncUser();
 
@@ -33,13 +35,18 @@ export default async function SchoolAppLayout({
     redirect("/login");
   }
 
-  const school = await getSchoolBySlug(schoolSlug);
+  const matchedMembership = user.memberships.find(
+    (item) => item.school.slug === schoolSlug,
+  );
+  const school = matchedMembership?.school ?? (await getSchoolBySlug(schoolSlug));
 
   if (!school) {
     notFound();
   }
 
-  const membership = await getMembership(user.id, school.id);
+  const membership = matchedMembership
+    ? { ...matchedMembership, user }
+    : await getMembership(user.id, school.id);
 
   if (!membership) {
     redirect("/");
@@ -52,7 +59,7 @@ export default async function SchoolAppLayout({
     redirect("/");
   }
 
-  const pathname = (await headers()).get("x-school-pathname");
+  const pathname = requestHeaders.get("x-school-pathname");
   const teacherAccess = membership.role === "TEACHER"
     ? await currentTeacherAccess(school.id)
     : null;

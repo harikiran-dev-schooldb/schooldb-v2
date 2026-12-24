@@ -1,14 +1,15 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
-export async function getSchoolBySlug(slug: string) {
+export const getSchoolBySlug = cache(async (slug: string) => {
   return prisma.school.findUnique({
     where: {
       slug,
     },
   });
-}
+});
 
-export async function getMembership(userId: string, schoolId: string) {
+export const getMembership = cache(async (userId: string, schoolId: string) => {
   return prisma.membership.findFirst({
     where: {
       userId,
@@ -20,4 +21,4 @@ export async function getMembership(userId: string, schoolId: string) {
       user: true,
     },
   });
-}
+});

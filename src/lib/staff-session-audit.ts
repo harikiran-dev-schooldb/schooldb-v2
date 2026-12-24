@@ -4,11 +4,15 @@ import type { AuditActor } from "@/lib/audit";
 import { auditToday } from "@/lib/audit-review";
 import { AUDIT_STAFF_ROLES } from "@/lib/audit-filters";
 
+const MAX_OBSERVED_CACHE = 2_000;
+const observedSessionIds = new Set<string>();
+
 export async function observeStaffSession(actor: AuditActor, sessionId: string | null | undefined, channel: "WEB" | "MOBILE_CONTEXT") {
   if (!sessionId || !AUDIT_STAFF_ROLES.some(role => role === actor.role)) return;
   // Record at most one observed session per school, user, channel and IST day.
   // No Clerk session identifiers are stored.
   const id = "session_" + createHash("sha256").update(JSON.stringify([actor.schoolId, actor.userId, sessionId, channel, auditToday()])).digest("hex");
+  if (observedSessionIds.has(id)) return;
   try {
     await prisma.auditLog.createMany({
       data: [{
@@ -21,6 +25,10 @@ export async function observeStaffSession(actor: AuditActor, sessionId: string |
       }],
       skipDuplicates: true,
     });
+    if (observedSessionIds.size >= MAX_OBSERVED_CACHE) {
+      observedSessionIds.clear();
+    }
+    observedSessionIds.add(id);
   } catch (error) {
     console.error("STAFF SESSION AUDIT FAILED", { schoolId: actor.schoolId, error });
   }

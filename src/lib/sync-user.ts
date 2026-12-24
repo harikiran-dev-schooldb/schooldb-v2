@@ -1,21 +1,16 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { cache } from "react";
+import { auth, currentUser } from "@clerk/nextjs/server";
 
 import { prisma } from "./prisma";
 
-export async function syncUser() {
-  const clerkUser = await currentUser();
+export const syncUser = cache(async () => {
+  const { userId } = await auth();
 
-  if (!clerkUser) return null;
+  if (!userId) return null;
 
-  const email = clerkUser.emailAddresses[0]?.emailAddress;
-
-  if (!email) {
-    throw new Error("Authenticated Clerk user has no email address");
-  }
-
-  const user = await prisma.user.findUnique({
+  const existingUser = await prisma.user.findUnique({
     where: {
-      clerkUserId: clerkUser.id,
+      clerkUserId: userId,
     },
     include: {
       memberships: {
@@ -29,7 +24,17 @@ export async function syncUser() {
     },
   });
 
-  if (user) return user;
+  if (existingUser) return existingUser;
+
+  const clerkUser = await currentUser();
+
+  if (!clerkUser) return null;
+
+  const email = clerkUser.emailAddresses[0]?.emailAddress;
+
+  if (!email) {
+    throw new Error("Authenticated Clerk user has no email address");
+  }
 
   return prisma.user.create({
     data: {
@@ -50,4 +55,4 @@ export async function syncUser() {
       },
     },
   });
-}
+});

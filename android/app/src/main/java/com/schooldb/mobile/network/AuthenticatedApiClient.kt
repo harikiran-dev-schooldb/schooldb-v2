@@ -9,6 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,19 @@ class AuthenticatedApiClient(
         private const val READ_TIMEOUT_MILLIS = 25_000
         private const val GET_ATTEMPTS = 2
         private const val RETRY_DELAY_MILLIS = 250L
+        private const val TOKEN_CACHE_TTL_MILLIS = 20_000L
+
+        @Volatile private var cachedTokenUserId: String? = null
+        @Volatile private var cachedTokenValue: String? = null
+        @Volatile private var cachedTokenFetchedAt: Long = 0L
+
+        private val inFlightGets = ConcurrentHashMap<String, CompletableDeferred<JSONObject>>()
+
+        fun invalidateTokenCache() {
+            cachedTokenUserId = null
+            cachedTokenValue = null
+            cachedTokenFetchedAt = 0L
+        }
     }
 
     suspend fun get(
@@ -38,15 +53,20 @@ class AuthenticatedApiClient(
         useStaleCacheOnFailure: Boolean = cacheTtlMillis > 0L,
         onOfflineCopy: () -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
-        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) return@withContext request("GET", path)
         val userId = Clerk.activeUser?.id
+        val schoolSlug = SchoolContext.schoolSlug()
+        if (isContactSensitivePath(path) || (cacheTtlMillis <= 0L && !useStaleCacheOnFailure)) {
+            return@withContext deduplicatedGet(userId, schoolSlug, path) { request("GET", path) }
+        }
+        val resolvedUserId = userId
             ?: throw ApiException("Your session expired. Please sign in again.")
-        val cacheKey = apiCacheKey(userId, SchoolContext.schoolSlug(), path)
+        val cacheKey = apiCacheKey(resolvedUserId, schoolSlug, path)
         if (!forceRefresh && cacheTtlMillis > 0L) {
             ApiResponseCache.read(cacheKey, cacheTtlMillis)?.let { return@withContext it }
         }
         try {
-            retryingGet(path).also { ApiResponseCache.write(cacheKey, it) }
+            deduplicatedGet(resolvedUserId, schoolSlug, path) { retryingGet(path) }
+                .also { ApiResponseCache.write(cacheKey, it) }
         } catch (error: Exception) {
             val canUseOfflineCopy = error is IOException ||
                 (error is ApiException && error.isRetryable)
@@ -57,6 +77,35 @@ class AuthenticatedApiClient(
             } else {
                 throw error
             }
+        }
+    }
+
+    private suspend fun deduplicatedGet(
+        userId: String?,
+        schoolSlug: String,
+        path: String,
+        block: suspend () -> JSONObject,
+    ): JSONObject {
+        if (userId == null) return block()
+        val key = apiCacheKey(userId, schoolSlug, path)
+        val existing = inFlightGets[key]
+        if (existing != null) {
+            return existing.await()
+        }
+        val deferred = CompletableDeferred<JSONObject>()
+        val raced = inFlightGets.putIfAbsent(key, deferred)
+        if (raced != null) {
+            return raced.await()
+        }
+        return try {
+            val result = block()
+            deferred.complete(result)
+            result
+        } catch (error: Throwable) {
+            deferred.completeExceptionally(error)
+            throw error
+        } finally {
+            inFlightGets.remove(key, deferred)
         }
     }
 
@@ -167,8 +216,11 @@ class AuthenticatedApiClient(
             }
 
             val status = connection.responseCode
-            if (status in 300..399 && connection.getHeaderField("Location")?.contains("/login") == true) {
-                throw ApiException("Your session expired. Please sign in again.", 401)
+            if (status == 401 || (status in 300..399 && connection.getHeaderField("Location")?.contains("/login") == true)) {
+                invalidateTokenCache()
+                if (status != 401) {
+                    throw ApiException("Your session expired. Please sign in again.", 401)
+                }
             }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val payload = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
@@ -183,14 +235,26 @@ class AuthenticatedApiClient(
     }
 
     private suspend fun sessionToken(): String {
+        val currentUserId = Clerk.activeUser?.id
+        val now = System.currentTimeMillis()
+        val cached = cachedTokenValue
+        if (currentUserId != null && cached != null && cachedTokenUserId == currentUserId && now - cachedTokenFetchedAt < TOKEN_CACHE_TTL_MILLIS) {
+            return cached
+        }
         var token: String? = null
         var failure: String? = null
         Clerk.auth
             .getToken()
             .onSuccess { token = it }
             .onFailure { failure = it.errorMessage }
-        return token?.takeIf(String::isNotBlank)
+        val resolved = token?.takeIf(String::isNotBlank)
             ?: throw ApiException(failure ?: "Your session expired. Please sign in again.")
+        if (currentUserId != null) {
+            cachedTokenUserId = currentUserId
+            cachedTokenValue = resolved
+            cachedTokenFetchedAt = now
+        }
+        return resolved
     }
 }
 
