@@ -30,6 +30,7 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
   const [sectionId, setSectionId] = useState(initial.sectionId);
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
+  const invalidDateRange = Boolean(from && to && from > to);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ academicYearId, from, to });
@@ -40,6 +41,7 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
   }, [academicYearId, classId, sectionId, from, to, view]);
 
   function applyFilters() {
+    if (!academicYearId || !from || !to || invalidDateRange) return;
     router.push(`/${schoolSlug}/${routePath}?${query}`);
   }
 
@@ -123,12 +125,17 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
           <Button
             className="w-full xl:w-auto"
             onClick={applyFilters}
-            disabled={!academicYearId || !from || !to}
+            disabled={!academicYearId || !from || !to || invalidDateRange}
           >
             Apply
           </Button>
         </div>
       </div>
+      {invalidDateRange && (
+        <p className="mt-2 text-xs text-destructive">
+          From date must be on or before To date.
+        </p>
+      )}
     </section>
   );
 }

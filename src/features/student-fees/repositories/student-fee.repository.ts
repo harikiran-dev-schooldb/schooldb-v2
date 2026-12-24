@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { prisma } from "@/lib/prisma";
 
 const FEE_ASSIGNMENT_BATCH_SIZE = 250;
@@ -428,7 +429,7 @@ export const studentFeeRepository = {
             }
           : {}),
       },
-      select: {
+      select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         id: true,
         studentId: true,
         student: {
@@ -437,7 +438,7 @@ export const studentFeeRepository = {
           },
         },
       },
-    });
+    }).then(sortRoster);
 
     if (enrollments.length === 0) {
       return {

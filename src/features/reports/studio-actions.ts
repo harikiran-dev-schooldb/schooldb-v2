@@ -14,6 +14,7 @@ import { assertStudioAccess, assertStudioReviewAccess, canUseStudio, requireStud
 import { STUDIO_CATALOG, defaultStudioColumns, nextStudioRun, parseReportRequest, safeStudioCsvCell, schoolDate, studioConfigSchema, type StudioConfig, type StudioKind } from "./studio-core";
 import { generateStudioReport } from "./studio.service";
 import { processReportExportJob } from "./report-export.service";
+import { requireStudioSchema } from "./studio-readiness";
 
 async function result<T>(fn: () => Promise<T>) {
   try { return { ok: true as const, data: await fn() }; }
@@ -36,6 +37,7 @@ export async function loadStudioWorkspace(slug: string) {
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], slug);
     const kinds = (Object.keys(STUDIO_CATALOG) as StudioKind[]).filter(kind => canUseStudio(actor, kind));
     if (!kinds.length) throw new ApiError(403, "Reporting is not enabled for this account.");
+    await requireStudioSchema();
     let canReview = true;
     try { assertStudioReviewAccess(actor); } catch { canReview = false; }
     const [saved, staff, workflows] = await Promise.all([
@@ -65,6 +67,7 @@ export async function saveStudioReport(slug: string, raw: unknown) {
     const input = z.strictObject({ id: z.string().min(1).max(100).optional(), name: z.string().trim().min(3).max(100), config: studioConfigSchema, schedule: z.enum(["NONE", "WEEKLY", "MONTHLY"]) }).parse(raw);
     // Revalidate scope and apply the same generation rate limit as preview/export.
     const { actor } = await preview(slug, input.config);
+    await requireStudioSchema();
     const saved = await prisma.$transaction(async tx => {
       let created: { id: string };
       const data = { name: input.name, config: input.config, schedule: input.schedule, nextRunAt: nextStudioRun(input.schedule) };
@@ -89,6 +92,7 @@ export async function deleteStudioReport(slug: string, id: string) {
   return result(async () => {
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], slug);
     if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403, "Administrator access required.");
+    await requireStudioSchema();
     const removed = await prisma.savedSchoolReport.deleteMany({ where: { id: z.string().max(100).parse(id), schoolId: actor.schoolId, userId: actor.userId } });
     if (!removed.count) throw new ApiError(404, "Saved report not found.");
     await recordAuditLog({ actor, module: "SYSTEM", action: "DELETE", entityType: "SAVED_SCHOOL_REPORT", entityId: id, summary: "Removed a private report format and its schedule." });
@@ -169,6 +173,7 @@ export async function createStudioReview(slug: string, raw: unknown) {
     const input = z.strictObject({ config: studioConfigSchema, ownerUserId: z.string().min(1).max(100), title: z.string().trim().min(3).max(180), objective: z.string().trim().min(10).max(2000), due: z.iso.date() }).parse(raw);
     const { actor, report } = await preview(slug, input.config);
     assertStudioReviewAccess(actor);
+    await requireStudioSchema();
     if (input.due < schoolDate()) throw new ApiError(400, "Choose a review date today or later.");
     const owner = await prisma.membership.findFirst({ where: { schoolId: actor.schoolId, userId: input.ownerUserId, isActive: true, role: { in: ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"] } }, select: { id: true } });
     if (!owner) throw new ApiError(400, "Choose an active staff owner from this school.");
@@ -192,6 +197,7 @@ export async function recordStudioOutcome(slug: string, raw: unknown) {
     const input = z.strictObject({ id: z.string().max(100), from: z.iso.date(), to: z.iso.date(), note: z.string().trim().min(10).max(1500) }).parse(raw);
     const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], slug);
     assertStudioReviewAccess(actor);
+    await requireStudioSchema();
     const workflow = await prisma.strategicWorkflow.findFirst({ where: { id: input.id, schoolId: actor.schoolId, type: "REPORT_REVIEW", createdByUserId: actor.userId } });
     if (!workflow) throw new ApiError(404, "Report review not found.");
     const meta = workflow.metadata as { config?: unknown } | null;

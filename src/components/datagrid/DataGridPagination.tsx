@@ -25,8 +25,8 @@ export function DataGridPagination({
     : null;
 
   return (
-    <nav aria-label="Table pagination" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs font-medium text-muted-foreground">
+    <nav aria-label="Table pagination" className="flex min-w-0 flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <p className="text-xs leading-5 font-medium text-muted-foreground" aria-live="polite">
         {first !== null && last !== null && totalItems !== undefined ? (
           <>
             Showing <span className="font-semibold text-foreground">{first}–{last}</span> of{" "}
@@ -41,30 +41,33 @@ export function DataGridPagination({
       </p>
 
       {totalPages > 1 && (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex sm:items-center">
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:flex sm:w-auto sm:shrink-0 sm:gap-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             disabled={page <= 1}
+            aria-label="Previous page"
             onClick={() => onPageChange(page - 1)}
-            className="h-11 w-full rounded-xl px-3 sm:h-9 sm:w-auto"
+            className="h-11 w-full rounded-xl px-3 sm:h-10 sm:w-auto sm:px-4"
           >
-            <ChevronLeft className="mr-1 size-4" aria-hidden="true" />
-            Previous
+            <ChevronLeft className="size-4" aria-hidden="true" />
+            <span className="sm:hidden">Prev</span>
+            <span className="hidden sm:inline">Previous</span>
           </Button>
 
-          <span aria-current="page" className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold tabular-nums text-primary ring-1 ring-inset ring-primary/15">{page} / {totalPages}</span>
+          <span aria-current="page" className="flex h-11 min-w-20 items-center justify-center whitespace-nowrap rounded-xl border border-primary/15 bg-primary/5 px-3 text-xs font-semibold tabular-nums text-primary sm:h-10 sm:min-w-24">{page} <span className="mx-1.5 font-normal text-muted-foreground">of</span> {totalPages}</span>
           <Button
             type="button"
             variant="outline"
             size="sm"
             disabled={page >= totalPages}
+            aria-label="Next page"
             onClick={() => onPageChange(page + 1)}
-            className="h-11 w-full rounded-xl px-3 sm:h-9 sm:w-auto"
+            className="h-11 w-full rounded-xl px-3 sm:h-10 sm:w-auto sm:px-4"
           >
             Next
-            <ChevronRight className="ml-1 size-4" aria-hidden="true" />
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Button>
         </div>
       )}

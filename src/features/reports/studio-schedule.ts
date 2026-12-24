@@ -1,9 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { canUseStudio } from "./studio-access";
 import { nextStudioRun, scheduledStudioConfig, studioConfigSchema } from "./studio-core";
+import { isStudioSchemaReady } from "./studio-readiness";
 
 /** Claims and queues a private report atomically; concurrent cron calls cannot duplicate a run. */
 export async function queueScheduledStudioReports(now = new Date(), limit = 10) {
+  if (!await isStudioSchemaReady()) return 0;
   const reports = await prisma.savedSchoolReport.findMany({
     where: { schedule: { in: ["WEEKLY", "MONTHLY"] }, nextRunAt: { lte: now } },
     orderBy: [{ nextRunAt: "asc" }, { id: "asc" }], take: limit,

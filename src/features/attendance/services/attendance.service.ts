@@ -931,6 +931,8 @@ async lowAttendanceReport(
       return {
         studentId: enrollment.studentId,
         rollNo: enrollment.rollNo,
+        class: enrollment.class,
+        section: enrollment.section,
         admissionNo: enrollment.student.admissionNo,
         fullName: enrollment.student.fullName,
 

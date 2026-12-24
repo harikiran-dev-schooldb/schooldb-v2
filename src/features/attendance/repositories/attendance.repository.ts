@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import {
   Prisma,
   AttendanceStatus,
@@ -210,7 +211,7 @@ export const attendanceRepository = {
       student: { status: "ACTIVE" },
     },
 
-    include: {
+    include: { section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
       student: {
         select: {
           id: true,
@@ -230,7 +231,7 @@ export const attendanceRepository = {
         },
       },
     ],
-  });
+  }).then(sortRoster);
 },
 
 bulkMarkAttendance(
@@ -556,12 +557,12 @@ async classAttendanceReport(
         student: { status: "ACTIVE" },
       },
 
-      select: {
+      select: { class: { select: { name: true, displayOrder: true } },
         studentId: true,
         rollNo: true,
 
         section: {
-          select: {
+          select: { displayOrder: true,
             id: true,
             name: true,
           },
@@ -587,7 +588,7 @@ async classAttendanceReport(
           },
         },
       ],
-    });
+    }).then(sortRoster);
 
   const studentIds =
     enrollments.map(
@@ -788,7 +789,7 @@ lowAttendanceReport(
       }),
     },
 
-    select: {
+    select: { section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
       studentId: true,
       rollNo: true,
 
@@ -811,7 +812,7 @@ lowAttendanceReport(
         },
       },
     ],
-  });
+  }).then(sortRoster);
 },
 
 lowAttendanceRecords(
@@ -1319,13 +1320,13 @@ async markFullPresent(
           : {}),
       },
 
-      select: {
+      select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         id: true,
         studentId: true,
         classId: true,
         sectionId: true,
       },
-    });
+    }).then(sortRoster);
 
   if (enrollments.length === 0) {
     return {
@@ -1637,12 +1638,12 @@ async markFullPresentForPeriods(
           : {}),
       },
 
-      select: {
+      select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         studentId: true,
         classId: true,
         sectionId: true,
       },
-    });
+    }).then(sortRoster);
 
   if (enrollments.length === 0) {
     return {
@@ -1849,12 +1850,12 @@ async markStudentsAbsent(
       ...(filters?.classId ? { classId: filters.classId } : {}),
       ...(filters?.sectionId ? { sectionId: filters.sectionId } : {}),
     },
-    select: {
+    select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
       studentId: true,
       classId: true,
       sectionId: true,
     },
-  });
+  }).then(sortRoster);
 
   if (enrollments.length !== uniqueStudentIds.length) {
     throw new Error(

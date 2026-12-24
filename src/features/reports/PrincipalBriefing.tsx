@@ -4,6 +4,7 @@ import { assertStudioReviewAccess, canUseStudio, type StudioActor } from "./stud
 import { getCachedSchoolReport } from "./analytics-cache";
 import { schoolDate } from "./studio-core";
 import { prisma } from "@/lib/prisma";
+import { isStudioSchemaReady } from "./studio-readiness";
 
 export async function PrincipalBriefing({ actor }: { actor: StudioActor }) {
   if (!canUseStudio(actor, "management")) return null;
@@ -12,6 +13,7 @@ export async function PrincipalBriefing({ actor }: { actor: StudioActor }) {
   if (!report) return null;
   let canReview = true;
   try { assertStudioReviewAccess(actor); } catch { canReview = false; }
+  if (canReview) canReview = await isStudioSchemaReady();
   const tasks = canReview ? await prisma.strategicWorkflow.count({ where: { schoolId: actor.schoolId, createdByUserId: actor.userId, type: "REPORT_REVIEW", dueAt: { lt: new Date() }, status: { notIn: ["COMPLETED", "CANCELLED"] } } }) : 0;
   const currency = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
   const items = [

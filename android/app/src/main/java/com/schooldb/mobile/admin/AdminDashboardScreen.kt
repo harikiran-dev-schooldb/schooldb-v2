@@ -8,11 +8,7 @@ import androidx.activity.compose.BackHandler
 import com.schooldb.mobile.admin.AdminNavigation as WorkspaceNavigation
 import com.schooldb.mobile.ui.WorkspaceDestination
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -1080,25 +1076,14 @@ private fun AdminDashboardSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AdminReportSkeleton(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "report-skeleton")
-    val pulse by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.82f,
-        animationSpec = infiniteRepeatable(tween(850), repeatMode = RepeatMode.Reverse),
-        label = "report-skeleton-pulse",
-    )
-    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp)).background(fill)) }
-        items(3) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(2) {
-                    Box(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(18.dp)).background(fill))
-                }
-            }
-        }
-        item { Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp)).background(fill)) }
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item { AdminMetricSkeletonRow() }
+        item { AdminMetricSkeletonRow() }
+        item { AdminListSkeletonCard(rows = 4) }
     }
 }
 
@@ -2000,10 +1985,19 @@ private fun SchoolCommandHero(school: MobileContext, dashboard: AdminDashboard?,
 
 @Composable
 private fun CommandHeroChip(label: String) {
-    Surface(color = Color.White.copy(alpha = .86f), shape = RoundedCornerShape(50.dp),
-        border = BorderStroke(1.dp, Color(0xFFE0E7FF))) {
-        Text(label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color(0xFF4338CA),
-            fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = colors.surface.copy(alpha = .90f),
+        shape = RoundedCornerShape(50.dp),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Text(
+            label,
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            color = colors.primary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -2014,29 +2008,37 @@ private fun PremiumSectionTitle(title: String, subtitle: String) =
 @Composable
 private fun FeaturedAdminTool(tool: AdminTool, onSection: (String) -> Unit) {
     val haptic = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(25.dp)
-    Surface(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
-        shape = shape, color = Color.Transparent, border = BorderStroke(1.dp, Color(0xFFE0E7FF)),
+    Surface(
+        onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSection(tool.destination) },
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = Modifier.fillMaxWidth()
-            .shadow(10.dp, shape, ambientColor = Color(0xFF0F172A).copy(alpha = .06f))) {
-        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(
-            Color.White, Color(0xFFF1F3FF), Color(0xFFF5F3FF),
-        ))).padding(20.dp)) {
-            Box(Modifier.size(120.dp).align(Alignment.TopEnd).offset(x = 42.dp, y = (-45).dp)
-                .background(Color(0xFF818CF8).copy(alpha = .09f), CircleShape))
+            .shadow(10.dp, shape, ambientColor = colors.onSurface.copy(alpha = .06f)),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(listOf(colors.surface, colors.primaryContainer.copy(alpha = .28f))),
+            ).padding(20.dp),
+        ) {
+            Box(
+                Modifier.size(120.dp).align(Alignment.TopEnd).offset(x = 42.dp, y = (-45).dp)
+                    .background(colors.primary.copy(alpha = .09f), CircleShape),
+            )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(19.dp), color = Color(0xFF2345C8),
-                    shadowElevation = 5.dp) {
-                    Icon(tool.icon, null, tint = Color.White, modifier = Modifier.padding(15.dp).size(30.dp))
+                Surface(shape = RoundedCornerShape(19.dp), color = colors.primary, shadowElevation = 5.dp) {
+                    Icon(tool.icon, null, tint = colors.onPrimary, modifier = Modifier.padding(15.dp).size(30.dp))
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(tool.eyebrow, color = Color(0xFF2345C8), fontSize = 9.sp,
+                    Text(tool.eyebrow, color = colors.primary, fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                    Text(tool.label, color = Color(0xFF0F172A), fontSize = 20.sp,
+                    Text(tool.label, color = colors.onSurface, fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold)
-                    Text(tool.description, color = Color(0xFF64748B), fontSize = 11.sp)
+                    Text(tool.description, color = colors.onSurfaceVariant, fontSize = 11.sp)
                 }
-                Icon(Lucide.ArrowRight, null, tint = Color(0xFF2345C8), modifier = Modifier.size(22.dp))
+                Icon(Lucide.ArrowRight, null, tint = colors.primary, modifier = Modifier.size(22.dp))
             }
         }
     }

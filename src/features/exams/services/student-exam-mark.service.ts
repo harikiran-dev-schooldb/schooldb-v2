@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { StudentExamStatus } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -75,7 +76,7 @@ export const studentExamMarkService = {
         sectionId,
       },
 
-      include: {
+      include: { section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         student: {
           select: {
             id: true,
@@ -102,7 +103,7 @@ export const studentExamMarkService = {
       orderBy: {
         rollNo: "asc"
       },
-    });
+    }).then(sortRoster);
 
     return {
       schedule: {
@@ -269,11 +270,11 @@ export const studentExamMarkService = {
         sectionId,
       },
 
-      select: {
+      select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         id: true,
         studentId: true,
       },
-    });
+    }).then(sortRoster);
 
     if (enrollments.length !== enrollmentIds.length) {
       throw new Error(

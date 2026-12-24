@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { CreditCard, Printer } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -48,8 +49,8 @@ export default async function IdCardsPage({ params, searchParams }: Props) {
           select: {
             rollNo: true,
             academicYear: { select: { name: true } },
-            class: { select: { name: true } },
-            section: { select: { name: true } },
+            class: { select: { displayOrder: true,  name: true } },
+            section: { select: { displayOrder: true,  name: true } },
             student: {
               select: {
                 admissionNo: true,
@@ -68,7 +69,7 @@ export default async function IdCardsPage({ params, searchParams }: Props) {
               },
             },
           },
-        })
+        }).then(sortRoster)
       : Promise.resolve([]),
   ]);
 

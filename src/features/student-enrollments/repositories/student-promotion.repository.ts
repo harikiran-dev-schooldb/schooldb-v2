@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { prisma } from "@/lib/prisma";
 
 export const studentPromotionRepository = {
@@ -26,7 +27,7 @@ export const studentPromotionRepository = {
           : {}),
       },
 
-      select: {
+      select: { section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         id: true,
         studentId: true,
         rollNo: true,
@@ -51,7 +52,7 @@ export const studentPromotionRepository = {
           },
         },
       ],
-    });
+    }).then(sortRoster);
   },
 
   async findExistingTargetEnrollments(
@@ -68,13 +69,13 @@ export const studentPromotionRepository = {
         },
       },
 
-      select: {
+      select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
         id: true,
         studentId: true,
         classId: true,
         sectionId: true,
       },
-    });
+    }).then(sortRoster);
   },
 
   async createMany(

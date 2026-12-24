@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { ApiResponse } from "@/lib/response";
 import { NextRequest, NextResponse } from "next/server";
@@ -50,10 +51,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           where: enrollmentFilter,
           orderBy: { academicYear: { startDate: "desc" } },
           take: 1,
-          select: { rollNo: true, academicYear: { select: { name: true } }, class: { select: { name: true } }, section: { select: { name: true } } },
+          select: { rollNo: true, academicYear: { select: { name: true } }, class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } } },
         },
       },
-    }),
+    }).then(sortRoster),
   ]);
   if (!school) return NextResponse.json({ error: "School not found." }, { status: 404 });
   const limitResponse = exportRowLimitResponse(students.length);

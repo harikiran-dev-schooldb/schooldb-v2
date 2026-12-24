@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
-  BriefcaseBusiness,
   GraduationCap,
   HandHeart,
   LoaderCircle,
-  MapPin,
   Pencil,
   Plus,
   Search,
@@ -28,7 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ALUMNI_ENGAGEMENT_STATUSES, engagementLabel } from "./alumni";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ALUMNI_ENGAGEMENT_STATUSES, canContactAlumnus, engagementLabel } from "./alumni";
 
 type Alumni = {
   id: string;
@@ -63,12 +62,18 @@ type Candidate = {
 type AlumniData = {
   alumni: Alumni[];
   candidates: Candidate[];
+  pagination: { page: number; pageSize: number; totalItems: number };
+  years: number[];
+  graduationClasses: string[];
   metrics: { total: number; consented: number; engaged: number; displayed: number };
 };
 
 const EMPTY: AlumniData = {
   alumni: [],
   candidates: [],
+  pagination: { page: 1, pageSize: 25, totalItems: 0 },
+  years: [],
+  graduationClasses: [],
   metrics: { total: 0, consented: 0, engaged: 0, displayed: 0 },
 };
 
@@ -140,8 +145,9 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
   const [focusedStudentId, setFocusedStudentId] = useState(initialStudentId);
   const [year, setYear] = useState("");
   const [status, setStatus] = useState("");
+  const [graduationClass, setGraduationClass] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(25);
   const [graduateOpen, setGraduateOpen] = useState(false);
   const [graduateDraft, setGraduateDraft] = useState({
     studentId: "",
@@ -160,10 +166,11 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
     setLoading(true);
     setLoadError(false);
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (search.trim()) params.set("search", search.trim());
       if (focusedStudentId) params.set("studentId", focusedStudentId);
       if (year) params.set("graduationYear", year);
+      if (graduationClass) params.set("graduationClass", graduationClass);
       if (status) params.set("engagementStatus", status);
       const response = await fetch(`/api/v1/alumni?${params}`, {
         cache: "no-store",
@@ -175,7 +182,6 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
       }
       if (version === requestVersion.current && !controller.signal.aborted) {
         setData(json.data);
-        setPage(1);
       }
     } catch {
       if (version === requestVersion.current && !controller.signal.aborted) {
@@ -187,7 +193,7 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
         setLoading(false);
       }
     }
-  }, [search, status, year, focusedStudentId]);
+  }, [search, status, year, focusedStudentId, graduationClass, page, pageSize]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 250);
@@ -197,12 +203,8 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
     };
   }, [load]);
 
-  const totalPages = Math.max(1, Math.ceil(data.alumni.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginatedAlumni = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return data.alumni.slice(start, start + pageSize);
-  }, [data.alumni, safePage, pageSize]);
+  const safePage = data.pagination.page;
+  const paginatedAlumni = data.alumni;
 
   async function graduate() {
     if (!graduateDraft.studentId) return toast.error("Select a student.");
@@ -283,8 +285,8 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
   }
 
   async function markContacted(alumnus: Alumni) {
-    if (!alumnus.contactConsent) {
-      return toast.error("Record contact consent before outreach.");
+    if (!canContactAlumnus(alumnus)) {
+      return toast.error("Outreach requires consent and must respect Do not contact status.");
     }
     try {
       const response = await fetch(`/api/v1/alumni/${alumnus.id}`, {
@@ -314,8 +316,8 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
   return (
     <div className="space-y-4 pb-6">
       <PageHeader
-        title="Alumni Network"
-        description="Graduate students, maintain career profiles, and track consent-led engagement."
+        title="Alumni register"
+        description="Former students by graduating batch and class. Keep education, career and contact preferences up to date."
         action={
           <Button
             onClick={() => {
@@ -346,7 +348,7 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
         />
         <Metric
           icon={ShieldCheck}
-          label="Contact consent"
+          label="Outreach permitted"
           value={data.metrics.consented}
           tone="emerald"
         />
@@ -358,37 +360,35 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
         />
         <Metric
           icon={UsersRound}
-          label="In current view"
+          label="Matching alumni"
           value={data.metrics.displayed}
           tone="violet"
         />
       </div>
 
       <Card className="rounded-2xl border shadow-xs">
-        <CardContent className="grid gap-3 p-4 md:grid-cols-[1fr_150px_190px_auto]">
+        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_150px_160px_190px_auto]">
           <label className="relative">
             <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
             <input
               className={`${fieldClass} pl-9`}
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
               aria-label="Search alumni"
               placeholder="Name, admission no., role or company"
             />
           </label>
-          <input
-            className={fieldClass}
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-            inputMode="numeric"
-            aria-label="Graduation year"
-            placeholder="Graduation year"
-          />
+          <select className={fieldClass} value={year} onChange={event => { setYear(event.target.value); setPage(1); }} aria-label="Graduating batch">
+            <option value="">All batches</option>{data.years.map(batch => <option key={batch} value={batch}>{batch} batch</option>)}
+          </select>
+          <select className={fieldClass} value={graduationClass} onChange={event => { setGraduationClass(event.target.value); setPage(1); }} aria-label="Graduation class">
+            <option value="">All leaving classes</option>{data.graduationClasses.map(label => <option key={label} value={label}>{label}</option>)}
+          </select>
           <select
             aria-label="Engagement stage"
             className={fieldClass}
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={(event) => { setStatus(event.target.value); setPage(1); }}
           >
             <option value="">All engagement stages</option>
             {ALUMNI_ENGAGEMENT_STATUSES.map((item) => (
@@ -405,6 +405,8 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
               setYear("");
               setStatus("");
               setFocusedStudentId("");
+              setGraduationClass("");
+              setPage(1);
             }}
           >
             Clear filters
@@ -442,104 +444,44 @@ export function AlumniHub({ initialStudentId = "" }: { initialStudentId?: string
         </Card>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            {paginatedAlumni.map((alumnus) => (
-              <Card
-                key={alumnus.id}
-                className="rounded-2xl border shadow-xs transition-colors hover:border-indigo-500/30"
-              >
-                <CardContent className="space-y-3.5 p-5">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 font-bold text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-                      {alumnus.student.fullName?.charAt(0) || "A"}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-sm font-semibold text-foreground">
-                          {alumnus.student.fullName || "Unnamed alumnus"}
-                        </h2>
-                        <Badge variant="outline">
-                          {engagementLabel(alumnus.engagementStatus)}
-                        </Badge>
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        <span className="font-mono">
-                          {alumnus.student.admissionNo}
-                        </span>{" "}
-                        · Class of {alumnus.graduationYear}
-                        {alumnus.graduationClass
-                          ? ` · ${alumnus.graduationClass}`
-                          : ""}
-                      </p>
-                    </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Edit alumni profile"
-                      onClick={() => beginEdit(alumnus)}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                  </div>
+          <section className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-4 py-3">
+              <h2 className="text-sm font-semibold">Graduated students</h2>
+              <p className="text-xs text-muted-foreground">Latest batch first · class & section · admission number</p>
+            </header>
+            <Table className="min-w-[1120px]">
+              <TableHeader><TableRow>
+                {["Alumnus", "Admission no.", "Batch", "Leaving class", "Education / career", "Contact preference", "Engagement", "Actions"].map(label => <TableHead key={label} className="px-4 text-xs">{label}</TableHead>)}
+              </TableRow></TableHeader>
+              <TableBody>
+                {paginatedAlumni.map((alumnus, index) => {
+                  const previous = paginatedAlumni[index - 1];
+                  const groupStart = !previous || previous.graduationYear !== alumnus.graduationYear || previous.graduationClass !== alumnus.graduationClass;
+                  const contactAllowed = canContactAlumnus(alumnus);
+                  return <Fragment key={alumnus.id}>
+                    {groupStart && <TableRow className="bg-muted/30 hover:bg-muted/30"><TableCell colSpan={8} className="px-4 py-2 text-xs font-semibold">{alumnus.graduationYear} batch<span className="mx-2 text-muted-foreground">/</span>{alumnus.graduationClass || "Leaving class not recorded"}</TableCell></TableRow>}
+                    <TableRow>
+                      <TableCell className="px-4 py-3"><button type="button" className="text-left text-sm font-semibold text-foreground hover:text-primary hover:underline" onClick={() => beginEdit(alumnus)}>{alumnus.student.fullName || "Unnamed alumnus"}</button>{alumnus.currentCity && <p className="mt-1 text-xs text-muted-foreground">{alumnus.currentCity}</p>}</TableCell>
+                      <TableCell className="px-4 font-mono text-xs">{alumnus.student.admissionNo}</TableCell>
+                      <TableCell className="px-4 text-sm tabular-nums">{alumnus.graduationYear}</TableCell>
+                      <TableCell className="px-4 text-sm">{alumnus.graduationClass || "Not recorded"}</TableCell>
+                      <TableCell className="max-w-56 px-4 text-xs"><p>{[alumnus.occupation, alumnus.organization].filter(Boolean).join(" · ") || alumnus.higherEducation || "Not recorded"}</p>{alumnus.higherEducation && (alumnus.occupation || alumnus.organization) && <p className="mt-1 text-muted-foreground">{alumnus.higherEducation}</p>}</TableCell>
+                      <TableCell className="max-w-64 px-4 text-xs"><span className={contactAllowed ? "font-medium text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}>{contactAllowed ? "Outreach permitted" : alumnus.engagementStatus === "DO_NOT_CONTACT" ? "Do not contact" : "Consent not recorded"}</span>{contactAllowed && <><p className="mt-1 truncate text-muted-foreground" title={alumnus.student.email ?? undefined}>{alumnus.student.email}</p><p className="text-muted-foreground">{alumnus.student.phone}</p></>}</TableCell>
+                      <TableCell className="px-4"><Badge variant="outline">{engagementLabel(alumnus.engagementStatus)}</Badge>{alumnus.lastContactedAt && <p className="mt-1 text-[11px] text-muted-foreground">Last contact {new Date(alumnus.lastContactedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>}</TableCell>
+                      <TableCell className="px-4"><div className="flex items-center gap-2"><Button size="icon" variant="ghost" aria-label={`Edit ${alumnus.student.fullName || alumnus.student.admissionNo}`} onClick={() => beginEdit(alumnus)}><Pencil className="size-4" /></Button><Button size="sm" variant="outline" disabled={!contactAllowed} onClick={() => void markContacted(alumnus)}>Record outreach</Button></div></TableCell>
+                    </TableRow>
+                  </Fragment>;
+                })}
+              </TableBody>
+            </Table>
+          </section>
 
-                  <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-                    <p className="flex items-center gap-2">
-                      <BriefcaseBusiness className="size-3.5 shrink-0 text-muted-foreground" />
-                      {[alumnus.occupation, alumnus.organization]
-                        .filter(Boolean)
-                        .join(" at ") || "Career not recorded"}
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <MapPin className="size-3.5 shrink-0 text-muted-foreground" />
-                      {alumnus.currentCity || "Location not recorded"}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-                    {alumnus.contactConsent ? (
-                      <span>
-                        <strong className="text-emerald-600 dark:text-emerald-400">
-                          Consent recorded.
-                        </strong>{" "}
-                        {[alumnus.student.email, alumnus.student.phone]
-                          .filter(Boolean)
-                          .join(" · ") || "No contact details on student record."}
-                      </span>
-                    ) : (
-                      <span>
-                        <strong className="text-amber-600 dark:text-amber-400">
-                          No outreach consent.
-                        </strong>{" "}
-                        Contact details remain hidden.
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <p className="text-xs text-muted-foreground">
-                      {alumnus.lastContactedAt
-                        ? `Last contacted ${new Date(alumnus.lastContactedAt).toLocaleDateString("en-IN")}`
-                        : "No outreach recorded"}
-                    </p>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!alumnus.contactConsent}
-                      onClick={() => void markContacted(alumnus)}
-                    >
-                      Record outreach
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border bg-card px-4 py-3 shadow-xs">
+          <div>
             <PaginationBar
+              className="px-4 py-4 sm:px-5"
               page={safePage}
               pageSize={pageSize}
-              totalItems={data.alumni.length}
+              totalItems={data.pagination.totalItems}
               itemLabel="alumni"
               pageSizeOptions={[10, 25, 50]}
               onPageChange={setPage}

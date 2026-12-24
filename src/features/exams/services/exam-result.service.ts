@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import type { ExamSchedule, StudentExamMark } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -127,11 +128,11 @@ export const examResultService = {
           student: { status: "ACTIVE" },
           ...(sectionId ? { sectionId } : {}),
         },
-        select: {
+        select: { class: { select: { name: true, displayOrder: true } },
           id: true,
           sectionId: true,
           rollNo: true,
-          section: { select: { id: true, name: true } },
+          section: { select: { displayOrder: true,  id: true, name: true } },
           student: {
             select: {
               id: true,
@@ -150,7 +151,7 @@ export const examResultService = {
             },
           },
         },
-      }),
+      }).then(sortRoster),
     ]);
 
     if (!classRecord || (sectionId && !sectionRecord)) {
@@ -330,11 +331,11 @@ export const examResultService = {
               ? { sectionId }
               : {}),
         },
-        select: {
+        select: { class: { select: { name: true, displayOrder: true } },
           id: true,
           sectionId: true,
           rollNo: true,
-          section: { select: { id: true, name: true } },
+          section: { select: { displayOrder: true,  id: true, name: true } },
           student: {
             select: {
               id: true,
@@ -353,7 +354,7 @@ export const examResultService = {
             },
           },
         },
-      }),
+      }).then(sortRoster),
     ]);
 
     if (!classRecord || (sectionId && !sectionRecord)) {
@@ -608,7 +609,7 @@ export const examResultService = {
             : {}),
         },
 
-        select: {
+        select: { rollNo: true,  section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
           id: true,
 
           classId: true,
@@ -647,7 +648,7 @@ export const examResultService = {
             fullName: "asc",
           },
         },
-      });
+      }).then(sortRoster);
 
     /*
      * ----------------------------------------------------------------------
@@ -823,6 +824,11 @@ export const examResultService = {
             enrollment.student.fullName ||
             "Unnamed Student",
 
+          rollNo: enrollment.rollNo,
+          className: enrollment.class.name,
+          sectionName: enrollment.section.name,
+          classDisplayOrder: enrollment.class.displayOrder,
+          sectionDisplayOrder: enrollment.section.displayOrder,
           classId:
             enrollment.classId,
 
@@ -873,12 +879,7 @@ export const examResultService = {
 
       schedules,
 
-      results: [...results]
-        .sort((a, b) =>
-          a.fullName.localeCompare(
-            b.fullName,
-          ),
-        )
+      results: sortRoster(results)
         .map((student) => ({
           ...student,
 

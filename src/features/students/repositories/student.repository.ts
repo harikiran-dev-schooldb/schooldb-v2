@@ -1,19 +1,29 @@
+import { sortRoster } from "@/lib/roster-order";
 import { Prisma, StudentStatus } from "@/generated/prisma/client";
 
 import { availableForAcademicYear } from "@/features/student-enrollments/enrollment-rules";
 import { prisma } from "@/lib/prisma";
 
 export const studentRepository = {
-  list(
+  async list(
     where: Prisma.StudentWhereInput,
     options?: {
       skip?: number;
       take?: number;
       orderBy?: Prisma.StudentOrderByWithRelationInput;
+      enrollmentWhere?: Prisma.StudentEnrollmentWhereInput;
     },
   ) {
-    return prisma.student.findMany({
+    const candidates = options?.orderBy ? null : await prisma.student.findMany({
       where,
+      select: { id: true, admissionNo: true, enrollments: {
+        where: options?.enrollmentWhere ?? { active: true }, orderBy: { academicYear: { startDate: "desc" } }, take: 1,
+        select: { rollNo: true, class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } } },
+      } },
+    });
+    const orderedIds = candidates ? sortRoster(candidates).slice(options?.skip ?? 0, options?.take === undefined ? undefined : (options?.skip ?? 0) + options.take).map(row => row.id) : null;
+    const rows = await prisma.student.findMany({
+      where: orderedIds ? { AND: [where, { id: { in: orderedIds } }] } : where,
       select: {
         id: true,
         admissionNo: true,
@@ -27,21 +37,24 @@ export const studentRepository = {
         fatherName: true,
         status: true,
         enrollments: {
-          where: { active: true },
+          where: options?.enrollmentWhere ?? { active: true },
           select: {
             rollNo: true,
             academicYear: { select: { name: true, startDate: true } },
-            class: { select: { name: true } },
-            section: { select: { name: true } },
+            class: { select: { name: true, displayOrder: true } },
+            section: { select: { name: true, displayOrder: true } },
           },
           orderBy: { academicYear: { startDate: "desc" } },
           take: 1,
         },
       },
-      skip: options?.skip,
-      take: options?.take,
+      skip: orderedIds ? undefined : options?.skip,
+      take: orderedIds ? undefined : options?.take,
       orderBy: options?.orderBy ?? { createdAt: "desc" },
     });
+    if (!orderedIds) return rows;
+    const positions = new Map(orderedIds.map((id, index) => [id, index]));
+    return rows.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
   },
 
   count(where: Prisma.StudentWhereInput) {
@@ -156,6 +169,7 @@ export const studentRepository = {
               select: {
                 id: true,
                 name: true,
+                displayOrder: true,
                 branch: {
                   select: {
                     id: true,
@@ -175,6 +189,7 @@ export const studentRepository = {
               select: {
                 id: true,
                 name: true,
+                displayOrder: true,
               },
             },
           },
@@ -186,7 +201,7 @@ export const studentRepository = {
       orderBy: {
         fullName: "asc",
       },
-    });
+    }).then(sortRoster);
   },
 
   profile(id: string, schoolId: string) {

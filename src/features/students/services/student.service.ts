@@ -138,6 +138,7 @@ export const studentService = {
 
     const [students, total] = await Promise.all([
       studentRepository.list(where, {
+        enrollmentWhere: { active: true, ...(query.classId ? { classId: query.classId } : {}), ...(query.sectionId ? { sectionId: query.sectionId } : {}), ...(classScope ? { class: classScope } : {}), ...(query.teacherScope ? { OR: query.teacherScope } : {}) },
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

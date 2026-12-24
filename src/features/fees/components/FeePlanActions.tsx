@@ -123,7 +123,7 @@ export function FeePlanActions({ feePlanId, active, feePlanName }: Props) {
       }
 
       setApplyOpen(false);
-      refreshTable("fee-plans");
+      refreshTable("fee-plans", "student-fees");
     } catch {
       toast.error("Failed to apply fee plan.");
     } finally {

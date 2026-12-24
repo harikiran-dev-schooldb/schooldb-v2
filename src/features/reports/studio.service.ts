@@ -38,7 +38,7 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
           AND (${config.classId || null}::text IS NULL OR s."classId"=${config.classId || null})
           AND (${config.sectionId || null}::text IS NULL OR s."sectionId"=${config.sectionId || null})
         GROUP BY a."studentId"
-      ) SELECT st."fullName" AS student, st."admissionNo", c.name AS class, sec.name AS section,
+      ) SELECT st."fullName" AS student, st."admissionNo", c.name AS class, sec.name AS section, en."rollNo", c."displayOrder" AS "classDisplayOrder", sec."displayOrder" AS "sectionDisplayOrder",
         coalesce(m.attended,0)::int AS attended, coalesce(m.sessions,0)::int AS sessions,
         CASE WHEN m.sessions>0 THEN round(m.attended*100.0/m.sessions,1)::float8 ELSE NULL END AS percentage
       FROM "StudentEnrollment" en JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
@@ -61,11 +61,11 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
           ...(config.classId ? { classId: config.classId } : {}), ...(config.sectionId ? { sectionId: config.sectionId } : {}),
         } } } }, take: MAX_ROWS + 1, orderBy: [{ dueDate: "asc" }, { id: "asc" }],
       select: { name: true, dueDate: true, payableAmount: true, paidAmount: true, studentFeeItem: { select: { studentFee: { select: { studentEnrollment: { select: {
-        student: { select: { fullName: true, admissionNo: true } }, class: { select: { name: true } }, section: { select: { name: true } },
+        rollNo: true, student: { select: { fullName: true, admissionNo: true } }, class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } },
       } } } } } } },
     });
     rows = installments.map(i => { const en = i.studentFeeItem.studentFee.studentEnrollment; return {
-      student: en.student.fullName, admissionNo: en.student.admissionNo, class: en.class.name, section: en.section.name,
+      student: en.student.fullName, admissionNo: en.student.admissionNo, class: en.class.name, section: en.section.name, rollNo: en.rollNo, classDisplayOrder: en.class.displayOrder, sectionDisplayOrder: en.section.displayOrder,
       term: i.name, due: i.dueDate.toISOString().slice(0, 10), payable: Number(i.payableAmount), paid: Number(i.paidAmount), outstanding: Math.max(0, Number(i.payableAmount) - Number(i.paidAmount)),
     }; }).filter(r => r.outstanding > 0);
     if (installments.length > MAX_ROWS) throw new ApiError(400, "More than 5,000 installments. Narrow the dates or class before generating.");

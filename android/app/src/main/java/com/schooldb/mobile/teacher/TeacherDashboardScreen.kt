@@ -1137,15 +1137,7 @@ private fun AttendanceHub(
                     historyLoading -> {
                         item {
                             WorkspaceCard(Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                    Spacer(Modifier.width(10.dp))
-                                    Text("Loading attendance...", color = SchoolDbSlate500, style = MaterialTheme.typography.bodyMedium)
-                                }
+                                com.schooldb.mobile.ui.WorkspaceListSkeletonCard(rows = 3)
                             }
                         }
                     }
@@ -1952,12 +1944,7 @@ private fun DashboardContent(
                     )
                 }
 
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
-                }
+
             }
         }
 
@@ -3338,11 +3325,13 @@ private fun EmptySchedule() {
 private fun LoadingPage(
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        CircularProgressIndicator()
+        com.schooldb.mobile.ui.WorkspaceMetricSkeletonRow()
+        com.schooldb.mobile.ui.WorkspaceMetricSkeletonRow()
+        com.schooldb.mobile.ui.WorkspaceListSkeletonCard(rows = 4)
     }
 }
 

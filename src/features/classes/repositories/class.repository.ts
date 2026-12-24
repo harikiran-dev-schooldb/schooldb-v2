@@ -82,6 +82,7 @@ export const classRepository = {
     select: {
       id: true,
       name: true,
+      displayOrder: true,
     },
 
     orderBy: {

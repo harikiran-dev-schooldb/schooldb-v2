@@ -1,3 +1,4 @@
+import { sortRoster } from "@/lib/roster-order";
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { AttendanceSessionType, WeekDay } from "@/generated/prisma/client";
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
@@ -106,8 +107,8 @@ export async function GET() {
         select: {
           classId: true,
           sectionId: true,
-          class: { select: { name: true } },
-          section: { select: { name: true } },
+          class: { select: { name: true, displayOrder: true } },
+          section: { select: { name: true, displayOrder: true } },
         },
       }),
       prisma.classTeacherAssignment.findMany({
@@ -122,8 +123,8 @@ export async function GET() {
         select: {
           classId: true,
           sectionId: true,
-          class: { select: { name: true } },
-          section: { select: { name: true } },
+          class: { select: { name: true, displayOrder: true } },
+          section: { select: { name: true, displayOrder: true } },
         },
       }),
     ]);
@@ -160,8 +161,8 @@ export async function GET() {
               classId: true,
               sectionId: true,
               subject: { select: { name: true } },
-              class: { select: { name: true } },
-              section: { select: { name: true } },
+              class: { select: { name: true, displayOrder: true } },
+              section: { select: { name: true, displayOrder: true } },
             },
           },
         },
@@ -218,7 +219,7 @@ export async function GET() {
               { rollNo: "asc" },
               { student: { fullName: "asc" } },
             ],
-            select: {
+            select: { section: { select: { name: true, displayOrder: true } },  class: { select: { name: true, displayOrder: true } },
               id: true,
               classId: true,
               sectionId: true,
@@ -238,7 +239,7 @@ export async function GET() {
                 },
               },
             },
-          })
+          }).then(sortRoster)
         : Promise.resolve([]),
     ]);
 
@@ -284,6 +285,8 @@ export async function GET() {
       classId: allocation.classId,
       sectionId: allocation.sectionId,
       className: allocation.class.name,
+      classDisplayOrder: allocation.class.displayOrder,
+      sectionDisplayOrder: allocation.section.displayOrder,
       sectionName: allocation.section.name,
       students: enrollments
         .filter(
@@ -349,7 +352,7 @@ export async function GET() {
               };
             });
           }),
-      studentGroups: teacher.studentDetailsAccess ? studentGroups : [],
+      studentGroups: teacher.studentDetailsAccess ? sortRoster(studentGroups) : [],
       upcoming: canViewSchedule && nextTeachingDate
         ? {
             date: nextTeachingDate.date,

@@ -1,3 +1,4 @@
+import { studentRepository } from "@/features/students/repositories/student.repository";
 import { outstandingFeesService } from "@/features/fees/services/outstanding-fees.service";
 import { feePaymentAcademicYearFilter, getFeeCollectionTotals } from "@/features/fees/services/fee-dashboard.service";
 import type { Prisma } from "@/generated/prisma/client";
@@ -304,10 +305,7 @@ export async function GET(request: Request) {
         } } } : {}) };
       const [total, students, classes, sections] = await Promise.all([
         prisma.student.count({ where }),
-        prisma.student.findMany({ where, orderBy: { fullName: "asc" }, skip, take: PAGE_SIZE,
-          select: { id: true, fullName: true, admissionNo: true,
-            enrollments: { where: { active: true, academicYear: { active: true } }, take: 1,
-              select: { class: { select: { name: true } }, section: { select: { name: true } } } } } }),
+        studentRepository.list(where, { skip, take: PAGE_SIZE, enrollmentWhere: { active: true, academicYear: { active: true }, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } }),
         prisma.class.findMany({
           where: {
             schoolId,

@@ -1,25 +1,35 @@
+import { sortRoster } from "@/lib/roster-order";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { PromotionInput } from "../services/student-enrollment.service";
 
 export const studentEnrollmentRepository = {
-  list(
+  async list(
     where: Prisma.StudentEnrollmentWhereInput,
     options?: {
       skip?: number;
       take?: number;
     },
   ) {
-    return prisma.studentEnrollment.findMany({
-      where: { AND: [where, { active: true, student: { status: "ACTIVE" } }] },
+    const scoped = { AND: [where, { active: true, student: { status: "ACTIVE" as const } }] };
+    const candidates = await prisma.studentEnrollment.findMany({
+      where: scoped,
+      select: { id: true, rollNo: true, student: { select: { admissionNo: true } },
+        class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } },
+        academicYear: { select: { startDate: true } },
+      },
+    });
+    const ordered = sortRoster(candidates).sort((a,b) => b.academicYear.startDate.getTime() - a.academicYear.startDate.getTime());
+    const ids = ordered.slice(options?.skip ?? 0, options?.take === undefined ? undefined : (options?.skip ?? 0) + options.take).map(row => row.id);
+    const rows = await prisma.studentEnrollment.findMany({
+      where: { AND: [scoped, { id: { in: ids } }] },
       include: {
         student: true,
         academicYear: true,
         class: true,
         section: true,
       },
-      skip: options?.skip,
-      take: options?.take,
+
       orderBy: [
         { academicYear: { startDate: "desc" } },
         { class: { displayOrder: "asc" } },
@@ -28,6 +38,8 @@ export const studentEnrollmentRepository = {
         { student: { fullName: "asc" } },
       ],
     });
+    const positions = new Map(ids.map((id,index) => [id,index]));
+    return rows.sort((a,b) => positions.get(a.id)! - positions.get(b.id)!);
   },
 
   count(where: Prisma.StudentEnrollmentWhereInput) {

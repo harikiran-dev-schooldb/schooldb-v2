@@ -223,7 +223,7 @@ export function DataGrid<TData>({
 
       {/* Pagination */}
       {onPageChange && (
-        <div className="border-t border-border/60 bg-card/50">
+        <div className="border-t border-border/60 bg-card/80 px-4 py-4 sm:px-5 print:hidden">
           <DataGridPagination
             page={page}
             pageSize={pageSize}

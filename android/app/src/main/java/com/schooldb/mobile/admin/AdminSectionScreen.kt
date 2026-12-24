@@ -4,11 +4,6 @@ import com.schooldb.mobile.ui.SchoolDbPremiumDialog
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -1539,7 +1534,7 @@ internal fun AdminSectionScreen(
                             shape = RoundedCornerShape(14.dp)) { Text("Next") }
                     }
                 }
-                if (state.loading) item { CircularProgressIndicator() }
+
                 state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
             }
         }
@@ -2183,27 +2178,10 @@ private fun CompactSectionYearPill(
 
 @Composable
 internal fun AdminSectionSkeleton(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "section-skeleton")
-    val pulse by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.82f,
-        animationSpec = infiniteRepeatable(tween(850), repeatMode = RepeatMode.Reverse),
-        label = "section-skeleton-pulse",
-    )
-    val fill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = pulse)
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Loading records…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(6) {
-            Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(18.dp))
-                .background(fill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.fillMaxWidth(0.62f).height(15.dp).clip(RoundedCornerShape(7.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)))
-                Box(Modifier.fillMaxWidth(0.42f).height(12.dp).clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)))
-                Box(Modifier.fillMaxWidth(0.78f).height(12.dp).clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)))
-            }
-        }
+    Column(
+        modifier.fillMaxSize().padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AdminListSkeletonCard(rows = 5)
     }
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StudentFeeLedger } from "@/features/student-fees/components/StudentFeeLedger";
 import { defaultFeeYear, feeIdsForYear, type FeeYearOption } from "@/lib/student-fee-view";
+import { subscribeTableRefresh } from "@/lib/table-event";
 
 type StudentFee = {
   id: string;
@@ -16,6 +17,8 @@ type StudentFee = {
 
 export function StudentFeeTab({ studentId }: { studentId: string }) {
   const [revision, setRevision] = useState(0);
+  const refreshAssignments = useCallback(() => setRevision(value => value + 1), []);
+  useEffect(() => subscribeTableRefresh("student-fees", refreshAssignments), [refreshAssignments]);
   const [data, setData] = useState<{
     studentId: string;
     revision: number;
@@ -118,6 +121,10 @@ export function StudentFeeTab({ studentId }: { studentId: string }) {
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={refreshAssignments}>
+          <RefreshCw className="size-4" />Refresh plans
+        </Button>
         <Select value={yearId} onValueChange={(id) => setSelected({ studentId, yearId: id })}>
           <SelectTrigger aria-label="Fee academic year" className="h-11 w-full sm:h-9 sm:w-56">
             <SelectValue placeholder="Select academic year" />
@@ -131,12 +138,14 @@ export function StudentFeeTab({ studentId }: { studentId: string }) {
             ))}
           </SelectContent>
         </Select>
+        </div>
       </div>
       {ids.length ? (
         <StudentFeeLedger
           key={studentId + ":" + yearId}
           studentFeeIds={ids}
           hideStudentHeader
+          onRefresh={refreshAssignments}
         />
       ) : (
         <div className="rounded-2xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">

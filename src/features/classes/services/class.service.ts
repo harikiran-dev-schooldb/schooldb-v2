@@ -1,3 +1,4 @@
+import { sortClasses } from "@/lib/roster-order";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { classRepository } from "../repositories/class.repository";
@@ -162,7 +163,7 @@ async options(
   schoolId: string,
   filters?: { syllabusId?: string; branchId?: string; classIds?: string[] },
 ) {
-  const classes = await classRepository.options(schoolId, filters);
+  const classes = sortClasses(await classRepository.options(schoolId, filters));
 
   return classes.map((item) => ({
     id: item.id,

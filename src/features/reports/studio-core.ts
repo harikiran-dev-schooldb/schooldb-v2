@@ -1,8 +1,9 @@
+import { sortRoster, compareAcademicClasses } from "../../lib/roster-order.ts";
 import { z } from "zod";
 
 export const STUDIO_CATALOG = {
-  attendance: { title: "Attendance support", source: "attendance/reports/low", columns: { student: "Student", admissionNo: "Admission no.", class: "Class", section: "Section", attended: "Attended sessions", sessions: "Recorded sessions", percentage: "Attendance %" }, numeric: ["attended", "sessions", "percentage"], groups: ["class", "section"] },
-  fees: { title: "Outstanding fees", source: "fees/outstanding", columns: { student: "Student", admissionNo: "Admission no.", class: "Class", section: "Section", term: "Term", due: "Due date", payable: "Payable ₹", paid: "Paid ₹", outstanding: "Outstanding ₹" }, numeric: ["payable", "paid", "outstanding"], groups: ["class", "section", "term"] },
+  attendance: { title: "Attendance support", source: "attendance/reports/low", columns: { student: "Student", admissionNo: "Admission no.", class: "Class", section: "Section", rollNo: "Roll no.", attended: "Attended sessions", sessions: "Recorded sessions", percentage: "Attendance %" }, numeric: ["attended", "sessions", "percentage"], groups: ["class", "section"] },
+  fees: { title: "Outstanding fees", source: "fees/outstanding", columns: { student: "Student", admissionNo: "Admission no.", class: "Class", section: "Section", rollNo: "Roll no.", term: "Term", due: "Due date", payable: "Payable ₹", paid: "Paid ₹", outstanding: "Outstanding ₹" }, numeric: ["payable", "paid", "outstanding"], groups: ["class", "section", "term"] },
   academics: { title: "Subject performance", source: "exams", columns: { subject: "Subject", entries: "Scored entries", absent: "Absent entries", pending: "Pending entries", average: "Average %", pass: "Pass %" }, numeric: ["entries", "absent", "pending", "average", "pass"], groups: [] },
   admissions: { title: "Admissions follow-up", source: "admissions/pipeline", columns: { student: "Student", class: "Applying class", source: "Enquiry source", state: "Enquiry state", application: "Application status", created: "Enquiry date", pending: "Open contact tasks" }, numeric: ["pending"], groups: ["class", "source", "state", "application"] },
   management: { title: "Management summary", source: "management-analytics", columns: { area: "Area", metric: "Metric", value: "Value", basis: "Basis" }, numeric: ["value"], groups: ["area"] },
@@ -61,11 +62,11 @@ export function scheduledStudioConfig(config: StudioConfig, now = new Date()): S
 
 export function organizeStudioRows(rows: StudioRow[], config: StudioConfig) {
   const keys = [...new Set([config.groupBy, config.sortBy].filter(Boolean))];
-  return [...rows].sort((a, b) => {
+  return (config.kind === "attendance" || config.kind === "fees" ? sortRoster(rows) : [...rows]).sort((a, b) => {
     for (const key of keys) {
       const av = a[key], bv = b[key];
       if (av == null || bv == null) { if (av !== bv) return av == null ? 1 : -1; continue; }
-      const diff = typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv), "en", { numeric: true });
+      const diff = key === "class" ? compareAcademicClasses(String(av), String(bv)) : typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv), "en", { numeric: true });
       if (diff) return key === config.sortBy && config.descending && key !== config.groupBy ? -diff : diff;
     }
     return 0;

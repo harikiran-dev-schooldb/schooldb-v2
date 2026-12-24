@@ -12,6 +12,9 @@ export async function GET(request: Request) {
       studentId: params.get("studentId") ?? undefined,
       graduationYear: params.get("graduationYear") ?? undefined,
       engagementStatus: params.get("engagementStatus") ?? undefined,
+      graduationClass: params.get("graduationClass") ?? undefined,
+      page: params.get("page") ?? undefined,
+      pageSize: params.get("pageSize") ?? undefined,
     });
     if (!input.success) return ApiResponse.error("Invalid alumni filters.", 400);
     return ApiResponse.success(await listAlumni(tenant, input.data));

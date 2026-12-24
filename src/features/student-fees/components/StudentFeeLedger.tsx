@@ -112,6 +112,7 @@ type CombinedPayment = Payment & {
 type Props = {
   studentFeeIds: string[];
   hideStudentHeader?: boolean;
+  onRefresh?: () => void;
 };
 
 function money(value: number) {
@@ -163,7 +164,7 @@ function getPaymentProgress(paid: number, payable: number) {
   return Math.min(Math.round((paid / payable) * 100), 100);
 }
 
-export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false }: Props) {
+export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onRefresh }: Props) {
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCollected, setShowCollected] = useState(false);
@@ -377,7 +378,7 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false }: P
           <Button
             variant="outline"
             className="mt-5 rounded-xl"
-            onClick={() => void loadLedgers()}
+            onClick={() => { if (onRefresh) onRefresh(); else void loadLedgers(); }}
           >
             <RefreshCw className="mr-2 size-4" />
             Try Again
@@ -425,7 +426,7 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false }: P
                   variant="outline"
                   size="sm"
                   className="h-11 rounded-xl sm:h-8"
-                  onClick={() => void loadLedgers()}
+                  onClick={() => { if (onRefresh) onRefresh(); else void loadLedgers(); }}
                   disabled={loading}
                 >
                   <RefreshCw className="mr-1.5 size-3.5" />
@@ -492,7 +493,7 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false }: P
                   variant="outline"
                   size="sm"
                   className="h-11 rounded-xl sm:h-8"
-                  onClick={() => void loadLedgers()}
+                  onClick={() => { if (onRefresh) onRefresh(); else void loadLedgers(); }}
                   disabled={loading}
                 >
                   <RefreshCw className="mr-1.5 size-3.5" />

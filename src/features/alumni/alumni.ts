@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { compareRoster } from "../../lib/roster-order.ts";
 
 export const ALUMNI_ENGAGEMENT_STATUSES = [
   "UNCONTACTED",
@@ -17,7 +18,27 @@ export const listAlumniSchema = z.object({
   studentId: z.string().trim().min(1).max(100).optional(),
   graduationYear: z.coerce.number().int().min(1950).max(2200).optional(),
   engagementStatus: z.enum(ALUMNI_ENGAGEMENT_STATUSES).optional(),
+  graduationClass: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
+
+export function canContactAlumnus(profile: { contactConsent: boolean; engagementStatus: string }) {
+  return profile.contactConsent && profile.engagementStatus !== "DO_NOT_CONTACT";
+}
+
+export function compareAlumniRegister(
+  first: { id: string; graduationYear: number; graduationClass: string | null; student: { admissionNo: string } },
+  second: { id: string; graduationYear: number; graduationClass: string | null; student: { admissionNo: string } },
+) {
+  const roster = (item: typeof first) => {
+    const label = item.graduationClass?.trim() ?? "";
+    const parts = label.split(/\s*[-–·]\s*/);
+    const combined = parts.length === 1 ? label.match(/^(.*?)\s+([A-Z])$/) : null;
+    return { id: item.id, className: combined?.[1] ?? parts[0], sectionName: combined?.[2] ?? parts[1] ?? "\uffff", admissionNo: item.student.admissionNo };
+  };
+  return second.graduationYear - first.graduationYear || compareRoster(roster(first), roster(second));
+}
 
 export const createAlumniSchema = z.object({
   studentId: z.string().trim().min(1),

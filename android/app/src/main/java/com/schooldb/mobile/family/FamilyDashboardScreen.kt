@@ -3301,15 +3301,33 @@ private fun StudentChip(student: FamilyStudent, selected: Boolean, onClick: () -
 
 @Composable
 private fun StudentSummary(student: FamilyStudent) {
-    WorkspacePanel(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = FamilyIndigo)) {
-        Column(Modifier.padding(20.dp)) {
-            Text(student.relationship, color = Color.White.copy(alpha = .75f), fontSize = 12.sp)
-            Text(student.fullName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-            Text(
-                listOfNotNull(student.className, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
-                Modifier.padding(top = 8.dp), color = Color.White.copy(alpha = .88f), fontSize = 14.sp,
+    val colors = MaterialTheme.colorScheme
+    val isLight = colors.surface.luminance() > 0.5f
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, FamilyIndigo.copy(alpha = if (isLight) 0.22f else 0.34f)),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth().height(3.dp).background(
+                    Brush.horizontalGradient(listOf(FamilyIndigo, FamilyIndigo.copy(alpha = 0.45f))),
+                ),
             )
-            if (student.admissionNo.isNotBlank()) Text("Admission no. ${student.admissionNo}", color = Color.White.copy(alpha = .72f), fontSize = 12.sp)
+            Column(
+                Modifier.fillMaxWidth().background(
+                    Brush.verticalGradient(listOf(FamilyIndigo.copy(alpha = if (isLight) 0.055f else 0.14f), Color.Transparent)),
+                ).padding(20.dp),
+            ) {
+                Text(student.relationship, color = colors.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text(student.fullName, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                Text(
+                    listOfNotNull(student.className, student.sectionName?.let { "Section $it" }, student.rollNo?.let { "Roll $it" }).joinToString(" · ").ifBlank { "Enrollment details unavailable" },
+                    Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, fontSize = 14.sp,
+                )
+                if (student.admissionNo.isNotBlank()) Text("Admission no. ${student.admissionNo}", color = colors.onSurfaceVariant, fontSize = 12.sp)
+            }
         }
     }
 }
@@ -3881,8 +3899,7 @@ private fun LoadingBlock() {
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SkeletonPulse(Modifier.fillMaxWidth(.48f).height(20.dp))
-        repeat(3) { SkeletonPulse(Modifier.fillMaxWidth().height(82.dp)) }
+        com.schooldb.mobile.ui.WorkspaceListSkeletonCard(rows = 4)
     }
 }
 
@@ -3899,14 +3916,9 @@ private fun LoadingPage(modifier: Modifier) = Column(
     modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp),
     verticalArrangement = Arrangement.spacedBy(14.dp),
 ) {
-    SkeletonPulse(Modifier.fillMaxWidth(.45f).height(28.dp))
-    SkeletonPulse(Modifier.fillMaxWidth(.7f).height(16.dp))
-    SkeletonPulse(Modifier.fillMaxWidth().height(175.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SkeletonPulse(Modifier.weight(1f).height(120.dp))
-        SkeletonPulse(Modifier.weight(1f).height(120.dp))
-    }
-    repeat(2) { SkeletonPulse(Modifier.fillMaxWidth().height(76.dp)) }
+    com.schooldb.mobile.ui.WorkspaceMetricSkeletonRow()
+    com.schooldb.mobile.ui.WorkspaceMetricSkeletonRow()
+    com.schooldb.mobile.ui.WorkspaceListSkeletonCard(rows = 4)
 }
 
 @Composable

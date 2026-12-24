@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import type { z } from "zod";
 
 import type { createAlumniSchema, listAlumniSchema, updateAlumniSchema } from "./alumni";
+import { canContactAlumnus, compareAlumniRegister } from "./alumni";
 
 const ADMIN_ROLES = ["SUPER_ADMIN", "SCHOOL_ADMIN"];
 
@@ -42,8 +43,8 @@ function formatAlumnus(profile: AlumniRow) {
     ...profile,
     student: {
       ...profile.student,
-      email: profile.contactConsent ? profile.student.email : null,
-      phone: profile.contactConsent ? profile.student.phone : null,
+      email: canContactAlumnus(profile) ? profile.student.email : null,
+      phone: canContactAlumnus(profile) ? profile.student.phone : null,
     },
   };
 }
@@ -62,6 +63,7 @@ export async function listAlumni(
     ...(input.studentId ? { studentId: input.studentId } : {}),
     ...(input.graduationYear ? { graduationYear: input.graduationYear } : {}),
     ...(input.engagementStatus ? { engagementStatus: input.engagementStatus } : {}),
+    ...(input.graduationClass ? { graduationClass: input.graduationClass } : {}),
     ...(search ? {
       OR: [
         { student: { fullName: { contains: search, mode: "insensitive" } } },
@@ -72,15 +74,13 @@ export async function listAlumni(
     } : {}),
   };
 
-  const [alumni, total, consented, engaged, candidates] = await Promise.all([
+  const [index, total, consented, engaged, candidates, batches] = await Promise.all([
     prisma.alumniProfile.findMany({
       where,
-      select: alumniSelect,
-      orderBy: [{ graduationYear: "desc" }, { student: { fullName: "asc" } }],
-      take: 200,
+      select: { id: true, graduationYear: true, graduationClass: true, student: { select: { admissionNo: true } } },
     }),
     prisma.alumniProfile.count({ where: { schoolId: tenant.schoolId } }),
-    prisma.alumniProfile.count({ where: { schoolId: tenant.schoolId, contactConsent: true } }),
+    prisma.alumniProfile.count({ where: { schoolId: tenant.schoolId, contactConsent: true, engagementStatus: { not: "DO_NOT_CONTACT" } } }),
     prisma.alumniProfile.count({
       where: { schoolId: tenant.schoolId, engagementStatus: { in: ["ENGAGED", "MENTOR", "DONOR"] } },
     }),
@@ -99,7 +99,15 @@ export async function listAlumni(
       orderBy: [{ fullName: "asc" }, { admissionNo: "asc" }],
       take: 200,
     }),
+    prisma.alumniProfile.findMany({ where: { schoolId: tenant.schoolId }, distinct: ["graduationYear", "graduationClass"], select: { graduationYear: true, graduationClass: true }, orderBy: { graduationYear: "desc" } }),
   ]);
+
+  const ordered = index.sort(compareAlumniRegister);
+  const page = Math.min(input.page, Math.max(1, Math.ceil(ordered.length / input.pageSize)));
+  const ids = ordered.slice((page - 1) * input.pageSize, page * input.pageSize).map(item => item.id);
+  const profiles = await prisma.alumniProfile.findMany({ where: { schoolId: tenant.schoolId, id: { in: ids } }, select: alumniSelect });
+  const byId = new Map(profiles.map(profile => [profile.id, profile]));
+  const alumni = ids.flatMap(id => { const profile = byId.get(id); return profile ? [profile] : []; });
 
   return {
     alumni: alumni.map(formatAlumnus),
@@ -111,7 +119,10 @@ export async function listAlumni(
         ? `${candidate.enrollments[0].class.name} - ${candidate.enrollments[0].section.name}`
         : null,
     })),
-    metrics: { total, consented, engaged, displayed: alumni.length },
+    metrics: { total, consented, engaged, displayed: ordered.length },
+    pagination: { page, pageSize: input.pageSize, totalItems: ordered.length },
+    years: [...new Set(batches.map(item => item.graduationYear))],
+    graduationClasses: [...new Set(batches.flatMap(item => item.graduationClass ? [item.graduationClass] : []))].sort((a, b) => compareAlumniRegister({ id: "", graduationYear: 0, graduationClass: a, student: { admissionNo: "" } }, { id: "", graduationYear: 0, graduationClass: b, student: { admissionNo: "" } })),
   };
 }
 
@@ -186,9 +197,12 @@ export async function updateAlumni(
   return prisma.$transaction(async (tx) => {
     const existing = await tx.alumniProfile.findFirst({
       where: { id, schoolId: tenant.schoolId },
-      select: { id: true, student: { select: { fullName: true, admissionNo: true } } },
+      select: { id: true, contactConsent: true, engagementStatus: true, student: { select: { fullName: true, admissionNo: true } } },
     });
     if (!existing) throw new ApiError(404, "Alumni profile not found.");
+    if (input.lastContactedAt && !canContactAlumnus({ contactConsent: input.contactConsent ?? existing.contactConsent, engagementStatus: input.engagementStatus ?? existing.engagementStatus })) {
+      throw new ApiError(400, "Outreach requires contact consent and must respect Do not contact status.");
+    }
 
     const profile = await tx.alumniProfile.update({
       where: { id },

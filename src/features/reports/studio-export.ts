@@ -5,7 +5,7 @@ import type { StudioResult } from "./studio.service";
 export async function createStudioWorkbook(report: StudioResult, generatedBy: string) {
   const labels: Record<string, string> = STUDIO_CATALOG[report.config.kind].columns;
   const workbook = await createSchoolReportWorkbook<StudioRow>({
-    schoolName: report.school, reportName: report.title, generatedBy,
+    schoolName: report.school, reportName: report.title, generatedBy, preserveOrder: true,
     periodLabel: `${report.academicYear} · ${report.className} · ${report.sectionName} · ${report.config.from} to ${report.config.to}`,
     rows: report.rows, columns: report.config.columns.map(key => ({ header: labels[key], key, width: key === "student" || key === "basis" ? 32 : 22, value: row => row[key] ?? "" })),
   });

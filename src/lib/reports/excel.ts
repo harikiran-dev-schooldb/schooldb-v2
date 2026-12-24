@@ -1,3 +1,4 @@
+import { isRosterRow, sortRoster } from "../roster-order";
 import ExcelJS from "exceljs";
 import { randomUUID } from "node:crypto";
 import { recordAuditLog } from "@/lib/audit";
@@ -19,6 +20,7 @@ export async function createSchoolReportWorkbook<T>({
   sheetName = "Report",
   generatedBy = "SchoolDB authorized user",
   auditActor,
+  preserveOrder = false,
 }: {
   schoolName: string;
   reportName: string;
@@ -28,7 +30,12 @@ export async function createSchoolReportWorkbook<T>({
   sheetName?: string;
   generatedBy?: string;
   auditActor?: Parameters<typeof recordAuditLog>[0]["actor"];
+  preserveOrder?: boolean;
 }) {
+  // Roster exports share the on-screen order; financial/event journals keep chronology.
+  if (!preserveOrder && rows.some(isRosterRow) && !/payment|ledger|audit|transaction|receipt|rank|merit|topper/i.test(reportName)) {
+    rows = sortRoster(rows);
+  }
   const reportId = randomUUID();
   const generatedAt = new Date();
   const actorName = auditActor

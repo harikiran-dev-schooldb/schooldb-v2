@@ -80,12 +80,8 @@ fun TeacherStudentsScreen(
     onBack: () -> Unit,
 ) {
     val groups = remember(dashboard.studentGroups) {
-        dashboard.studentGroups.sortedWith(
-            compareBy<TeacherStudentGroup>(
-                { it.className },
-                { it.sectionName },
-            ),
-        )
+        // Preserve the shared server roster order (class, section, numeric roll).
+        dashboard.studentGroups
     }
 
     var selectedKey by rememberSaveable {
