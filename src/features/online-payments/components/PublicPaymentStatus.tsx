@@ -74,6 +74,17 @@ export function PublicPaymentStatus({
 
   const paid = status === "PAID";
   const review = status === "REVIEW_REQUIRED";
+  const isAndroidBrowser =
+    typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+  const androidReturnUrl = `com.schooldb.mobile://pay/complete?orderId=${encodeURIComponent(orderId)}&status=${encodeURIComponent(status)}`;
+
+  useEffect(() => {
+    if (!paid || !isAndroidBrowser) return;
+    const timer = window.setTimeout(() => {
+      window.location.replace(androidReturnUrl);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [paid, isAndroidBrowser, androidReturnUrl]);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.12),transparent_38%),linear-gradient(to_bottom,#f8fafc,#eef2ff)] p-4">
@@ -88,12 +99,19 @@ export function PublicPaymentStatus({
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {paid
-              ? `${formatCurrency(amount)} was verified and recorded. You may close this page.`
+              ? `${formatCurrency(amount)} was verified and recorded.${isAndroidBrowser ? " Returning to the SchoolDB app…" : " You may close this page."}`
               : review
                 ? "Please contact the school office. Your payment will be checked before the ledger is updated."
                 : "Cashfree has not confirmed a successful payment yet."}
           </p>
           {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
+          {paid && isAndroidBrowser ? (
+            <Button asChild className="mt-6 w-full rounded-xl">
+              <a href={androidReturnUrl} rel="noreferrer">
+                Return to SchoolDB app
+              </a>
+            </Button>
+          ) : null}
           {!paid ? (
             <Button className="mt-6" variant="outline" onClick={() => void checkAgain()} disabled={checking}>
               <RotateCcw className="size-4" /> Check again

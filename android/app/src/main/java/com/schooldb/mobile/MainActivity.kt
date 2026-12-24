@@ -41,7 +41,9 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra("announcementId")
         intent.removeExtra("destination")
         if (intent.action == Intent.ACTION_VIEW) {
-            authViewModel.completeGoogleSignIn(intent.data)
+            if (intent.data?.host == "auth") {
+                authViewModel.completeGoogleSignIn(intent.data)
+            }
             intent.data = null
         }
         enableEdgeToEdge(
@@ -106,7 +108,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_VIEW) {
-            authViewModel.completeGoogleSignIn(intent.data)
+            if (intent.data?.host == "auth") {
+                authViewModel.completeGoogleSignIn(intent.data)
+            }
             return
         }
         setIntent(intent)

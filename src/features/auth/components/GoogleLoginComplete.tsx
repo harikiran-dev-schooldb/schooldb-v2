@@ -26,12 +26,26 @@ function androidReturnUrl() {
 
 export function AndroidGoogleComplete() {
   const androidReturn = useSyncExternalStore(subscribeToHash, androidReturnUrl, () => null);
+
+  useEffect(() => {
+    if (!androidReturn) return;
+    const timer = window.setTimeout(() => {
+      window.location.replace(androidReturn);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [androidReturn]);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <section className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-8 text-card-foreground">
+      <section className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm">
         <h1 className="text-2xl font-bold">Return to SchoolDB</h1>
         {androidReturn ? (
-          <a href={androidReturn} rel="noreferrer" className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Open SchoolDB app</a>
+          <>
+            <p className="text-sm text-muted-foreground">
+              Opening the SchoolDB app automatically. If it doesn&apos;t open, tap the button below.
+            </p>
+            <a href={androidReturn} rel="noreferrer" className="block rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground">Open SchoolDB app</a>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">Return to SchoolDB to start a new sign-in attempt.</p>
         )}

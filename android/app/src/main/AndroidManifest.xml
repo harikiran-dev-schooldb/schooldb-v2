@@ -44,6 +44,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.schooldb.mobile" android:host="auth" android:path="/google" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.schooldb.mobile" android:host="pay" android:path="/complete" />
+            </intent-filter>
         </activity>
         <service
             android:name=".notifications.SchoolDbMessagingService"
