@@ -126,30 +126,57 @@ export async function POST(request: Request) {
       }
     }
 
-    let created = 0;
-    let updated = 0;
-    await prisma.$transaction(async (tx) => {
-      for (const row of rows) {
-        const current = existingByName.get(normalize(row.name));
-        const data = {
-          name: row.name,
-          startTime: row.startTime,
-          endTime: row.endTime,
-          displayOrder: row.displayOrder,
-          active: row.active,
-        };
+    const toCreate: Array<{
+      schoolId: string;
+      name: string;
+      startTime: string;
+      endTime: string;
+      displayOrder: number;
+      active: boolean;
+    }> = [];
+    const toUpdate: Array<{
+      id: string;
+      data: {
+        name: string;
+        startTime: string;
+        endTime: string;
+        displayOrder: number;
+        active: boolean;
+      };
+    }> = [];
 
-        if (current) {
-          await tx.period.update({ where: { id: current.id }, data });
-          updated += 1;
-        } else {
-          await tx.period.create({
-            data: { ...data, schoolId: tenant.schoolId },
-          });
-          created += 1;
-        }
+    for (const row of rows) {
+      const current = existingByName.get(normalize(row.name));
+      const data = {
+        name: row.name,
+        startTime: row.startTime,
+        endTime: row.endTime,
+        displayOrder: row.displayOrder,
+        active: row.active,
+      };
+
+      if (current) {
+        toUpdate.push({ id: current.id, data });
+      } else {
+        toCreate.push({ ...data, schoolId: tenant.schoolId });
+      }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      if (toCreate.length > 0) {
+        await tx.period.createMany({ data: toCreate });
+      }
+      if (toUpdate.length > 0) {
+        await Promise.all(
+          toUpdate.map((item) =>
+            tx.period.update({ where: { id: item.id }, data: item.data }),
+          ),
+        );
       }
     });
+
+    const created = toCreate.length;
+    const updated = toUpdate.length;
 
     return ApiResponse.success(
       { created, updated, failed: 0, errors: [] },

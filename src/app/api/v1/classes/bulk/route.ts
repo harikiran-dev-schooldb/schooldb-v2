@@ -30,6 +30,45 @@ export async function POST(req: Request) {
       let skipped = 0;
       const errors: Array<{ row: number; message: string }> = [];
 
+      const [existingSyllabi, existingBranches, existingClasses, existingSections] =
+        await Promise.all([
+          tx.syllabus.findMany({
+            where: { schoolId: tenant.schoolId },
+            select: { id: true, name: true },
+          }),
+          tx.academicBranch.findMany({
+            where: { schoolId: tenant.schoolId },
+            select: { id: true, syllabusId: true, name: true },
+          }),
+          tx.class.findMany({
+            where: { schoolId: tenant.schoolId },
+            select: { id: true, branchId: true, name: true },
+          }),
+          tx.section.findMany({
+            where: { class: { schoolId: tenant.schoolId } },
+            select: { classId: true, name: true },
+          }),
+        ]);
+
+      const syllabusByName = new Map(
+        existingSyllabi.map((s) => [s.name.toLowerCase(), s]),
+      );
+      const branchByKey = new Map(
+        existingBranches.map((b) => [`${b.syllabusId}::${b.name.toLowerCase()}`, b]),
+      );
+      const classByKey = new Map(
+        existingClasses.map((c) => [`${c.branchId}::${c.name}`, c]),
+      );
+      const sectionKeySet = new Set(
+        existingSections.map((s) => `${s.classId}::${s.name}`),
+      );
+      const sectionsToCreate: Array<{
+        classId: string;
+        name: string;
+        displayOrder: number;
+        active: boolean;
+      }> = [];
+
       const seen = new Set<string>();
 
       for (const [index, row] of body.rows.entries()) {
@@ -43,22 +82,18 @@ export async function POST(req: Request) {
         seen.add(key);
 
         try {
-          let syllabus = await tx.syllabus.findFirst({
-            where: { schoolId: tenant.schoolId, name: { equals: row.syllabusName, mode: "insensitive" } },
-          });
+          const syllabusKey = row.syllabusName.toLowerCase();
+          let syllabus = syllabusByName.get(syllabusKey);
           if (!syllabus) {
             syllabus = await tx.syllabus.create({
               data: { schoolId: tenant.schoolId, name: row.syllabusName, active: true },
+              select: { id: true, name: true },
             });
+            syllabusByName.set(syllabusKey, syllabus);
           }
 
-          let branch = await tx.academicBranch.findFirst({
-            where: {
-              schoolId: tenant.schoolId,
-              syllabusId: syllabus.id,
-              name: { equals: row.branchName, mode: "insensitive" },
-            },
-          });
+          const branchKey = `${syllabus.id}::${row.branchName.toLowerCase()}`;
+          let branch = branchByKey.get(branchKey);
           if (!branch) {
             branch = await tx.academicBranch.create({
               data: {
@@ -67,13 +102,13 @@ export async function POST(req: Request) {
                 name: row.branchName,
                 active: true,
               },
+              select: { id: true, syllabusId: true, name: true },
             });
+            branchByKey.set(branchKey, branch);
           }
 
-          let schoolClass = await tx.class.findFirst({
-            where: { schoolId: tenant.schoolId, branchId: branch.id, name: row.name },
-          });
-
+          const classKey = `${branch.id}::${row.name}`;
+          let schoolClass = classByKey.get(classKey);
           if (!schoolClass) {
             schoolClass = await tx.class.create({
               data: {
@@ -84,26 +119,24 @@ export async function POST(req: Request) {
                 displayOrder: row.displayOrder,
                 active: true,
               },
+              select: { id: true, branchId: true, name: true },
             });
+            classByKey.set(classKey, schoolClass);
             classesCreated += 1;
           }
 
-          const section = await tx.section.findFirst({
-            where: { classId: schoolClass.id, name: row.sectionName },
-          });
-
-          if (section) {
+          const sectionKey = `${schoolClass.id}::${row.sectionName}`;
+          if (sectionKeySet.has(sectionKey)) {
             skipped += 1;
             continue;
           }
 
-          await tx.section.create({
-            data: {
-              classId: schoolClass.id,
-              name: row.sectionName,
-              displayOrder: row.sectionDisplayOrder,
-              active: true,
-            },
+          sectionKeySet.add(sectionKey);
+          sectionsToCreate.push({
+            classId: schoolClass.id,
+            name: row.sectionName,
+            displayOrder: row.sectionDisplayOrder,
+            active: true,
           });
           sectionsCreated += 1;
         } catch (error) {
@@ -113,6 +146,13 @@ export async function POST(req: Request) {
               error instanceof Error ? error.message : "Unable to import row.",
           });
         }
+      }
+
+      if (sectionsToCreate.length > 0) {
+        await tx.section.createMany({
+          data: sectionsToCreate,
+          skipDuplicates: true,
+        });
       }
 
       return { classesCreated, sectionsCreated, skipped, errors };
