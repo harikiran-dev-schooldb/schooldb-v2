@@ -533,10 +533,11 @@ export async function GET(request: Request) {
     }
 
     if (section === "leave") {
+      const leaveYearId = requestedYear === "ALL" ? undefined : (yearId ?? activeYearId);
       const selectedStatus = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"].includes(status) ? status : undefined;
       const where: Prisma.LeaveRequestWhereInput = {
         schoolId,
-        ...(yearId ? { enrollment: { academicYearId: yearId } } : {}),
+        ...(leaveYearId ? { enrollment: { academicYearId: leaveYearId } } : {}),
         ...(selectedStatus ? { status: selectedStatus } : {}),
         ...(text ? { OR: [
         { reason: text }, { student: { OR: [{ fullName: text }, { admissionNo: text }] } },
@@ -586,7 +587,7 @@ export async function GET(request: Request) {
         : Promise.resolve([]),
       ]);
       const requests = [...pendingRequests, ...completedRequests];
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years, selectedYearId: leaveYearId ?? "",
         rows: requests.map((item) => ({ id: item.id,
           title: item.student.fullName || item.student.admissionNo,
           subtitle: `${item.enrollment.class.name} · ${item.enrollment.section.name} · ${item.startDate.toISOString().slice(0, 10)} to ${item.endDate.toISOString().slice(0, 10)}`,
@@ -624,8 +625,9 @@ export async function GET(request: Request) {
     }
 
     if (section === "exams") {
+      const examYearId = requestedYear === "ALL" ? undefined : (yearId ?? activeYearId);
       const examStatus = examStatuses.find((value) => value === status);
-      const where = { schoolId, active: true, ...(yearId ? { academicYearId: yearId } : {}),
+      const where = { schoolId, active: true, ...(examYearId ? { academicYearId: examYearId } : {}),
         ...(examStatus ? { status: examStatus } : {}), ...(text ? { name: text } : {}) };
       const [total, exams] = await Promise.all([
         prisma.exam.count({ where }),
@@ -634,7 +636,7 @@ export async function GET(request: Request) {
           select: { id: true, name: true, status: true, startDate: true, endDate: true,
             academicYear: { select: { name: true } }, _count: { select: { schedules: true } } } }),
       ]);
-      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years,
+      return ApiResponse.success({ section, total, page, pageSize: PAGE_SIZE, years, selectedYearId: examYearId ?? "",
         rows: exams.map((item) => ({ id: item.id, title: item.name,
           subtitle: item.startDate
             ? `${item.startDate.toISOString().slice(0, 10)}${item.endDate ? ` to ${item.endDate.toISOString().slice(0, 10)}` : ""}`

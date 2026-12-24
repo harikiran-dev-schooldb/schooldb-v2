@@ -502,7 +502,7 @@ internal fun AdminSectionScreen(
     fun load(force: Boolean = false) = viewModel.load(
         section, requestedPage, query, period, studentClassId, studentSectionId, studentGender, studentRte,
         status = statusFilter,
-        academicYearId = academicYearId,
+        academicYearId = if (yearManuallySelected && academicYearId.isBlank() && section in setOf("exams", "leave")) "ALL" else academicYearId,
         fromDate = when (section) {
             "attendance" -> fromDate
             "calendar" -> calendarSelectedDate.orEmpty()
@@ -517,14 +517,6 @@ internal fun AdminSectionScreen(
         forceRefresh = force,
     )
     BackHandler(enabled = !embedded, onBack = onBack)
-    LaunchedEffect(section, state.years) {
-        if (section in setOf("exams", "leave") && !yearManuallySelected && academicYearId.isBlank() && state.years.isNotEmpty()) {
-            val activeId = state.years.firstOrNull { it.active }?.id ?: state.years.first().id
-            if (activeId.isNotBlank()) {
-                academicYearId = activeId
-            }
-        }
-    }
     LaunchedEffect(section, query, period, studentClassId, studentSectionId, studentGender, studentRte,
         statusFilter, academicYearId, fromDate, toDate, calendarMonth, calendarSelectedDate, requestedPage) {
         if (query.isNotBlank()) delay(300)
