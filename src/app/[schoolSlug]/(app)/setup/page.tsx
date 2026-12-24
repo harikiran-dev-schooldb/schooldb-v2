@@ -13,7 +13,7 @@ import {
 } from "@/features/school-setup/setup-readiness";
 import { requireRole } from "@/lib/auth";
 import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
-import { prisma } from "@/lib/prisma";
+import { getSchoolSetupPageData } from "@/features/school-setup/service";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
@@ -24,14 +24,7 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, query] = await Promise.all([params, searchParams]);
   const member = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   const schoolId = member.schoolId;
-  const years = await prisma.academicYear.findMany({
-    where: { schoolId },
-    select: { id: true, name: true, active: true },
-    orderBy: { startDate: "desc" },
-  });
   const requestedYearId = readSetupParam(query, "academicYearId");
-  const activeYear = years.find((year) => year.active);
-  const year = years.find((year) => year.id === requestedYearId) ?? activeYear;
 
   function canOpen(route: string) {
     return isMemberSchoolPathAllowed(member.school, member, `/${schoolSlug}/${route}`, schoolSlug);
@@ -48,70 +41,20 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
   const canBuildTimetable = canOpen("timetable");
   const classCoverageVisible = canManageSections || canMapSubjects || canAllocateTeachers || canBuildTimetable;
 
-  function yearScope(enabled: boolean) {
-    return year && enabled ? { academicYearId: year.id } : { id: { in: [] } };
-  }
-
-  const [syllabi, subjects, periods, teachers, plans, classes] = await Promise.all([
-    canOpen("setup/academic-structure") ? prisma.syllabus.count({ where: { schoolId, active: true } }) : 0,
-    canOpen("subjects") ? prisma.subject.count({ where: { schoolId, active: true } }) : 0,
-    canOpen("periods") ? prisma.period.count({ where: { schoolId, active: true } }) : 0,
-    canOpen("teachers") ? prisma.teacher.count({ where: { schoolId, active: true } }) : 0,
-    year && canOpen("fees/plans")
-      ? prisma.feePlan.count({ where: { schoolId, academicYearId: year.id, active: true } })
-      : 0,
-    classCoverageVisible || canOpen("classes")
-      ? prisma.class.findMany({
-          where: {
-            schoolId,
-            active: true,
-            branch: { schoolId, active: true, syllabus: { schoolId, active: true } },
-          },
-          orderBy: [{ displayOrder: "asc" }, { name: "asc" }, { id: "asc" }],
-          select: {
-            id: true,
-            name: true,
-            branch: { select: { name: true, syllabus: { select: { name: true } } } },
-            sections: {
-              where: { active: true },
-              orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-              select: { id: true, name: true },
-            },
-            classSubjects: {
-              where: {
-                schoolId,
-                ...yearScope(canMapSubjects || canAllocateTeachers || canBuildTimetable),
-                active: true,
-                subject: { schoolId, active: true },
-              },
-              orderBy: { subject: { name: "asc" } },
-              select: { subject: { select: { id: true, name: true } } },
-            },
-            allocations: {
-              where: {
-                schoolId,
-                ...yearScope(canAllocateTeachers || canBuildTimetable),
-                active: true,
-                section: { active: true },
-                teacher: { schoolId, active: true },
-                subject: { schoolId, active: true },
-              },
-              orderBy: { id: "asc" },
-              select: {
-                id: true,
-                sectionId: true,
-                subjectId: true,
-                timetables: {
-                  where: { schoolId, ...yearScope(canBuildTimetable), active: true, period: { schoolId, active: true } },
-                  take: 1,
-                  select: { id: true },
-                },
-              },
-            },
-          },
-        })
-      : [],
-  ]);
+  const { years, activeYear, year, syllabi, subjects, periods, teachers, plans, classes } =
+    await getSchoolSetupPageData({
+      schoolId,
+      requestedYearId,
+      canOpenStructure: canOpen("setup/academic-structure"),
+      canOpenSubjects: canOpen("subjects"),
+      canOpenPeriods: canOpen("periods"),
+      canOpenTeachers: canOpen("teachers"),
+      canOpenFeePlans: canOpen("fees/plans"),
+      canLoadClasses: classCoverageVisible || canOpen("classes"),
+      canMapSubjects,
+      canAllocateTeachers,
+      canBuildTimetable,
+    });
 
   const coverage = buildSetupReadiness(classes);
   const classCount = coverage.rows.length;

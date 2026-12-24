@@ -1,5 +1,5 @@
 import { AccountSettingsPage } from "@/features/settings/AccountSettingsPage";
-import { prisma } from "@/lib/prisma";
+import { hasPendingStudentProfileImageRequest } from "@/features/settings/service";
 import { listAccessibleStudents } from "@/lib/student-access";
 
 export default async function SelfServiceSettingsPage({
@@ -10,12 +10,9 @@ export default async function SelfServiceSettingsPage({
   const { schoolSlug } = await params;
   const { membership, students } = await listAccessibleStudents(schoolSlug);
   const student = membership.role === "STUDENT" ? students[0] : null;
-  const pendingImageRequest = student
-    ? await prisma.studentProfileImageRequest.findUnique({
-        where: { studentId: student.id },
-        select: { id: true },
-      })
-    : null;
+  const hasPendingImageRequest = student
+    ? await hasPendingStudentProfileImageRequest(student.id)
+    : false;
   const enrollment = student?.enrollments[0] ?? null;
   const name =
     student?.fullName ||
@@ -33,7 +30,7 @@ export default async function SelfServiceSettingsPage({
       imageUrl={student?.imageUrl ?? membership.user.imageUrl}
       canUploadImage={membership.role === "STUDENT"}
       imageApprovalRequired={membership.role === "STUDENT"}
-      hasPendingImageRequest={Boolean(pendingImageRequest)}
+      hasPendingImageRequest={hasPendingImageRequest}
       notificationsHref={`/${schoolSlug}/my/notifications`}
       details={[
         ...(student

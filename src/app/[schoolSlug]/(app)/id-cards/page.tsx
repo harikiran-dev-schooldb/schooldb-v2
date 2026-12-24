@@ -1,14 +1,11 @@
-import { sortRoster } from "@/lib/roster-order";
 import { CreditCard, Printer } from "lucide-react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { IdCardFilters } from "@/features/students/components/id-cards/IdCardFilters";
-import { StudentIdCard, type StudentIdCardData } from "@/features/students/components/id-cards/StudentIdCard";
+import { StudentIdCard } from "@/features/students/components/id-cards/StudentIdCard";
 import { PrintDocumentButton } from "@/features/students/components/profile/PrintDocumentButton";
-import { DEFAULT_ID_CARD_SETTING } from "@/features/students/services/id-card-setting.service";
+import { getIdCardsPageData } from "@/features/students/service";
 import { requireTenant } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { idCardBackImageUrl, publicSchoolLogoUrl } from "@/lib/school-branding";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
@@ -18,88 +15,15 @@ type Props = {
 export default async function IdCardsPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, filters] = await Promise.all([params, searchParams]);
   const tenant = await requireTenant(schoolSlug);
-  const activeYear = await prisma.academicYear.findFirst({
-    where: { schoolId: tenant.schoolId, active: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true },
-  });
-  const academicYearId = filters.academicYearId || activeYear?.id || "";
-  const shouldLoad = Boolean(academicYearId && (filters.studentId || filters.classId));
-
-  const [school, enrollments] = await Promise.all([
-    prisma.school.findUniqueOrThrow({
-      where: { id: tenant.schoolId },
-      select: {
-        name: true,
-        logo: true,
-        idCardSetting: { select: { orientation: true, widthMm: true, heightMm: true, showBack: true, backImageUrl: true, backContent: true, updatedAt: true } },
-      },
-    }),
-    shouldLoad
-      ? prisma.studentEnrollment.findMany({
-          where: {
-            schoolId: tenant.schoolId,
-            academicYearId,
-            active: true,
-            student: { status: "ACTIVE" },
-            ...(filters.studentId ? { studentId: filters.studentId } : { classId: filters.classId, ...(filters.sectionId ? { sectionId: filters.sectionId } : {}) }),
-          },
-          orderBy: [{ class: { displayOrder: "asc" } }, { section: { displayOrder: "asc" } }, { rollNo: "asc" }, { student: { fullName: "asc" } }],
-          take: 200,
-          select: {
-            rollNo: true,
-            academicYear: { select: { name: true } },
-            class: { select: { displayOrder: true,  name: true } },
-            section: { select: { displayOrder: true,  name: true } },
-            student: {
-              select: {
-                admissionNo: true,
-                fullName: true,
-                imageUrl: true,
-                fatherName: true,
-                motherName: true,
-                guardianName: true,
-                guardianPhone: true,
-                fatherPhone: true,
-                motherPhone: true,
-                alternatePhone: true,
-                phone: true,
-                address: true,
-                bloodGroup: true,
-              },
-            },
-          },
-        }).then(sortRoster)
-      : Promise.resolve([]),
-  ]);
-
-  const cards: StudentIdCardData[] = enrollments.map((enrollment) => ({
-    ...enrollment.student,
-    enrollment: {
-      academicYear: enrollment.academicYear.name,
-      className: enrollment.class.name,
-      sectionName: enrollment.section.name,
-      rollNo: enrollment.rollNo,
-    },
-  }));
-  const setting = school.idCardSetting
-    ? {
-        orientation: school.idCardSetting.orientation,
-        widthMm: Number(school.idCardSetting.widthMm),
-        heightMm: Number(school.idCardSetting.heightMm),
-        showBack: school.idCardSetting.showBack,
-        backImageUrl: idCardBackImageUrl(
-          schoolSlug,
-          school.idCardSetting.backImageUrl,
-          school.idCardSetting.updatedAt,
-        ),
-        backContent: school.idCardSetting.backContent,
-      }
-    : DEFAULT_ID_CARD_SETTING;
-  const brandedSchool = {
-    ...school,
-    logo: publicSchoolLogoUrl(schoolSlug, school.logo),
-  };
+  const { academicYearId, shouldLoad, cards, setting, brandedSchool } =
+    await getIdCardsPageData({
+      schoolId: tenant.schoolId,
+      schoolSlug,
+      academicYearId: filters.academicYearId,
+      classId: filters.classId,
+      sectionId: filters.sectionId,
+      studentId: filters.studentId,
+    });
 
   return (
     <div className="space-y-6 p-4 pb-12 sm:p-6">

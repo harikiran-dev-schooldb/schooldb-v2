@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
-import { prisma } from "@/lib/prisma";
+import { listAutomaticWhatsappCampaigns } from "@/features/whatsapp/campaigns.service";
 import { SendCampaignButton } from "@/features/whatsapp/SendCampaignButton";
 import { RetryCampaignButton } from "@/features/whatsapp/RetryCampaignButton";
 
@@ -14,25 +14,7 @@ const statusVariant = { QUEUED: "warning", SENDING: "info", COMPLETED: "success"
 export default async function WhatsappPage({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
-  const campaigns = await prisma.whatsappCampaign.findMany({
-      where: { schoolId: membership.schoolId, automatic: true },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      include: {
-        recipients: {
-          where: { status: "FAILED" },
-          orderBy: { updatedAt: "desc" },
-          take: 3,
-          select: {
-            id: true,
-            recipientName: true,
-            phone: true,
-            attempts: true,
-            errorMessage: true,
-          },
-        },
-      },
-    });
+  const campaigns = await listAutomaticWhatsappCampaigns(membership.schoolId);
   const configured = Boolean(
     process.env.META_PHONE_NUMBER_ID &&
       process.env.META_WA_TOKEN &&

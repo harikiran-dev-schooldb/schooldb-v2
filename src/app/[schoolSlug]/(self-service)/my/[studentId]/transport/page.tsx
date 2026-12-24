@@ -3,53 +3,16 @@ import { BusFront, Clock3, MapPin, Navigation, Phone, Route, ShieldCheck, UserRo
 import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { prisma } from "@/lib/prisma";
+import { getStudentTransportAssignment } from "@/features/self-service/service";
 import { requireStudentAccess } from "@/lib/student-access";
 
 export default async function StudentTransportPage({ params }: { params: Promise<{ schoolSlug: string; studentId: string }> }) {
   const { schoolSlug, studentId } = await params;
   const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
-  const assignment = enrollment ? await prisma.studentTransportAssignment.findFirst({
-    where: {
-      schoolId: membership.schoolId,
-      studentEnrollmentId: enrollment.id,
-      active: true,
-      route: { active: true },
-      stop: { active: true },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      pickupEnabled: true,
-      dropEnabled: true,
-      startDate: true,
-      notes: true,
-      route: {
-        select: {
-          code: true,
-          name: true,
-          pickupStart: true,
-          dropStart: true,
-          vehicle: {
-            select: {
-              registrationNo: true,
-              name: true,
-              type: true,
-              driverName: true,
-              driverPhone: true,
-              attendantName: true,
-              attendantPhone: true,
-            },
-          },
-          stops: {
-            where: { active: true },
-            orderBy: { sequence: "asc" },
-            select: { id: true, name: true, sequence: true, pickupTime: true, dropTime: true },
-          },
-        },
-      },
-      stop: { select: { id: true, name: true, pickupTime: true, dropTime: true, monthlyFee: true } },
-    },
-  }) : null;
+  const assignment = await getStudentTransportAssignment({
+    schoolId: membership.schoolId,
+    studentEnrollmentId: enrollment?.id,
+  });
 
   return (
     <SelfServicePage title="School transport" description="Your assigned vehicle, boarding stop and daily travel timing.">

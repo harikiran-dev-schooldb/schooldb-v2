@@ -15,10 +15,10 @@ import { PaginationBar } from "@/components/common/PaginationBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExpenseForm } from "@/features/expenses/ExpenseForm";
 import { VoidExpenseButton } from "@/features/expenses/VoidExpenseButton";
+import { getExpensesPageData } from "@/features/expenses/service";
 import { PERMISSIONS } from "@/lib/access-control";
 import { requirePermission } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
-import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatDate } from "@/lib/self-service-format";
 
 function displayLabel(value: string) {
@@ -140,42 +140,22 @@ export default async function ExpensesPage({
   const [{ schoolSlug }, query] = await Promise.all([params, searchParams]);
   const membership = await requirePermission(PERMISSIONS.FEE_READ, schoolSlug);
   const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-
-  const [expenses, totalExpensesCount, allTime, thisMonth, categoryTotals] = await Promise.all([
-    prisma.expense.findMany({
-      where: { schoolId: membership.schoolId },
-      orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }],
-      skip: (page - 1) * EXPENSE_PAGE_SIZE,
-      take: EXPENSE_PAGE_SIZE,
-    }),
-    prisma.expense.count({ where: { schoolId: membership.schoolId } }),
-    prisma.expense.aggregate({
-      where: { schoolId: membership.schoolId, status: "POSTED" },
-      _sum: { amount: true },
-      _count: { _all: true },
-    }),
-    prisma.expense.aggregate({
-      where: { schoolId: membership.schoolId, status: "POSTED", expenseDate: { gte: monthStart } },
-      _sum: { amount: true },
-      _count: { _all: true },
-    }),
-    prisma.expense.groupBy({
-      by: ["category"],
-      where: { schoolId: membership.schoolId, status: "POSTED" },
-      _sum: { amount: true },
-      orderBy: { _sum: { amount: "desc" } },
-      take: 5,
-    }),
-  ]);
+  const {
+    now,
+    expenses,
+    totalExpensesCount,
+    allTimeTotal,
+    allTimeCount,
+    thisMonthTotal,
+    thisMonthCount,
+    categories,
+  } = await getExpensesPageData({
+    schoolId: membership.schoolId,
+    page,
+    pageSize: EXPENSE_PAGE_SIZE,
+  });
 
   const canManage = hasModuleAccess(membership, "FEES", "MANAGE");
-  const allTimeTotal = Number(allTime._sum.amount ?? 0);
-  const categories = categoryTotals.map((item) => ({
-    category: item.category,
-    amount: Number(item._sum.amount ?? 0),
-  }));
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
@@ -203,9 +183,9 @@ export default async function ExpensesPage({
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <ExpenseMetricCard title="This Month" value={formatCurrency(Number(thisMonth._sum.amount ?? 0))} description={`${thisMonth._count._all} posted ${thisMonth._count._all === 1 ? "expense" : "expenses"} this month`} icon={CalendarDays} />
+        <ExpenseMetricCard title="This Month" value={formatCurrency(thisMonthTotal)} description={`${thisMonthCount} posted ${thisMonthCount === 1 ? "expense" : "expenses"} this month`} icon={CalendarDays} />
         <ExpenseMetricCard title="Total Spending" value={formatCurrency(allTimeTotal)} description="All posted expenses in the ledger" icon={WalletCards} tone="muted" />
-        <ExpenseMetricCard title="Posted Entries" value={String(allTime._count._all)} description="Active, non-void financial records" icon={ReceiptIndianRupee} />
+        <ExpenseMetricCard title="Posted Entries" value={String(allTimeCount)} description="Active, non-void financial records" icon={ReceiptIndianRupee} />
         <ExpenseMetricCard title="Top Category" value={categories[0] ? displayLabel(categories[0].category) : "—"} description={categories[0] ? formatCurrency(categories[0].amount) : "No expenses recorded"} icon={Tags} tone="orange" />
       </section>
 

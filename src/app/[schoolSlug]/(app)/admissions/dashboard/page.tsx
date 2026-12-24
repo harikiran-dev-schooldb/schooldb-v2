@@ -29,11 +29,10 @@ import {
   AdmissionPanel,
   AdmissionSelect,
 } from "@/features/admissions/AdmissionWorkspaceUI";
+import { getAdmissionsDashboardData } from "@/features/admissions/admission.service";
 import { requireRole } from "@/lib/auth";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
-import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
-import { admissionReviewWhere } from "@/features/admissions/review-queue";
 
 const actions = [
   {
@@ -128,12 +127,6 @@ export default async function Page({ params, searchParams }: Props) {
     schoolSlug,
   );
   const admin = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role);
-  const years = await prisma.academicYear.findMany({
-    where: { schoolId: actor.schoolId, admissionsEnabled: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true, name: true },
-  });
-  const year = years.find((item) => item.id === query.year) ?? years[0];
   const visibleActions = actions.filter(
     (item) =>
       isRouteAllowed(actor.school, item.route) &&
@@ -143,70 +136,11 @@ export default async function Page({ params, searchParams }: Props) {
 
   // Rolling operational windows intentionally use the request time.
   const now = new Date();
-  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const scope = { schoolId: actor.schoolId, academicYearId: year?.id ?? "" };
-  const dashboard = year
-    ? await Promise.all([
-        prisma.admissionEnquiry.count({
-          where: { ...scope, state: { in: ["OPEN", "LINKED"] } },
-        }),
-        prisma.admissionApplication.count({ where: scope }),
-        prisma.admissionApplication.count({
-          where: { ...scope, status: "CONVERTED" },
-        }),
-        prisma.admissionApplication.count({
-          where: {
-            ...scope,
-            status: { in: ["SUBMITTED", "UNDER_REVIEW", "WAITLISTED"] },
-          },
-        }),
-        prisma.admissionContactTask.count({
-          where: {
-            schoolId: actor.schoolId,
-            completedAt: null,
-            dueAt: { lte: now },
-            OR: [
-              { application: { academicYearId: year.id } },
-              { enquiry: { academicYearId: year.id } },
-            ],
-          },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("documents", now) },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("stalled", now) },
-        }),
-        prisma.admissionEnquiry.count({
-          where: { ...scope, createdAt: { gte: weekAgo } },
-        }),
-        prisma.admissionApplication.findMany({
-          where: scope,
-          orderBy: { updatedAt: "desc" },
-          take: 6,
-          select: {
-            id: true,
-            applicationNo: true,
-            studentName: true,
-            status: true,
-            updatedAt: true,
-            applyingClass: { select: { name: true } },
-          },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("entrance-today", now) },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("interview-today", now) },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("approved", now) },
-        }),
-        prisma.admissionApplication.count({
-          where: { ...scope, ...admissionReviewWhere("waitlisted", now) },
-        }),
-      ])
-    : null;
+  const { years, year, dashboard } = await getAdmissionsDashboardData(
+    actor.schoolId,
+    query.year,
+    now,
+  );
 
   const href = (route: string, extra?: Record<string, string>) => {
     const search = new URLSearchParams({

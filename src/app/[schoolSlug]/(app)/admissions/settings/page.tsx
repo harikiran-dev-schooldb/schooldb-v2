@@ -7,20 +7,15 @@ import { AdmissionEventAlertSetting, AdmissionReminderSetting } from "@/features
 import { AdmissionNumberSettings } from "@/features/admissions/AdmissionNumberSettings";
 import { PublicEnquirySetting } from "@/features/admissions/AdmissionPlanningEditor";
 import { AdmissionYearSettings } from "@/features/admissions/AdmissionYearSettings";
-import { admissionWorkspaceOptions } from "@/features/admissions/workspace.service";
+import { getAdmissionsSettingsData } from "@/features/admissions/admission.service";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
 
 export default async function Page({ params }: { params: Promise<{ schoolSlug: string }> }) {
   const { schoolSlug } = await params;
   const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role)) throw new ApiError(403, "Administrator required.");
-  const [options, setting, allYears] = await Promise.all([
-    admissionWorkspaceOptions(actor.schoolId),
-    prisma.schoolAdmissionSetting.findUnique({ where: { schoolId: actor.schoolId } }),
-    prisma.academicYear.findMany({ where: { schoolId: actor.schoolId }, orderBy: { startDate: "desc" }, select: { id: true, name: true, active: true, admissionsEnabled: true } }),
-  ]);
+  const { options, setting, allYears } = await getAdmissionsSettingsData(actor.schoolId);
   const enabledYears = allYears.filter((year) => year.admissionsEnabled).length;
   const activePolicy = options.years[0]?.policy;
   const ageRules = activePolicy ? Object.keys(activePolicy.rules).length : 0;

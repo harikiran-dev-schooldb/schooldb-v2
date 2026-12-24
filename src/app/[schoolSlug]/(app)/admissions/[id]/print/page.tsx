@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { PrintDocumentButton } from "@/features/students/components/profile/PrintDocumentButton";
 import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTime } from "@/lib/date-time";
+import { getAdmissionPrintApplication } from "@/features/admissions/admission.service";
 import { readUndertaking } from "@/features/admissions/undertaking-policy";
-import { prisma } from "@/lib/prisma";
 
 const show = (value: string | null | undefined) => value || "—";
 const label = (value: string) =>
@@ -28,17 +28,7 @@ export default async function AdmissionPrintPage({
     ["SUPER_ADMIN", "SCHOOL_ADMIN", "RECEPTIONIST"],
     schoolSlug,
   );
-  const application = await prisma.admissionApplication.findFirst({
-    where: { id, schoolId: actor.schoolId },
-    include: {
-      school: { select: { name: true } },
-      academicYear: { select: { name: true } },
-      applyingClass: { select: { name: true } },
-      preferredSection: { select: { name: true } },
-      documents: { orderBy: { createdAt: "asc" } },
-      history: { orderBy: { createdAt: "asc" } },
-    },
-  });
+  const application = await getAdmissionPrintApplication(actor.schoolId, id);
   if (!application) notFound();
   if ((await searchParams).offer === "1") {
     if (application.status !== "APPROVED" && application.status !== "CONVERTED")

@@ -10,8 +10,8 @@ import { canCreateStrategicWorkflow, canUpdateStrategicWorkflow } from "@/featur
 import { StrategicWorkflowForm } from "@/features/strategic-workflows/StrategicWorkflowForm";
 import { StrategicWorkflowUpdateForm } from "@/features/strategic-workflows/StrategicWorkflowUpdateForm";
 import { WORKFLOW_STATUSES, WORKFLOW_TYPES, workflowLabel } from "@/features/strategic-workflows/constants";
+import { getStrategicWorkflowsPageData } from "@/features/strategic-workflows/service";
 import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 
 const roles = ["SUPER_ADMIN", "SCHOOL_ADMIN", "TEACHER", "ACCOUNTANT", "RECEPTIONIST"];
 
@@ -50,56 +50,13 @@ export default async function StrategicWorkflowsPage({
   const membership = await requireRole(roles, schoolSlug);
   const isAdmin = ["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(membership.role);
   const canCreate = canCreateStrategicWorkflow(membership);
-  const activeYear = await prisma.academicYear.findFirst({
-    where: { schoolId: membership.schoolId, active: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true },
-  });
-  const visibility = isAdmin
-    ? {}
-    : { OR: [{ confidential: false }, { ownerUserId: membership.userId }, { createdByUserId: membership.userId }] };
-
-  const [allWorkflows, staff, students, teachers] = await Promise.all([
-    prisma.strategicWorkflow.findMany({
-      where: { schoolId: membership.schoolId, ...visibility },
-      include: {
-        owner: { select: { firstName: true, lastName: true, email: true } },
-        teacher: { select: { fullName: true } },
-        studentEnrollment: {
-          select: {
-            student: { select: { fullName: true, admissionNo: true } },
-            class: { select: { name: true } },
-            section: { select: { name: true } },
-          },
-        },
-        events: {
-          orderBy: { createdAt: "desc" },
-          take: 3,
-          include: { actor: { select: { firstName: true, lastName: true, email: true } } },
-        },
-      },
-      orderBy: [{ status: "asc" }, { priority: "desc" }, { dueAt: "asc" }, { updatedAt: "desc" }],
-      take: 300,
-    }),
-    prisma.membership.findMany({
-      where: { schoolId: membership.schoolId, isActive: true, role: { in: roles as never[] } },
-      select: { userId: true, role: true, user: { select: { firstName: true, lastName: true, email: true } } },
-      orderBy: { role: "asc" },
-    }),
-    activeYear
-      ? prisma.studentEnrollment.findMany({
-          where: { schoolId: membership.schoolId, academicYearId: activeYear.id, active: true, student: { status: "ACTIVE" } },
-          select: { id: true, rollNo: true, student: { select: { fullName: true, admissionNo: true } }, class: { select: { name: true } }, section: { select: { name: true } } },
-          orderBy: [{ class: { displayOrder: "asc" } }, { section: { displayOrder: "asc" } }, { rollNo: "asc" }],
-          take: 2000,
-        })
-      : Promise.resolve([]),
-    prisma.teacher.findMany({
-      where: { schoolId: membership.schoolId, active: true },
-      select: { id: true, employeeId: true, fullName: true },
-      orderBy: { fullName: "asc" },
-    }),
-  ]);
+  const { allWorkflows, staff, students, teachers } =
+    await getStrategicWorkflowsPageData({
+      schoolId: membership.schoolId,
+      isAdmin,
+      userId: membership.userId,
+      roles,
+    });
 
   const normalizedQuery = query.toLowerCase();
   const workflows = allWorkflows.filter((workflow) => {

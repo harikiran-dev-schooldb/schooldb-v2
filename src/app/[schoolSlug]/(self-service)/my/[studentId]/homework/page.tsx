@@ -3,9 +3,7 @@ import { BookOpenCheck, CalendarClock } from "lucide-react";
 import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
-import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
+import { getStudentHomeworkPageData } from "@/features/self-service/service";
 import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
 import { formatDate } from "@/lib/self-service-format";
 import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
@@ -19,26 +17,14 @@ export default async function StudentHomeworkPage({
   const { schoolSlug, studentId } = await params;
   const query = await searchParams;
   const { membership, enrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
-  const now = new Date();
-  const statusOptions = [{ value: "ALL", label: "All assignments" }, { value: "CURRENT", label: "Current / no due date" }, { value: "PAST", label: "Past due date" }];
-  const status = selectWorkspaceOption(statusOptions.map(option => option.value), query.status);
-  const scope: Prisma.HomeworkWhereInput = enrollment ? {
-    schoolId: membership.schoolId, active: true, classId: enrollment.classId,
-    AND: [
-      { OR: [{ sectionId: enrollment.sectionId }, { sectionId: null }] },
-      { OR: [{ academicYearId: enrollment.academicYearId }, { academicYearId: null, assignedDate: { gte: enrollment.academicYear.startDate, lte: enrollment.academicYear.endDate } }] },
-    ],
-  } : { id: { in: [] } };
-  const subjects = await prisma.homework.findMany({ where: scope, distinct: ["subjectId"], select: { subjectId: true, subject: { select: { name: true } } } });
-  const subjectOptions = [{ value: "ALL", label: "All subjects" }, ...subjects.map(item => ({ value: item.subjectId ?? "GENERAL", label: item.subject?.name ?? "General" })).sort((a, b) => a.label.localeCompare(b.label))];
-  const subject = selectWorkspaceOption(subjectOptions.map(option => option.value), query.subject);
-  const where: Prisma.HomeworkWhereInput = { AND: [scope,
-    ...(subject !== "ALL" ? [{ subjectId: subject === "GENERAL" ? null : subject }] : []),
-    ...(status === "CURRENT" ? [{ OR: [{ dueDate: null }, { dueDate: { gte: now } }] }] : status === "PAST" ? [{ dueDate: { lt: now } }] : []),
-  ] };
-  const total = await prisma.homework.count({ where });
-  const pagination = workspacePage(query.page, total, 12);
-  const homework = await prisma.homework.findMany({ where, skip: pagination.skip, take: pagination.take, orderBy: [{ assignedDate: "desc" }, { id: "desc" }], select: { id: true, title: true, description: true, assignedDate: true, dueDate: true, attachment: { select: { name: true } }, subject: { select: { name: true } } } });
+  const { now, statusOptions, status, subjectOptions, subject, total, pagination, homework } =
+    await getStudentHomeworkPageData({
+      schoolId: membership.schoolId,
+      enrollment,
+      status: query.status,
+      subject: query.subject,
+      page: query.page,
+    });
 
   return (
     <SelfServicePage title="Homework" description="Active assignments for the student’s class and section.">

@@ -10,9 +10,9 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { ApiError } from "@/lib/errors";
-import { auditWhere, auditQuery, AUDIT_STAFF_ROLES, AUDIT_ACTOR_ROLES, type AuditFilters } from "@/lib/audit-filters";
-import { auditToday, auditDateBoundary, auditChange, SENSITIVE_AUDIT_ACTIONS } from "@/lib/audit-review";
-import { privacySafeAuditRow } from "@/lib/privacy-safe-projection";
+import { auditQuery, AUDIT_ACTOR_ROLES, type AuditFilters } from "@/lib/audit-filters";
+import { auditChange } from "@/lib/audit-review";
+import { getAuditLogsPageData } from "@/features/audit-logs/service";
 
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,6 @@ import { Input } from "@/components/ui/input";
 import { AUDIT_ACTIONS, AUDIT_MODULES } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
-import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
@@ -72,58 +71,25 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
   const moduleFilter = filters.module;
   const action = filters.action;
   const page = Math.min(100000, Math.max(1, Number.parseInt(filters.page || "1", 10) || 1));
-  const where = auditWhere(membership.schoolId, filters);
-  const dateKey = auditToday();
-  const today = auditDateBoundary(dateKey)!;
-  const month = auditDateBoundary(dateKey.slice(0, 7) + "-01")!;
-  const schoolScope = { schoolId: membership.schoolId };
 
-  const [logs, total, totalForSchool, todayCount, activeActors, monthCount, sensitiveCount, staff, latestSession] =
-    await Promise.all([
-      prisma.auditLog.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-        select: {
-          id: true,
-          actorUserId: true,
-          metadata: true,
-          actorName: true,
-          actorRole: true,
-          module: true,
-          action: true,
-          entityType: true,
-          entityId: true,
-          summary: true,
-          createdAt: true,
-        },
-      }),
-      prisma.auditLog.count({ where }),
-      prisma.auditLog.count({ where: { schoolId: membership.schoolId } }),
-      prisma.auditLog.count({
-        where: { schoolId: membership.schoolId, createdAt: { gte: today } },
-      }),
-      prisma.auditLog.groupBy({
-        by: ["actorUserId"],
-        where: { schoolId: membership.schoolId, actorUserId: { not: null } },
-        _count: { _all: true },
-      }),
-      prisma.auditLog.count({ where: { ...schoolScope, createdAt: { gte: month } } }),
-      prisma.auditLog.count({ where: { ...schoolScope, createdAt: { gte: today }, action: { in: [...SENSITIVE_AUDIT_ACTIONS] } } }),
-      prisma.membership.findMany({
-        where: { ...schoolScope, role: { in: [...AUDIT_STAFF_ROLES] } },
-        select: { userId: true, user: { select: { firstName: true, lastName: true } }, role: true, designation: true },
-        orderBy: { userId: "asc" },
-      }),
-      filters.actorId ? prisma.auditLog.findFirst({
-        where: { ...schoolScope, actorUserId: filters.actorId, action: "SESSION_OBSERVED" },
-        orderBy: { createdAt: "desc" }, select: { createdAt: true },
-      }) : Promise.resolve(null),
-    ]);
+  const {
+    safeLogs,
+    total,
+    totalPages,
+    totalForSchool,
+    todayCount,
+    activeActorsCount,
+    monthCount,
+    sensitiveCount,
+    staff,
+    latestSession,
+  } = await getAuditLogsPageData({
+    schoolId: membership.schoolId,
+    filters,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const safeLogs = logs.map(privacySafeAuditRow);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const preserved = filters;
 
   return (
@@ -143,7 +109,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
         <Stat
           icon={UserRoundCheck}
           label="Recorded users"
-          value={activeActors.length}
+          value={activeActorsCount}
         />
         <Stat icon={Activity} label="Activities this month" value={monthCount} />
         <Stat icon={ShieldCheck} label="Sensitive actions today" value={sensitiveCount} />

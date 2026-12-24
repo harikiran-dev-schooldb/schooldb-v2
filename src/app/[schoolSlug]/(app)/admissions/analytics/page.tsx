@@ -13,9 +13,9 @@ import {
   AdmissionPanel,
   AdmissionSelect,
 } from "@/features/admissions/AdmissionWorkspaceUI";
+import { getAdmissionsAnalyticsData } from "@/features/admissions/admission.service";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
 import { enquiryCloseReasonLabel } from "@/features/admissions/intake-policy";
 
 const sourceNames: Record<string, string> = {
@@ -74,13 +74,11 @@ export default async function Page({
   const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   if (!["SUPER_ADMIN", "SCHOOL_ADMIN"].includes(actor.role))
     throw new ApiError(403, "Administrator required.");
-  const years = await prisma.academicYear.findMany({
-    where: { schoolId: actor.schoolId, admissionsEnabled: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true, name: true },
-  });
-  const year = years.find((item) => item.id === query.year) ?? years[0];
-  if (!year)
+  const { years, year, data } = await getAdmissionsAnalyticsData(
+    actor.schoolId,
+    query.year,
+  );
+  if (!year || !data)
     return (
       <PageContainer>
         <PageHeader
@@ -89,35 +87,7 @@ export default async function Page({
         />
       </PageContainer>
     );
-  const scope = { schoolId: actor.schoolId, academicYearId: year.id };
-  const [enquiries, applications, classes, sources, lostReasons] =
-    await Promise.all([
-      prisma.admissionEnquiry.groupBy({
-        by: ["state"],
-        where: scope,
-        _count: { _all: true },
-      }),
-      prisma.admissionApplication.groupBy({
-        by: ["status", "applyingClassId"],
-        where: scope,
-        _count: { _all: true },
-      }),
-      prisma.class.findMany({
-        where: { schoolId: actor.schoolId },
-        select: { id: true, name: true },
-        orderBy: { displayOrder: "asc" },
-      }),
-      prisma.admissionEnquiry.groupBy({
-        by: ["source"],
-        where: { ...scope, state: { in: ["OPEN", "LINKED", "CLOSED"] } },
-        _count: { _all: true },
-      }),
-      prisma.admissionEnquiry.groupBy({
-        by: ["closeReason"],
-        where: { ...scope, state: "CLOSED" },
-        _count: { _all: true },
-      }),
-    ]);
+  const { enquiries, applications, classes, sources, lostReasons } = data;
   const total = applications.reduce((sum, item) => sum + item._count._all, 0);
   const converted = applications
     .filter((item) => item.status === "CONVERTED")

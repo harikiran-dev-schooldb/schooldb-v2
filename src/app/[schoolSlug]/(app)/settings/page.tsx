@@ -10,7 +10,7 @@ import {
 } from "@/features/settings/profile-image-policy";
 import { requireCurrentTeacher, requireMembership } from "@/lib/auth";
 import { isRouteAllowed } from "@/lib/route-access";
-import { prisma } from "@/lib/prisma";
+import { listPendingStudentProfileImageRequests } from "@/features/settings/service";
 import Link from "next/link";
 import { canManageSchoolPrivacy } from "@/features/privacy/privacy-policy";
 
@@ -39,18 +39,7 @@ export default async function SettingsPage({
       ? requireCurrentTeacher(membership.schoolId)
       : Promise.resolve(null),
     canApproveImages
-      ? prisma.studentProfileImageRequest.findMany({
-          where: { schoolId: membership.schoolId },
-          orderBy: { createdAt: "asc" },
-          take: 100,
-          select: {
-            id: true,
-            createdAt: true,
-            student: {
-              select: { fullName: true, admissionNo: true },
-            },
-          },
-        })
+      ? listPendingStudentProfileImageRequests(membership.schoolId)
       : Promise.resolve([]),
   ]);
   const name =

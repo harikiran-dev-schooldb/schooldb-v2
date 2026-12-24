@@ -6,7 +6,7 @@ import { hasModuleAccess } from "@/lib/staff-permissions";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { canReviewStudentConcern } from "@/features/students/confidential-care-policy";
-import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { getConfidentialCareQueuePageData } from "@/features/students/service";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,18 +21,13 @@ export default async function StudentCareQueue({ params, searchParams }: { param
   const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const part = (type: string) => dateParts.find(value => value.type === type)?.value;
   const today = new Date(`${part("year")}-${part("month")}-${part("day")}T00:00:00Z`);
-  const data = await runSerializableTransaction(async tx => {
-    const where = { schoolId: actor.schoolId, status: { in: ["OPEN", "FOLLOW_UP"] } };
-    const [open, followUp, resolved, overdue, students, rows] = await Promise.all([
-      tx.confidentialStudentConcern.count({ where: { schoolId: actor.schoolId, status: "OPEN" } }),
-      tx.confidentialStudentConcern.count({ where: { schoolId: actor.schoolId, status: "FOLLOW_UP" } }),
-      tx.confidentialStudentConcern.count({ where: { schoolId: actor.schoolId, status: "RESOLVED" } }),
-      tx.confidentialStudentConcern.count({ where: { ...where, followUpDate: { lte: today } } }),
-      tx.student.count({ where: { schoolId: actor.schoolId, confidentialConcerns: { some: where } } }),
-      tx.confidentialStudentConcern.findMany({ where, orderBy: [{ followUpDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 20, take: 20, select: { id: true, category: true, status: true, followUpDate: true, student: { select: { id: true, fullName: true, admissionNo: true } } } }),
-    ]);
-    await tx.confidentialStudentCareAudit.create({ data: { schoolId: actor.schoolId, actorUserId: actor.userId, actorName: [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff", actorRole: actor.role, action: "VIEW_QUEUE" } });
-    return { open, followUp, resolved, overdue, students, rows };
+  const data = await getConfidentialCareQueuePageData({
+    schoolId: actor.schoolId,
+    actorUserId: actor.userId,
+    actorName: [actor.user.firstName, actor.user.lastName].filter(Boolean).join(" ") || actor.designation || "School staff",
+    actorRole: actor.role,
+    today,
+    page,
   });
   const href = `/${schoolSlug}/students/care`;
   const metrics = [

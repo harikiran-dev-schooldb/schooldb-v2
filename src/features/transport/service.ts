@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
+import { findActiveTransportAcademicYear } from "./repository";
 
 const optionalText = z.string().trim().max(120).optional().transform((value) => value || null);
 const phone = z.string().trim().regex(/^\d{10}$/, "Enter a valid 10-digit mobile number.");
@@ -108,6 +109,17 @@ export async function listTransportDashboard(schoolId: string) {
   ]);
 
   return { vehicles, routes, assignments };
+}
+
+export async function getTransportPageData(schoolId: string) {
+  const [dashboard, academicYear] = await Promise.all([
+    listTransportDashboard(schoolId),
+    findActiveTransportAcademicYear(schoolId),
+  ]);
+  return {
+    dashboard,
+    academicYearId: academicYear?.id ?? null,
+  };
 }
 
 export async function createTransportVehicle(schoolId: string, value: unknown) {

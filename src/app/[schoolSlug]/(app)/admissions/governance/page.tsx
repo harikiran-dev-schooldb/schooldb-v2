@@ -17,13 +17,12 @@ import { requireMembership } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { isRouteAllowed } from "@/lib/route-access";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 import {
-  ADMISSION_APPROVAL,
   canDecideApproval,
   isGovernanceAdmin,
 } from "@/features/governance/policy";
+import { getGovernancePageData } from "@/features/governance/service";
 import {
   saveGovernancePolicy,
   decideGovernanceRequest,
@@ -62,13 +61,7 @@ export default async function GovernancePage({
     Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1),
   );
   const now = new Date();
-  const scope = {
-    schoolId: actor.schoolId,
-    kind: ADMISSION_APPROVAL,
-    ...(admin ? {} : { makerUserId: actor.userId }),
-  };
-  const where = { ...scope, status };
-  const [
+  const {
     policy,
     requests,
     total,
@@ -77,41 +70,15 @@ export default async function GovernancePage({
     approved,
     rejected,
     checkers,
-  ] = await Promise.all([
-    prisma.governancePolicy.findUnique({
-      where: {
-        schoolId_kind: { schoolId: actor.schoolId, kind: ADMISSION_APPROVAL },
-      },
-    }),
-    prisma.governanceRequest.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * 25,
-      take: 25,
-    }),
-    prisma.governanceRequest.count({ where }),
-    prisma.governanceRequest.count({ where: { ...scope, status: "PENDING" } }),
-    prisma.governanceRequest.count({
-      where: { ...scope, status: "PENDING", dueAt: { lt: now } },
-    }),
-    prisma.governanceRequest.count({ where: { ...scope, status: "APPROVED" } }),
-    prisma.governanceRequest.count({ where: { ...scope, status: "REJECTED" } }),
-    admin
-      ? prisma.membership.findMany({
-          where: {
-            schoolId: actor.schoolId,
-            isActive: true,
-            role: { in: ["SUPER_ADMIN", "SCHOOL_ADMIN"] },
-          },
-          select: {
-            userId: true,
-            designation: true,
-            user: { select: { firstName: true, lastName: true } },
-          },
-          orderBy: { userId: "asc" },
-        })
-      : Promise.resolve([]),
-  ]);
+  } = await getGovernancePageData({
+    schoolId: actor.schoolId,
+    actorUserId: actor.userId,
+    admin,
+    status,
+    page,
+    pageSize: 25,
+    now,
+  });
   const save = saveGovernancePolicy.bind(null, schoolSlug);
   const decide = decideGovernanceRequest.bind(null, schoolSlug);
   const base = `/${schoolSlug}/admissions/governance`;

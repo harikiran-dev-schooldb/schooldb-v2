@@ -1,14 +1,12 @@
 import { Bell, CheckCheck, ChevronRight, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { notificationContext } from "@/features/notifications/service";
+import { getNotificationInboxPageData } from "@/features/notifications/service";
 import { markAnnouncement } from "@/features/notifications/actions";
 import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/self-service-format";
 import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
-import { workspacePage } from "@/lib/workspace-filter-policy";
 
 export default async function NotificationInbox({ params, searchParams }: {
   params: Promise<{ schoolSlug: string }>;
@@ -16,17 +14,12 @@ export default async function NotificationInbox({ params, searchParams }: {
 }) {
   const { schoolSlug } = await params;
   const query = await searchParams;
-  const { membership, where } = await notificationContext(schoolSlug);
-  const filtered = {
-    ...where,
-    ...(query.unread === "1" ? { reads: { none: { userId: membership.userId } } } : {}),
-    ...(query.announcementId ? { id: query.announcementId } : {}),
-  };
-  const total = await prisma.announcement.count({ where: filtered });
-  const pagination = workspacePage(query.page, total, 25);
-  const items = await prisma.announcement.findMany({
-    where: filtered, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: pagination.take, skip: pagination.skip,
-    include: { reads: { where: { userId: membership.userId }, select: { id: true } } },
+  const { total, pagination, items } = await getNotificationInboxPageData({
+    schoolSlug,
+    unreadOnly: query.unread === "1",
+    announcementId: query.announcementId,
+    page: query.page,
+    pageSize: 25,
   });
   const base = `/${schoolSlug}/my/notifications`;
   return (

@@ -11,8 +11,12 @@ import {
 } from "@/features/whatsapp/service";
 import { findPayrollEntryPayslip } from "./repository";
 
-export async function getPayrollEntryPayslip(schoolId: string, entryId: string) {
-  return findPayrollEntryPayslip(schoolId, entryId);
+export async function getPayrollEntryPayslip(
+  schoolId: string,
+  entryId: string,
+  teacherId?: string,
+) {
+  return findPayrollEntryPayslip(schoolId, entryId, teacherId);
 }
 
 const dateValue = z.string().date().transform((value) => new Date(`${value}T00:00:00.000Z`));

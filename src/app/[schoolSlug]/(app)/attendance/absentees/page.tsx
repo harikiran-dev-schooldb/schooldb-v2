@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { AbsenteeSelectionPage } from "@/features/attendance/components/AbsenteeSelectionPage";
+import { getPreparedAbsenteeSession } from "@/features/attendance/service";
 import { requireTenant } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 
 type AttendanceMode = "ONCE_DAILY" | "MORNING_AFTERNOON" | "EVERY_PERIOD";
 type Scope = "SCHOOL" | "SYLLABUS" | "BRANCH" | "CLASS" | "SECTION";
@@ -55,38 +55,24 @@ export default async function AttendanceAbsenteesPage({ searchParams }: Props) {
     notFound();
   }
 
-  const academicYear = await prisma.academicYear.findFirst({
-    where: { id: academicYearId, schoolId: tenant.schoolId },
-    select: { attendanceMode: true },
+  const prepared = await getPreparedAbsenteeSession({
+    schoolId: tenant.schoolId,
+    academicYearId,
+    attendanceDate: draftDate,
+    scope,
+    syllabusId,
+    branchId,
+    classId,
+    sectionId,
   });
 
-  if (!academicYear) notFound();
-
-  const preparedSession = await prisma.attendanceSession.findFirst({
-    where: {
-      schoolId: tenant.schoolId,
-      academicYearId,
-      attendanceDate: draftDate,
-      locked: false,
-      ...(scope !== "SCHOOL" && syllabusId
-        ? { class: { branch: { syllabusId } } }
-        : {}),
-      ...(["BRANCH", "CLASS", "SECTION"].includes(scope) && branchId
-        ? { class: { branchId } }
-        : {}),
-      ...(["CLASS", "SECTION"].includes(scope) && classId ? { classId } : {}),
-      ...(scope === "SECTION" && sectionId ? { sectionId } : {}),
-    },
-    select: { id: true },
-  });
-
-  if (!preparedSession) notFound();
+  if (!prepared) notFound();
 
   return (
     <AbsenteeSelectionPage
       academicYearId={academicYearId}
       attendanceDate={attendanceDate}
-      attendanceMode={academicYear.attendanceMode as AttendanceMode}
+      attendanceMode={prepared.attendanceMode as AttendanceMode}
       scope={scope}
       syllabusId={syllabusId}
       branchId={branchId}

@@ -33,10 +33,26 @@ function contactNumbers(input: PublicAdmissionInput) {
 }
 
 import {
+  findActiveClassesByIds,
+  findAdmissionPrintApplication,
+  findAdmissionsAnalyticsCounts,
+  findAdmissionsDashboardMetrics,
+  findAdmissionsEnabledYears,
+  findAdmissionsPipelineData,
+  findAdmissionsSetupCounts,
+  findAllSchoolAcademicYears,
+  findOpenAdmissionEnquiryForUndertaking,
   findPublicEnquirySchool,
   findPublicTrackSchool,
+  findSchoolAdmissionSetting,
   groupAdmissionApplicationsByStatus,
 } from "./admission.repository";
+import { admissionWorkspaceOptions } from "./workspace.service";
+import {
+  calculateExactAge,
+  eligibleClassIds,
+  validCalendarDate,
+} from "./age-policy";
 
 export async function admissionPublicEnquiryOptions(schoolSlug: string) {
   return findPublicEnquirySchool(schoolSlug);
@@ -65,6 +81,106 @@ export async function getAdmissionSeatCounts(schoolId: string) {
     counts[key] = entry;
   }
   return counts;
+}
+
+export async function getAdmissionsDashboardData(
+  schoolId: string,
+  requestedYearId: string | undefined,
+  now: Date,
+) {
+  const years = await findAdmissionsEnabledYears(schoolId);
+  const year = years.find((item) => item.id === requestedYearId) ?? years[0];
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const dashboard = year
+    ? await findAdmissionsDashboardMetrics(schoolId, year.id, now, weekAgo)
+    : null;
+  return { years, year, dashboard };
+}
+
+export async function getAdmissionsAnalyticsData(
+  schoolId: string,
+  requestedYearId?: string,
+) {
+  const years = await findAdmissionsEnabledYears(schoolId);
+  const year = years.find((item) => item.id === requestedYearId) ?? years[0];
+  if (!year) return { years, year: null, data: null };
+  const [enquiries, applications, classes, sources, lostReasons] =
+    await findAdmissionsAnalyticsCounts(schoolId, year.id);
+  return {
+    years,
+    year,
+    data: { enquiries, applications, classes, sources, lostReasons },
+  };
+}
+
+export async function getAdmissionsPipelineData(params: {
+  schoolId: string;
+  academicYearId: string;
+  classId?: string;
+  admin: boolean;
+  actorMemberId: string;
+  now: Date;
+}) {
+  const [columns, openEnquiries, groups, dueTasks] =
+    await findAdmissionsPipelineData(params);
+  return { columns, openEnquiries, groups, dueTasks };
+}
+
+export async function getAdmissionsSettingsData(schoolId: string) {
+  const [options, setting, allYears] = await Promise.all([
+    admissionWorkspaceOptions(schoolId),
+    findSchoolAdmissionSetting(schoolId),
+    findAllSchoolAcademicYears(schoolId),
+  ]);
+  return { options, setting, allYears };
+}
+
+export async function getAdmissionsSetupData(schoolId: string) {
+  const [options, [syllabi, branches, activeSections, staff, setting]] =
+    await Promise.all([
+      admissionWorkspaceOptions(schoolId),
+      findAdmissionsSetupCounts(schoolId),
+    ]);
+  return { options, syllabi, branches, activeSections, staff, setting };
+}
+
+export async function getAdmissionPrintApplication(
+  schoolId: string,
+  id: string,
+) {
+  return findAdmissionPrintApplication(schoolId, id);
+}
+
+export async function getAdmissionEnquiryUndertakingData(
+  schoolId: string,
+  id: string,
+) {
+  const record = await findOpenAdmissionEnquiryForUndertaking(schoolId, id);
+  if (!record) return null;
+  const dob = record.dob?.toISOString().slice(0, 10) ?? "";
+  const policy = readAdmissionAgePolicy(record.academicYear.admissionAgePolicy);
+  if (
+    !policy ||
+    !policy.rules[record.classId] ||
+    (dob &&
+      (!validCalendarDate(dob) ||
+        assessAge(dob, policy, record.classId).status !== "INELIGIBLE"))
+  ) {
+    return null;
+  }
+  const age = calculateExactAge(dob, policy.ageAsOfDate);
+  const classes = await findActiveClassesByIds(
+    schoolId,
+    eligibleClassIds(dob, policy),
+  );
+  return {
+    record,
+    dob,
+    policy,
+    age,
+    classes,
+    rule: policy.rules[record.classId],
+  };
 }
 
 export async function admissionPublicOptions(schoolSlug: string) {

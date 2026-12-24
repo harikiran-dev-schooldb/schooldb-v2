@@ -7,13 +7,10 @@ import {
   AdmissionPanel,
   AdmissionSelect,
 } from "@/features/admissions/AdmissionWorkspaceUI";
+import { getAdmissionsPipelineData } from "@/features/admissions/admission.service";
 import { admissionWorkspaceOptions } from "@/features/admissions/workspace.service";
-import {
-  PIPELINE_STAGES,
-  seatSummary,
-} from "@/features/admissions/pipeline-policy";
+import { seatSummary } from "@/features/admissions/pipeline-policy";
 import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { formatSchoolDateTime } from "@/lib/date-time";
 import { AdmissionMetric } from "@/features/admissions/AdmissionSurface";
 import { CircleCheckBig, ClockAlert, FileStack, Inbox } from "lucide-react";
@@ -37,11 +34,6 @@ export default async function PipelinePage({
   const classId = classes.some((c) => c.id === query.classId)
     ? query.classId
     : undefined;
-  const scope = {
-    schoolId: actor.schoolId,
-    academicYearId: year?.id ?? "",
-    ...(classId ? { applyingClassId: classId } : {}),
-  };
   const root = "/" + schoolSlug + "/admissions";
   const href = (path: string, extra: Record<string, string> = {}) =>
     root +
@@ -53,97 +45,15 @@ export default async function PipelinePage({
       ...extra,
     }).toString();
   const now = new Date();
-  const [columns, openEnquiries, groups, dueTasks] = await Promise.all([
-    Promise.all(
-      PIPELINE_STAGES.map(async (stage) => {
-        const where = { ...scope, status: stage.status };
-        const [count, items] = await Promise.all([
-          admin
-            ? prisma.admissionApplication.count({ where })
-            : Promise.resolve(null),
-          prisma.admissionApplication.findMany({
-            where,
-            orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-            take: 10,
-            select: {
-              id: true,
-              applicationNo: true,
-              studentName: true,
-              applyingClass: { select: { name: true } },
-              entranceStage: true,
-              interviewStage: true,
-              submittedAt: true,
-              contactTasks: {
-                where: { schoolId: actor.schoolId, completedAt: null },
-                orderBy: { dueAt: "asc" },
-                take: 1,
-                select: { dueAt: true, assignedName: true },
-              },
-            },
-          }),
-        ]);
-        return { ...stage, count, items };
-      }),
-    ),
-    admin
-      ? prisma.admissionEnquiry.count({
-          where: {
-            schoolId: actor.schoolId,
-            academicYearId: year?.id ?? "",
-            ...(classId ? { classId } : {}),
-            state: "OPEN",
-          },
-        })
-      : Promise.resolve(null),
-    admin
-      ? prisma.admissionApplication.groupBy({
-          by: ["applyingClassId", "status"],
-          where: scope,
-          _count: { _all: true },
-        })
-      : Promise.resolve([]),
-    prisma.admissionContactTask.findMany({
-      where: {
-        schoolId: actor.schoolId,
-        completedAt: null,
-        dueAt: { lte: now },
-        ...(!admin ? { assignedMemberId: actor.id } : {}),
-        OR: [
-          {
-            application: {
-              ...scope,
-              status: {
-                in: [
-                  "DRAFT",
-                  "SUBMITTED",
-                  "UNDER_REVIEW",
-                  "WAITLISTED",
-                  "APPROVED",
-                ],
-              },
-            },
-          },
-          {
-            enquiry: {
-              schoolId: actor.schoolId,
-              academicYearId: year?.id ?? "",
-              ...(classId ? { classId } : {}),
-              state: { in: ["OPEN", "LINKED"] },
-            },
-          },
-        ],
-      },
-      orderBy: [{ dueAt: "asc" }, { id: "asc" }],
-      take: 10,
-      select: {
-        id: true,
-        assignedName: true,
-        dueAt: true,
-        application: { select: { studentName: true, applicationNo: true } },
-        enquiry: { select: { studentName: true } },
-      },
-    }),
-  ]);
+  const { columns, openEnquiries, groups, dueTasks } =
+    await getAdmissionsPipelineData({
+      schoolId: actor.schoolId,
+      academicYearId: year?.id ?? "",
+      classId,
+      admin,
+      actorMemberId: actor.id,
+      now,
+    });
   const pipelineTotal = columns.reduce(
     (sum, column) => sum + (column.count ?? column.items.length),
     0,

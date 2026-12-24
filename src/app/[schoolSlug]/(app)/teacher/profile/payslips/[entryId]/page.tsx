@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import { PrintReportButton } from "@/components/self-service/PrintReportButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getPayrollEntryPayslip } from "@/features/operations/service";
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatDate } from "@/lib/self-service-format";
 
 export default async function MyPayslipPage({
@@ -14,18 +14,11 @@ export default async function MyPayslipPage({
   const { schoolSlug, entryId } = await params;
   const membership = await requireRole(["TEACHER"], schoolSlug);
   const teacher = await requireCurrentTeacher(membership.schoolId);
-  const entry = await prisma.payrollEntry.findFirst({
-    where: {
-      id: entryId,
-      schoolId: membership.schoolId,
-      teacherId: teacher.id,
-    },
-    include: {
-      teacher: true,
-      payrollRun: true,
-      school: { select: { name: true } },
-    },
-  });
+  const entry = await getPayrollEntryPayslip(
+    membership.schoolId,
+    entryId,
+    teacher.id,
+  );
 
   if (!entry) notFound();
 

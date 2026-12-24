@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePlatformOwner } from "@/lib/business-owner";
-import { prisma } from "@/lib/prisma";
+import { getBusinessDocumentById } from "@/features/marketing-business/service";
 import { publicBusiness } from "@/lib/public-business";
 import { PrintDocument } from "./PrintDocument";
 
@@ -11,7 +11,7 @@ export const metadata:Metadata={title:"Commercial document",robots:{index:false,
 const money=(v:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(v/100);
 export default async function Page({params}:{params:Promise<{id:string}>}) {
  try {await requirePlatformOwner();} catch {notFound();}
- const doc=await prisma.businessDocument.findUnique({where:{id:(await params).id}});
+ const doc=await getBusinessDocumentById((await params).id);
  if(!doc)notFound();
  return <main className="min-h-screen bg-white p-5 text-slate-900 sm:p-10">
   <div className="mx-auto max-w-3xl">

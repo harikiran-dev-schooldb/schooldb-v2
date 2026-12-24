@@ -13,9 +13,9 @@ import {
 import { PageHeader } from "@/components/common/PageHeader";
 import { WorkspaceMetricCard } from "@/components/common/WorkspaceMetricCard";
 import { TeacherFollowUpsPanel } from "@/features/student-follow-ups/components/TeacherFollowUpsPanel";
+import { getTeacherDashboardPageData } from "@/features/teachers/service";
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
-import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
 
 export default async function TeacherDashboardPage({
@@ -30,52 +30,11 @@ export default async function TeacherDashboardPage({
     isRouteAllowed(membership.school, "student-follow-ups") &&
     isMemberRouteAllowed(membership, "student-follow-ups");
 
-  const academicYear = await prisma.academicYear.findFirst({
-    where: { schoolId: membership.schoolId, active: true },
-    orderBy: { startDate: "desc" },
-    select: { id: true, name: true },
-  });
-
-  const allocations = academicYear
-    ? await prisma.teacherAllocation.findMany({
-        where: {
-          schoolId: membership.schoolId,
-          academicYearId: academicYear.id,
-          teacherId: teacher.id,
-          active: true,
-        },
-        orderBy: [
-          { class: { displayOrder: "asc" } },
-          { section: { displayOrder: "asc" } },
-        ],
-        select: {
-          id: true,
-          class: { select: { name: true } },
-          section: { select: { name: true } },
-          subject: { select: { name: true } },
-        },
-      })
-    : [];
-
-  const classAssignments = academicYear
-    ? await prisma.classTeacherAssignment.findMany({
-        where: {
-          schoolId: membership.schoolId,
-          academicYearId: academicYear.id,
-          teacherId: teacher.id,
-          active: true,
-        },
-        orderBy: [
-          { class: { displayOrder: "asc" } },
-          { section: { displayOrder: "asc" } },
-        ],
-        select: {
-          id: true,
-          class: { select: { name: true } },
-          section: { select: { name: true } },
-        },
-      })
-    : [];
+  const { academicYear, allocations, classAssignments } =
+    await getTeacherDashboardPageData({
+      schoolId: membership.schoolId,
+      teacherId: teacher.id,
+    });
 
   const links = [
     {

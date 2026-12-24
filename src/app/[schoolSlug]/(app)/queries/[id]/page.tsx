@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDateTime } from "@/lib/date-time";
-import { prisma } from "@/lib/prisma";
+import { getSupportQueryDetailPageData } from "@/features/queries/service";
 import { ConversationSearch } from "./ConversationSearch";
 import { QueryActions } from "./query-actions";
 import { hasModuleAccess } from "@/lib/staff-permissions";
@@ -21,70 +21,13 @@ export default async function QueryDetailPage({
   const membership = await requireMembership(schoolSlug);
   if (!isMemberRouteAllowed(membership, "queries")) notFound();
 
-  const ticket = await prisma.supportTicket.findFirst({
-    where: { id, schoolId: membership.schoolId },
-    select: {
-      id: true,
-      ticketNo: true,
-      subject: true,
-      description: true,
-      type: true,
-      priority: true,
-      status: true,
-      source: true,
-      parentName: true,
-      parentPhone: true,
-      complaintBy: true,
-      createdAt: true,
-      updatedAt: true,
-      resolvedAt: true,
-      student: {
-        select: {
-          admissionNo: true,
-          fullName: true,
-          enrollments: {
-            where: { active: true, academicYear: { active: true } },
-            take: 1,
-            select: {
-              class: { select: { name: true } },
-              section: { select: { name: true } },
-            },
-          },
-        },
-      },
-      createdBy: { select: { firstName: true, lastName: true } },
-      assignedTo: { select: { firstName: true, lastName: true } },
-      messages: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          body: true,
-          createdAt: true,
-          isInternal: true,
-          author: { select: { id: true, firstName: true, lastName: true, memberships: { where: { schoolId: membership.schoolId, isActive: true }, select: { role: true }, take: 1 } } },
-        },
-      },
-    },
+  const ticket = await getSupportQueryDetailPageData({
+    id,
+    schoolId: membership.schoolId,
+    userId: membership.userId,
   });
 
   if (!ticket) notFound();
-
-  await prisma.supportTicketRead.upsert({
-    where: {
-      ticketId_userId: {
-        ticketId: ticket.id,
-        userId: membership.userId,
-      },
-    },
-    create: {
-      schoolId: membership.schoolId,
-      ticketId: ticket.id,
-      userId: membership.userId,
-    },
-    update: {
-      readAt: new Date(),
-    },
-  });
 
   const enrollment = ticket.student?.enrollments[0];
   const creator = [ticket.createdBy?.firstName, ticket.createdBy?.lastName].filter(Boolean).join(" ") || null;

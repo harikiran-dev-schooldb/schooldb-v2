@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { TenantOtpSignIn } from "@/features/auth/components/TenantOtpSignIn";
-import { prisma } from "@/lib/prisma";
+import { getSchoolForTenantLogin } from "@/features/auth/service";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
 import { effectivePrivacyPolicy } from "@/features/privacy/privacy-policy";
 import { schoolDbEmailOtpEnabled } from "@/features/privacy/auth-privacy-core";
@@ -14,10 +14,7 @@ type Props = {
 
 export default async function TenantLoginPage({ params }: Props) {
   const { schoolSlug } = await params;
-  const school = await prisma.school.findUnique({
-    where: { slug: schoolSlug },
-    select: { name: true, logo: true, updatedAt: true, privacyPolicy: true },
-  });
+  const school = await getSchoolForTenantLogin(schoolSlug);
   if (!school) notFound();
   const policy = effectivePrivacyPolicy(school.privacyPolicy);
 

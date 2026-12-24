@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { SelfServicePage } from "@/components/self-service/SelfServicePage";
 import { PaymentStatusCard } from "@/features/online-payments/components/PaymentStatusCard";
-import { prisma } from "@/lib/prisma";
+import { getStudentPaymentOrder } from "@/features/self-service/service";
 import { requireStudentAccess } from "@/lib/student-access";
 
 export const dynamic = "force-dynamic";
@@ -16,12 +16,10 @@ export default async function PaymentResultPage({
   const { membership, enrollment } = await requireStudentAccess(schoolSlug, studentId);
   if (!enrollment) notFound();
 
-  const order = await prisma.cashfreePaymentOrder.findFirst({
-    where: {
-      providerOrderId: orderId,
-      schoolId: membership.schoolId,
-      studentEnrollmentId: enrollment.id,
-    },
+  const order = await getStudentPaymentOrder({
+    providerOrderId: orderId,
+    schoolId: membership.schoolId,
+    studentEnrollmentId: enrollment.id,
   });
   if (!order) notFound();
 

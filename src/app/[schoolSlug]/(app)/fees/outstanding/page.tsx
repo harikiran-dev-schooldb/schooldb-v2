@@ -1,8 +1,8 @@
 import { CircleDollarSign } from "lucide-react";
 
 import { OutstandingFeesContainer } from "@/features/student-fees/components/OutstandingFeesContainer";
+import { resolveOutstandingFeesAcademicYearId } from "@/features/student-fees/service";
 import { requireRole, requireTeacherFeatureAccess } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 
 type Props = {
@@ -24,21 +24,10 @@ export default async function OutstandingFeesPage({
   if (membership.role === "TEACHER") {
     await requireTeacherFeatureAccess("FEES", schoolSlug);
   }
-  const activeAcademicYear = await prisma.academicYear.findFirst({
-    where: {
-      schoolId: membership.schoolId,
-      active: true,
-    },
-    orderBy: { startDate: "desc" },
-    select: { id: true },
+  const initialAcademicYearId = await resolveOutstandingFeesAcademicYearId({
+    schoolId: membership.schoolId,
+    requestedAcademicYearId: (await searchParams).academicYearId,
   });
-  const requested = (await searchParams).academicYearId;
-  const requestedYear = requested
-    ? await prisma.academicYear.findFirst({
-        where: { id: requested, schoolId: membership.schoolId },
-        select: { id: true },
-      })
-    : null;
   const canManageFees = hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
@@ -63,7 +52,7 @@ export default async function OutstandingFeesPage({
 
       <OutstandingFeesContainer
         schoolSlug={schoolSlug}
-        initialAcademicYearId={requestedYear?.id ?? activeAcademicYear?.id ?? ""}
+        initialAcademicYearId={initialAcademicYearId}
         canSendReminders={canManageFees}
         canCollect={canManageFees}
       />

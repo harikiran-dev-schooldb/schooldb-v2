@@ -8,8 +8,8 @@ import { ReportsFilters } from "@/features/reports/ReportsFilters";
 import { ReportStudio } from "@/features/reports/ReportStudio";
 import { PrincipalBriefing } from "@/features/reports/PrincipalBriefing";
 import { STUDIO_CATALOG, type StudioKind } from "@/features/reports/studio-core";
+import { getReportsPageData } from "@/features/reports/service";
 import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
@@ -24,53 +24,21 @@ type Props = {
   }>;
 };
 
-function dateKey(value: Date) {
-  return [
-    value.getUTCFullYear(),
-    String(value.getUTCMonth() + 1).padStart(2, "0"),
-    String(value.getUTCDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function validDate(value: string | undefined) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) || dateKey(date) !== value ? undefined : value;
-}
-
 export default async function ReportsPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, requested] = await Promise.all([params, searchParams]);
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
 
-  const [academicYear, selectedClass, selectedSection] = await Promise.all([
-    prisma.academicYear.findFirst({
-      where: {
-        schoolId: membership.schoolId,
-        ...(requested.academicYearId ? { id: requested.academicYearId } : { active: true }),
-      },
-      orderBy: [{ active: "desc" }, { startDate: "desc" }],
-      select: { id: true, name: true, startDate: true, endDate: true },
-    }),
-    requested.classId
-      ? prisma.class.findFirst({
-          where: { id: requested.classId, schoolId: membership.schoolId, active: true },
-          select: { id: true, name: true },
-        })
-      : null,
-    requested.classId && requested.sectionId
-      ? prisma.section.findFirst({
-          where: {
-            id: requested.sectionId,
-            classId: requested.classId,
-            active: true,
-            class: { schoolId: membership.schoolId },
-          },
-          select: { id: true, name: true },
-        })
-      : null,
-  ]);
+  const { academicYear, selectedClass, selectedSection, scope, exams } =
+    await getReportsPageData({
+      schoolId: membership.schoolId,
+      academicYearId: requested.academicYearId,
+      classId: requested.classId,
+      sectionId: requested.sectionId,
+      from: requested.from,
+      to: requested.to,
+    });
 
-  if (!academicYear) {
+  if (!academicYear || !scope) {
     return (
       <PageContainer>
         <PageHeader
@@ -94,31 +62,6 @@ export default async function ReportsPage({ params, searchParams }: Props) {
       </PageContainer>
     );
   }
-
-  const defaultTo = new Date();
-  if (defaultTo < academicYear.startDate) defaultTo.setTime(academicYear.startDate.getTime());
-  if (defaultTo > academicYear.endDate) defaultTo.setTime(academicYear.endDate.getTime());
-  const defaultFrom = new Date(defaultTo);
-  defaultFrom.setUTCDate(defaultFrom.getUTCDate() - 29);
-  if(new Date()>academicYear.endDate)defaultFrom.setTime(academicYear.startDate.getTime());
-  if (defaultFrom < academicYear.startDate) defaultFrom.setTime(academicYear.startDate.getTime());
-
-  const scope = {
-    academicYearId: academicYear.id,
-    classId: selectedClass?.id ?? "",
-    sectionId: selectedSection?.id ?? "",
-    from: validDate(requested.from) ?? dateKey(defaultFrom),
-    to: validDate(requested.to) ?? dateKey(defaultTo),
-  };
-  const exams = await prisma.exam.findMany({
-    where: {
-      schoolId: membership.schoolId,
-      academicYearId: academicYear.id,
-      active: true,
-    },
-    orderBy: [{ startDate: "desc" }, { name: "asc" }],
-    select: { id: true, name: true },
-  });
 
   return (
     <PageContainer>

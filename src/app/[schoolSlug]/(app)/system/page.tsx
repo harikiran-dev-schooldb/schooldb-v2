@@ -23,7 +23,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getSystemHealthPageData } from "@/features/system-health/service";
 import { getPrivateStorageStatus } from "@/lib/private-storage";
 
 type CheckStatus = "ready" | "attention";
@@ -46,41 +46,18 @@ export default async function SystemHealthPage({
     ["SUPER_ADMIN", "SCHOOL_ADMIN"],
     schoolSlug,
   );
-  const [academicYear, staffCount, studentCount, messageCounts, documentCounts, pushJobs, provisionJobs, unlinkedStudents, unlinkedTeachers, exportJobs] =
-    await Promise.all([
-      prisma.academicYear.findFirst({
-        where: { schoolId: membership.schoolId, active: true },
-        orderBy: { startDate: "desc" },
-        select: { name: true },
-      }),
-      prisma.membership.count({
-        where: { schoolId: membership.schoolId, isActive: true },
-      }),
-      prisma.student.count({
-        where: { schoolId: membership.schoolId, status: "ACTIVE" },
-      }),
-      prisma.whatsappRecipient.groupBy({
-        by: ["status"],
-        where: {
-          schoolId: membership.schoolId,
-          status: { in: ["QUEUED", "SENDING", "FAILED", "SENT", "DELIVERED", "READ"] },
-        },
-        _count: { _all: true },
-      }),
-      Promise.all([
-        prisma.studentDocument.count({
-          where: { schoolId: membership.schoolId },
-        }),
-        prisma.admissionDocument.count({
-          where: { schoolId: membership.schoolId },
-        }),
-      ]),
-      prisma.pushDeliveryJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
-      prisma.accountProvisionJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
-      prisma.student.count({where:{schoolId:membership.schoolId,status:"ACTIVE",clerkId:null}}),
-      prisma.teacher.count({where:{schoolId:membership.schoolId,active:true,clerkId:null}}),
-      prisma.reportExportJob.groupBy({by:["status"],where:{schoolId:membership.schoolId},_count:{_all:true}}),
-    ]);
+  const {
+    academicYear,
+    staffCount,
+    studentCount,
+    messageCounts,
+    documentCounts,
+    pushJobs,
+    provisionJobs,
+    unlinkedStudents,
+    unlinkedTeachers,
+    exportJobs,
+  } = await getSystemHealthPageData(membership.schoolId);
   const queuedMessages =
     messageCounts.find((item) => item.status === "QUEUED")?._count._all ?? 0;
   const failedMessages =

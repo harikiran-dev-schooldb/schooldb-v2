@@ -4,11 +4,9 @@ import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-servic
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { prisma } from "@/lib/prisma";
+import { getStudentDocumentsPageData } from "@/features/self-service/service";
 import { requireStudentAccess } from "@/lib/student-access";
 import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
-import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
-import type { StudentDocumentType } from "@/generated/prisma/client";
 
 function bytesLabel(value: number) {
   return value < 1024 * 1024 ? `${Math.ceil(value / 1024)} KB` : `${(value / (1024 * 1024)).toFixed(1)} MB`;
@@ -18,16 +16,11 @@ export default async function StudentDocumentsPage({ params, searchParams }: { p
   const { schoolSlug, studentId } = await params;
   const { membership } = await requireStudentAccess(schoolSlug, studentId);
   const query = await searchParams;
-  const scope = { schoolId: membership.schoolId, studentId, visibleToFamily: true };
-  const types = await prisma.studentDocument.findMany({ where: scope, distinct: ["type"], select: { type: true }, orderBy: { type: "asc" } });
-  const options = [{ value: "ALL", label: "All documents" }, ...types.map(item => ({ value: item.type, label: item.type.replaceAll("_", " ").toLowerCase().replace(/^./, value => value.toUpperCase()) }))];
-  const type = selectWorkspaceOption(options.map(option => option.value), query.type);
-  const where = { ...scope, ...(type !== "ALL" ? { type: type as StudentDocumentType } : {}) };
-  const total = await prisma.studentDocument.count({ where });
-  const pagination = workspacePage(query.page, total, 12);
-  const documents = await prisma.studentDocument.findMany({
-    where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: pagination.skip, take: pagination.take,
-    select: { id: true, name: true, originalName: true, mimeType: true, sizeBytes: true, notes: true, createdAt: true },
+  const { options, type, total, pagination, documents } = await getStudentDocumentsPageData({
+    schoolId: membership.schoolId,
+    studentId,
+    type: query.type,
+    page: query.page,
   });
 
   return (

@@ -7,7 +7,7 @@ import {
 } from "@/features/privacy/privacy-policy";
 import { requireMembership } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
+import { listPrivacySecurityAuditLogs } from "@/features/privacy/service";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
 import { contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
@@ -25,12 +25,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     getSchoolPrivacyPolicy(actor.schoolId),
     accountMigrationReadiness(actor.schoolId),
     requireSensitiveSession(actor).catch(() => null),
-    prisma.auditLog.findMany({
-      where: { schoolId: actor.schoolId, entityType: { in: ["SCHOOL_PRIVACY_POLICY", "SCHOOL_VAULT", "VAULT_DEVICE", "VAULT_RECOVERY", "VAULT_KEY_ROTATION", "ENCRYPTED_STUDENT_CONTACT", "CONTACT_MIGRATION_COPY", "CONTACT_MIGRATION_REVIEW", "MODULE_CONTACT_COPY", "MODULE_CONTACT_REVIEW", "CONTACT_MIGRATION_PREFLIGHT", "AUTHENTICATION_ATTEMPT"] } },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: { id: true, actorName: true, summary: true, createdAt: true },
-    }),
+    listPrivacySecurityAuditLogs(actor.schoolId),
     vaultSnapshot(actor.schoolId, actor.userId),
     privacyRolloutSnapshot(actor),
   ]);

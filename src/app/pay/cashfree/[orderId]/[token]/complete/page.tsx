@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { PublicPaymentStatus } from "@/features/online-payments/components/PublicPaymentStatus";
-import { hashCashfreePublicToken } from "@/features/online-payments/services/cashfree-payment.service";
-import { prisma } from "@/lib/prisma";
+import { getPublicCashfreeOrder } from "@/features/online-payments/service";
 
 export const dynamic = "force-dynamic";
 
@@ -12,13 +11,7 @@ export default async function PublicCashfreeCompletePage({
   params: Promise<{ orderId: string; token: string }>;
 }) {
   const { orderId, token } = await params;
-  const order = await prisma.cashfreePaymentOrder.findFirst({
-    where: {
-      providerOrderId: orderId,
-      publicTokenHash: hashCashfreePublicToken(token),
-    },
-    select: { amount: true, status: true },
-  });
+  const order = await getPublicCashfreeOrder({ orderId, token });
   if (!order) notFound();
 
   return (

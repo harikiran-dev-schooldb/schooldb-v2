@@ -2,16 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PrintDocumentButton } from "@/features/students/components/profile/PrintDocumentButton";
+import { getAdmissionEnquiryUndertakingData } from "@/features/admissions/admission.service";
 import { requireRole } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
-import { prisma } from "@/lib/prisma";
-import {
-  calculateExactAge,
-  eligibleClassIds,
-  assessAge,
-  validCalendarDate,
-} from "@/features/admissions/age-policy";
-import { readAdmissionAgePolicy } from "@/features/admissions/age-policy.schema";
+
 export default async function Page({
   params,
 }: {
@@ -23,36 +17,9 @@ export default async function Page({
     schoolSlug,
   );
   if (!hasModuleAccess(actor, "ADMISSIONS", "MANAGE")) notFound();
-  const record = await prisma.admissionEnquiry.findFirst({
-    where: { id, schoolId: actor.schoolId, state: "OPEN" },
-    include: {
-      school: { select: { name: true } },
-      academicYear: { select: { name: true, admissionAgePolicy: true } },
-      applyingClass: { select: { name: true } },
-    },
-  });
-  if (!record) notFound();
-  const dob = record.dob?.toISOString().slice(0, 10) ?? "";
-  const policy = readAdmissionAgePolicy(record.academicYear.admissionAgePolicy);
-  if (
-    !policy ||
-    !policy.rules[record.classId] ||
-    (dob &&
-      (!validCalendarDate(dob) ||
-        assessAge(dob, policy, record.classId).status !== "INELIGIBLE"))
-  )
-    notFound();
-  const age = calculateExactAge(dob, policy.ageAsOfDate);
-  const classes = await prisma.class.findMany({
-    where: {
-      schoolId: actor.schoolId,
-      active: true,
-      id: { in: eligibleClassIds(dob, policy) },
-    },
-    select: { name: true },
-    orderBy: { displayOrder: "asc" },
-  });
-  const rule = policy.rules[record.classId];
+  const data = await getAdmissionEnquiryUndertakingData(actor.schoolId, id);
+  if (!data) notFound();
+  const { record, dob, policy, age, classes, rule } = data;
   return (
     <div className="min-h-screen bg-muted p-4 print:bg-white print:p-0">
       <div className="mx-auto mb-4 flex max-w-3xl justify-between print:hidden">

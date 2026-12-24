@@ -4,11 +4,10 @@ import { SelfServiceEmptyState, SelfServicePage } from "@/components/self-servic
 import { Badge } from "@/components/ui/badge";
 import { CancelLeaveRequest } from "@/features/leave-requests/CancelLeaveRequest";
 import { LeaveRequestForm } from "@/features/leave-requests/LeaveRequestForm";
-import { prisma } from "@/lib/prisma";
+import { getStudentLeaveRequestsPageData } from "@/features/self-service/service";
 import { formatDate } from "@/lib/self-service-format";
 import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
 import { WorkspaceFilters, WorkspacePagination } from "@/components/self-service/WorkspaceFilters";
-import { workspacePage, selectWorkspaceOption } from "@/lib/workspace-filter-policy";
 
 const statusStyle: Record<string, string> = {
   PENDING: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200",
@@ -28,14 +27,14 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
   const { schoolSlug, studentId } = await params;
   const query = await searchParams;
   const context = await studentWorkspaceYear(schoolSlug, studentId, query.academicYearId);
-  const options = ["ALL", "PENDING", "APPROVED", "REJECTED", "CANCELLED"].map(value => ({ value, label: value === "ALL" ? "All statuses" : value.charAt(0) + value.slice(1).toLowerCase() }));
-  const status = selectWorkspaceOption(options.map(option => option.value), query.status);
-  const where = { schoolId: context.membership.schoolId, studentId,
-    enrollment: { schoolId: context.membership.schoolId, academicYearId: context.enrollment?.academicYearId ?? "__none__" },
-    ...(status !== "ALL" ? { status } : {}) };
-  const total = await prisma.leaveRequest.count({ where });
-  const pagination = workspacePage(query.page, total, 12);
-  const requests = await prisma.leaveRequest.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: pagination.skip, take: pagination.take });
+  const { options, status, total, pagination, requests } =
+    await getStudentLeaveRequestsPageData({
+      schoolId: context.membership.schoolId,
+      studentId,
+      academicYearId: context.enrollment?.academicYearId,
+      status: query.status,
+      page: query.page,
+    });
 
   return (
     <SelfServicePage title="Leave requests" description="Request an absence and follow the school’s decision.">

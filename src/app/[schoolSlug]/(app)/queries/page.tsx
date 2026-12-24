@@ -18,10 +18,9 @@ import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WorkspaceFilterSelect } from "@/components/common/WorkspaceFilterSelect";
-import type { Prisma } from "@/generated/prisma/client";
+import { getSupportQueriesPageData } from "@/features/queries/service";
 import { requireMembership } from "@/lib/auth";
 import { formatSchoolDate } from "@/lib/date-time";
-import { prisma } from "@/lib/prisma";
 import { SupportAutomationPanel } from "./SupportAutomationPanel";
 
 type Params = Promise<{ schoolSlug: string }>;
@@ -35,14 +34,6 @@ const filters = [
   { value: "WAITING", label: "Waiting" },
   { value: "RESOLVED", label: "Resolved" },
 ] as const;
-
-function statusWhere(status: string): Prisma.SupportTicketWhereInput {
-  if (status === "OPEN") return { status: { in: ["OPEN", "REOPENED"] } };
-  if (status === "ACTIVE") return { status: { in: ["ASSIGNED", "IN_PROGRESS"] } };
-  if (status === "WAITING") return { status: "WAITING" };
-  if (status === "RESOLVED") return { status: { in: ["RESOLVED", "CLOSED"] } };
-  return {};
-}
 
 function listHref(schoolSlug: string, status: string, q: string, page = 1, priority = "ALL", source = "ALL", unread = false) {
   const params = new URLSearchParams();
@@ -69,59 +60,18 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
   const page = Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
   const pageSize = 25;
 
-  const where: Prisma.SupportTicketWhereInput = {
-    schoolId: membership.schoolId,
-    ...statusWhere(status),
-    ...(priority !== "ALL" ? { priority: priority as Prisma.EnumSupportTicketPriorityFilter["equals"] } : {}),
-    ...(source !== "ALL" ? { source } : {}),
-
-    ...(q
-      ? {
-          OR: [
-            { ticketNo: { contains: q, mode: "insensitive" } },
-            { subject: { contains: q, mode: "insensitive" } },
-            { description: { contains: q, mode: "insensitive" } },
-            { parentName: { contains: q, mode: "insensitive" } },
-            { student: { is: { fullName: { contains: q, mode: "insensitive" } } } },
-            { student: { is: { admissionNo: { contains: q, mode: "insensitive" } } } },
-          ],
-        }
-      : {}),
-  };
-
-  const [rawTickets, totalBase, open, active, resolved, sources] = await Promise.all([
-    prisma.supportTicket.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      ...(unreadOnly ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
-      select: {
-        id: true,
-        ticketNo: true,
-        subject: true,
-        type: true,
-        priority: true,
-        status: true,
-        source: true,
-        parentName: true,
-        createdAt: true,
-        updatedAt: true,
-        student: { select: { admissionNo: true, fullName: true } },
-        createdBy: { select: { firstName: true, lastName: true } },
-        reads: { where: { userId: membership.userId }, select: { readAt: true }, take: 1 },
-      },
-    }),
-    prisma.supportTicket.count({ where }),
-    prisma.supportTicket.count({ where: { schoolId: membership.schoolId, status: { in: ["OPEN", "REOPENED"] } } }),
-    prisma.supportTicket.count({ where: { schoolId: membership.schoolId, status: { in: ["ASSIGNED", "IN_PROGRESS", "WAITING"] } } }),
-    prisma.supportTicket.count({ where: { schoolId: membership.schoolId, status: { in: ["RESOLVED", "CLOSED"] } } }),
-    prisma.supportTicket.findMany({ where: { schoolId: membership.schoolId }, distinct: ["source"], select: { source: true }, orderBy: { source: "asc" } }),
-  ]);
-
-  const unreadTickets = unreadOnly ? rawTickets.filter((ticket) => !ticket.reads[0] || ticket.updatedAt > ticket.reads[0].readAt) : [];
-  const total = unreadOnly ? unreadTickets.length : totalBase;
-  const tickets = unreadOnly ? unreadTickets.slice((page - 1) * pageSize, page * pageSize) : rawTickets;
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const { tickets, total, totalPages, open, active, resolved, sources } =
+    await getSupportQueriesPageData({
+      schoolId: membership.schoolId,
+      userId: membership.userId,
+      status,
+      q,
+      priority,
+      source,
+      unreadOnly,
+      page,
+      pageSize,
+    });
 
   return (
     <PageContainer>

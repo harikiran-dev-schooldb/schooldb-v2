@@ -6,7 +6,15 @@ import { isRouteAllowed } from "@/lib/route-access";
 import { requireMembership, teacherClassScope } from "@/lib/auth";
 import { isSelfServiceRole } from "@/lib/access-control";
 import { listAccessibleStudents } from "@/lib/student-access";
+import { workspacePage } from "@/lib/workspace-filter-policy";
 import { notificationVisibility } from "./visibility";
+import {
+  countInboxAnnouncements,
+  findActiveNotificationsAcademicYear,
+  findActiveTeacherClassAssignments,
+  findAnnouncementsPage,
+  findInboxAnnouncementsPage,
+} from "./repository";
 
 export async function notificationContext(schoolSlug: string) {
   const membership = await requireMembership(schoolSlug);
@@ -102,12 +110,6 @@ export async function getNotificationsManagementPageData(params: {
   page: number;
   pageSize: number;
 }) {
-  const {
-    findActiveNotificationsAcademicYear,
-    findActiveTeacherClassAssignments,
-    findAnnouncementsPage,
-  } = await import("./repository");
-
   const [academicYear, [announcements, totalCount], classAssignments] =
     await Promise.all([
       findActiveNotificationsAcademicYear(params.schoolId),
@@ -128,5 +130,123 @@ export async function getNotificationsManagementPageData(params: {
     totalCount,
     totalPages: Math.max(1, Math.ceil(totalCount / params.pageSize)),
     classAssignments,
+  };
+}
+
+export async function getNotificationInboxPageData(params: {
+  schoolSlug: string;
+  unreadOnly: boolean;
+  announcementId?: string;
+  page?: string;
+  pageSize?: number;
+}) {
+  const { membership, where } = await notificationContext(params.schoolSlug);
+  const filtered: Prisma.AnnouncementWhereInput = {
+    ...where,
+    ...(params.unreadOnly
+      ? { reads: { none: { userId: membership.userId } } }
+      : {}),
+    ...(params.announcementId ? { id: params.announcementId } : {}),
+  };
+
+  const total = await countInboxAnnouncements(filtered);
+  const pagination = workspacePage(params.page, total, params.pageSize ?? 25);
+  const items = await findInboxAnnouncementsPage({
+    where: filtered,
+    userId: membership.userId,
+    skip: pagination.skip,
+    take: pagination.take,
+  });
+
+  return { membership, total, pagination, items };
+}
+
+export async function getStaffNotificationInboxPageData(params: {
+  schoolSlug: string;
+  announcementId?: string;
+  filter?: string;
+  page: number;
+  pageSize: number;
+}) {
+  const { findAnnouncementSource, findSupportTicketsByIds } = await import(
+    "./repository"
+  );
+  const { membership, where } = await notificationContext(params.schoolSlug);
+  const unreadOnly = params.filter === "unread" && !params.announcementId;
+  const supportOnly = params.filter === "support" && !params.announcementId;
+  const unreadWhere: Prisma.AnnouncementWhereInput = {
+    reads: { none: { userId: membership.userId } },
+  };
+  const selected = params.announcementId
+    ? await findAnnouncementSource({ ...where, id: params.announcementId })
+    : null;
+  const selectedTicket =
+    selected?.sourceType === "SUPPORT_TICKET" ? selected.sourceId : null;
+  const supportWhere: Prisma.AnnouncementWhereInput = {
+    OR: [
+      { sourceType: "SUPPORT_TICKET" },
+      { category: "SUPPORT" },
+      { dedupeKey: { startsWith: "SUPPORT_TICKET:" } },
+    ],
+  };
+
+  const [items, totalCount, unreadCount, supportCount] = await Promise.all([
+    findInboxAnnouncementsPage({
+      where: {
+        ...where,
+        ...(params.announcementId
+          ? selectedTicket
+            ? { sourceType: "SUPPORT_TICKET", sourceId: selectedTicket }
+            : { id: params.announcementId }
+          : {}),
+        ...(unreadOnly ? unreadWhere : {}),
+        ...(supportOnly ? supportWhere : {}),
+      },
+      userId: membership.userId,
+      skip: 0,
+      take: 100,
+    }),
+    countInboxAnnouncements(where),
+    countInboxAnnouncements({ ...where, ...unreadWhere }),
+    countInboxAnnouncements({ ...where, ...supportWhere }),
+  ]);
+
+  const groups = new Map<string, typeof items>();
+  for (const item of items) {
+    const key =
+      item.sourceType === "SUPPORT_TICKET" && item.sourceId
+        ? `ticket:${item.sourceId}`
+        : `announcement:${item.id}`;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  const allGroupEntries = [...groups.entries()];
+  const pagedGroupEntries = params.announcementId
+    ? allGroupEntries
+    : allGroupEntries.slice(
+        (params.page - 1) * params.pageSize,
+        params.page * params.pageSize,
+      );
+  const ticketIds = pagedGroupEntries
+    .map(([key]) => key)
+    .filter((key) => key.startsWith("ticket:"))
+    .map((key) => key.slice(7));
+  const tickets = await findSupportTicketsByIds({
+    schoolId: membership.schoolId,
+    ids: ticketIds,
+  });
+
+  return {
+    membership,
+    unreadOnly,
+    supportOnly,
+    items,
+    totalCount,
+    unreadCount,
+    supportCount,
+    allGroupEntries,
+    pagedGroupEntries,
+    ticketById: new Map(tickets.map((ticket) => [ticket.id, ticket])),
   };
 }

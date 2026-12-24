@@ -125,3 +125,18 @@ export async function renewLibraryLoan(schoolId: string, value: unknown, perform
     return renewed;
   });
 }
+
+export async function getLibraryPageData(schoolId: string) {
+  const { findActiveLibraryAcademicYear, findActiveLibraryTeachers } =
+    await import("./repository");
+  const [dashboard, academicYear, teachers] = await Promise.all([
+    listLibraryDashboard(schoolId),
+    findActiveLibraryAcademicYear(schoolId),
+    findActiveLibraryTeachers(schoolId),
+  ]);
+  return {
+    dashboard,
+    academicYearId: academicYear?.id ?? null,
+    teachers,
+  };
+}

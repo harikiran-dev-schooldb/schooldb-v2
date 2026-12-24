@@ -3,27 +3,18 @@ import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { PageContainer,PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { getAdmissionsSetupData } from "@/features/admissions/admission.service";
 import { requireRole } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
 import { isRouteAllowed } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
-import { admissionWorkspaceOptions } from "@/features/admissions/workspace.service";
 import { AdmissionPanel } from "@/features/admissions/AdmissionWorkspaceUI";
 
 export default async function Page({params,searchParams}:{params:Promise<{schoolSlug:string}>;searchParams:Promise<{year?:string}>}){
  const {schoolSlug}=await params;const query=await searchParams;
  const actor=await requireRole(["SUPER_ADMIN","SCHOOL_ADMIN"],schoolSlug);
  if(!["SUPER_ADMIN","SCHOOL_ADMIN"].includes(actor.role))throw new ApiError(403,"Administrator required.");
- const scope={schoolId:actor.schoolId};
- const [options,syllabi,branches,activeSections,staff,setting]=await Promise.all([
-  admissionWorkspaceOptions(actor.schoolId),
-  prisma.syllabus.count({where:{...scope,active:true}}),
-  prisma.academicBranch.count({where:{...scope,active:true,syllabus:{active:true,schoolId:actor.schoolId}}}),
-  prisma.section.findMany({where:{active:true,class:{...scope,active:true}},select:{classId:true},distinct:["classId"]}),
-  prisma.membership.count({where:{...scope,isActive:true,role:{in:["SUPER_ADMIN","SCHOOL_ADMIN","RECEPTIONIST"]}}}),
-  prisma.schoolAdmissionSetting.findUnique({where:scope}),
- ]);
+ const {options,syllabi,branches,activeSections,staff,setting}=await getAdmissionsSetupData(actor.schoolId);
  const year=options.years.find(y=>y.id===query.year)??options.years[0];
  const classes=options.classes;
  const sectionCount=classes.filter(c=>activeSections.some(s=>s.classId===c.id)).length;

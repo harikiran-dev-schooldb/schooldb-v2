@@ -13,10 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CancelCertificateButton } from "@/features/students/components/certificates/CancelCertificateButton";
 import { CertificateRegisterFilters } from "@/features/students/components/certificates/CertificateRegisterFilters";
-import { Prisma } from "@/generated/prisma/client";
+import { getCertificateRegisterPageData } from "@/features/students/service";
 import { requireRole } from "@/lib/auth";
 import { formatSchoolDateTimeMedium } from "@/lib/date-time";
-import { prisma } from "@/lib/prisma";
 
 type Props = {
   params: Promise<{ schoolSlug: string }>;
@@ -53,60 +52,17 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
   const rawPageSize = Number.parseInt(filters.pageSize || "15", 10) || 15;
   const pageSize = [10, 15, 25, 50].includes(rawPageSize) ? rawPageSize : 15;
 
-  const where: Prisma.CertificateIssueWhereInput = {
-    schoolId: tenant.schoolId,
-    ...(status ? { status } : {}),
-    ...(type ? { type } : {}),
-    ...((classId || sectionId) && {
-      student: {
-        enrollments: {
-          some: {
-            active: true,
-            ...(classId && { classId }),
-            ...(sectionId && { sectionId }),
-          },
-        },
-      },
-    }),
-    ...(q
-      ? {
-          OR: [
-            { certificateNo: { contains: q, mode: "insensitive" } },
-            { student: { fullName: { contains: q, mode: "insensitive" } } },
-            { student: { admissionNo: { contains: q, mode: "insensitive" } } },
-          ],
-        }
-      : {}),
-  };
-
-  const [filteredCount, total, active, cancelled] = await Promise.all([
-    prisma.certificateIssue.count({ where }),
-    prisma.certificateIssue.count({ where: { schoolId: tenant.schoolId } }),
-    prisma.certificateIssue.count({ where: { schoolId: tenant.schoolId, status: "ISSUED" } }),
-    prisma.certificateIssue.count({ where: { schoolId: tenant.schoolId, status: "CANCELLED" } }),
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredCount / pageSize));
-  const page = Math.min(requestedPage, totalPages);
-
-  const issues = await prisma.certificateIssue.findMany({
-    where,
-    orderBy: { issuedAt: "desc" },
-    skip: (page - 1) * pageSize,
-    take: pageSize,
-    select: {
-      id: true,
-      certificateNo: true,
-      type: true,
-      status: true,
-      purpose: true,
-      issuedAt: true,
-      issuedByName: true,
-      printCount: true,
-      cancellationNote: true,
-      student: { select: { id: true, fullName: true, admissionNo: true } },
-    },
-  });
+  const { filteredCount, total, active, cancelled, page, issues } =
+    await getCertificateRegisterPageData({
+      schoolId: tenant.schoolId,
+      q,
+      status,
+      type,
+      classId,
+      sectionId,
+      requestedPage,
+      pageSize,
+    });
 
   function buildHref(nextPage: number, nextPageSize?: number) {
     const query = new URLSearchParams();

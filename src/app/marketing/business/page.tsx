@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, Building2, CircleDollarSign, FileText, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requirePlatformOwner } from "@/lib/business-owner";
-import { prisma } from "@/lib/prisma";
+import { getMarketingBusinessDashboardData } from "@/features/marketing-business/service";
 import { SCHOOL_MODULES } from "@/lib/route-access";
 import { leadStages, subscriptionStates, onboardingChecklist, renewalDays, canTransitionDocument } from "@/lib/business-policy";
 import { updateLead, saveSubscription, saveOnboarding, createTrial, createQuote, updateDocument, invoiceQuote, acknowledgeRenewal } from "./actions";
@@ -24,19 +24,7 @@ export default async function BusinessPage({searchParams}:{searchParams:Promise<
  try {await requirePlatformOwner();} catch {notFound();}
  const params=await searchParams;
  const q=params.q?.trim().slice(0,100)||"";
- const now=new Date();
- const [schools,leads,subs,docs,leadCounts,activeCount,activeValue,unpaidValue,events,alerts]=await Promise.all([
-  prisma.school.findMany({select:{id:true,name:true,slug:true},orderBy:{name:"asc"}}),
-  prisma.businessLead.findMany({where:q?{OR:[{schoolName:{contains:q,mode:"insensitive"}},{contactName:{contains:q,mode:"insensitive"}},{email:{contains:q,mode:"insensitive"}}]}:{},orderBy:{createdAt:"desc"},take:100}),
-  prisma.businessSubscription.findMany({include:{school:{select:{slug:true}}},orderBy:{endsAt:"asc"}}),
-  prisma.businessDocument.findMany({orderBy:{createdAt:"desc"},take:100}),
-  prisma.businessLead.groupBy({by:["status"],_count:{_all:true}}),
-  prisma.businessSubscription.count({where:{status:"ACTIVE",startsAt:{lte:now},endsAt:{gte:new Date(now.toISOString().slice(0,10)+"T00:00:00Z")},schoolId:{not:null}}}),
-  prisma.businessSubscription.aggregate({where:{status:"ACTIVE",schoolId:{not:null},startsAt:{lte:now},endsAt:{gte:new Date(now.toISOString().slice(0,10)+"T00:00:00Z")}},_sum:{annualPaise:true}}),
-  prisma.businessDocument.aggregate({where:{kind:"INVOICE",status:"ISSUED"},_sum:{totalPaise:true}}),
-  prisma.businessEvent.findMany({orderBy:{createdAt:"desc"},take:15}),
-  prisma.businessRenewalAlert.findMany({where:{acknowledgedAt:null},include:{subscription:{select:{schoolName:true,endsAt:true,status:true,schoolId:true}}},orderBy:{createdAt:"desc"},take:100})
- ]);
+ const {now,schools,leads,subs,docs,leadCounts,activeCount,activeValue,unpaidValue,events,alerts}=await getMarketingBusinessDashboardData(q);
  const renewals=subs.filter(s=>s.schoolId&&["ACTIVE","TRIAL"].includes(s.status)&&renewalDays(s.endsAt,now)<=30);
  const openLeads=leadCounts.filter(s=>!["SUBSCRIBED","LOST"].includes(s.status)).reduce((sum,s)=>sum+s._count._all,0);
  const today=day(now);

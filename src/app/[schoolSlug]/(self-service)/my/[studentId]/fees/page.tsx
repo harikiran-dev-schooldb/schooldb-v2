@@ -15,11 +15,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { isValidUpiId } from "@/features/online-payments/direct-upi";
-import { directUpiPaymentService } from "@/features/online-payments/services/direct-upi-payment.service";
 import { OnlineFeeCheckout } from "@/features/online-payments/components/OnlineFeeCheckout";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
-import { studentFeeLedgerService } from "@/features/student-fees/services/student-fee-ledger.service";
-import { prisma } from "@/lib/prisma";
+import { getStudentFeesPageData } from "@/features/self-service/service";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 import { formatCurrency, formatDate } from "@/lib/self-service-format";
 import { studentWorkspaceYear } from "@/lib/student-workspace-filters";
@@ -33,61 +31,19 @@ export default async function StudentFeesPage({
   const { schoolSlug, studentId } = await params;
   const { membership, student, enrollment, currentEnrollment, years } = await studentWorkspaceYear(schoolSlug, studentId, (await searchParams).academicYearId);
   const current = enrollment?.id === currentEnrollment?.id && !!currentEnrollment;
-  const assignments = enrollment ? await prisma.studentFee.findMany({
-    where: { schoolId: membership.schoolId, active: true, studentEnrollment: { schoolId: membership.schoolId, studentId, academicYearId: enrollment.academicYearId, student: { status: "ACTIVE" } } },
-    select: { id: true }, orderBy: { createdAt: "desc" },
-  }) : [];
-  const ledgers = (
-    await Promise.all(
-      assignments.map((assignment) =>
-        studentFeeLedgerService.get(assignment.id, membership.schoolId),
-      ),
-    )
-  ).filter((ledger) => ledger !== null);
-
-  const summary = ledgers.reduce(
-    (total, ledger) => ({
-      payable: total.payable + ledger.summary.total - ledger.summary.concession,
-      paid: total.paid + ledger.summary.paid,
-      outstanding: total.outstanding + ledger.summary.outstanding,
-    }),
-    { payable: 0, paid: 0, outstanding: 0 },
-  );
-  const outstandingInstallments = ledgers.flatMap((ledger) =>
-    ledger.installments
-      .filter((installment) => installment.outstanding > 0)
-      .map((installment) => ({
-        id: installment.id,
-        name: installment.name,
-        category: installment.feeCategory.name,
-        dueDate: new Date(installment.dueDate).toISOString(),
-        outstanding: installment.outstanding,
-        studentFeeId: ledger.studentFee.id,
-        sequence: installment.sequence,
-      })),
-  );
-  const paidPercentage = summary.payable > 0
-    ? Math.min(100, Math.round((summary.paid / summary.payable) * 100))
-    : 0;
+  const { ledgers, summary, paidPercentage, directUpiSubmissions, payableInstallments } =
+    await getStudentFeesPageData({
+      schoolId: membership.schoolId,
+      studentId,
+      enrollmentId: enrollment?.id,
+      academicYearId: enrollment?.academicYearId,
+      isCurrentYear: current,
+    });
   const cashfreeAvailable = isCashfreeConfigured();
   const directUpiAvailable =
     membership.school.directUpiEnabled &&
     Boolean(membership.school.directUpiId) &&
     isValidUpiId(membership.school.directUpiId ?? "");
-  const directUpiSubmissions = current && enrollment
-    ? await directUpiPaymentService.listForStudent(
-        membership.schoolId,
-        enrollment.id,
-      )
-    : [];
-  const pendingDirectUpiInstallmentIds = new Set(
-    directUpiSubmissions
-      .filter((submission) => submission.status === "PENDING")
-      .flatMap((submission) => submission.installmentIds),
-  );
-  const payableInstallments = outstandingInstallments.filter(
-    (installment) => !pendingDirectUpiInstallmentIds.has(installment.id),
-  );
 
   return (
     <SelfServicePage title="Fees" description="Fee plans and installments for the selected academic year.">

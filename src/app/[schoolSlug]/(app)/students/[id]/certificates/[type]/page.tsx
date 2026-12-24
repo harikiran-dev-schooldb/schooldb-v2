@@ -8,7 +8,7 @@ import { CertificateIssueActions } from "@/features/students/components/certific
 import { PrintDocumentButton } from "@/features/students/components/profile/PrintDocumentButton";
 import { StudentIdCard } from "@/features/students/components/id-cards/StudentIdCard";
 import { requireTenant } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getStudentCertificatePageData } from "@/features/students/service";
 import { idCardBackImageUrl, publicSchoolLogoUrl } from "@/lib/school-branding";
 
 type Props = { params: Promise<{ schoolSlug: string; id: string; type: string }>; searchParams: Promise<{ issueId?: string }> };
@@ -25,57 +25,12 @@ export default async function StudentCertificatePage({ params, searchParams }: P
   if (!validTypes.has(type)) notFound();
   const tenant = await requireTenant(schoolSlug);
   const issueType = type === "bonafide" ? "BONAFIDE" : type === "study" ? "STUDY" : type === "transfer" ? "TRANSFER" : null;
-  const [student, issue] = await Promise.all([prisma.student.findFirst({
-    where: { id, schoolId: tenant.schoolId },
-    select: {
-      admissionNo: true,
-      fullName: true,
-      dob: true,
-      joinedDate: true,
-      imageUrl: true,
-      fatherName: true,
-      motherName: true,
-      guardianName: true,
-      guardianPhone: true,
-      fatherPhone: true,
-      motherPhone: true,
-      alternatePhone: true,
-      phone: true,
-      address: true,
-      bloodGroup: true,
-      status: true,
-      statusChangedAt: true,
-      statusRemarks: true,
-      parentLinks: {
-        where: { active: true },
-        orderBy: { createdAt: "asc" },
-        take: 1,
-        select: { parentUser: { select: { firstName: true, lastName: true } } },
-      },
-      school: {
-        select: {
-          name: true,
-          logo: true,
-          idCardSetting: {
-            select: { orientation: true, widthMm: true, heightMm: true, showBack: true, backImageUrl: true, backContent: true, updatedAt: true },
-          },
-          certificateSetting: {
-            select: { headerSubtitle: true, bonafideContent: true, studyContent: true, transferContent: true, footerNote: true, signatoryLabel: true },
-          },
-        },
-      },
-      enrollments: {
-        orderBy: [{ active: "desc" }, { updatedAt: "desc" }],
-        take: 1,
-        select: {
-          rollNo: true,
-          academicYear: { select: { name: true } },
-          class: { select: { name: true } },
-          section: { select: { name: true } },
-        },
-      },
-    },
-  }), filters.issueId && issueType ? prisma.certificateIssue.findFirst({ where: { id: filters.issueId, schoolId: tenant.schoolId, studentId: id, type: issueType }, select: { id: true, certificateNo: true, status: true, issuedAt: true } }) : Promise.resolve(null)]);
+  const { student, issue } = await getStudentCertificatePageData({
+    schoolId: tenant.schoolId,
+    studentId: id,
+    issueId: filters.issueId,
+    issueType,
+  });
   if (!student || (type === "transfer" && student.status !== "TC_ISSUED")) notFound();
 
   const enrollment = student.enrollments[0];

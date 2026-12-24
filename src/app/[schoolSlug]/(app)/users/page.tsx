@@ -11,15 +11,12 @@ import {
   UserMinus,
   UsersRound,
 } from "lucide-react";
-import { clerkClient } from "@clerk/nextjs/server";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { CreateStaffAccountButton } from "@/features/users/StaffAccountActions";
-import {
-  canManageStaffAccount,
-  STAFF_ACCOUNT_ROLES,
-} from "@/features/users/staff-account-policy";
+import { canManageStaffAccount } from "@/features/users/staff-account-policy";
+import { getStaffUsersPageData } from "@/features/users/service";
 import {
   StaffUsersDirectory,
   type StaffUserRow,
@@ -28,7 +25,6 @@ import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { StaffAccessHealth } from "@/features/users/StaffAccessHealth";
 import { requireRole } from "@/lib/auth";
 import { isAdmissionsSupportWorkspace } from "@/lib/route-access";
-import { prisma } from "@/lib/prisma";
 
 type Props = { params: Promise<{ schoolSlug: string }> };
 
@@ -36,56 +32,9 @@ export default async function StaffUsersPage({ params }: Props) {
   const { schoolSlug } = await params;
   const actor = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
 
-  const accounts = await prisma.membership.findMany({
-    where: {
-      schoolId: actor.schoolId,
-      role: {
-        in: [...STAFF_ACCOUNT_ROLES],
-      },
-    },
-    orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
-    select: {
-      id: true,
-      role: true,
-      designation: true,
-      isActive: true,
-      customPermissionsEnabled: true,
-      permissions: true,
-      userId: true,
-      loginEmail: true,
-      loginEmailManaged: true,
-      loginEmailVerifiedAt: true,
-      user: {
-        select: {
-          clerkUserId: true,
-          firstName: true,
-          lastName: true,
-          phone: true,
-          email: true,
-        },
-      },
-    },
-  });
-
-  const userIds = accounts.map((account) => account.userId);
-  const [clerkActivity, devices] = await Promise.all([
-    loadClerkActivity(accounts.map((account) => account.user.clerkUserId)),
-    userIds.length
-      ? prisma.pushDevice.findMany({
-          where: {
-            schoolId: actor.schoolId,
-            userId: { in: userIds },
-            enabled: true,
-          },
-          select: {
-            userId: true,
-            platform: true,
-            appVersion: true,
-            lastSeenAt: true,
-          },
-        })
-      : [],
-  ]);
+  const { accounts, clerkActivity, devices } = await getStaffUsersPageData(
+    actor.schoolId,
+  );
 
   const androidDevices = devices.filter(
     (device) => device.platform === "ANDROID",
@@ -691,32 +640,4 @@ function roleLabel(role: string) {
     .toLowerCase()
     .replaceAll("_", " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-async function loadClerkActivity(clerkUserIds: string[]) {
-  const activity = new Map<
-    string,
-    { lastSignInAt: number | null; lastActiveAt: number | null }
-  >();
-  if (clerkUserIds.length === 0) return activity;
-
-  try {
-    const client = await clerkClient();
-    for (let offset = 0; offset < clerkUserIds.length; offset += 100) {
-      const batch = clerkUserIds.slice(offset, offset + 100);
-      const response = await client.users.getUserList({
-        userId: batch,
-        limit: 100,
-      });
-      for (const user of response.data)
-        activity.set(user.id, {
-          lastSignInAt: user.lastSignInAt,
-          lastActiveAt: user.lastActiveAt,
-        });
-    }
-    return activity;
-  } catch (error) {
-    console.error("Unable to load Clerk activity for user analytics", error);
-    return null;
-  }
 }
