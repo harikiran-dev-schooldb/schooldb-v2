@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { OnChangeFn, SortingState } from "@tanstack/react-table";
 
 import { StudentListItem } from "../types";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -21,6 +22,12 @@ export function useStudentTable() {
   const [error, setError] = useState<string | null>(null);
 
   const [page, setPage] = useState(1);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const handleSorting: OnChangeFn<SortingState> = useCallback((updater) => {
+    setSorting(typeof updater === "function" ? updater(sorting) : updater);
+    setPage(1);
+    setLoading(true);
+  }, [sorting]);
   const [pageSize] = useState(25);
 
   const [search, setSearch] = useState("");
@@ -125,6 +132,7 @@ export function useStudentTable() {
           status,
         });
         if (classId) params.set("classId", classId);
+        if (sorting[0]) { params.set("sortBy", sorting[0].id); params.set("sortOrder", sorting[0].desc ? "desc" : "asc"); }
         if (sectionId) params.set("sectionId", sectionId);
         if (syllabusId) params.set("syllabusId", syllabusId);
         if (branchId) params.set("branchId", branchId);
@@ -173,6 +181,7 @@ export function useStudentTable() {
     gender,
     rteFilter,
     reloadVersion,
+    sorting,
   ]);
 
   useEffect(() => {
@@ -181,6 +190,8 @@ export function useStudentTable() {
 
   return {
     students,
+    sorting,
+    setSorting: handleSorting,
     loading,
     error,
 

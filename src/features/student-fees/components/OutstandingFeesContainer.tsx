@@ -1,5 +1,7 @@
 "use client";
 
+import type { ColumnSort } from "@/lib/column-sort";
+
 import { useEffect, useState } from "react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 
@@ -46,6 +48,7 @@ export function OutstandingFeesContainer({
   const [sectionId, setSectionId] = useState("");
 
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<ColumnSort>(null);
 
   const [selectedRow, setSelectedRow] = useState<OutstandingRow | null>(null);
 
@@ -58,6 +61,7 @@ export function OutstandingFeesContainer({
     installmentValue = installmentName,
     classValue = classId,
     sectionValue = sectionId,
+    sortValue: ColumnSort = sort,
   ) {
     try {
       setLoading(true);
@@ -76,6 +80,7 @@ export function OutstandingFeesContainer({
       params.set("page", String(pageValue));
 
       params.set("pageSize", String(PAGE_SIZE));
+      if (sortValue) { params.set("sortBy", sortValue.column); params.set("sortOrder", sortValue.direction); }
 
       const response = await fetch(
         `/api/v1/fees/outstanding?${params.toString()}`,
@@ -183,22 +188,6 @@ export function OutstandingFeesContainer({
     void loadOutstanding(search, 1);
   }
 
-  function handlePreviousPage() {
-    if (!data?.pagination || page <= 1) {
-      return;
-    }
-
-    void loadOutstanding(search, page - 1);
-  }
-
-  function handleNextPage() {
-    if (!data?.pagination || page >= data.pagination.totalPages) {
-      return;
-    }
-
-    void loadOutstanding(search, page + 1);
-  }
-
   function handleCollect(row: OutstandingRow) {
     setSelectedRow(row);
     setPaymentDialogOpen(true);
@@ -257,7 +246,7 @@ export function OutstandingFeesContainer({
     return null;
   }
 
-  const pagination = data.pagination;
+
 
   return (
     <div className="space-y-6">
@@ -329,39 +318,11 @@ export function OutstandingFeesContainer({
         rows={data.rows}
         onCollect={handleCollect}
         canCollect={canCollect}
+        sort={sort}
+        onSortChange={next => { setSort(next); void loadOutstanding(search, 1, academicYearId, installmentName, classId, sectionId, next); }}
+        serverPagination={data.pagination ? { page: data.pagination.page, pageSize: data.pagination.pageSize, totalItems: data.pagination.total } : undefined}
+        onPageChange={next => void loadOutstanding(search, next)}
       />
-
-      {pagination && pagination.totalPages > 1 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-muted-foreground">
-            Page <span className="font-semibold text-foreground">{pagination.page}</span> of {pagination.totalPages}
-            {" · "}
-            {pagination.total} outstanding installments
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              disabled={loading || pagination.page <= 1}
-              onClick={handlePreviousPage}
-            >
-              Previous
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              disabled={loading || pagination.page >= pagination.totalPages}
-              onClick={handleNextPage}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
 
       {canCollect && selectedRow && (
         <RecordFeePaymentDialog

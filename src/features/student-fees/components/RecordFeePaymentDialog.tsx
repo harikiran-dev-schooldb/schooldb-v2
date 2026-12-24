@@ -275,7 +275,7 @@ function PaymentForm({
         : {},
   );
 
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState("");
 
   const [paymentDate, setPaymentDate] = useState(getToday);
 
@@ -675,6 +675,7 @@ function PaymentForm({
 
   async function submit() {
     if (submitting.current) return;
+    if (!paymentMode) { toast.error("Choose a payment method. Use Online · Cashfree to start checkout."); return; }
     if (selectedInstallmentIds.length === 0) {
       toast.error("Select at least one installment.");
 
@@ -1214,7 +1215,7 @@ function PaymentForm({
 
             <Select value={paymentMode} onValueChange={changePaymentMode}>
               <SelectTrigger id="record-payment-mode">
-                <SelectValue />
+                <SelectValue placeholder="Choose payment method" />
               </SelectTrigger>
 
               <SelectContent>
@@ -1337,6 +1338,7 @@ function PaymentForm({
           onClick={submit}
           disabled={
             loading ||
+            !paymentMode ||
             Boolean(cashfreeOrder) ||
             selectedInstallmentIds.length === 0 ||
             totalPayment <= 0
@@ -1347,7 +1349,7 @@ function PaymentForm({
           ) : (
             <>
               {paymentMode === "ONLINE" ? <CreditCard className="size-4" /> : <CheckCircle2 className="size-4" />}
-              {paymentMode === "ONLINE" ? `Continue with Cashfree · ${money(totalPayment)}` : `Collect ${money(totalPayment)}`}
+              {paymentMode === "ONLINE" ? `Continue with Cashfree · ${money(totalPayment)}` : `Record received · ${money(totalPayment)}`}
             </>
           )}
         </Button>

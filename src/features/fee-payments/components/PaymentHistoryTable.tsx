@@ -1,4 +1,7 @@
 "use client";
+import { SortableTableHead } from "@/components/common/SortableTableHead";
+import { useColumnSort } from "@/hooks/useColumnSort";
+import type { ColumnSort, SortColumns } from "@/lib/column-sort";
 
 import { useMemo, useState } from "react";
 import { ExternalLink, ReceiptText } from "lucide-react";
@@ -36,6 +39,11 @@ export type PaymentRow = {
 };
 
 type Props = {
+  sort?: ColumnSort;
+  onSortChange?: (sort: ColumnSort) => void;
+  serverPagination?: { page: number; pageSize: number; totalItems: number };
+  onPageChange?: (page: number) => void;
+
   rows: PaymentRow[];
   schoolSlug: string;
   onVoid: (payment: PaymentRow) => void;
@@ -79,14 +87,16 @@ function getStatusClasses(status: string) {
   }
 }
 
-export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
+const sortColumns: SortColumns<PaymentRow> = { receiptNo: r => r.receiptNo, paymentDate: r => r.paymentDate, student: r => r.student.fullName, class: r => r.student.class, paymentMode: r => r.paymentMode, allocationCount: r => r.allocationCount, amount: r => r.amount, status: r => r.status };
+export function PaymentHistoryTable({ rows, schoolSlug, onVoid, sort: externalSort, onSortChange, serverPagination, onPageChange }: Props) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const columnSort = useColumnSort(rows, sortColumns, () => setPage(1), externalSort, onSortChange);
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
+  const currentPage = serverPagination?.page ?? Math.min(page, totalPages);
   const pagedRows = useMemo(
-    () => rows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [rows, currentPage, pageSize],
+    () => serverPagination ? rows : columnSort.sortedRows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [rows, currentPage, pageSize, columnSort.sortedRows, serverPagination],
   );
   return (
     <Card className="premium-card overflow-hidden rounded-2xl border-0">
@@ -149,37 +159,37 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
 
               <thead>
                 <tr className="border-b border-border/60 bg-muted/30 text-left">
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="receiptNo" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Receipt No
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="paymentDate" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Date
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="student" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Student
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="class" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Class
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="paymentMode" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Mode
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="allocationCount" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Items
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="amount" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Amount
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="status" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Status
-                  </th>
+                  </SortableTableHead>
 
                   <th className="px-5 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Action
@@ -314,11 +324,11 @@ export function PaymentHistoryTable({ rows, schoolSlug, onVoid }: Props) {
             <div className="border-t border-border/60 p-4">
               <PaginationBar
                 page={currentPage}
-                pageSize={pageSize}
-                totalItems={rows.length}
+                pageSize={serverPagination?.pageSize ?? pageSize}
+                totalItems={serverPagination?.totalItems ?? rows.length}
                 itemLabel="payments"
-                onPageChange={setPage}
-                onPageSizeChange={(nextSize) => {
+                onPageChange={onPageChange ?? setPage}
+                onPageSizeChange={serverPagination ? undefined : (nextSize) => {
                   setPageSize(nextSize);
                   setPage(1);
                 }}

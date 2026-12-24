@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { syncStudentRteWaivers } from "@/features/student-fees/services/rte-waiver.service";
 import { ApiError } from "@/lib/errors";
+import { STUDENT_SORT_COLUMNS, type StudentSortColumn } from "@/lib/student-directory-sort";
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
 import { redactContactPhones } from "@/features/contact-access/preview";
 
@@ -46,6 +47,7 @@ export const studentService = {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const privacyEnforced = await contactPrivacyEnforced(schoolId);
+    if (query.sortBy && !(STUDENT_SORT_COLUMNS as readonly string[]).includes(query.sortBy)) throw new ApiError(400, "Unsupported student sort column.");
 
     const classScope = query.branchId
       ? { branchId: query.branchId }
@@ -138,6 +140,9 @@ export const studentService = {
 
     const [students, total] = await Promise.all([
       studentRepository.list(where, {
+        // Masked contacts have no visible sort value; do not order by hidden plaintext.
+        sortBy: privacyEnforced && query.sortBy === "phone" ? undefined : query.sortBy as StudentSortColumn | undefined,
+        sortOrder: query.sortOrder,
         enrollmentWhere: { active: true, ...(query.classId ? { classId: query.classId } : {}), ...(query.sectionId ? { sectionId: query.sectionId } : {}), ...(classScope ? { class: classScope } : {}), ...(query.teacherScope ? { OR: query.teacherScope } : {}) },
         skip: (page - 1) * pageSize,
         take: pageSize,

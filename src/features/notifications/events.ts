@@ -1,3 +1,4 @@
+import { canNotifyFeePayment } from "@/features/online-payments/cashfree-settlement-policy";
 import { prisma } from "@/lib/prisma";
 import { findActiveBirthdayStudents } from "@/features/students/services/birthday-summary.service";
 import { deliverAnnouncementPushDurably } from "./push-queue";
@@ -371,6 +372,9 @@ export async function notifyFeePayment(paymentId: string, schoolId: string) {
       id: true,
       receiptNo: true,
       amount: true,
+      status: true,
+      paymentMode: true,
+      cashfreeOrder: { select: { status: true, providerPaymentId: true } },
       studentEnrollment: {
         select: {
           studentId: true,
@@ -379,7 +383,7 @@ export async function notifyFeePayment(paymentId: string, schoolId: string) {
       },
     },
   });
-  if (!payment) return null;
+  if (!payment || !canNotifyFeePayment(payment)) return null;
 
   const student = payment.studentEnrollment.student;
   const name = student.fullName?.trim() || student.admissionNo;

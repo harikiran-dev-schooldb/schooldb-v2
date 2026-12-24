@@ -37,6 +37,8 @@ function formatGender(value: StudentListItem["gender"]) {
 }
 
 export const studentColumns: ColumnDef<StudentListItem>[] = [
+  { accessorKey: "className", header: "Class", enableHiding: true },
+  { accessorKey: "sectionName", header: "Section", enableHiding: true },
   {
     accessorKey: "admissionNo",
     header: "Admission No",

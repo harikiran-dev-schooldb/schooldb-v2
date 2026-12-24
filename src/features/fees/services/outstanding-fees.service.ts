@@ -1,7 +1,9 @@
 import { outstandingFeesRepository } from "../repositories/outstanding-fees.repository";
+import type { ColumnSort } from "@/lib/column-sort";
 
 
 type OutstandingFeesInput = {
+  sort?: ColumnSort;
   schoolId: string;
   search?: string;
   classId?: string;
@@ -85,6 +87,7 @@ export const outstandingFeesService = {
           filters,
           page,
           pageSize,
+          input.sort,
         ),
 
         outstandingFeesRepository.count(

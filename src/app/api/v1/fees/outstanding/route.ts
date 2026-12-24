@@ -1,4 +1,5 @@
 import { apiHandler } from "@/lib/api";
+import { parseFeeColumnSort, OUTSTANDING_SORT_COLUMNS } from "@/features/fees/fee-table-sort";
 import { requireRole, requireTeacherFeatureAccess, teacherClassScope } from "@/lib/auth";
 import { ApiResponse } from "@/lib/response";
 
@@ -80,6 +81,7 @@ export async function GET(req: Request) {
           allowedClassSections,
         })
       : await outstandingFeesService.list({
+          sort: parseFeeColumnSort(searchParams, OUTSTANDING_SORT_COLUMNS),
           schoolId: tenant.schoolId,
           search,
           classId,

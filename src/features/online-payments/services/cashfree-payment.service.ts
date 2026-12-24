@@ -7,6 +7,7 @@ import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { findInstallmentSequenceViolation } from "@/features/fee-payments/installment-sequence";
 import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
 import { notifyFeePayment } from "@/features/notifications/events";
+import { confirmedCashfreePaymentReference } from "../cashfree-settlement-policy";
 import {
   allocateCashfreeAmount,
   cashfreeAllocationExceedsBalance,
@@ -509,7 +510,9 @@ export const cashfreePaymentService = {
     }
   },
 
-  async verifyAndSettle(providerOrderIdValue: string, webhookPaymentId?: string) {
+  async verifyAndSettle(providerOrderIdValue: string, _webhookPaymentId?: string) {
+    // Retain caller compatibility; only the provider's payment query can supply receipt evidence.
+    void _webhookPaymentId;
     const localOrder = await prisma.cashfreePaymentOrder.findUnique({
       where: { providerOrderId: providerOrderIdValue },
     });
@@ -539,9 +542,13 @@ export const cashfreePaymentService = {
     }
 
     const payments = await getCashfreeOrderPayments(providerOrderIdValue);
-    const successful = payments.find((payment) => payment.payment_status === "SUCCESS");
-    const paymentReference =
-      successful?.cf_payment_id?.toString() || webhookPaymentId || providerOrderIdValue;
+    const paymentReference = confirmedCashfreePaymentReference(provider.order_status, payments);
+    if (!paymentReference) {
+      return prisma.cashfreePaymentOrder.update({
+        where: { id: localOrder.id },
+        data: { status: "REVIEW_REQUIRED", failureReason: "Cashfree order is paid but a successful payment reference is not yet confirmed. Retry verification before creating a receipt." },
+      });
+    }
 
     const settledOrder = await runSerializableTransaction(async (tx) => {
       const order = await tx.cashfreePaymentOrder.findUniqueOrThrow({

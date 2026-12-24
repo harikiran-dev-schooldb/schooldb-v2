@@ -102,6 +102,8 @@ export async function GET(req: Request) {
     }
 
     const students = await studentService.list(tenant.schoolId, {
+      sortBy: searchParams.get("sortBy") || undefined,
+      sortOrder: searchParams.get("sortOrder") === "desc" ? "desc" : "asc",
       page,
       pageSize,
       search,

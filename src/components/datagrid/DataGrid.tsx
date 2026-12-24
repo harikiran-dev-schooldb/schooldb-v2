@@ -9,7 +9,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
-import { Columns3 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Columns3 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +44,8 @@ export function DataGrid<TData>({
   totalItems,
   totalPages = 1,
   onPageChange,
+  sorting: externalSorting,
+  onSortingChange,
   toolbar,
   emptyTitle,
   emptyDescription,
@@ -53,7 +55,8 @@ export function DataGrid<TData>({
     ? Object.fromEntries(initialHiddenColumns.map((id) => [id, false]))
     : {};
 
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [localSorting, setSorting] = useState<SortingState>([]);
+  const sorting = externalSorting ?? localSorting;
   const [columnVisibility, setColumnVisibility] =
     useState<VisibilityState>(defaultVisibility);
 
@@ -67,7 +70,10 @@ export function DataGrid<TData>({
       sorting,
       columnVisibility,
     },
-    onSortingChange: setSorting,
+    onSortingChange: onSortingChange ?? setSorting,
+    manualSorting: Boolean(onSortingChange),
+    enableMultiSort: false,
+    sortDescFirst: false,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -97,6 +103,7 @@ export function DataGrid<TData>({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/55 px-3 py-2 sm:px-4 print:hidden">
         <span className="text-xs font-semibold text-foreground/75" aria-live="polite">
           {loading ? "Loading records…" : `${rows.length} records on this page`}
+          {sorting.length > 0 && totalPages > 1 && !onSortingChange && <span className="ml-2 font-normal text-muted-foreground">· Sorted within this page</span>}
         </span>
         {configurableColumns.length > 0 && (
           <DropdownMenu>
@@ -158,7 +165,19 @@ export function DataGrid<TData>({
                     }
                     className="h-9 whitespace-nowrap px-3 text-[11px] font-bold uppercase tracking-[0.06em] sm:px-4"
                   >
-                    {header.isPlaceholder
+                    {!header.isPlaceholder && header.column.getCanSort() && typeof header.column.columnDef.header === "string" ? (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="group inline-flex min-h-9 w-full items-center gap-2 rounded-md text-left font-inherit uppercase tracking-inherit transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-50"
+                        aria-label={`${header.column.columnDef.header}: ${header.column.getNextSortingOrder() === "asc" ? "sort ascending" : header.column.getNextSortingOrder() === "desc" ? "sort descending" : "restore default order"}`}
+                        title={onSortingChange || totalPages <= 1 ? "Click to sort; click again to reverse or restore default order" : "Sort rows on this page"}
+                      >
+                        {header.column.columnDef.header}
+                        {header.column.getIsSorted() === "asc" ? <ArrowUp className="size-3.5 shrink-0 text-primary" aria-hidden="true" /> : header.column.getIsSorted() === "desc" ? <ArrowDown className="size-3.5 shrink-0 text-primary" aria-hidden="true" /> : <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground/50 group-hover:text-primary" aria-hidden="true" />}
+                      </button>
+                    ) : header.isPlaceholder
                       ? null
                       : flexRender(
                           header.column.columnDef.header,

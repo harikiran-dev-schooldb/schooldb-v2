@@ -1,4 +1,7 @@
 "use client";
+import { SortableTableHead } from "@/components/common/SortableTableHead";
+import { useColumnSort } from "@/hooks/useColumnSort";
+import type { SortColumns } from "@/lib/column-sort";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -108,6 +111,9 @@ type CombinedPayment = Payment & {
   studentFeeId: string;
   feePlanName: string;
 };
+
+const installmentSortColumns: SortColumns<CombinedInstallment> = { feePlanName: r => r.feePlanName, name: r => r.name, dueDate: r => r.dueDate, progress: r => r.payableAmount > 0 ? r.paidAmount / r.payableAmount : 0, payableAmount: r => r.payableAmount, paidAmount: r => r.paidAmount, outstanding: r => r.outstanding, status: r => r.status };
+const paymentSortColumns: SortColumns<CombinedPayment> = { receiptNo: r => r.receiptNo, feePlanName: r => r.feePlanName, paymentDate: r => r.paymentDate, paymentMode: r => r.paymentMode, allocations: r => r.allocations.length, amount: r => r.amount };
 
 type Props = {
   studentFeeIds: string[];
@@ -313,6 +319,8 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
     [installments, selectedPaymentEnrollment],
   );
 
+  const installmentSort = useColumnSort(visibleInstallments, installmentSortColumns, () => setInstPage(1));
+  const paymentSort = useColumnSort(payments, paymentSortColumns, () => setPayPage(1));
   const instTotalPages = Math.max(
     1,
     Math.ceil(visibleInstallments.length / instPageSize),
@@ -320,15 +328,15 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
   const safeInstPage = Math.min(instPage, instTotalPages);
   const paginatedInstallments = useMemo(() => {
     const start = (safeInstPage - 1) * instPageSize;
-    return visibleInstallments.slice(start, start + instPageSize);
-  }, [visibleInstallments, safeInstPage, instPageSize]);
+    return installmentSort.sortedRows.slice(start, start + instPageSize);
+  }, [installmentSort.sortedRows, safeInstPage, instPageSize]);
 
   const payTotalPages = Math.max(1, Math.ceil(payments.length / payPageSize));
   const safePayPage = Math.min(payPage, payTotalPages);
   const paginatedPayments = useMemo(() => {
     const start = (safePayPage - 1) * payPageSize;
-    return payments.slice(start, start + payPageSize);
-  }, [payments, safePayPage, payPageSize]);
+    return paymentSort.sortedRows.slice(start, start + payPageSize);
+  }, [paymentSort.sortedRows, safePayPage, payPageSize]);
 
   const totalPayable = summary.payable;
   const collectionPercentage =
@@ -765,16 +773,16 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
             <table className="w-full min-w-[1150px] text-sm">
               <thead>
                 <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
-                  <th className="px-5 py-2.5 text-left font-bold">Fee Plan</th>
-                  <th className="px-5 py-2.5 text-left font-bold">
+                  <SortableTableHead column="feePlanName" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-left font-bold">Fee Plan</SortableTableHead>
+                  <SortableTableHead column="name" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-left font-bold">
                     Installment
-                  </th>
-                  <th className="px-5 py-2.5 text-left font-bold">Due Date</th>
-                  <th className="px-5 py-2.5 text-left font-bold">Progress</th>
-                  <th className="px-5 py-2.5 text-right font-bold">Payable</th>
-                  <th className="px-5 py-2.5 text-right font-bold">Paid</th>
-                  <th className="px-5 py-2.5 text-right font-bold">Balance</th>
-                  <th className="px-5 py-2.5 text-center font-bold">Status</th>
+                  </SortableTableHead>
+                  <SortableTableHead column="dueDate" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-left font-bold">Due Date</SortableTableHead>
+                  <SortableTableHead column="progress" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-left font-bold">Progress</SortableTableHead>
+                  <SortableTableHead column="payableAmount" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-right font-bold">Payable</SortableTableHead>
+                  <SortableTableHead column="paidAmount" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-right font-bold">Paid</SortableTableHead>
+                  <SortableTableHead column="outstanding" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-right font-bold">Balance</SortableTableHead>
+                  <SortableTableHead column="status" sort={installmentSort.sort} onSort={installmentSort.toggle} className="px-5 py-2.5 text-center font-bold">Status</SortableTableHead>
                   <th className="px-5 py-2.5 text-right font-bold">Action</th>
                 </tr>
               </thead>
@@ -1020,22 +1028,22 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
                 <table className="w-full min-w-[980px] text-sm">
                   <thead>
                     <tr className="border-b-2 border-primary/25 bg-[var(--workspace-table-heading)] text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/75">
-                      <th className="px-5 py-2.5 text-left font-bold">
+                      <SortableTableHead column="receiptNo" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-left font-bold">
                         Receipt
-                      </th>
-                      <th className="px-5 py-2.5 text-left font-bold">
+                      </SortableTableHead>
+                      <SortableTableHead column="feePlanName" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-left font-bold">
                         Fee Plan
-                      </th>
-                      <th className="px-5 py-2.5 text-left font-bold">Date</th>
-                      <th className="px-5 py-2.5 text-left font-bold">
+                      </SortableTableHead>
+                      <SortableTableHead column="paymentDate" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-left font-bold">Date</SortableTableHead>
+                      <SortableTableHead column="paymentMode" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-left font-bold">
                         Payment Mode
-                      </th>
-                      <th className="px-5 py-2.5 text-left font-bold">
+                      </SortableTableHead>
+                      <SortableTableHead column="allocations" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-left font-bold">
                         Allocation
-                      </th>
-                      <th className="px-5 py-2.5 text-right font-bold">
+                      </SortableTableHead>
+                      <SortableTableHead column="amount" sort={paymentSort.sort} onSort={paymentSort.toggle} className="px-5 py-2.5 text-right font-bold">
                         Amount
-                      </th>
+                      </SortableTableHead>
                       <th className="px-5 py-2.5 text-right font-bold">
                         Receipt
                       </th>

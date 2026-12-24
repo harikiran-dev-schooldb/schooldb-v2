@@ -212,6 +212,9 @@ export async function createFeePaymentInTransaction(
 export async function createIdempotentFeePayment(
   schoolId: string, userId: string, input: FeePaymentInput, key: string | null,
 ) {
+  if (input.paymentMode === "ONLINE") {
+    throw new ApiError(400, "Cashfree payments must be confirmed through online payment verification. Starting checkout does not record a fee payment.");
+  }
   if (key === null) {
     const payment = await runSerializableTransaction(tx => createFeePaymentInTransaction(tx, schoolId, input));
     return { payment, replayed: false };

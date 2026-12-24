@@ -45,6 +45,8 @@ export function StudentTable() {
   const canManageStudents = hasModuleAccess(membership, "STUDENTS", "MANAGE");
   const {
     students,
+    sorting,
+    setSorting,
     loading,
     error,
     reload,
@@ -250,13 +252,15 @@ export function StudentTable() {
       <DataGrid
         key={`${school.slug}:${membership.id}`}
         columnControls
-        initialHiddenColumns={["rollNo", "dob", "gender", "bloodGroup", "isRte"]}
+        initialHiddenColumns={["className", "sectionName", "rollNo", "dob", "gender", "bloodGroup", "isRte"]}
         columns={
           canManageStudents
             ? studentColumns
             : studentColumns.filter((column) => column.id !== "actions")
         }
         data={students}
+        sorting={sorting}
+        onSortingChange={setSorting}
         loading={loading}
         page={page}
         pageSize={pageSize}

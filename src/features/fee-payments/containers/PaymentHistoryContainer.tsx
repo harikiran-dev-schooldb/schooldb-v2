@@ -1,5 +1,7 @@
 "use client";
 
+import type { ColumnSort } from "@/lib/column-sort";
+
 import { useEffect, useState } from "react";
 
 import { AlertCircle, CreditCard, Loader2, RefreshCw } from "lucide-react";
@@ -83,6 +85,7 @@ export function PaymentHistoryContainer({ params }: Props) {
 
   const [voidDialogOpen, setVoidDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<ColumnSort>(null);
 
   /* ------------------------------------------------------------------------ */
   /* Resolve School Slug                                                      */
@@ -113,10 +116,12 @@ export function PaymentHistoryContainer({ params }: Props) {
   async function fetchPayments(
     currentFilters: PaymentFilters,
     currentPage: number,
+    sortValue: ColumnSort = sort,
   ): Promise<PaymentData> {
     const queryParams = new URLSearchParams();
     queryParams.set("page", String(currentPage));
     queryParams.set("pageSize", "25");
+    if (sortValue) { queryParams.set("sortBy", sortValue.column); queryParams.set("sortOrder", sortValue.direction); }
 
     if (currentFilters.search.trim()) {
       queryParams.set("search", currentFilters.search.trim());
@@ -165,12 +170,13 @@ export function PaymentHistoryContainer({ params }: Props) {
   async function loadPayments(
     currentFilters: PaymentFilters = filters,
     currentPage: number = page,
+    sortValue: ColumnSort = sort,
   ) {
     try {
       setLoading(true);
       setError(null);
 
-      const paymentData = await fetchPayments(currentFilters, currentPage);
+      const paymentData = await fetchPayments(currentFilters, currentPage, sortValue);
 
       setData(paymentData);
       setPage(currentPage);
@@ -421,19 +427,11 @@ export function PaymentHistoryContainer({ params }: Props) {
         rows={data?.rows ?? []}
         schoolSlug={schoolSlug}
         onVoid={handleVoid}
+        sort={sort}
+        onSortChange={next => { setSort(next); void loadPayments(filters, 1, next); }}
+        serverPagination={data ? { page: data.pagination.page, pageSize: data.pagination.pageSize, totalItems: data.pagination.total } : undefined}
+        onPageChange={next => void loadPayments(filters, next)}
       />
-
-      {data && data.pagination.totalPages > 1 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page <span className="font-semibold text-foreground">{data.pagination.page}</span> of {data.pagination.totalPages} · {data.pagination.total.toLocaleString("en-IN")} payments
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="rounded-lg" disabled={loading || page <= 1} onClick={() => void loadPayments(filters, page - 1)}>Previous</Button>
-            <Button variant="outline" size="sm" className="rounded-lg" disabled={loading || page >= data.pagination.totalPages} onClick={() => void loadPayments(filters, page + 1)}>Next</Button>
-          </div>
-        </div>
-      )}
 
       {/* Void Payment Dialog */}
 

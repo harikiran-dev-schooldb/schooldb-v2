@@ -1,4 +1,5 @@
 import { sortRoster } from "@/lib/roster-order";
+import { sortStudentDirectory, type StudentSortColumn } from "@/lib/student-directory-sort";
 import { Prisma, StudentStatus } from "@/generated/prisma/client";
 
 import { availableForAcademicYear } from "@/features/student-enrollments/enrollment-rules";
@@ -12,16 +13,18 @@ export const studentRepository = {
       take?: number;
       orderBy?: Prisma.StudentOrderByWithRelationInput;
       enrollmentWhere?: Prisma.StudentEnrollmentWhereInput;
+      sortBy?: StudentSortColumn;
+      sortOrder?: "asc" | "desc";
     },
   ) {
     const candidates = options?.orderBy ? null : await prisma.student.findMany({
       where,
-      select: { id: true, admissionNo: true, enrollments: {
+      select: { id: true, admissionNo: true, fullName: true, dob: true, gender: true, bloodGroup: true, isRte: true, fatherName: true, status: true, phone: options?.sortBy === "phone", enrollments: {
         where: options?.enrollmentWhere ?? { active: true }, orderBy: { academicYear: { startDate: "desc" } }, take: 1,
         select: { rollNo: true, class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } } },
       } },
     });
-    const orderedIds = candidates ? sortRoster(candidates).slice(options?.skip ?? 0, options?.take === undefined ? undefined : (options?.skip ?? 0) + options.take).map(row => row.id) : null;
+    const orderedIds = candidates ? sortStudentDirectory(candidates, options?.sortBy, options?.sortOrder).slice(options?.skip ?? 0, options?.take === undefined ? undefined : (options?.skip ?? 0) + options.take).map(row => row.id) : null;
     const rows = await prisma.student.findMany({
       where: orderedIds ? { AND: [where, { id: { in: orderedIds } }] } : where,
       select: {

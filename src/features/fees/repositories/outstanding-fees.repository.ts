@@ -1,5 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { sortColumnRows, type ColumnSort } from "@/lib/column-sort";
+import { outstandingSortColumns } from "../fee-table-sort";
 
 type OutstandingFeesFilters = {
   schoolId: string;
@@ -119,6 +121,7 @@ export const outstandingFeesRepository = {
     filters: OutstandingFeesFilters,
     page: number,
     pageSize: number,
+    sort?: ColumnSort,
   ) {
     return prisma.studentFeeInstallment.findMany({
       where: whereClause(filters),
@@ -132,8 +135,8 @@ export const outstandingFeesRepository = {
         },
       ],
 
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      skip: sort ? undefined : (page - 1) * pageSize,
+      take: sort ? undefined : pageSize,
 
       select: {
         id: true,
@@ -206,6 +209,6 @@ export const outstandingFeesRepository = {
           },
         },
       },
-    });
+    }).then(rows => sort ? sortColumnRows(rows, sort, outstandingSortColumns).slice((page - 1) * pageSize, page * pageSize) : rows);
   },
 };

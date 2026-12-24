@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, OnChangeFn, SortingState } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
 export interface DataGridProps<TData> {
@@ -18,6 +18,9 @@ export interface DataGridProps<TData> {
   totalItems?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+  sorting?: SortingState;
+  /** Supplying this callback delegates ordering to the data source, before pagination. */
+  onSortingChange?: OnChangeFn<SortingState>;
 
   toolbar?: ReactNode;
 

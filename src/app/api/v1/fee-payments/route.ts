@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { recordAuditLog } from "@/lib/audit";
 import { notifyFeePayment } from "@/features/notifications/events";
 import { studentActivityService } from "@/features/students/services/student-activity.service";
+import { parseFeeColumnSort, paymentOrderBy, PAYMENT_SORT_COLUMNS } from "@/features/fees/fee-table-sort";
 
 export async function POST(req: Request) {
   return apiHandler(async () => {
@@ -61,6 +62,7 @@ export async function GET(req: Request) {
   return apiHandler(async () => {
     const tenant = await requirePermission(PERMISSIONS.FEE_READ);
     const { searchParams } = new URL(req.url);
+    const sort = parseFeeColumnSort(searchParams, PAYMENT_SORT_COLUMNS);
     const search = searchParams.get("search")?.trim() || undefined;
     const paymentMode = searchParams.get("paymentMode") || undefined;
     const academicYearId = searchParams.get("academicYearId") || undefined;
@@ -121,7 +123,7 @@ export async function GET(req: Request) {
     const [payments, aggregate, total] = await Promise.all([
       prisma.feePayment.findMany({
         where,
-        orderBy: [{ paymentDate: "desc" }, { id: "desc" }],
+        orderBy: paymentOrderBy(sort),
         skip: (page - 1) * pageSize,
         take: pageSize,
         select: {

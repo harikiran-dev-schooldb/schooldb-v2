@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { FeePlanActions } from "./components/FeePlanActions";
+import { compareAcademicClasses } from "@/lib/roster-order";
 
 type FeePlan = {
   id: string;
@@ -40,6 +41,8 @@ export const feePlanColumns: ColumnDef<FeePlan>[] = [
   },
   {
     id: "classes",
+    accessorFn: plan => plan.appliesToAllClasses ? "All Classes" : (plan.classes?.map(item => item.class?.name).filter((name): name is string => Boolean(name)).sort(compareAcademicClasses).join(", ") || ""),
+    sortingFn: (first, second, id) => compareAcademicClasses(first.getValue<string>(id).split(",")[0], second.getValue<string>(id).split(",")[0]),
     enableHiding: true,
     header: "Classes",
     cell: ({ row }) => {
@@ -59,6 +62,7 @@ export const feePlanColumns: ColumnDef<FeePlan>[] = [
   },
   {
     id: "items",
+    accessorFn: plan => plan.items?.length ?? 0,
     enableHiding: true,
     header: "Fee Items",
     cell: ({ row }) => {

@@ -1,4 +1,7 @@
 "use client";
+import { SortableTableHead } from "@/components/common/SortableTableHead";
+import { useColumnSort } from "@/hooks/useColumnSort";
+import type { ColumnSort, SortColumns } from "@/lib/column-sort";
 
 import { useMemo, useState } from "react";
 import {
@@ -17,6 +20,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { OutstandingRow } from "@/features/student-fees/types/outstanding-fees";
 
 type Props = {
+  sort?: ColumnSort;
+  onSortChange?: (sort: ColumnSort) => void;
+  serverPagination?: { page: number; pageSize: number; totalItems: number };
+  onPageChange?: (page: number) => void;
+
   rows: OutstandingRow[];
   onCollect?: (row: OutstandingRow) => void;
   canCollect?: boolean;
@@ -47,16 +55,18 @@ function statusLabel(status: string) {
   }
 }
 
-export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Props) {
+const sortColumns: SortColumns<OutstandingRow> = { student: r => r.student.fullName, class: r => r.class.name, category: r => r.feeCategory.name, installmentName: r => r.installmentName, dueDate: r => r.dueDate, payableAmount: r => r.payableAmount, paidAmount: r => r.paidAmount, outstanding: r => r.outstanding, status: r => r.status };
+export function OutstandingFeesTable({ rows, onCollect, canCollect = true, sort: externalSort, onSortChange, serverPagination, onPageChange }: Props) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
 
+  const columnSort = useColumnSort(rows, sortColumns, () => setPage(1), externalSort, onSortChange);
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
+  const safePage = serverPagination?.page ?? Math.min(page, totalPages);
   const paginatedRows = useMemo(
-    () => rows.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [rows, safePage, pageSize],
+    () => serverPagination ? rows : columnSort.sortedRows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [rows, safePage, pageSize, columnSort.sortedRows, serverPagination],
   );
 
   return (
@@ -127,41 +137,41 @@ export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Pro
 
               <thead>
                 <tr className="border-b border-border/60 bg-muted/20">
-                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="student" sort={columnSort.sort} onSort={columnSort.toggle} className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Student
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="class" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Class
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="category" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Category
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="installmentName" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Installment
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="dueDate" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Due Date
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="payableAmount" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Payable
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="paidAmount" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Paid
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="outstanding" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Outstanding
-                  </th>
+                  </SortableTableHead>
 
-                  <th className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <SortableTableHead column="status" sort={columnSort.sort} onSort={columnSort.toggle} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     Status
-                  </th>
+                  </SortableTableHead>
 
                   {canCollect && (
                     <th className="px-5 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -292,9 +302,9 @@ export function OutstandingFeesTable({ rows, onCollect, canCollect = true }: Pro
           </div>
           <PaginationBar
             page={safePage}
-            pageSize={pageSize}
-            totalItems={rows.length}
-            onPageChange={setPage}
+            pageSize={serverPagination?.pageSize ?? pageSize}
+            totalItems={serverPagination?.totalItems ?? rows.length}
+            onPageChange={onPageChange ?? setPage}
             onPageSizeChange={(next) => {
               setPageSize(next);
               setPage(1);
