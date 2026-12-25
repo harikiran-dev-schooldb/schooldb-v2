@@ -186,6 +186,9 @@ dependencies {
     implementation("com.clerk:clerk-android-api:1.2.1")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

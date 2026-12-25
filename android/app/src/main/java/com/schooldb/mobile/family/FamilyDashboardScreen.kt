@@ -425,6 +425,7 @@ fun FamilyDashboardScreen(
                     "TRANSPORT" -> "Transport"
                     "LIBRARY" -> "My Library"
                     "DOCUMENTS" -> "Documents"
+                    "LMS" -> "Courses & LMS"
                     "NOTIFICATIONS" -> "Notifications"
                     else -> "More"
                 }
@@ -636,6 +637,14 @@ fun FamilyDashboardScreen(
                         onBack = { moreScreen = "MENU" },
                         modifier = Modifier.padding(padding),
                     )
+                } else if (moreScreen == "LMS") {
+                    LmsTab(
+                        dashboard = dashboard,
+                        student = student,
+                        onSelectStudent = viewModel::selectStudent,
+                        onBack = { moreScreen = "MENU" },
+                        modifier = Modifier.padding(padding),
+                    )
                 } else if (moreScreen == "NOTIFICATIONS") {
                     NotificationsTab(
                         state = state,
@@ -653,6 +662,7 @@ fun FamilyDashboardScreen(
                         state,
                         viewModel::selectStudent,
                         viewModel::refreshDetails,
+                        onOpenLms = { moreScreen = "LMS" },
                         onOpenTimetable = { moreScreen = "TIMETABLE" },
                         onOpenExams = { moreScreen = "EXAMS" },
                         onOpenReportCard = {
@@ -1905,6 +1915,7 @@ private fun MoreTab(
     state: FamilyUiState,
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
+    onOpenLms: () -> Unit,
     onOpenTimetable: () -> Unit,
     onOpenExams: () -> Unit,
     onOpenReportCard: () -> Unit,
@@ -1928,6 +1939,7 @@ private fun MoreTab(
         student = student,
         state = state,
         onSelect = onSelect,
+        onOpenLms = onOpenLms,
         onOpenTimetable = onOpenTimetable,
         onOpenExams = onOpenExams,
         onOpenReportCard = onOpenReportCard,
@@ -2093,6 +2105,7 @@ private fun StudentMoreTab(
     student: FamilyStudent,
     state: FamilyUiState,
     onSelect: (String) -> Unit,
+    onOpenLms: () -> Unit,
     onOpenTimetable: () -> Unit,
     onOpenExams: () -> Unit,
     onOpenReportCard: () -> Unit,
@@ -2133,7 +2146,16 @@ private fun StudentMoreTab(
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WorkspaceHeading("Learning", "Your classes and academic records")
+                WorkspaceHeading("Learning", "Your classes, courses, and academic records")
+                WorkspaceCard(Modifier.fillMaxWidth()) {
+                    StudentMoreGroupRow(
+                        icon = Icons.Default.School,
+                        title = "Courses & LMS",
+                        subtitle = "Video lessons, online exams, and assignments",
+                        accent = FamilyIndigo,
+                        onClick = onOpenLms,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StudentMoreGridTile(Icons.Outlined.Schedule, "Timetable", "Weekly classes", FamilyIndigo, Modifier.weight(1f), onOpenTimetable)
                     StudentMoreGridTile(Icons.Outlined.CalendarMonth, "Exams", "Exam schedules", FamilyAmber, Modifier.weight(1f), onOpenExams)
