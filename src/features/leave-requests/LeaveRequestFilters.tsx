@@ -53,6 +53,7 @@ export function LeaveRequestFilters({
         <SyllabusSelect
           value={syllabusId}
           allowAll
+          triggerClassName="h-10"
           onChange={(val) => {
             setSyllabusId(val ?? "");
             setBranchId("");
@@ -68,6 +69,7 @@ export function LeaveRequestFilters({
           syllabusId={syllabusId || undefined}
           value={branchId}
           allowAll
+          triggerClassName="h-10"
           onChange={(val) => {
             setBranchId(val ?? "");
             setClassId("");
@@ -83,6 +85,7 @@ export function LeaveRequestFilters({
           branchId={branchId || undefined}
           value={classId}
           allowAll
+          triggerClassName="h-10"
           onChange={(val) => {
             setClassId(val ?? "");
             setSectionId("");
@@ -96,7 +99,7 @@ export function LeaveRequestFilters({
           name="sectionId"
           value={sectionId}
           onChange={(e) => setSectionId(e.target.value)}
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground"
+          className="h-10 rounded-xl border border-input bg-card px-3 text-sm font-medium text-foreground"
         >
           <option value="">All sections</option>
           {availableSections.map((item) => (
@@ -113,7 +116,7 @@ export function LeaveRequestFilters({
           name="from"
           type="date"
           defaultValue={initialFrom}
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground"
+          className="h-10 rounded-xl border border-input bg-card px-3 text-sm font-medium text-foreground"
         />
       </label>
 
@@ -123,7 +126,7 @@ export function LeaveRequestFilters({
           name="to"
           type="date"
           defaultValue={initialTo}
-          className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground"
+          className="h-10 rounded-xl border border-input bg-card px-3 text-sm font-medium text-foreground"
         />
       </label>
 

@@ -257,7 +257,7 @@ export function LmsCatalog() {
               aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-10 rounded-xl border border-input bg-card px-3 text-sm"
             >
               <option value="ALL">All statuses</option>
               <option value="PUBLISHED">Published</option>
@@ -268,7 +268,7 @@ export function LmsCatalog() {
             <SyllabusSelect
               value={syllabusFilter}
               allowAll
-              triggerClassName="w-full sm:w-36"
+              triggerClassName="h-10 w-full sm:w-36"
               onChange={(val) => {
                 setSyllabusFilter(val ?? "");
                 setBranchFilter("");
@@ -280,7 +280,7 @@ export function LmsCatalog() {
               syllabusId={syllabusFilter || undefined}
               value={branchFilter}
               allowAll
-              triggerClassName="w-full sm:w-36"
+              triggerClassName="h-10 w-full sm:w-36"
               onChange={(val) => {
                 setBranchFilter(val ?? "");
                 setClassFilter("");
@@ -292,7 +292,7 @@ export function LmsCatalog() {
               branchId={branchFilter || undefined}
               value={classFilter}
               allowAll
-              triggerClassName="w-full sm:w-40"
+              triggerClassName="h-10 w-full sm:w-40"
               onChange={(val) => setClassFilter(val ?? "")}
             />
           </div>

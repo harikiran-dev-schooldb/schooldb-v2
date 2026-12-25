@@ -30,30 +30,34 @@ export function AcademicBranchSelect({
   onChange,
 }: Props) {
   const [options, setOptions] = useState<Option[]>([]);
-  const [loadedFor, setLoadedFor] = useState("");
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const scopeKey = syllabusId || (allowAll ? "__ALL__" : "");
 
   useEffect(() => {
     let active = true;
-    if (!syllabusId) {
+    if (!scopeKey) {
       return;
     }
-    void fetch(`/api/v1/academic-branches/options?syllabusId=${encodeURIComponent(syllabusId)}`, {
+    const url = syllabusId
+      ? `/api/v1/academic-branches/options?syllabusId=${encodeURIComponent(syllabusId)}`
+      : "/api/v1/academic-branches/options";
+    void fetch(url, {
       cache: "no-store",
     })
       .then((response) => response.json())
       .then((result) => {
         if (active && result.success) {
           setOptions(result.data);
-          setLoadedFor(syllabusId);
+          setLoadedFor(scopeKey);
         }
       });
     return () => { active = false; };
-  }, [syllabusId]);
+  }, [scopeKey, syllabusId]);
 
   return (
     <Select
-      value={syllabusId ? (value || (allowAll ? "ALL" : "")) : ""}
-      disabled={disabled || !syllabusId}
+      value={scopeKey ? (value || (allowAll ? "ALL" : "")) : ""}
+      disabled={disabled || !scopeKey}
       onValueChange={(nextValue) => {
         const normalizedValue = nextValue === "ALL" ? "" : nextValue;
         onChange(
@@ -63,11 +67,11 @@ export function AcademicBranchSelect({
       }}
     >
       <SelectTrigger aria-label="Academic branch" className={triggerClassName}>
-        <SelectValue placeholder={syllabusId ? (allowAll ? "All branches" : "Select branch") : "All branches"} />
+        <SelectValue placeholder={allowAll ? "All branches" : "Select branch"} />
       </SelectTrigger>
       <SelectContent>
-        {allowAll && syllabusId && <SelectItem value="ALL">All branches</SelectItem>}
-        {(loadedFor === syllabusId ? options : []).map((option) => (
+        {allowAll && <SelectItem value="ALL">All branches</SelectItem>}
+        {(loadedFor === scopeKey ? options : []).map((option) => (
           <SelectItem key={option.id} value={option.id}>
             {option.name}
           </SelectItem>

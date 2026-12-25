@@ -315,7 +315,7 @@ export default function SchoolsPage() {
                     <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP · max 5 MB</span>
                   </div>
                   <div className="flex gap-2">
-                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold transition hover:border-indigo-300 hover:bg-muted/50 has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50 dark:hover:border-indigo-400/30">
+                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold shadow-xs transition hover:border-indigo-300 hover:bg-muted/50 has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50 dark:hover:border-indigo-400/30">
                       {logoActionId === item.id ? (
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (

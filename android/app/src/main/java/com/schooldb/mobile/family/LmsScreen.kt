@@ -842,6 +842,7 @@ private fun LmsQuizCard(
     var takingQuiz by rememberSaveable(quiz.id) { mutableStateOf(false) }
     var showReview by rememberSaveable(quiz.id) { mutableStateOf(false) }
     var startedAtIso by remember(quiz.id) { mutableStateOf<String?>(null) }
+    var starting by remember(quiz.id) { mutableStateOf(false) }
     val selectedAnswers = remember(quiz.id) { mutableStateMapOf<String, Int>() }
     var submitting by remember(quiz.id) { mutableStateOf(false) }
     var latestResult by remember(quiz.id) { mutableStateOf<LmsQuizAttemptResult?>(null) }
@@ -1002,14 +1003,37 @@ private fun LmsQuizCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (canAttempt) {
                         Button(
+                            enabled = !starting,
                             onClick = {
-                                selectedAnswers.clear()
-                                startedAtIso = Instant.now().toString()
-                                takingQuiz = true
+                                starting = true
+                                scope.launch {
+                                    runCatching { repository.startQuizAttempt(studentId, quiz.id) }
+                                        .onSuccess { session ->
+                                            selectedAnswers.clear()
+                                            startedAtIso = session.startedAt
+                                            takingQuiz = true
+                                        }
+                                        .onFailure { err ->
+                                            Toast.makeText(
+                                                context,
+                                                err.message ?: "Could not start exam.",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    starting = false
+                                }
                             },
                             shape = RoundedCornerShape(10.dp),
                         ) {
-                            Text(if (quiz.attemptsUsed > 0) "Retake exam" else "Start exam", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                when {
+                                    starting -> "Starting..."
+                                    quiz.inProgressAttempt != null -> "Resume exam"
+                                    quiz.attemptsUsed > 0 -> "Retake exam"
+                                    else -> "Start exam"
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                     if (!reviewItems.isNullOrEmpty()) {
@@ -1036,10 +1060,12 @@ private fun LmsQuizCard(
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Q${idx + 1}. ${item.prompt}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                             val chosen = item.selectedOptionIndex?.let { item.options.getOrNull(it) } ?: "No answer"
-                            val correct = item.options.getOrNull(item.correctOptionIndex) ?: "—"
+                            val correct = item.correctOptionIndex?.let { item.options.getOrNull(it) }
                             Text("Your answer: $chosen", style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.SemiBold)
-                            if (!item.isCorrect) {
+                            if (!item.isCorrect && correct != null) {
                                 Text("Correct answer: $correct", style = MaterialTheme.typography.labelSmall, color = LmsGreen, fontWeight = FontWeight.SemiBold)
+                            } else if (item.correctOptionIndex == null) {
+                                Text("Answer key hidden", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             item.explanation?.let {
                                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

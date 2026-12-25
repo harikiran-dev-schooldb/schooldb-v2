@@ -40,7 +40,15 @@ export async function apiHandler(callback: () => Promise<Response>) {
   try {
     return await callback();
   } catch (error) {
-    console.error(error);
+    if (error instanceof ApiError) {
+      if (error.status >= 500) {
+        console.error(`[api] ${error.status}: ${error.message}`);
+      }
+    } else {
+      console.error(
+        `[api] unhandled error: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
+      );
+    }
     return apiErrorResponse(error);
   }
 }

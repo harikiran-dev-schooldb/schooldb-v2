@@ -2173,12 +2173,21 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ai-mcq-file">Upload study document (PDF, DOCX, TXT, MD)</Label>
+              <Label htmlFor="ai-mcq-file">Upload study document (PDF, DOCX, TXT, MD · max 10 MB)</Label>
               <Input
                 id="ai-mcq-file"
                 type="file"
                 accept=".pdf,.docx,.txt,.md,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                onChange={(e) => setAiFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const selected = e.target.files?.[0] ?? null;
+                  if (selected && selected.size > 10 * 1024 * 1024) {
+                    toast.error("File is too large. Maximum allowed size is 10 MB.");
+                    e.target.value = "";
+                    setAiFile(null);
+                    return;
+                  }
+                  setAiFile(selected);
+                }}
               />
             </div>
 

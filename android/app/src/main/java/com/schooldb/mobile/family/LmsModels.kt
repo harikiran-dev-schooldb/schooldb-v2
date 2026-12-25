@@ -112,11 +112,17 @@ data class LmsQuizReviewItem(
     val prompt: String,
     val options: List<String>,
     val selectedOptionIndex: Int?,
-    val correctOptionIndex: Int,
+    val correctOptionIndex: Int?,
     val isCorrect: Boolean,
     val marksEarned: Int,
     val marksPossible: Int,
     val explanation: String?,
+)
+
+data class LmsQuizInProgressAttempt(
+    val id: String,
+    val startedAt: String,
+    val expiresAt: String?,
 )
 
 data class LmsQuizItem(
@@ -130,10 +136,13 @@ data class LmsQuizItem(
     val scheduledStartAt: String?,
     val scheduledEndAt: String?,
     val lockCourseContent: Boolean,
+    val negativeMarksPerWrong: Int = 0,
+    val showAnswersAfterSubmit: Boolean = true,
     val scheduleState: String,
     val questionCount: Int,
     val totalMarks: Int,
     val attemptsUsed: Int,
+    val inProgressAttempt: LmsQuizInProgressAttempt? = null,
     val bestAttempt: LmsQuizBestAttempt?,
     val latestReview: List<LmsQuizReviewItem>?,
     val questions: List<LmsQuizQuestionItem>,

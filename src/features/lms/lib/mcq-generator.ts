@@ -14,6 +14,10 @@ export class McqGeneratorError extends Error {
 
 const MAX_SOURCE_CHARS = 18_000;
 
+function sanitizeExtractedText(text: string): string {
+  return text.replace(/\u0000/g, "").replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ").trim();
+}
+
 export function extractStudyTextFromFile(
   buffer: Buffer,
   fileName: string,
@@ -23,10 +27,10 @@ export function extractStudyTextFromFile(
   const mime = mimeType.toLowerCase();
 
   if (lower.endsWith(".docx") || mime.includes("wordprocessingml.document")) {
-    return extractTextFromDocx(buffer).trim();
+    return sanitizeExtractedText(extractTextFromDocx(buffer));
   }
   if (lower.endsWith(".pdf") || mime.includes("pdf")) {
-    return extractTextFromPdf(buffer).trim();
+    return sanitizeExtractedText(extractTextFromPdf(buffer));
   }
   if (
     lower.endsWith(".txt") ||
@@ -34,7 +38,7 @@ export function extractStudyTextFromFile(
     lower.endsWith(".csv") ||
     mime.startsWith("text/")
   ) {
-    return buffer.toString("utf8").trim();
+    return sanitizeExtractedText(buffer.toString("utf8"));
   }
 
   throw new McqGeneratorError(
@@ -105,6 +109,144 @@ export function parseGeneratedMcqsJson(
   return valid;
 }
 
+const STOPWORDS = new Set([
+  "the", "and", "for", "that", "with", "this", "from", "they", "have", "has",
+  "had", "were", "was", "are", "is", "been", "being", "will", "would", "could",
+  "should", "into", "onto", "upon", "about", "which", "where", "when", "what",
+  "who", "whom", "whose", "their", "there", "these", "those", "than", "then",
+  "some", "such", "only", "also", "more", "most", "many", "much", "very",
+  "each", "every", "other", "another", "between", "through", "during", "before",
+  "after", "above", "below", "under", "over", "while", "because", "since",
+]);
+
+function extractCandidateTerms(text: string): string[] {
+  const counts = new Map<string, number>();
+  const matches = text.match(/\b[A-Za-z][A-Za-z0-9-]{3,}\b|\b\d+(?:\.\d+)?%?\b/g) ?? [];
+  for (const raw of matches) {
+    const clean = raw.trim();
+    if (clean.length < 2) continue;
+    if (STOPWORDS.has(clean.toLowerCase())) continue;
+    counts.set(clean, (counts.get(clean) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
+    .map(([term]) => term)
+    .slice(0, 80);
+}
+
+export function generateMcqsOffline(params: {
+  sourceText: string;
+  topic?: string;
+  count: number;
+  questionType: "SINGLE_CHOICE" | "TRUE_FALSE" | "MIXED";
+  marksPerQuestion: number;
+}): CreateLmsQuizQuestionInput[] {
+  const text = params.sourceText.replace(/\s+/g, " ").trim();
+  if (text.length < 20) {
+    throw new McqGeneratorError(
+      400,
+      "Offline MCQ generation needs lesson content, pasted notes, or a PDF/DOCX/TXT document (or set OPENAI_API_KEY / GEMINI_API_KEY for topic-only generation).",
+    );
+  }
+
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 30 && s.length <= 260 && /[a-zA-Z]/.test(s));
+
+  const termPool = extractCandidateTerms(text);
+  if (sentences.length === 0 || termPool.length < 2) {
+    throw new McqGeneratorError(
+      400,
+      "Could not find enough clear factual sentences in the provided text to build MCQs.",
+    );
+  }
+
+  const results: CreateLmsQuizQuestionInput[] = [];
+  const usedSentences = new Set<string>();
+
+  for (let i = 0; i < sentences.length && results.length < params.count; i++) {
+    const sentence = sentences[i];
+    if (usedSentences.has(sentence)) continue;
+
+    const wordsInSentence = sentence.match(/\b[A-Za-z][A-Za-z0-9-]{3,}\b|\b\d+(?:\.\d+)?%?\b/g) ?? [];
+    const target = wordsInSentence.find(
+      (w) => !STOPWORDS.has(w.toLowerCase()) && termPool.includes(w),
+    );
+    if (!target) continue;
+
+    const wantTrueFalse =
+      params.questionType === "TRUE_FALSE" ||
+      (params.questionType === "MIXED" && results.length % 3 === 2);
+
+    if (wantTrueFalse) {
+      const makeFalse = results.length % 2 === 1;
+      const replacement = termPool.find(
+        (t) => t.toLowerCase() !== target.toLowerCase(),
+      );
+      if (makeFalse && replacement) {
+        const mutated = sentence.replace(
+          new RegExp(`\\b${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+          replacement,
+        );
+        results.push({
+          prompt: `True or False: ${mutated}`,
+          type: "TRUE_FALSE",
+          options: ["True", "False"],
+          correctOptionIndex: 1,
+          marks: params.marksPerQuestion,
+          explanation: `Original statement: ${sentence}`,
+        });
+      } else {
+        results.push({
+          prompt: `True or False: ${sentence}`,
+          type: "TRUE_FALSE",
+          options: ["True", "False"],
+          correctOptionIndex: 0,
+          marks: params.marksPerQuestion,
+          explanation: `Directly stated in the study material.`,
+        });
+      }
+      usedSentences.add(sentence);
+      continue;
+    }
+
+    const distractors = termPool
+      .filter((t) => t.toLowerCase() !== target.toLowerCase())
+      .slice(0, 3);
+    if (distractors.length < 3) continue;
+
+    const blanked = sentence.replace(
+      new RegExp(`\\b${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+      "_____",
+    );
+    if (!blanked.includes("_____")) continue;
+
+    const correctIdx = results.length % 4;
+    const options = [...distractors];
+    options.splice(correctIdx, 0, target);
+
+    results.push({
+      prompt: `Fill in the blank: ${blanked}`,
+      type: "SINGLE_CHOICE",
+      options,
+      correctOptionIndex: correctIdx,
+      marks: params.marksPerQuestion,
+      explanation: `From study notes: ${sentence}`,
+    });
+    usedSentences.add(sentence);
+  }
+
+  if (results.length === 0) {
+    throw new McqGeneratorError(
+      400,
+      "Could not generate MCQs from the provided text. Try pasting clearer factual sentences.",
+    );
+  }
+
+  return results;
+}
+
 export async function generateMcqsWithAi(params: {
   topic?: string;
   sourceText?: string;
@@ -112,14 +254,9 @@ export async function generateMcqsWithAi(params: {
   difficulty: "EASY" | "MEDIUM" | "HARD";
   questionType: "SINGLE_CHOICE" | "TRUE_FALSE" | "MIXED";
   marksPerQuestion: number;
-}): Promise<CreateLmsQuizQuestionInput[]> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new McqGeneratorError(
-      503,
-      "AI MCQ generation is not configured (missing OPENAI_API_KEY).",
-    );
-  }
+}): Promise<{ questions: CreateLmsQuizQuestionInput[]; provider: "openai" | "gemini" | "offline" }> {
+  const openAiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
 
   const cleanTopic = params.topic?.trim() ?? "";
   const cleanSource = (params.sourceText ?? "").trim().slice(0, MAX_SOURCE_CHARS);
@@ -128,6 +265,19 @@ export async function generateMcqsWithAi(params: {
       400,
       "Provide a topic, select a lesson with content, or upload/paste study material.",
     );
+  }
+
+  if (!openAiKey && !geminiKey) {
+    return {
+      questions: generateMcqsOffline({
+        sourceText: cleanSource,
+        topic: cleanTopic,
+        count: params.count,
+        questionType: params.questionType,
+        marksPerQuestion: params.marksPerQuestion,
+      }),
+      provider: "offline",
+    };
   }
 
   const typeRule =
@@ -149,54 +299,93 @@ export async function generateMcqsWithAi(params: {
   const inputParts: string[] = [];
   if (cleanTopic) inputParts.push(`Topic: ${cleanTopic}`);
   if (cleanSource) inputParts.push(`Study Material:\n${cleanSource}`);
+  const combinedPrompt = inputParts.join("\n\n");
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({
-      model:
-        process.env.LMS_AI_MODEL ||
-        process.env.SUPPORT_AI_MODEL ||
-        "gpt-4.1-mini",
-      store: false,
-      instructions,
-      input: inputParts.join("\n\n"),
-      max_output_tokens: 3500,
-    }),
-  }).catch(() => null);
+  if (openAiKey) {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openAiKey}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({
+        model:
+          process.env.LMS_AI_MODEL ||
+          process.env.SUPPORT_AI_MODEL ||
+          "gpt-4.1-mini",
+        store: false,
+        instructions,
+        input: combinedPrompt,
+        max_output_tokens: 3500,
+      }),
+    }).catch(() => null);
 
-  if (!response?.ok) {
-    throw new McqGeneratorError(
-      503,
-      "AI MCQ generator is temporarily unavailable. Please try again.",
-    );
+    if (response?.ok) {
+      const result = (await response.json()) as {
+        output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
+      };
+      const outputText = (result.output ?? [])
+        .flatMap((item) => item.content ?? [])
+        .filter((item) => item.type === "output_text")
+        .map((item) => item.text ?? "")
+        .join("\n")
+        .trim();
+      if (outputText) {
+        const questions = parseGeneratedMcqsJson(outputText, params.marksPerQuestion);
+        if (questions.length > 0) {
+          return { questions: questions.slice(0, params.count), provider: "openai" };
+        }
+      }
+    }
   }
 
-  const result = (await response.json()) as {
-    output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
-  };
-  const outputText = (result.output ?? [])
-    .flatMap((item) => item.content ?? [])
-    .filter((item) => item.type === "output_text")
-    .map((item) => item.text ?? "")
-    .join("\n")
-    .trim();
+  if (geminiKey) {
+    const geminiModel = process.env.GEMINI_AI_MODEL || "gemini-2.5-flash";
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${instructions}\n\n${combinedPrompt}` }] }],
+        }),
+      },
+    ).catch(() => null);
 
-  if (!outputText) {
-    throw new McqGeneratorError(502, "AI did not return any questions. Try again.");
+    if (response?.ok) {
+      const result = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const outputText = (result.candidates?.[0]?.content?.parts ?? [])
+        .map((p) => p.text ?? "")
+        .join("\n")
+        .trim();
+      if (outputText) {
+        const questions = parseGeneratedMcqsJson(outputText, params.marksPerQuestion);
+        if (questions.length > 0) {
+          return { questions: questions.slice(0, params.count), provider: "gemini" };
+        }
+      }
+    }
   }
 
-  const questions = parseGeneratedMcqsJson(outputText, params.marksPerQuestion);
-  if (questions.length === 0) {
-    throw new McqGeneratorError(
-      502,
-      "AI could not produce valid MCQs from the provided material.",
-    );
+  if (cleanSource.length >= 20) {
+    return {
+      questions: generateMcqsOffline({
+        sourceText: cleanSource,
+        topic: cleanTopic,
+        count: params.count,
+        questionType: params.questionType,
+        marksPerQuestion: params.marksPerQuestion,
+      }),
+      provider: "offline",
+    };
   }
 
-  return questions.slice(0, params.count);
+  throw new McqGeneratorError(
+    503,
+    "AI MCQ generator is temporarily unavailable. Please try again.",
+  );
 }

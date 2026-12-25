@@ -57,12 +57,28 @@ export async function POST(req: Request, context: Context) {
       throw new ApiError(429, "Please wait a moment before generating more MCQs.");
     }
 
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES) {
+      throw new ApiError(
+        413,
+        "Upload is too large. Maximum allowed size is 10 MB.",
+      );
+    }
+
     const contentType = req.headers.get("content-type") ?? "";
     let rawParams: Record<string, unknown> = {};
     let fileText = "";
 
     if (contentType.includes("multipart/form-data")) {
-      const formData = await req.formData();
+      let formData: FormData;
+      try {
+        formData = await req.formData();
+      } catch {
+        throw new ApiError(
+          413,
+          "Could not read upload. Ensure the file is under 10 MB and try again.",
+        );
+      }
       const file = formData.get("file");
       if (file instanceof File && file.size > 0) {
         if (file.size > MAX_UPLOAD_BYTES) {
@@ -125,7 +141,7 @@ export async function POST(req: Request, context: Context) {
       .join("\n\n");
 
     try {
-      const questions = await generateMcqsWithAi({
+      const { questions, provider } = await generateMcqsWithAi({
         topic,
         sourceText: combinedSource,
         count,
@@ -146,18 +162,18 @@ export async function POST(req: Request, context: Context) {
           action: "CREATE",
           entityType: "LMS_QUIZ_QUESTION",
           entityId: quizId,
-          summary: `AI-generated and imported ${created.length} MCQ(s) into "${existing.title}".`,
+          summary: `Generated (${provider}) and imported ${created.length} MCQ(s) into "${existing.title}".`,
         });
         return ApiResponse.success(
-          { questions: created, savedCount: created.length },
+          { questions: created, savedCount: created.length, provider },
           `Generated and added ${created.length} question(s).`,
           201,
         );
       }
 
       return ApiResponse.success(
-        { questions },
-        `Generated ${questions.length} MCQ(s) for review.`,
+        { questions, provider },
+        `Generated ${questions.length} MCQ(s) for review (${provider === "offline" ? "offline mode" : provider}).`,
       );
     } catch (err) {
       if (err instanceof McqGeneratorError) {

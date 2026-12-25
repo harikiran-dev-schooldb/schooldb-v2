@@ -79,7 +79,7 @@ export function ReportsFilters({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           Academic year
           <AcademicYearSelect
             value={academicYearId}
@@ -96,11 +96,12 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           Syllabus
           <SyllabusSelect
             value={syllabusId}
             allowAll
+            triggerClassName="h-10"
             onChange={(value) => {
               setSyllabusId(value);
               setBranchId("");
@@ -109,12 +110,13 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           Branch
           <AcademicBranchSelect
             syllabusId={syllabusId}
             value={branchId}
             allowAll
+            triggerClassName="h-10"
             onChange={(value) => {
               setBranchId(value);
               setClassId("");
@@ -122,13 +124,14 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           Class
           <ClassSelect
             syllabusId={syllabusId}
             branchId={branchId}
             value={classId}
             allowAll
+            triggerClassName="h-10"
             placeholder="All Classes"
             onChange={(value) => {
               setClassId(value);
@@ -136,17 +139,18 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium xl:col-span-1">
+        <label className="grid gap-1.5 text-sm font-medium">
           Section
           <SectionSelect
             classId={classId}
             value={sectionId}
             allowAll
+            triggerClassName="h-10"
             placeholder="All Sections"
             onChange={setSectionId}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           From
           <Input
             type="date"
@@ -154,7 +158,7 @@ export function ReportsFilters({
             onChange={(event) => setFrom(event.target.value)}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-sm font-medium">
           To
           <Input
             type="date"
@@ -164,7 +168,7 @@ export function ReportsFilters({
         </label>
         <div className="flex items-end">
           <Button
-            className="w-full xl:w-auto"
+            className="h-10 w-full xl:w-auto"
             onClick={applyFilters}
             disabled={!academicYearId || !from || !to || invalidDateRange}
           >

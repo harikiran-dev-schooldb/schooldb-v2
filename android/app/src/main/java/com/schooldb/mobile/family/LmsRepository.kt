@@ -85,6 +85,22 @@ class LmsRepository(
         return parseSubmission(data)
     }
 
+    suspend fun startQuizAttempt(
+        studentId: String,
+        quizId: String,
+    ): LmsQuizInProgressAttempt {
+        val response = api.post(
+            "api/v1/my/lms/$studentId/quizzes/$quizId/start",
+            JSONObject(),
+        )
+        val data = response.optJSONObject("data") ?: response
+        return LmsQuizInProgressAttempt(
+            id = data.optString("id"),
+            startedAt = data.optString("startedAt"),
+            expiresAt = data.optNullableString("expiresAt"),
+        )
+    }
+
     suspend fun submitQuizAttempt(
         studentId: String,
         quizId: String,
@@ -233,10 +249,19 @@ class LmsRepository(
                         scheduledStartAt = qObj.optNullableString("scheduledStartAt"),
                         scheduledEndAt = qObj.optNullableString("scheduledEndAt"),
                         lockCourseContent = qObj.optBoolean("lockCourseContent", false),
+                        negativeMarksPerWrong = qObj.optInt("negativeMarksPerWrong", 0),
+                        showAnswersAfterSubmit = qObj.optBoolean("showAnswersAfterSubmit", true),
                         scheduleState = qObj.optString("scheduleState", "OPEN"),
                         questionCount = qObj.optInt("questionCount", questions.size),
                         totalMarks = qObj.optInt("totalMarks", 0),
                         attemptsUsed = qObj.optInt("attemptsUsed", 0),
+                        inProgressAttempt = qObj.optJSONObject("inProgressAttempt")?.let { ip ->
+                            LmsQuizInProgressAttempt(
+                                id = ip.optString("id"),
+                                startedAt = ip.optString("startedAt"),
+                                expiresAt = ip.optNullableString("expiresAt"),
+                            )
+                        },
                         bestAttempt = bestObj?.let {
                             LmsQuizBestAttempt(
                                 id = it.optString("id"),
@@ -312,7 +337,7 @@ class LmsRepository(
                         prompt = r.optString("prompt"),
                         options = opts,
                         selectedOptionIndex = r.optNullableInt("selectedOptionIndex"),
-                        correctOptionIndex = r.optInt("correctOptionIndex", 0),
+                        correctOptionIndex = r.optNullableInt("correctOptionIndex"),
                         isCorrect = r.optBoolean("isCorrect", false),
                         marksEarned = r.optInt("marksEarned", 0),
                         marksPossible = r.optInt("marksPossible", 1),

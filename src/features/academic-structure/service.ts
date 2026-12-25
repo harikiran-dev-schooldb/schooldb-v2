@@ -61,9 +61,9 @@ export const academicStructureService = {
     });
   },
 
-  branchOptions(schoolId: string, syllabusId: string) {
+  branchOptions(schoolId: string, syllabusId?: string) {
     return prisma.academicBranch.findMany({
-      where: { schoolId, syllabusId, active: true },
+      where: { schoolId, ...(syllabusId ? { syllabusId } : {}), active: true },
       select: { id: true, name: true, code: true, syllabusId: true },
       orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
     });

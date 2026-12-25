@@ -124,7 +124,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
           <h2 className="font-bold">Filter activity</h2>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             Search
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -136,7 +136,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               />
             </div>
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             User
             <Input
               name="actor"
@@ -144,31 +144,27 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               placeholder="Search user name"
             />
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             Staff account
-            <select name="actorId" defaultValue={filters.actorId || ""} className="h-10 w-full rounded-xl border bg-background px-3 text-sm">
+            <select name="actorId" defaultValue={filters.actorId || ""} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm">
               <option value="">All recorded users</option>
               {staff.map(item => <option key={item.userId} value={item.userId}>{[item.user.firstName, item.user.lastName].filter(Boolean).join(" ") || item.designation || "Staff"} · {humanize(item.role)}</option>)}
               {filters.actorId && !staff.some(item => item.userId === filters.actorId) && <option value={filters.actorId}>Historical account</option>}
             </select>
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             Actor role
-            <select name="role" defaultValue={filters.role || ""} className="h-10 w-full rounded-xl border bg-background px-3 text-sm">
+            <select name="role" defaultValue={filters.role || ""} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm">
               <option value="">All roles</option>
               {AUDIT_ACTOR_ROLES.map(role => <option key={role} value={role}>{humanize(role)}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" name="sensitive" value="1" defaultChecked={filters.sensitive === "1"} />
-            Sensitive actions only
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             Module
             <select
               name="module"
               defaultValue={moduleFilter || ""}
-              className="h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
             >
               <option value="">All modules</option>
               {AUDIT_MODULES.map((item) => (
@@ -178,12 +174,12 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               ))}
             </select>
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             Action
             <select
               name="action"
               defaultValue={action || ""}
-              className="h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
             >
               <option value="">All actions</option>
               {AUDIT_ACTIONS.map((item) => (
@@ -193,16 +189,22 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
               ))}
             </select>
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             From date
             <Input name="from" type="date" defaultValue={filters.from} />
           </label>
-          <label className="space-y-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium">
             To date
             <Input name="to" type="date" defaultValue={filters.to} />
           </label>
-          <div className="flex items-end gap-2 md:col-span-2">
-            <Button type="submit" className="flex-1 md:flex-none">
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="sensitive" value="1" defaultChecked={filters.sensitive === "1"} className="size-4 accent-primary" />
+            Sensitive actions only
+          </label>
+          <div className="flex items-center gap-2">
+            <Button type="submit">
               Apply filters
             </Button>
             <Button asChild type="button" variant="outline">

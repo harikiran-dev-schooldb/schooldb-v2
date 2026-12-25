@@ -968,6 +968,7 @@ export const lmsService = {
     quizId: string,
     inputs: CreateLmsQuizQuestionInput[],
   ) {
+    const stripNulls = (val: string) => val.replace(/\u0000/g, "");
     const quiz = await lmsRepository.findQuizById(schoolId, quizId);
     if (!quiz) throw new ApiError(404, "Online exam not found.");
     const startOrder = await lmsRepository.nextQuizQuestionOrder(quizId);
@@ -975,12 +976,12 @@ export const lmsService = {
       inputs.map((input, idx) => ({
         schoolId,
         quizId,
-        prompt: input.prompt,
+        prompt: stripNulls(input.prompt),
         type: input.type,
-        options: input.options,
+        options: input.options.map(stripNulls),
         correctOptionIndex: input.correctOptionIndex,
         marks: input.marks,
-        explanation: input.explanation || null,
+        explanation: input.explanation ? stripNulls(input.explanation) : null,
         displayOrder: startOrder + idx,
       })),
     );

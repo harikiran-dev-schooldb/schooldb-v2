@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   extractStudyTextFromFile,
+  generateMcqsOffline,
   parseGeneratedMcqsJson,
 } from "../src/features/lms/lib/mcq-generator.ts";
 
@@ -49,4 +50,26 @@ test("extractStudyTextFromFile reads plain text and markdown files", () => {
     "text/markdown",
   );
   assert.equal(extracted, content);
+});
+
+test("generateMcqsOffline builds single-choice and true/false questions without an API key", () => {
+  const studyText = [
+    "Photosynthesis occurs inside chloroplasts in green plant cells.",
+    "Chlorophyll absorbs sunlight to convert carbon dioxide into glucose.",
+    "Mitochondria generate cellular energy through aerobic respiration.",
+    "Transpiration releases water vapor through tiny stomata on leaves.",
+  ].join(" ");
+
+  const mcqs = generateMcqsOffline({
+    sourceText: studyText,
+    count: 4,
+    questionType: "MIXED",
+    marksPerQuestion: 2,
+  });
+
+  assert.equal(mcqs.length, 4);
+  for (const q of mcqs) {
+    assert.equal(q.marks, 2);
+    assert.ok(q.correctOptionIndex >= 0 && q.correctOptionIndex < q.options.length);
+  }
 });

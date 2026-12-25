@@ -264,7 +264,7 @@ export default function CopySchoolSetupPage() {
       <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
         <div className="rounded-xl border bg-muted/30 p-4">
           <label htmlFor="copy-source" className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Copy from</label>
-          <select id="copy-source" className="h-10 w-full rounded-lg border bg-background px-3 text-sm" value={source} disabled={loading || busy} onChange={e => { setSource(e.target.value); resetReview(); }}>
+          <select id="copy-source" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" value={source} disabled={loading || busy} onChange={e => { setSource(e.target.value); resetReview(); }}>
             <option value="">{loading ? "Loading schools…" : "Select source school"}</option>
             {schools.map(s => <option key={s.id} value={s.id}>{s.name} (/{s.slug})</option>)}
           </select>

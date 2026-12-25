@@ -82,6 +82,7 @@ export function CertificateRegisterFilters({
       <SyllabusSelect
         value={syllabusId}
         allowAll
+        triggerClassName="h-10"
         onChange={(value) => {
           setSyllabusId(value);
           setBranchId("");
@@ -93,6 +94,7 @@ export function CertificateRegisterFilters({
         syllabusId={syllabusId}
         value={branchId}
         allowAll
+        triggerClassName="h-10"
         onChange={(value) => {
           setBranchId(value);
           setClassId("");
@@ -109,17 +111,19 @@ export function CertificateRegisterFilters({
           setSectionId("");
         }}
         allowAll
+        triggerClassName="h-10"
         placeholder="All Classes"
       />
       <SectionSelect
         classId={classId}
         value={sectionId}
         onChange={setSectionId}
+        triggerClassName="h-10"
         placeholder="All Sections"
       />
 
       <Select value={type || "ALL"} onValueChange={(value) => setType(value === "ALL" ? "" : value)}>
-        <SelectTrigger><SelectValue placeholder="All Types" /></SelectTrigger>
+        <SelectTrigger className="h-10"><SelectValue placeholder="All Types" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="ALL">All Types</SelectItem>
           <SelectItem value="BONAFIDE">Bonafide</SelectItem>
@@ -129,7 +133,7 @@ export function CertificateRegisterFilters({
       </Select>
 
       <Select value={status || "ALL"} onValueChange={(value) => setStatus(value === "ALL" ? "" : value)}>
-        <SelectTrigger><SelectValue placeholder="All Statuses" /></SelectTrigger>
+        <SelectTrigger className="h-10"><SelectValue placeholder="All Statuses" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="ALL">All Statuses</SelectItem>
           <SelectItem value="ISSUED">Issued</SelectItem>

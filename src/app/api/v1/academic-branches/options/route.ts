@@ -6,8 +6,7 @@ import { ApiResponse } from "@/lib/response";
 export async function GET(request: Request) {
   return apiHandler(async () => {
     const tenant = await requireTenant();
-    const syllabusId = new URL(request.url).searchParams.get("syllabusId");
-    if (!syllabusId) throw new Error("syllabusId is required.");
+    const syllabusId = new URL(request.url).searchParams.get("syllabusId") || undefined;
     return ApiResponse.success(
       await academicStructureService.branchOptions(tenant.schoolId, syllabusId),
     );

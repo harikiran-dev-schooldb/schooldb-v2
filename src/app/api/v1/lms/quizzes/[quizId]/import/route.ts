@@ -31,6 +31,11 @@ export async function POST(req: Request, context: Context) {
       );
     }
 
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES) {
+      throw new ApiError(413, "File is too large. Maximum allowed size is 10 MB.");
+    }
+
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("application/json")) {
       const body = await req.json().catch(() => ({}));
