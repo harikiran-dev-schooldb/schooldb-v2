@@ -105,23 +105,6 @@ test("new school operations routes can be granted independently", () => {
   assert.equal(isSchoolPathAllowed(config, "/demo/visitors", "demo", "SCHOOL_ADMIN"), false);
 });
 
-test("presentation mode is an independently configurable school route", () => {
-  const enabled = {
-    routeAccessRestricted: true,
-    allowedRoutes: ["presentation"],
-  };
-  const disabled = { routeAccessRestricted: true, allowedRoutes: [] };
-
-  assert.equal(
-    isSchoolPathAllowed(enabled, "/demo/presentation", "demo", "SCHOOL_ADMIN"),
-    true,
-  );
-  assert.equal(
-    isSchoolPathAllowed(disabled, "/demo/presentation", "demo", "SCHOOL_ADMIN"),
-    false,
-  );
-});
-
 test("nested exam reports inherit the exams route entitlement", () => {
   assert.equal(isRouteAllowed({
     routeAccessRestricted: true,

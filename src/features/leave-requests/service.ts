@@ -37,10 +37,10 @@ export async function listStaffLeaveRequests(schoolSlug: string, filters: StaffL
               ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
               ...(filters.syllabusId || filters.branchId
                 ? {
-                    class: {
-                      ...(filters.syllabusId ? { syllabusId: filters.syllabusId } : {}),
-                      ...(filters.branchId ? { academicBranchId: filters.branchId } : {}),
-                    },
+                  class: {
+                    ...(filters.syllabusId ? { branch: { syllabusId: filters.syllabusId } } : {}),
+                    ...(filters.branchId ? { branchId: filters.branchId } : {}),
+                  },
                   }
                 : {}),
             },

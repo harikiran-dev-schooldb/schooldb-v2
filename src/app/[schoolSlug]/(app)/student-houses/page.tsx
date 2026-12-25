@@ -191,14 +191,16 @@ export default function StudentHousesPage() {
   const sections = filteredClasses.find((c) => c.id === classId)?.sections ?? [];
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const activeClassFilter = syllabusId || branchId ? allowedClassIds : null;
     return data.enrollments.filter(
       (e) =>
+        (!activeClassFilter || activeClassFilter.has(e.class.id)) &&
         (houseFilter !== "UNALLOCATED" || !e.houseAssignment) &&
         (!q ||
           e.student.fullName?.toLowerCase().includes(q) ||
           e.student.admissionNo.toLowerCase().includes(q)),
     );
-  }, [data.enrollments, search, houseFilter]);
+  }, [data.enrollments, search, houseFilter, syllabusId, branchId, allowedClassIds]);
   const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const paginatedVisible = useMemo(

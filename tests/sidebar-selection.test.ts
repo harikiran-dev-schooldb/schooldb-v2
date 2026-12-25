@@ -5,8 +5,8 @@ import test from "node:test";
 const sidebar = readFileSync("src/components/layout/AppSidebar.tsx", "utf8");
 
 test("all sidebar navigation variants share semantic selection colors", () => {
-  assert.match(sidebar, /const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground"/);
-  assert.equal([...sidebar.matchAll(/\? ACTIVE_NAV_CLASS/g)].length, 6);
+  assert.match(sidebar, /const ACTIVE_NAV_CLASS =\s*"bg-primary\/\[0\.10\] text-primary/);
+  assert.equal([...sidebar.matchAll(/\? ACTIVE_NAV_CLASS/g)].length, 7);
   assert.doesNotMatch(sidebar, /bg-gradient-to-r from-indigo-600 to-violet-600/);
 });
 

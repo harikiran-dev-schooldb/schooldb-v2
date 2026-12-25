@@ -113,6 +113,7 @@ export default async function LeaveRequestsManagementPage({
       </div>
 
       <LeaveRequestFilters
+        key={`${selectedType}:${query.syllabusId ?? ""}:${query.branchId ?? ""}:${query.classId ?? ""}:${query.sectionId ?? ""}:${query.from ?? ""}:${query.to ?? ""}`}
         schoolSlug={schoolSlug}
         selectedType={selectedType}
         initialSyllabusId={query.syllabusId}
