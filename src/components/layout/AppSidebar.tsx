@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ArrowLeftRight,
   ChevronDown,
   LoaderCircle,
   PanelLeftClose,
@@ -16,19 +17,18 @@ import {
 
 import { useSchool } from "@/contexts/school-context";
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { navigation } from "@/lib/navigation";
-import { isRouteAllowed } from "@/lib/route-access";
-import { isAdmissionsOnlySchool } from "@/lib/route-access";
+import { isRouteAllowed, isAdmissionsOnlySchool } from "@/lib/route-access";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { cn } from "@/lib/utils";
 import { isTeacherRouteAllowed } from "@/lib/teacher-access";
 
 const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
-// Distinct, high-contrast selection treatments for workspace navigation.
-const ACTIVE_NAV_CLASS = "bg-sidebar-accent text-sidebar-accent-foreground";
-const ACTIVE_NAV_ICON_CLASS = "text-sidebar-accent-foreground";
+// Refined light-native active selection treatment aligned with AppHeader.
+const ACTIVE_NAV_CLASS =
+  "bg-primary/[0.10] text-primary font-semibold shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_20%,transparent)] dark:bg-primary/20 dark:text-primary-foreground";
+const ACTIVE_NAV_ICON_CLASS = "text-primary dark:text-primary-foreground";
 const ACTIVE_NAV_INDICATOR_CLASS = "bg-primary";
 
 /* ==========================================================================
@@ -102,9 +102,6 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
   const schoolLogo = school.logo
     ? `/api/v1/public/schools/${encodeURIComponent(school.slug)}/logo?v=${new Date(school.updatedAt).getTime()}`
     : null;
-  const userName = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
-  const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` || "U";
-  const roleLabel = role.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
   const canViewQueries = isRouteAllowed(school, "queries") && isMemberRouteAllowed(membership, "queries");
   const onQueryPage = pathname === `/${school.slug}/queries` || pathname.startsWith(`/${school.slug}/queries/`);
@@ -257,20 +254,26 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
     >
       <div
         className={cn(
-          "flex h-full flex-col overflow-hidden",
-          mobile ? "rounded-none" : "rounded-[18px]",
-          "border border-sidebar-border border-t-[3px] border-t-primary",
-          "bg-sidebar text-sidebar-foreground",
-          "shadow-[0_1px_2px_rgb(11_18_32/0.06),0_12px_28px_-16px_rgb(11_18_32/0.18),inset_0_1px_0_rgb(255_255_255/0.9)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.35),0_12px_28px_-18px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.05)]",
+          "relative flex h-full flex-col overflow-hidden",
+          mobile ? "rounded-none" : "rounded-2xl",
+          "border border-sidebar-border/80",
+          "bg-sidebar/92 text-sidebar-foreground backdrop-blur-2xl",
+          "shadow-[0_1px_2px_rgb(11_18_32/0.05),0_12px_30px_-18px_rgb(11_18_32/0.16),inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.35),0_14px_30px_-18px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.06)]",
         )}
       >
+        {/* Subtle top hairline gradient matching AppHeader */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/55 to-transparent"
+        />
+
         {/* ==================================================================
             SCHOOL BRAND
             ================================================================== */}
 
         <div
           className={cn(
-            "shrink-0 border-b border-sidebar-border p-3",
+            "shrink-0 border-b border-sidebar-border/75 p-3",
             collapsed && "px-2",
             mobile && "pr-12",
           )}
@@ -279,35 +282,44 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
             href={`/${school.slug}`}
             onClick={handleNavigation}
             className={cn(
-              "group flex min-w-0 items-center rounded-xl border border-primary/20 bg-secondary/50 shadow-[0_2px_6px_-2px_rgb(35_69_200/0.12)] transition-colors hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-              collapsed ? "justify-center p-2" : "gap-2.5 p-2.5",
+              "group flex min-w-0 items-center rounded-xl border border-border/70 bg-gradient-to-br from-primary/[0.06] via-card/80 to-card shadow-[0_1px_3px_rgb(15_23_42/0.04)] transition-all hover:border-primary/30 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              collapsed ? "justify-center p-1.5" : "gap-2.5 p-2.5",
             )}
           >
-            <SchoolLogo
-              src={schoolLogo}
-              schoolName={school.name}
-              priority
-              sizes="40px"
-              className="size-10 shrink-0 rounded-xl shadow-[0_7px_18px_rgba(79,70,229,.14)] transition group-hover:scale-[1.03]"
-            />
+            <div className="relative shrink-0">
+              <SchoolLogo
+                src={schoolLogo}
+                schoolName={school.name}
+                priority
+                sizes="40px"
+                className="size-9 shrink-0 rounded-xl shadow-[0_6px_14px_rgba(79,70,229,0.14)] transition group-hover:scale-[1.03]"
+              />
+              <span
+                title="Workspace online"
+                className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card"
+              />
+            </div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p
                   title={school.name}
-                  className="line-clamp-2 break-words text-[13.5px] font-bold leading-[1.2] tracking-[-0.015em] text-sidebar-foreground"
+                  className="line-clamp-2 break-words text-[13px] font-bold leading-[1.2] tracking-[-0.015em] text-sidebar-foreground"
                 >
                   {school.name}
                 </p>
-                <div className="mt-1.5 flex min-w-0 items-center gap-1">
+                <div className="mt-1 flex min-w-0 items-center gap-1.5">
                   <Image
                     src="/schooldb-app-logo.png"
                     alt=""
-                    width={13}
-                    height={13}
+                    width={12}
+                    height={12}
                     className="size-3 shrink-0 rounded-[3px] object-cover opacity-90"
                   />
-                  <span className="whitespace-nowrap text-[11px] font-medium tracking-[0.01em] text-muted-foreground dark:text-slate-400">
-                    Powered by <span className="font-semibold text-sidebar-foreground dark:text-slate-300">{isAdmissionsOnlySchool(school)?"SchoolDB Admissions":"SchoolDB"}</span>
+                  <span className="truncate text-[10.5px] font-medium tracking-[0.01em] text-muted-foreground">
+                    {isAdmissionsOnlySchool(school) ? "SchoolDB Admissions" : "SchoolDB"}
+                  </span>
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    Online
                   </span>
                 </div>
               </div>
@@ -686,7 +698,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <PendingNavIndicator />
 
                   {active && (
-                    <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-primary-foreground" />
+                    <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-primary dark:bg-primary-foreground" />
                   )}
                 </Link>
               );
@@ -706,129 +718,110 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
         </nav>
 
         {/* ==================================================================
-            SYSTEM STATUS
-            ================================================================== */}
-
-        {!collapsed && (
-          <div className="shrink-0 border-t border-sidebar-border/70 bg-sidebar px-3 pt-2 pb-2">
-            <div
-              className={cn(
-                "flex items-center gap-2",
-                "rounded-lg px-3 py-2",
-                "border border-emerald-500/20",
-                "bg-emerald-500/[0.08]",
-              )}
-              role="status"
-            >
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-
-              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                Workspace online
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* ==================================================================
             FOOTER
             ================================================================== */}
 
-        <div className="border-t border-sidebar-border p-3">
-          {!collapsed && (isRouteAllowed(school, "settings") || !mobile) && (
-            <div className="mb-2 flex gap-1">
+        <div className="shrink-0 border-t border-sidebar-border/75 bg-sidebar/80 p-2.5">
+          {!collapsed ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                {isRouteAllowed(school, "settings") && (
+                  <Link
+                    href={`/${school.slug}/settings`}
+                    aria-current={settingsActive ? "page" : undefined}
+                    onClick={handleNavigation}
+                    className={cn(
+                      "flex min-h-10 flex-1 items-center gap-2 xl:min-h-0",
+                      "rounded-xl px-2.5 py-2",
+                      "text-xs font-medium",
+                      "transition-all duration-150",
+                      settingsActive
+                        ? ACTIVE_NAV_CLASS
+                        : [
+                            "text-muted-foreground",
+                            "hover:bg-muted/80",
+                            "hover:text-sidebar-foreground",
+                          ],
+                    )}
+                  >
+                    <Settings className={cn("size-3.5", settingsActive && ACTIVE_NAV_ICON_CLASS)} />
+                    Settings
+                    <PendingNavIndicator />
+                    {settingsActive && (
+                      <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary dark:bg-primary-foreground" />
+                    )}
+                  </Link>
+                )}
+
+                {!mobile && (
+                  <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    className={cn(
+                      "flex size-8 items-center justify-center",
+                      "rounded-xl border border-transparent",
+                      "text-muted-foreground",
+                      "transition-all duration-150",
+                      "hover:border-border/80 hover:bg-card hover:text-primary",
+                      !isRouteAllowed(school, "settings") && "w-full flex-1",
+                    )}
+                    title="Collapse sidebar"
+                    aria-label="Collapse sidebar"
+                  >
+                    <PanelLeftClose className="size-4" />
+                  </button>
+                )}
+              </div>
+
+              <Link
+                href="/login?status=choose"
+                onClick={handleNavigation}
+                className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/75 px-2.5 py-2 text-xs font-medium text-muted-foreground transition-all hover:border-primary/30 hover:bg-card hover:text-foreground"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <ArrowLeftRight className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate">Switch workspace</span>
+                </span>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-1.5">
               {isRouteAllowed(school, "settings") && (
                 <Link
                   href={`/${school.slug}/settings`}
-                  aria-current={settingsActive ? "page" : undefined}
+                  aria-label="Settings"
+                  title="Settings"
                   onClick={handleNavigation}
                   className={cn(
-                    "flex min-h-11 flex-1 items-center gap-2 xl:min-h-0",
-                    "rounded-lg px-2.5 py-2",
-                    "text-[11px]",
-                    "transition-all duration-200",
-                    settingsActive ? ACTIVE_NAV_CLASS : [
-                      "text-muted-foreground dark:text-slate-400",
-                      "hover:bg-muted/70",
-                      "hover:text-sidebar-foreground",
-                    ],
+                    "flex size-10 items-center justify-center rounded-xl transition-all",
+                    settingsActive
+                      ? ACTIVE_NAV_CLASS
+                      : "text-muted-foreground hover:bg-muted/80 hover:text-primary",
                   )}
                 >
-                  <Settings className={cn("size-3.5", settingsActive && ACTIVE_NAV_ICON_CLASS)} />
-                  Settings
-                  <PendingNavIndicator />
-                  {settingsActive && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary-foreground" />}
+                  <Settings className="size-4" />
                 </Link>
               )}
-
-              {!mobile && (
-                <button
-                  type="button"
-                  onClick={toggleSidebar}
-                  className={cn(
-                    "flex items-center justify-center",
-                    "rounded-lg px-2.5",
-                    "text-muted-foreground",
-                    "transition-all duration-200",
-                    "hover:bg-muted/70",
-                    "hover:text-primary",
-                    !isRouteAllowed(school, "settings") && "flex-1 py-2",
-                  )}
-                  title="Collapse sidebar"
-                  aria-label="Collapse sidebar"
-                >
-                  <PanelLeftClose className="size-4" />
-                </button>
-              )}
+              <Link
+                href="/login?status=choose"
+                aria-label="Switch workspace"
+                title="Switch workspace"
+                onClick={handleNavigation}
+                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted/80 hover:text-primary"
+              >
+                <ArrowLeftRight className="size-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-all hover:bg-muted/80 hover:text-primary"
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+              >
+                <PanelLeftOpen className="size-4" />
+              </button>
             </div>
           )}
-
-          {collapsed && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className={cn(
-                "mb-2 flex size-11 w-full items-center justify-center",
-                "rounded-xl",
-                "text-muted-foreground",
-                "transition-all duration-200",
-                "hover:bg-muted/70",
-                "hover:text-primary",
-              )}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-            >
-              <PanelLeftOpen className="size-4" />
-            </button>
-          )}
-
-          {/* Signed-in user */}
-          <div
-            className={cn(
-              "flex items-center rounded-xl",
-              "border border-sidebar-border",
-              "bg-gradient-to-br from-secondary/55 to-card",
-              "transition-colors duration-200",
-              "hover:border-primary/30",
-              collapsed ? "justify-center p-2" : "gap-2.5 px-2.5 py-2",
-            )}
-          >
-            <Avatar className="size-8 shrink-0 border border-primary/25 shadow-sm">
-              <AvatarImage src={user.imageUrl ?? undefined} alt={`${userName} profile`} />
-              <AvatarFallback className="bg-primary text-[11px] font-extrabold text-primary-foreground">{initials}</AvatarFallback>
-            </Avatar>
-
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-sidebar-foreground">
-                  {userName}
-                </p>
-
-                <span className="mt-0.5 inline-flex max-w-full items-center truncate rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-primary">
-                  {roleLabel}
-                </span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </aside>

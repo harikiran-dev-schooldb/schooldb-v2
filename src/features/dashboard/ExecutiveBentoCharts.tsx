@@ -26,6 +26,8 @@ export function InteractiveDonutCard({
   slices,
   href,
   ctaLabel,
+  emptyActionLabel,
+  emptyActionHref,
   className,
 }: {
   eyebrow: string;
@@ -35,6 +37,8 @@ export function InteractiveDonutCard({
   slices: DonutSlice[];
   href?: string;
   ctaLabel?: string;
+  emptyActionLabel?: string;
+  emptyActionHref?: string;
   className?: string;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -173,8 +177,17 @@ export function InteractiveDonutCard({
               );
             })
           ) : (
-            <li className="col-span-2 rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-              No installment data yet
+            <li className="col-span-2 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-3 text-center">
+              <span className="text-xs font-medium text-muted-foreground">No fee installments generated yet</span>
+              {emptyActionHref && emptyActionLabel ? (
+                <Link
+                  href={emptyActionHref}
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary/[0.08] px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/15"
+                >
+                  {emptyActionLabel}
+                  <ArrowRight className="size-3" aria-hidden="true" />
+                </Link>
+              ) : null}
             </li>
           )}
         </ul>
@@ -373,6 +386,8 @@ export function InteractiveAreaTrendCard({
     color: string;
     points: AreaPoint[];
     emptyText: string;
+    emptyActionLabel?: string;
+    emptyActionHref?: string;
     unitSuffix?: string;
   }>;
   className?: string;
@@ -596,8 +611,19 @@ export function InteractiveAreaTrendCard({
           </div>
         </>
       ) : (
-        <div className="mt-4 flex h-[200px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center text-sm text-muted-foreground">
-          {tab?.emptyText ?? "Not enough data points yet."}
+        <div className="mt-4 flex h-[200px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/80 bg-muted/20 p-5 text-center">
+          <p className="max-w-sm text-sm font-medium text-muted-foreground">
+            {tab?.emptyText ?? "Not enough data points yet."}
+          </p>
+          {tab?.emptyActionHref && tab?.emptyActionLabel ? (
+            <Link
+              href={tab.emptyActionHref}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/[0.08] px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+            >
+              {tab.emptyActionLabel}
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       )}
     </section>

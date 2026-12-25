@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useId } from "react";
 import {
   ArrowRight,
   Compass,
+  CornerDownLeft,
   FileText,
   GraduationCap,
   LoaderCircle,
@@ -13,6 +14,7 @@ import {
   Star,
   UserPlus,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -25,11 +27,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { nextResultIndex } from "@/lib/premium-interactions";
 import { useSchool } from "@/contexts/school-context";
 import { workspacePages } from "@/lib/workspace-navigation";
-import { EMPTY_WORKSPACE_PREFERENCES, parseWorkspacePreferences, updateWorkspacePreferences, workspacePreferenceKey, sanitizeWorkspacePreferences, type WorkspacePreferences } from "@/lib/workspace-preferences";
+import {
+  EMPTY_WORKSPACE_PREFERENCES,
+  parseWorkspacePreferences,
+  updateWorkspacePreferences,
+  workspacePreferenceKey,
+  sanitizeWorkspacePreferences,
+  type WorkspacePreferences,
+} from "@/lib/workspace-preferences";
+import { cn } from "@/lib/utils";
 
 type SearchResult = {
   id: string;
@@ -49,14 +58,14 @@ const QUICK_ACTIONS: Array<{ id: string; title: string; description: string; rou
   { id: "expenses", title: "Record expense", description: "Track school operating expenses", route: "expenses", keywords: "expense bill voucher spend" },
 ];
 
-const RESULT_TYPE_META: Record<SearchResult["type"], { icon: typeof Search; badgeClass: string }> = {
-  Action: { icon: Zap, badgeClass: "bg-indigo-500/12 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300" },
-  Page: { icon: Compass, badgeClass: "bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300" },
-  Student: { icon: GraduationCap, badgeClass: "bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300" },
-  Teacher: { icon: Users, badgeClass: "bg-violet-500/12 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300" },
-  Admission: { icon: UserPlus, badgeClass: "bg-amber-500/12 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300" },
-  Receipt: { icon: ReceiptIndianRupee, badgeClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300" },
-  Query: { icon: MessageSquare, badgeClass: "bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300" },
+const RESULT_TYPE_META: Record<SearchResult["type"], { icon: typeof Search; badgeClass: string; groupLabel: string }> = {
+  Action: { icon: Zap, badgeClass: "bg-indigo-500/12 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300", groupLabel: "Quick Actions" },
+  Page: { icon: Compass, badgeClass: "bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300", groupLabel: "Workspace Pages" },
+  Student: { icon: GraduationCap, badgeClass: "bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300", groupLabel: "Students" },
+  Teacher: { icon: Users, badgeClass: "bg-violet-500/12 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300", groupLabel: "Teachers" },
+  Admission: { icon: UserPlus, badgeClass: "bg-amber-500/12 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300", groupLabel: "Admissions" },
+  Receipt: { icon: ReceiptIndianRupee, badgeClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300", groupLabel: "Fee Receipts" },
+  Query: { icon: MessageSquare, badgeClass: "bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300", groupLabel: "Support Queries" },
 };
 
 type ApiEnvelope = {
@@ -70,8 +79,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const listId=useId();
-  const [activeIndex,setActiveIndex]=useState(-1);
+  const listId = useId();
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -82,25 +91,68 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const preferenceKey = workspacePreferenceKey(schoolSlug, membership.id);
   const [preferences, setPreferences] = useState<WorkspacePreferences>(EMPTY_WORKSPACE_PREFERENCES);
   const safePreferences = sanitizeWorkspacePreferences(preferences, allowed);
-  const toResult = (page: (typeof pages)[number]): SearchResult => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` });
-  const shortcutRoutes = [...new Set([...safePreferences.pinned, ...safePreferences.recent, "dashboard", "teacher/dashboard", "admissions/dashboard", "students", "attendance", "fees/dashboard", "queries", ...pages.map(page => page.href)])].filter(href => allowed.has(href)).slice(0, 12);
-  const shortcuts = shortcutRoutes.flatMap(href => { const page = pages.find(entry => entry.href === href); return page ? [toResult(page)] : []; });
+  const toResult = (page: (typeof pages)[number]): SearchResult => ({
+    id: `page-${page.href}`,
+    type: "Page",
+    title: page.title,
+    description: page.group,
+    href: `/${schoolSlug}/${page.href}`,
+  });
+  const shortcutRoutes = [
+    ...new Set([
+      ...safePreferences.pinned,
+      ...safePreferences.recent,
+      "dashboard",
+      "teacher/dashboard",
+      "admissions/dashboard",
+      "students",
+      "attendance",
+      "fees/dashboard",
+      "queries",
+      ...pages.map(page => page.href),
+    ]),
+  ]
+    .filter(href => allowed.has(href))
+    .slice(0, 12);
+  const shortcuts = shortcutRoutes.flatMap(href => {
+    const page = pages.find(entry => entry.href === href);
+    return page ? [toResult(page)] : [];
+  });
+
   function loadPreferences() {
-    try { setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed)); }
-    catch { setPreferences(EMPTY_WORKSPACE_PREFERENCES); }
+    try {
+      setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed));
+    } catch {
+      setPreferences(EMPTY_WORKSPACE_PREFERENCES);
+    }
   }
+
   function savePreference(href: string, action: "pin" | "visit") {
     const next = updateWorkspacePreferences(safePreferences, href, action, allowed);
     setPreferences(next);
-    try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)); window.dispatchEvent(new Event("schooldb:workspace-preferences")); } catch { /* Browser storage is optional. */ }
+    try {
+      window.localStorage.setItem(preferenceKey, JSON.stringify(next));
+      window.dispatchEvent(new Event("schooldb:workspace-preferences"));
+    } catch {
+      /* Browser storage is optional. */
+    }
   }
+
   const pageResults = useMemo<SearchResult[]>(() => {
     const term = query.trim().toLowerCase();
     if (term.length < 2) return [];
     return pages
       .filter(page => `${page.title} ${page.group} ${page.href}`.toLowerCase().includes(term))
-      .slice(0, 10).map(page => ({ id: `page-${page.href}`, type: "Page", title: page.title, description: page.group, href: `/${schoolSlug}/${page.href}` }));
+      .slice(0, 10)
+      .map(page => ({
+        id: `page-${page.href}`,
+        type: "Page",
+        title: page.title,
+        description: page.group,
+        href: `/${schoolSlug}/${page.href}`,
+      }));
   }, [query, pages, schoolSlug]);
+
   const quickActions = useMemo<SearchResult[]>(() => {
     const term = query.trim().toLowerCase();
     return QUICK_ACTIONS.filter(action => allowed.has(action.route))
@@ -114,9 +166,16 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         href: `/${schoolSlug}/${action.route}`,
       }));
   }, [allowed, query, schoolSlug]);
+
   const matches = (
     query.trim().length < 2
-      ? (kind === "All" ? [...quickActions, ...shortcuts] : kind === "Action" ? quickActions : kind === "Page" ? shortcuts : [])
+      ? kind === "All"
+        ? [...quickActions, ...shortcuts]
+        : kind === "Action"
+          ? quickActions
+          : kind === "Page"
+            ? shortcuts
+            : []
       : [...(kind === "All" || kind === "Action" ? quickActions : []), ...pageResults, ...results]
   ).filter(result => kind === "All" || result.type === kind);
 
@@ -124,7 +183,11 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        try { setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed)); } catch { setPreferences(EMPTY_WORKSPACE_PREFERENCES); }
+        try {
+          setPreferences(parseWorkspacePreferences(window.localStorage.getItem(preferenceKey), allowed));
+        } catch {
+          setPreferences(EMPTY_WORKSPACE_PREFERENCES);
+        }
         setOpen(true);
       }
     };
@@ -140,7 +203,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   useEffect(() => {
     const normalized = query.trim();
-    if (!open || normalized.length < 2 || kind === "Page") return;
+    if (!open || normalized.length < 2 || kind === "Page" || kind === "Action") return;
 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -185,7 +248,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setActiveIndex(-1);
     setQuery(value);
     setResults([]);
-    setLoading(value.trim().length >= 2 && kind !== "Page");
+    setLoading(value.trim().length >= 2 && kind !== "Page" && kind !== "Action");
     setError("");
   }
 
@@ -209,116 +272,233 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         size="icon"
         aria-label="Search SchoolDB"
         title="Search SchoolDB (⌘K)"
-        className="rounded-xl text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-sm lg:h-9 lg:w-60 lg:justify-between lg:border lg:border-border/80 lg:bg-muted/35 lg:px-3"
-        onClick={() => { loadPreferences(); setOpen(true); }}
+        className="rounded-full text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-xs lg:h-9 lg:w-60 lg:justify-between lg:border lg:border-border/75 lg:bg-muted/45 lg:px-3.5"
+        onClick={() => {
+          loadPreferences();
+          setOpen(true);
+        }}
       >
         <span className="flex items-center gap-2 truncate">
-          <Search className="size-4 shrink-0" />
+          <Search className="size-3.5 shrink-0" />
           <span className="hidden truncate text-xs font-medium text-muted-foreground lg:inline">
             Search or jump to…
           </span>
         </span>
-        <kbd className="hidden shrink-0 rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground lg:inline">
+        <kbd className="hidden shrink-0 rounded-full border border-border/80 bg-card px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground lg:inline">
           ⌘K
         </kbd>
       </Button>
 
       <Dialog open={open} onOpenChange={updateOpen}>
-        <DialogContent className="max-w-2xl gap-3 p-4 sm:p-5">
-          <DialogHeader>
+        <DialogContent className="max-w-2xl gap-0 overflow-hidden rounded-2xl border-border/80 bg-card/95 p-0 shadow-2xl backdrop-blur-2xl">
+          <DialogHeader className="sr-only">
             <DialogTitle>Search SchoolDB</DialogTitle>
             <DialogDescription>
               Find accessible pages, students, teachers, admissions, receipts and support queries.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+          {/* Integrated command input */}
+          <div className="flex items-center gap-2.5 border-b border-border/75 px-4 py-3.5">
+            {loading ? (
+              <LoaderCircle className="size-4.5 shrink-0 animate-spin text-primary" />
+            ) : (
+              <Search className="size-4.5 shrink-0 text-muted-foreground" />
+            )}
+            <input
               ref={inputRef}
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
               onKeyDown={(event) => {
-                if(event.nativeEvent.isComposing)return;
-                if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  const next=nextResultIndex(activeIndex,matches.length,event.key==="ArrowDown"?1:-1);
+                  const next = nextResultIndex(activeIndex, matches.length, event.key === "ArrowDown" ? 1 : -1);
                   setActiveIndex(next);
-                  if(next>=0)document.getElementById(listId+"-"+next)?.scrollIntoView({block:"nearest"});
-                } else if(event.key==="Enter"&&!loading&&matches.length){
-                  event.preventDefault();openResult(matches[activeIndex]??matches[0]);
+                  if (next >= 0) document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+                } else if (event.key === "Enter" && !loading && matches.length) {
+                  event.preventDefault();
+                  openResult(matches[activeIndex] ?? matches[0]);
                 }
               }}
-              placeholder="Search pages, names, admission numbers or tickets..."
+              placeholder="Jump to a page, action, student, receipt or ticket…"
               aria-label="Search SchoolDB records"
-              className="pl-10 pr-10"
+              className="h-8 min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"
             />
-            {loading && (
-              <LoaderCircle className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-primary" />
-            )}
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  updateQuery("");
+                  inputRef.current?.focus();
+                }}
+                className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Clear search"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Search category">
-            {(["All", "Action", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => <Button key={type} type="button" size="sm" variant={kind === type ? "default" : "outline"} aria-pressed={kind === type} onClick={() => { setActiveIndex(-1); setKind(type); setResults([]); setLoading(type !== "Page" && type !== "Action" && query.trim().length >= 2); setError(""); }}>{type === "Page" ? "Pages" : type === "Action" ? "Actions" : type}</Button>)}
-          </div>
-          {query.trim().length < 2 && (kind === "All" || kind === "Page" || kind === "Action") && <p className="text-xs font-medium text-muted-foreground">Quick actions, pinned &amp; recent pages · select a star to personalize</p>}
-          <p className="sr-only" aria-live="polite">{activeIndex>=0&&matches[activeIndex]?matches[activeIndex].title+" selected":""}</p>
-          <div className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card" aria-busy={loading}>
-            {error && matches.length === 0 ? (
-              <p className="p-5 text-sm text-destructive" role="alert">{error}</p>
-            ) : query.trim().length < 2 && matches.length === 0 ? (
-              <p className="p-5 text-sm text-muted-foreground">Enter at least two characters.</p>
-            ) : !loading && matches.length === 0 ? (
-              <p className="p-5 text-sm text-muted-foreground">No accessible records match this search.</p>
-            ) : (
-              <div className="divide-y divide-border/70">
-                {matches.map((result,index) => {
-                  const meta = RESULT_TYPE_META[result.type] ?? { icon: FileText, badgeClass: "bg-primary/10 text-primary" };
-                  const TypeIcon = meta.icon;
-                  return (
-                  <div key={result.id} id={listId+"-"+index} className={activeIndex===index?"flex items-center bg-secondary/80":"flex items-center"}>
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                    onClick={() => openResult(result)}
-                  >
-                    <span className={`inline-flex shrink-0 items-center justify-center rounded-xl p-2 ${meta.badgeClass}`}>
-                      <TypeIcon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-foreground">{result.title}</span>
-                        <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline ${meta.badgeClass}`}>
-                          {result.type}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{result.description}</span>
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                  </button>
-                  {result.type === "Page" && (
-                    <Button type="button" variant="ghost" size="icon" className="mr-1 shrink-0" aria-pressed={safePreferences.pinned.includes(result.id.slice(5))} aria-label={`${safePreferences.pinned.includes(result.id.slice(5)) ? "Unpin" : "Pin"} ${result.title}`} onClick={() => savePreference(result.id.slice(5), "pin")}>
-                      <Star className={safePreferences.pinned.includes(result.id.slice(5)) ? "size-4 fill-primary text-primary" : "size-4 text-muted-foreground"} />
-                    </Button>
+          {/* Category pills */}
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto border-b border-border/60 bg-muted/25 px-4 py-2.5"
+            role="group"
+            aria-label="Search category"
+          >
+            {(["All", "Action", "Page", "Student", "Teacher", "Admission", "Receipt", "Query"] as const).map(type => {
+              const selected = kind === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setActiveIndex(-1);
+                    setKind(type);
+                    setResults([]);
+                    setLoading(type !== "Page" && type !== "Action" && query.trim().length >= 2);
+                    setError("");
+                  }}
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
+                    selected
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "border border-border/75 bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground",
                   )}
-                  </div>
+                >
+                  {type === "Page" ? "Pages" : type === "Action" ? "Actions" : type}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="sr-only" aria-live="polite">
+            {activeIndex >= 0 && matches[activeIndex] ? `${matches[activeIndex].title} selected` : ""}
+          </p>
+
+          {/* Results */}
+          <div className="max-h-[54dvh] overflow-y-auto p-2" aria-busy={loading}>
+            {error && matches.length === 0 ? (
+              <p className="p-6 text-center text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : query.trim().length < 2 && matches.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">
+                Type at least two characters to search {kind.toLowerCase()} records.
+              </p>
+            ) : !loading && matches.length === 0 ? (
+              <div className="p-8 text-center">
+                <Search className="mx-auto size-6 text-muted-foreground/60" />
+                <p className="mt-2 text-sm font-semibold text-foreground">No matching results</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Try another name, admission number, receipt, or page title.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {matches.map((result, index) => {
+                  const meta = RESULT_TYPE_META[result.type] ?? {
+                    icon: FileText,
+                    badgeClass: "bg-primary/10 text-primary",
+                    groupLabel: "Results",
+                  };
+                  const TypeIcon = meta.icon;
+                  const showGroupHeader =
+                    kind === "All" && (index === 0 || matches[index - 1].type !== result.type);
+                  const isActiveRow = activeIndex === index;
+                  const isPinned = result.type === "Page" && safePreferences.pinned.includes(result.id.slice(5));
+
+                  return (
+                    <Fragment key={result.id}>
+                      {showGroupHeader && (
+                        <div className="px-2.5 pb-1 pt-2.5 first:pt-1">
+                          <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                            {result.type === "Page" && query.trim().length < 2
+                              ? "Pinned & Recent"
+                              : meta.groupLabel}
+                          </span>
+                        </div>
+                      )}
+                      <div
+                        id={`${listId}-${index}`}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        className={cn(
+                          "group flex items-center rounded-xl transition-colors",
+                          isActiveRow ? "bg-primary/[0.08] dark:bg-primary/15" : "hover:bg-muted/55",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary rounded-xl"
+                          onClick={() => openResult(result)}
+                        >
+                          <span className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-lg", meta.badgeClass)}>
+                            <TypeIcon className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-[13px] font-semibold text-foreground">
+                                {result.title}
+                              </span>
+                              {kind !== "All" && (
+                                <span className={cn("hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline", meta.badgeClass)}>
+                                  {result.type}
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
+                              {result.description}
+                            </span>
+                          </span>
+                          {isActiveRow ? (
+                            <span className="hidden shrink-0 items-center gap-1 rounded-md border border-primary/20 bg-card px-1.5 py-0.5 text-[10px] font-semibold text-primary sm:inline-flex">
+                              <CornerDownLeft className="size-3" /> Open
+                            </span>
+                          ) : (
+                            <ArrowRight className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                          )}
+                        </button>
+                        {result.type === "Page" && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="mr-1.5 size-8 shrink-0 rounded-lg"
+                            aria-pressed={isPinned}
+                            aria-label={`${isPinned ? "Unpin" : "Pin"} ${result.title}`}
+                            onClick={() => savePreference(result.id.slice(5), "pin")}
+                          >
+                            <Star
+                              className={cn(
+                                "size-3.5 transition-colors",
+                                isPinned ? "fill-primary text-primary" : "text-muted-foreground/70 hover:text-foreground",
+                              )}
+                            />
+                          </Button>
+                        )}
+                      </div>
+                    </Fragment>
                   );
                 })}
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          {/* Keyboard hints footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/25 px-4 py-2.5 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">↑</kbd>
-              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">↓</kbd>
-              navigate
-              <kbd className="ml-1.5 rounded border bg-muted px-1.5 py-0.5 font-mono">↵</kbd>
-              open
-              <kbd className="ml-1.5 rounded border bg-muted px-1.5 py-0.5 font-mono">esc</kbd>
-              close
+              <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">↑</kbd>
+              <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">↓</kbd>
+              <span>navigate</span>
+              <kbd className="ml-1.5 rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">↵</kbd>
+              <span>open</span>
+              <kbd className="ml-1.5 rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">esc</kbd>
+              <span>close</span>
             </span>
-            <span>Shortcut: <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> / <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono">Ctrl K</kbd></span>
+            <span className="hidden sm:inline">
+              Star pages to pin · <kbd className="rounded border border-border/80 bg-card px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+            </span>
           </div>
         </DialogContent>
       </Dialog>

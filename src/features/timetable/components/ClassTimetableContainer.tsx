@@ -16,6 +16,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 
 import { FormField } from "@/components/common/forms";
 
@@ -84,6 +86,8 @@ function getToday() {
 
 export function ClassTimetableContainer() {
   const [academicYearId, setAcademicYearId] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
 
@@ -103,6 +107,8 @@ export function ClassTimetableContainer() {
 
   function handleAcademicYearChange(value: string) {
     setAcademicYearId(value);
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     setData([]);
@@ -217,7 +223,7 @@ export function ClassTimetableContainer() {
           </div>
         </div>
 
-        <div className="grid gap-4 p-5 md:grid-cols-3">
+        <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
           <FormField label="Academic Year">
             <AcademicYearSelect
               value={academicYearId}
@@ -225,8 +231,41 @@ export function ClassTimetableContainer() {
             />
           </FormField>
 
+          <FormField label="Syllabus">
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              onChange={(value) => {
+                setSyllabusId(value);
+                setBranchId("");
+                setClassId("");
+                setSectionId("");
+                setData([]);
+              }}
+            />
+          </FormField>
+
+          <FormField label="Branch">
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              allowAll
+              onChange={(value) => {
+                setBranchId(value);
+                setClassId("");
+                setSectionId("");
+                setData([]);
+              }}
+            />
+          </FormField>
+
           <FormField label="Class">
-            <ClassSelect value={classId} onChange={handleClassChange} />
+            <ClassSelect
+              syllabusId={syllabusId}
+              branchId={branchId}
+              value={classId}
+              onChange={handleClassChange}
+            />
           </FormField>
 
           <FormField label="Section">

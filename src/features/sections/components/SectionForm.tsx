@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { refreshTable } from "@/lib/table-event";
 
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { ClassSelect } from "@/components/common/select/ClassSelect";
 import { FormField, SubmitButton } from "@/components/common/forms";
 
@@ -32,6 +34,8 @@ const defaultValues: SectionFormInput = {
 
 export function SectionForm({ mode, sectionId, initialClassId, onSuccess }: Props) {
   const [loading, setLoading] = useState(false);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
 
   const form = useForm<SectionFormInput>({
     resolver: zodResolver(sectionSchema),
@@ -151,12 +155,44 @@ export function SectionForm({ mode, sectionId, initialClassId, onSuccess }: Prop
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
+          <FormField label="Syllabus">
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              onChange={(value) => {
+                setSyllabusId(value);
+                setBranchId("");
+                form.setValue("classId", "", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+            />
+          </FormField>
+
+          <FormField label="Branch">
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              allowAll
+              onChange={(value) => {
+                setBranchId(value);
+                form.setValue("classId", "", {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+            />
+          </FormField>
+
           <FormField
             label="Class"
             required
             error={form.formState.errors.classId?.message}
           >
             <ClassSelect
+              syllabusId={syllabusId}
+              branchId={branchId}
               value={classId}
               onChange={(value) =>
                 form.setValue("classId", value, {

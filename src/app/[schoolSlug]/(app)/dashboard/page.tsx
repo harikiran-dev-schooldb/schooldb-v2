@@ -704,6 +704,96 @@ export default function DashboardPage() {
       </header>
 
       <PersonalWorkspaceShortcuts />
+      {!loading && !error && data.students === 0 && isAdministrator ? (
+        <section
+          aria-label="Workspace setup guide"
+          className="premium-card overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.04] via-card to-card p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                Workspace setup
+              </p>
+              <h2 className="mt-0.5 text-base font-bold tracking-tight text-foreground">
+                Finish setting up {school.name ?? "your school"}
+              </h2>
+            </div>
+            <span className="rounded-full border border-primary/20 bg-primary/[0.08] px-2.5 py-1 text-[11px] font-semibold text-primary">
+              {data.classes > 0 ? "1 of 4 complete" : "Get started"}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              href={`/${school.slug}/classes`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 transition-all hover:border-primary/35 hover:shadow-xs"
+            >
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  {data.classes > 0 ? (
+                    <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">1</span>
+                  )}
+                  Academic structure
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {data.classes > 0 ? `${data.classes} classes configured` : "Add syllabi, branches & classes"}
+                </p>
+              </div>
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+            </Link>
+            <Link
+              href={`/${school.slug}/students`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 transition-all hover:border-primary/35 hover:shadow-xs"
+            >
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">2</span>
+                  Enroll students
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  Add or import student roster
+                </p>
+              </div>
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+            </Link>
+            {canReadFees ? (
+              <Link
+                href={`/${school.slug}/fees/structures`}
+                className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 transition-all hover:border-primary/35 hover:shadow-xs"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">3</span>
+                    Configure fees
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    Create fee heads & installments
+                  </p>
+                </div>
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+              </Link>
+            ) : null}
+            {canReadAttendance ? (
+              <Link
+                href={`/${school.slug}/attendance`}
+                className="group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-3.5 py-3 transition-all hover:border-primary/35 hover:shadow-xs"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">4</span>
+                    Mark attendance
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    Open daily class register
+                  </p>
+                </div>
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+              </Link>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
       <ContactAccessWorkspace key={`contact-access:${dashboardCacheKey}`} />
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
@@ -843,6 +933,8 @@ export default function DashboardPage() {
                   slices={donutSlices}
                   href={`/${school.slug}/fees/outstanding${data.academicYear?.id ? `?academicYearId=${encodeURIComponent(data.academicYear.id)}` : ""}`}
                   ctaLabel="Collect"
+                  emptyActionLabel="Set up fee structures"
+                  emptyActionHref={`/${school.slug}/fees/structures`}
                 />
               ) : null}
 
@@ -960,6 +1052,8 @@ export default function DashboardPage() {
                         color: "#2345C8",
                         points: attendancePoints,
                         emptyText: "Mark at least 2 class sessions to unlock the attendance trend chart.",
+                        emptyActionLabel: "Open attendance register",
+                        emptyActionHref: `/${school.slug}/attendance`,
                       }]
                     : []),
                   ...(canReadFees
@@ -969,6 +1063,8 @@ export default function DashboardPage() {
                         color: "#059669",
                         points: paymentPoints,
                         emptyText: "Record at least 2 fee payments to unlock the receipts trend chart.",
+                        emptyActionLabel: "Collect fee payment",
+                        emptyActionHref: `/${school.slug}/fees/collection`,
                       }]
                     : []),
                 ]}

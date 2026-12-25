@@ -18,6 +18,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { ClearFiltersButton } from "@/components/common/crud";
 import { StudentFollowUpLink, useCanCreateStudentFollowUp } from "@/features/student-follow-ups/components/StudentFollowUpLink";
 
@@ -57,6 +59,8 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
   const canCreateFollowUp = useCanCreateStudentFollowUp("LOW_ATTENDANCE");
 
   const [academicYearId, setAcademicYearId] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -75,6 +79,8 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
 
   function clearFilters() {
     setAcademicYearId("");
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     setFromDate("");
@@ -158,7 +164,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
       Number(threshold) < 0 ||
       Number(threshold) > 100);
   const hasFilters = Boolean(
-    academicYearId || classId || sectionId || fromDate || toDate ||
+    academicYearId || syllabusId || branchId || classId || sectionId || fromDate || toDate ||
     threshold !== "75",
   );
 
@@ -205,13 +211,40 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
           ) : null}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AcademicYearSelect
             value={academicYearId}
             onChange={setAcademicYearId}
           />
 
-          <ClassSelect value={classId} onChange={changeClass} />
+          <SyllabusSelect
+            value={syllabusId}
+            allowAll
+            onChange={(value) => {
+              setSyllabusId(value);
+              setBranchId("");
+              setClassId("");
+              setSectionId("");
+            }}
+          />
+
+          <AcademicBranchSelect
+            syllabusId={syllabusId}
+            value={branchId}
+            allowAll
+            onChange={(value) => {
+              setBranchId(value);
+              setClassId("");
+              setSectionId("");
+            }}
+          />
+
+          <ClassSelect
+            syllabusId={syllabusId}
+            branchId={branchId}
+            value={classId}
+            onChange={changeClass}
+          />
 
           <SectionSelect
             classId={classId}

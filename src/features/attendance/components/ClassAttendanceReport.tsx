@@ -23,6 +23,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 
 type Props = {
   schoolSlug: string;
@@ -59,6 +61,8 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
   const router = useRouter();
 
   const [academicYearId, setAcademicYearId] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -74,6 +78,8 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
 
   const hasFilters =
     Boolean(academicYearId) ||
+    Boolean(syllabusId) ||
+    Boolean(branchId) ||
     Boolean(classId) ||
     Boolean(sectionId) ||
     Boolean(fromDate) ||
@@ -81,6 +87,8 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
 
   function changeAcademicYear(value: string) {
     setAcademicYearId(value);
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     setData(null);
@@ -94,6 +102,8 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
 
   function clearFilters() {
     setAcademicYearId("");
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     setFromDate("");
@@ -263,7 +273,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
           )}
         </div>
 
-        <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
           {/* Academic Year */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -276,13 +286,56 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
             />
           </div>
 
+          {/* Syllabus */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Syllabus
+            </label>
+
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              onChange={(value) => {
+                setSyllabusId(value);
+                setBranchId("");
+                setClassId("");
+                setSectionId("");
+                setData(null);
+              }}
+            />
+          </div>
+
+          {/* Branch */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Branch
+            </label>
+
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              allowAll
+              onChange={(value) => {
+                setBranchId(value);
+                setClassId("");
+                setSectionId("");
+                setData(null);
+              }}
+            />
+          </div>
+
           {/* Class */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Class
             </label>
 
-            <ClassSelect value={classId} onChange={changeClass} />
+            <ClassSelect
+              syllabusId={syllabusId}
+              branchId={branchId}
+              value={classId}
+              onChange={changeClass}
+            />
           </div>
 
           {/* Section */}

@@ -6,6 +6,8 @@ import { IdCard, ImageUp, LayoutPanelLeft, Loader2, Save, Search, Trash2, Users 
 import { toast } from "sonner";
 
 import { AcademicYearSelect, ClassSelect, SectionSelect } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { SearchableStudentSelect } from "@/components/common/select/SearchableStudentSelect";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,8 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<"CLASS" | "STUDENT">(initialStudentId ? "STUDENT" : "CLASS");
   const [academicYearId, setAcademicYearId] = useState(initialAcademicYearId);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState(initialClassId);
   const [sectionId, setSectionId] = useState(initialSectionId);
   const [studentId, setStudentId] = useState(initialStudentId);
@@ -221,12 +225,12 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
         <Button type="button" variant={mode === "CLASS" ? "default" : "outline"} onClick={() => { setMode("CLASS"); setStudentId(""); }}>
           <Users className="size-4" /> Class-wise
         </Button>
-        <Button type="button" variant={mode === "STUDENT" ? "default" : "outline"} onClick={() => { setMode("STUDENT"); setClassId(""); setSectionId(""); }}>
+        <Button type="button" variant={mode === "STUDENT" ? "default" : "outline"} onClick={() => { setMode("STUDENT"); setSyllabusId(""); setBranchId(""); setClassId(""); setSectionId(""); }}>
           <IdCard className="size-4" /> Individual student
         </Button>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-4">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-2">
           <Label>Academic year</Label>
           <AcademicYearSelect value={academicYearId} onChange={(value) => { setAcademicYearId(value); setStudentId(""); }} />
@@ -234,8 +238,16 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
         {mode === "CLASS" ? (
           <>
             <div className="space-y-2">
+              <Label>Syllabus</Label>
+              <SyllabusSelect value={syllabusId} allowAll onChange={(value) => { setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); }} />
+            </div>
+            <div className="space-y-2">
+              <Label>Branch</Label>
+              <AcademicBranchSelect syllabusId={syllabusId} value={branchId} allowAll onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); }} />
+            </div>
+            <div className="space-y-2">
               <Label>Class</Label>
-              <ClassSelect value={classId} onChange={(value) => { setClassId(value); setSectionId(""); }} />
+              <ClassSelect syllabusId={syllabusId} branchId={branchId} value={classId} onChange={(value) => { setClassId(value); setSectionId(""); }} />
             </div>
             <div className="space-y-2">
               <Label>Section</Label>

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import {
   Select,
   SelectContent,
@@ -50,6 +52,9 @@ export function OutstandingFeesSearch({
   onSectionChange,
   onSearch,
 }: Props) {
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
+
   return (
     <Card className="w-full overflow-hidden rounded-2xl border-border/60 bg-card shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
       <CardContent className="p-0">
@@ -74,11 +79,15 @@ export function OutstandingFeesSearch({
 
         {/* Search */}
         <div className="p-5 sm:p-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <FilterField label="Academic year">
               <AcademicYearSelect
                 value={academicYearId}
-                onChange={onAcademicYearChange}
+                onChange={(next) => {
+                  setSyllabusId("");
+                  setBranchId("");
+                  onAcademicYearChange(next);
+                }}
                 disabled={loading}
               />
             </FilterField>
@@ -105,8 +114,40 @@ export function OutstandingFeesSearch({
               </Select>
             </FilterField>
 
+            <FilterField label="Syllabus">
+              <SyllabusSelect
+                value={syllabusId}
+                allowAll
+                disabled={loading}
+                onChange={(next) => {
+                  setSyllabusId(next);
+                  setBranchId("");
+                  onClassChange("");
+                  onSectionChange("");
+                }}
+                triggerClassName="h-11 rounded-xl"
+              />
+            </FilterField>
+
+            <FilterField label="Branch">
+              <AcademicBranchSelect
+                syllabusId={syllabusId}
+                value={branchId}
+                allowAll
+                disabled={loading}
+                onChange={(next) => {
+                  setBranchId(next);
+                  onClassChange("");
+                  onSectionChange("");
+                }}
+                triggerClassName="h-11 rounded-xl"
+              />
+            </FilterField>
+
             <FilterField label="Class">
               <ClassSelect
+                syllabusId={syllabusId}
+                branchId={branchId}
                 value={classId}
                 onChange={onClassChange}
                 allowAll

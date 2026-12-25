@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Search } from "lucide-react";
 
 import { ClassSelect, SectionSelect } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,6 +37,8 @@ export function CertificateRegisterFilters({
   const [query, setQuery] = useState(initialQuery);
   const [type, setType] = useState(initialType);
   const [status, setStatus] = useState(initialStatus);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState(initialClassId);
   const [sectionId, setSectionId] = useState(initialSectionId);
 
@@ -53,6 +57,8 @@ export function CertificateRegisterFilters({
     setQuery("");
     setType("");
     setStatus("");
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     router.push(pathname);
@@ -61,7 +67,7 @@ export function CertificateRegisterFilters({
   return (
     <form
       onSubmit={applyFilters}
-      className="mt-7 grid gap-3 rounded-2xl border bg-card p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_170px_170px_180px_180px_auto]"
+      className="mt-7 grid gap-3 rounded-2xl border bg-card p-4 shadow-sm md:grid-cols-2 lg:grid-cols-4"
     >
       <div className="relative">
         <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
@@ -73,7 +79,30 @@ export function CertificateRegisterFilters({
         />
       </div>
 
+      <SyllabusSelect
+        value={syllabusId}
+        allowAll
+        onChange={(value) => {
+          setSyllabusId(value);
+          setBranchId("");
+          setClassId("");
+          setSectionId("");
+        }}
+      />
+      <AcademicBranchSelect
+        syllabusId={syllabusId}
+        value={branchId}
+        allowAll
+        onChange={(value) => {
+          setBranchId(value);
+          setClassId("");
+          setSectionId("");
+        }}
+      />
+
       <ClassSelect
+        syllabusId={syllabusId}
+        branchId={branchId}
         value={classId}
         onChange={(value) => {
           setClassId(value);

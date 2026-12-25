@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelect";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { ClassSelect } from "@/components/common/select/ClassSelect";
 import { SectionSelect } from "@/components/common/select/SectionSelect";
 import { StrategicWorkflowUpdateForm } from "@/features/strategic-workflows/StrategicWorkflowUpdateForm";
@@ -33,6 +35,8 @@ const REPORT_CHOICES = {
 
 export function ReportStudio({ schoolSlug, initial, initialKind = "attendance", initialView = "create", standardReports, history }: { schoolSlug: string; initial: Scope; initialKind?: StudioKind; initialView?: string; standardReports?: ReactNode; history?: ReactNode }) {
   const [view, setView] = useState<StudioView>(["create", "saved", "reviews", "standard", "history"].includes(initialView) ? initialView as StudioView : "create");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [config, setConfig] = useState<StudioConfig>({ ...initial, kind: initialKind, columns: defaultStudioColumns(initialKind), groupBy: "", sortBy: "", threshold: 75, term: "", descending: false });
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [workspaceError, setWorkspaceError] = useState("");
@@ -178,9 +182,13 @@ export function ReportStudio({ schoolSlug, initial, initialKind = "attendance", 
                 <div className="flex items-center justify-between border-b px-4 py-4"><div><h3 className="text-sm font-semibold">Report scope</h3><p className="mt-1 text-xs text-muted-foreground">Choose what to include.</p></div><SlidersHorizontal className="size-4 text-muted-foreground" /></div>
                 <fieldset disabled={busy} className="min-w-0 space-y-4 p-4">
                   <legend className="sr-only">Report configuration</legend>
-                  <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">Academic year<AcademicYearSelect value={config.academicYearId} onChange={academicYearId => update({ academicYearId, classId: "", sectionId: "" })} /></label>
+                  <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">Academic year<AcademicYearSelect value={config.academicYearId} onChange={academicYearId => { setSyllabusId(""); setBranchId(""); update({ academicYearId, classId: "", sectionId: "" }); }} /></label>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Class<ClassSelect value={config.classId} allowAll onChange={classId => update({ classId, sectionId: "" })} /></label>
+                    <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Syllabus<SyllabusSelect value={syllabusId} allowAll onChange={value => { setSyllabusId(value); setBranchId(""); update({ classId: "", sectionId: "" }); }} /></label>
+                    <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Branch<AcademicBranchSelect syllabusId={syllabusId} value={branchId} allowAll onChange={value => { setBranchId(value); update({ classId: "", sectionId: "" }); }} /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Class<ClassSelect syllabusId={syllabusId} branchId={branchId} value={config.classId} allowAll onChange={classId => update({ classId, sectionId: "" })} /></label>
                     <label className="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">Section{config.kind === "admissions" ? <span className="flex h-10 items-center rounded-xl border bg-muted/30 px-3 text-xs">All enquiries</span> : <SectionSelect classId={config.classId} value={config.sectionId} allowAll onChange={sectionId => update({ sectionId })} />}</label>
                   </div>
                   <div className="space-y-2"><span className="text-xs font-medium text-muted-foreground">Reporting period</span><div className="grid grid-cols-2 gap-3"><label className="grid min-w-0 gap-1.5 text-[11px] text-muted-foreground">From<Input className="min-w-0 px-2 text-xs" type="date" value={config.from} onChange={e => update({ from: e.target.value })} /></label><label className="grid min-w-0 gap-1.5 text-[11px] text-muted-foreground">To<Input className="min-w-0 px-2 text-xs" type="date" value={config.to} onChange={e => update({ to: e.target.value })} /></label></div>{invalidDateRange && <p className="text-[11px] text-destructive">From date must be on or before To date.</p>}</div>

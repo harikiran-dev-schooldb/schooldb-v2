@@ -23,6 +23,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -44,6 +46,8 @@ export function AttendanceHistory({ schoolSlug }: Props) {
   const router = useRouter();
 
   const [academicYearId, setAcademicYearId] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [date, setDate] = useState("");
@@ -73,6 +77,8 @@ export function AttendanceHistory({ schoolSlug }: Props) {
 
   function clearFilters() {
     setAcademicYearId("");
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setSectionId("");
     setDate("");
@@ -168,6 +174,8 @@ export function AttendanceHistory({ schoolSlug }: Props) {
 
   const hasFilters =
     Boolean(academicYearId) ||
+    Boolean(syllabusId) ||
+    Boolean(branchId) ||
     Boolean(classId) ||
     Boolean(sectionId) ||
     Boolean(date) ||
@@ -263,7 +271,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
             )}
           </div>
 
-          <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <AcademicYearSelect
               value={academicYearId}
               onChange={(value) => {
@@ -272,7 +280,36 @@ export function AttendanceHistory({ schoolSlug }: Props) {
               }}
             />
 
-            <ClassSelect value={classId} onChange={changeClass} />
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              onChange={(value) => {
+                setSyllabusId(value);
+                setBranchId("");
+                setClassId("");
+                setSectionId("");
+                setPage(1);
+              }}
+            />
+
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              allowAll
+              onChange={(value) => {
+                setBranchId(value);
+                setClassId("");
+                setSectionId("");
+                setPage(1);
+              }}
+            />
+
+            <ClassSelect
+              syllabusId={syllabusId}
+              branchId={branchId}
+              value={classId}
+              onChange={changeClass}
+            />
 
             <SectionSelect
               classId={classId}

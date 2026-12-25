@@ -77,9 +77,13 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl print:hidden xl:hidden"
+      className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md print:hidden xl:hidden"
     >
-      <div className="grid min-h-[3.75rem] grid-flow-col auto-cols-fr items-stretch gap-1 rounded-[1.35rem] border border-border bg-card/96 p-1.5 shadow-[0_14px_38px_-10px_rgba(11,18,32,0.26),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl dark:border-border dark:shadow-[0_20px_50px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="relative grid min-h-[3.75rem] grid-flow-col auto-cols-fr items-stretch gap-1 overflow-hidden rounded-full border border-border/80 bg-card/88 p-1.5 shadow-[0_14px_38px_-10px_rgba(11,18,32,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl dark:border-border/75 dark:bg-card/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/45 to-transparent"
+        />
         {items.map((item) => {
           const active = isActive(pathname, school.slug, item.href);
           const Icon = item.icon;
@@ -89,12 +93,20 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
               href={`/${school.slug}/${item.href}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1rem] px-1 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors",
+                "relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5 text-[10.5px] font-semibold transition-all duration-150",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                active && "bg-primary text-primary-foreground shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
+                active
+                  ? "bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_22%,transparent)] dark:bg-primary/25 dark:text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
-              <Icon className="size-[19px]" aria-hidden="true" />
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 h-0.5 w-5 rounded-full bg-primary dark:bg-primary-foreground"
+                />
+              )}
+              <Icon className="size-[18px]" strokeWidth={active ? 2.25 : 1.9} aria-hidden="true" />
               <span className="max-w-full truncate">{item.label}</span>
             </Link>
           );
@@ -102,10 +114,10 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
         <button
           type="button"
           onClick={onMore}
-          className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-1 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5 text-[10.5px] font-semibold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label="Open all workspace navigation"
         >
-          <Grid3X3 className="size-[19px]" aria-hidden="true" />
+          <Grid3X3 className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
           <span>More</span>
         </button>
       </div>

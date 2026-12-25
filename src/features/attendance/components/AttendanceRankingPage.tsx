@@ -23,6 +23,8 @@ import {
   ClassSelect,
   SectionSelect,
 } from "@/components/common/select";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,6 +66,8 @@ const countPresets = [5, 10, 20];
 
 export function AttendanceRankingPage({ schoolSlug }: Props) {
   const [academicYearId, setAcademicYearId] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [scope, setScope] = useState<RankingScope>("CLASS");
@@ -160,9 +164,11 @@ export function AttendanceRankingPage({ schoolSlug }: Props) {
             <ScopeButton active={scope === "SECTION"} onClick={() => setScope("SECTION")}>Class & section-wise</ScopeButton>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Filter label="Academic year"><AcademicYearSelect value={academicYearId} onChange={(value) => { setAcademicYearId(value); setData(null); }} /></Filter>
-            <Filter label="Class"><ClassSelect value={classId} onChange={(value) => { setClassId(value); setSectionId(""); setData(null); }} /></Filter>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Filter label="Academic year"><AcademicYearSelect value={academicYearId} onChange={(value) => { setAcademicYearId(value); setSyllabusId(""); setBranchId(""); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
+            <Filter label="Syllabus"><SyllabusSelect value={syllabusId} allowAll onChange={(value) => { setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
+            <Filter label="Branch"><AcademicBranchSelect syllabusId={syllabusId} value={branchId} allowAll onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); setData(null); }} /></Filter>
+            <Filter label="Class"><ClassSelect syllabusId={syllabusId} branchId={branchId} value={classId} onChange={(value) => { setClassId(value); setSectionId(""); setData(null); }} /></Filter>
             <Filter label="Section" muted={scope === "CLASS"}><SectionSelect classId={classId} value={sectionId} allowAll={false} disabled={scope === "CLASS" || !classId} placeholder={scope === "CLASS" ? "All sections" : "Select section"} onChange={(value) => { setSectionId(value); setData(null); }} /></Filter>
             <Filter label="Top ranks"><div className="flex gap-2"><div className="flex flex-1 rounded-xl border border-border bg-muted/30 p-1">{countPresets.map((count) => <button key={count} type="button" onClick={() => setTopCount(count)} className={cn("flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition", topCount === count ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>{count}</button>)}</div><Input aria-label="Custom top rank count" title="Custom top rank count" type="number" min={1} max={100} value={topCount} onChange={(event) => setTopCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="w-20 text-center font-semibold" /></div></Filter>
           </div>

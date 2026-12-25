@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Filter, RotateCcw } from "lucide-react";
 
 import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelect";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { ClassSelect } from "@/components/common/select/ClassSelect";
 import { SectionSelect } from "@/components/common/select/SectionSelect";
 import { Button } from "@/components/ui/button";
@@ -23,9 +25,16 @@ type Props = {
   };
 };
 
-export function ReportsFilters({ schoolSlug, routePath = "reports", initial, view }: Props) {
+export function ReportsFilters({
+  schoolSlug,
+  routePath = "reports",
+  initial,
+  view,
+}: Props) {
   const router = useRouter();
   const [academicYearId, setAcademicYearId] = useState(initial.academicYearId);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState(initial.classId);
   const [sectionId, setSectionId] = useState(initial.sectionId);
   const [from, setFrom] = useState(initial.from);
@@ -46,6 +55,8 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
   }
 
   function resetFilters() {
+    setSyllabusId("");
+    setBranchId("");
     router.push(`/${schoolSlug}/${routePath}${view ? `?view=${view}` : ""}`);
   }
 
@@ -67,13 +78,15 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <label className="space-y-1.5 text-sm font-medium xl:col-span-1">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="space-y-1.5 text-sm font-medium">
           Academic year
           <AcademicYearSelect
             value={academicYearId}
             onChange={(value) => {
               setAcademicYearId(value);
+              setSyllabusId("");
+              setBranchId("");
               setClassId("");
               setSectionId("");
 
@@ -83,9 +96,37 @@ export function ReportsFilters({ schoolSlug, routePath = "reports", initial, vie
             }}
           />
         </label>
-        <label className="space-y-1.5 text-sm font-medium xl:col-span-1">
+        <label className="space-y-1.5 text-sm font-medium">
+          Syllabus
+          <SyllabusSelect
+            value={syllabusId}
+            allowAll
+            onChange={(value) => {
+              setSyllabusId(value);
+              setBranchId("");
+              setClassId("");
+              setSectionId("");
+            }}
+          />
+        </label>
+        <label className="space-y-1.5 text-sm font-medium">
+          Branch
+          <AcademicBranchSelect
+            syllabusId={syllabusId}
+            value={branchId}
+            allowAll
+            onChange={(value) => {
+              setBranchId(value);
+              setClassId("");
+              setSectionId("");
+            }}
+          />
+        </label>
+        <label className="space-y-1.5 text-sm font-medium">
           Class
           <ClassSelect
+            syllabusId={syllabusId}
+            branchId={branchId}
             value={classId}
             allowAll
             placeholder="All Classes"
