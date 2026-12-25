@@ -1,9 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ChevronRight, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Building2,
+  ChevronRight,
+  GraduationCap,
+  LoaderCircle,
+  Mail,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { AuthOrbitHero } from "./AuthOrbitHero";
 import { GoogleSignInIcon } from "./GoogleSignInIcon";
 import { useUser } from "@clerk/nextjs";
@@ -11,13 +23,95 @@ import { AndroidGoogleComplete } from "./GoogleLoginComplete";
 
 type Workspace = { id: string; name: string; detail: string; role: string; schoolSlug: string; schoolName: string };
 
+type SchoolGroup = {
+  schoolSlug: string;
+  schoolName: string;
+  accounts: Workspace[];
+};
+
+const SCHOOL_ACCENTS = [
+  "bg-indigo-500/12 text-indigo-700 ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+  "bg-emerald-500/12 text-emerald-700 ring-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/25",
+  "bg-sky-500/12 text-sky-700 ring-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25",
+  "bg-violet-500/12 text-violet-700 ring-violet-500/20 dark:bg-violet-400/15 dark:text-violet-300 dark:ring-violet-400/25",
+  "bg-amber-500/12 text-amber-700 ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25",
+];
+
+function getSchoolInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "SC";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function getSchoolAccent(slug: string): string {
+  let hash = 0;
+  for (let i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
+  return SCHOOL_ACCENTS[hash % SCHOOL_ACCENTS.length];
+}
+
+function formatRoleLabel(role: string): string {
+  return role
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function getRoleMeta(role: string) {
+  const upper = role.toUpperCase();
+  if (upper.includes("SUPER_ADMIN") || upper.includes("ADMIN")) {
+    return {
+      icon: ShieldCheck,
+      badge: "bg-indigo-500/10 text-indigo-700 border-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:border-indigo-400/25",
+      iconWrap: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300",
+    };
+  }
+  if (upper === "TEACHER" || upper === "STAFF") {
+    return {
+      icon: BookOpen,
+      badge: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/25",
+      iconWrap: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+    };
+  }
+  if (upper === "STUDENT") {
+    return {
+      icon: GraduationCap,
+      badge: "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/25",
+      iconWrap: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+    };
+  }
+  if (upper === "PARENT") {
+    return {
+      icon: Users,
+      badge: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/25",
+      iconWrap: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
+    };
+  }
+  return {
+    icon: UserCheck,
+    badge: "bg-muted text-muted-foreground border-border",
+    iconWrap: "bg-primary/10 text-primary",
+  };
+}
+
+function getDistinctDetail(role: string, detail: string): string | null {
+  const cleaned = detail.trim();
+  if (!cleaned) return null;
+  const normalizedRole = role.replaceAll("_", " ").trim().toLowerCase();
+  if (cleaned.toLowerCase() === normalizedRole) return null;
+  return cleaned;
+}
+
 export function UniversalGoogleLogin({ status }: { status: string }) {
   const { isSignedIn, user } = useUser();
   const [accounts, setAccounts] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(status === "choose");
   const [busy, setBusy] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState("");
   const submitting = useRef(false);
+
   useEffect(() => {
     if (status !== "choose") return;
     const controller = new AbortController();
@@ -40,10 +134,45 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
     return () => controller.abort();
   }, [status]);
 
+  const schoolGroups = useMemo<SchoolGroup[]>(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? accounts.filter(
+          (a) =>
+            a.schoolName.toLowerCase().includes(q) ||
+            a.schoolSlug.toLowerCase().includes(q) ||
+            a.name.toLowerCase().includes(q) ||
+            a.role.replaceAll("_", " ").toLowerCase().includes(q) ||
+            a.detail.toLowerCase().includes(q),
+        )
+      : accounts;
+
+    const map = new Map<string, SchoolGroup>();
+    for (const account of filtered) {
+      const existing = map.get(account.schoolSlug);
+      if (existing) {
+        existing.accounts.push(account);
+      } else {
+        map.set(account.schoolSlug, {
+          schoolSlug: account.schoolSlug,
+          schoolName: account.schoolName,
+          accounts: [account],
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [accounts, searchQuery]);
+
+  const totalSchoolCount = useMemo(
+    () => new Set(accounts.map((a) => a.schoolSlug)).size,
+    [accounts],
+  );
+
   async function select(account: Workspace) {
     if (submitting.current) return;
     submitting.current = true;
     setBusy(true);
+    setSelectedKey(`${account.schoolSlug}:${account.id}`);
     try {
       const response = await fetch("/api/v1/public/auth/google/redeem", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -61,6 +190,8 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
     } catch {
       setError("Could not open this workspace. Start sign-in again.");
       setBusy(false);
+      setSelectedKey(null);
+      submitting.current = false;
     }
   }
 
@@ -85,41 +216,181 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
           <ShieldCheck className="size-4 text-primary" aria-hidden="true" /> Secure workspace
         </span>
       </header>
-      <div className="relative z-10 mx-auto grid min-h-[calc(100dvh-110px)] w-full min-w-0 max-w-[1680px] items-center gap-8 py-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,0.8fr)] xl:gap-10 xl:py-4">
+      <div className="relative z-10 mx-auto grid min-h-[calc(100dvh-110px)] w-full min-w-0 max-w-[1680px] items-center gap-8 py-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(460px,0.8fr)] xl:gap-10 xl:py-4">
         <AuthOrbitHero />
-        <section aria-labelledby="universal-login-heading" className="mx-auto w-full min-w-0 max-w-[530px] xl:ml-auto xl:mr-0">
+        <section aria-labelledby="universal-login-heading" className="mx-auto w-full min-w-0 max-w-[540px] xl:ml-auto xl:mr-0">
           <div className="schooldb-auth-card relative overflow-hidden rounded-[30px] border border-border bg-card p-5 text-card-foreground shadow-xl shadow-primary/10 sm:rounded-[36px] sm:p-8 xl:p-9">
             <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/70 to-transparent" aria-hidden="true" />
             <div className="pointer-events-none absolute -right-20 -top-20 size-52 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
             <div className="relative">
-              <div className="flex items-center gap-3">
-                <Image src="/schooldb-app-logo.png" alt="" width={44} height={44} className="size-11 rounded-2xl object-cover" />
-                <div><p className="text-sm font-extrabold">SchoolDB</p><p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">School management platform</p></div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Image src="/schooldb-app-logo.png" alt="" width={44} height={44} className="size-11 rounded-2xl object-cover" />
+                  <div>
+                    <p className="text-sm font-extrabold">SchoolDB</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">School management platform</p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                  <ShieldCheck className="size-3.5" aria-hidden="true" /> Verified
+                </span>
               </div>
-              <p className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary"><ShieldCheck className="size-3.5" aria-hidden="true" /> Secure sign-in</p>
-              <h1 id="universal-login-heading" className="mt-4 text-3xl font-black tracking-[-0.05em] sm:text-[2.45rem]">{status === "choose" ? "Choose your workspace" : "Welcome to SchoolDB"}</h1>
-              <p className="mt-2.5 text-sm leading-6 text-muted-foreground">{status === "choose" ? "Your Google identity is verified. Choose an authorized school and profile." : "Sign in with your registered Google email. No school code required."}</p>
-              <div className="mt-6 space-y-3" aria-busy={loading || busy}>
+
+              <h1 id="universal-login-heading" className="mt-5 text-3xl font-black tracking-[-0.04em] sm:text-[2.25rem]">
+                {status === "choose" ? "Choose your workspace" : "Welcome to SchoolDB"}
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {status === "choose"
+                  ? "Your Google identity is verified. Select a school and profile to continue."
+                  : "Sign in with your registered Google email. No school code required."}
+              </p>
+
+              {status === "choose" && !loading && !error && accounts.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-semibold text-muted-foreground">
+                    <Building2 className="size-3.5 text-primary" aria-hidden="true" />
+                    {totalSchoolCount} {totalSchoolCount === 1 ? "school" : "schools"} · {accounts.length} {accounts.length === 1 ? "profile" : "profiles"}
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-5 space-y-3" aria-busy={loading || busy}>
                 {status === "denied" && <p role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">No eligible workspace was found. Check your registered email or use school-specific login.</p>}
                 {(status === "cancelled" || status === "error") && <p role="alert" className="rounded-2xl bg-muted p-3 text-sm text-muted-foreground">Google sign-in could not be completed. Try again.</p>}
                 {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-                {loading && <p role="status" className="flex items-center gap-2 rounded-2xl bg-muted p-4 text-sm"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Finding your workspaces…</p>}
-                {!error && accounts.map(account => (
-                  <button type="button" key={account.schoolSlug + ":" + account.id} disabled={busy} onClick={() => void select(account)}
-                    className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-2xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5" aria-hidden="true" /></span>
-                    <span className="min-w-0 flex-1 break-words"><span className="block text-xs font-bold uppercase text-primary">{account.schoolName}</span><span className="mt-1 block font-semibold">{account.name}</span><span className="block text-xs text-muted-foreground">{account.role.replaceAll("_", " ")} · {account.detail}</span></span>
-                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                ))}
+                {loading && (
+                  <div role="status" className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm font-medium text-muted-foreground">
+                    <LoaderCircle className="size-4 text-primary motion-safe:animate-spin" aria-hidden="true" />
+                    Finding your workspaces…
+                  </div>
+                )}
+
+                {!error && accounts.length >= 4 && (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter by school, name, or role…"
+                      aria-label="Filter workspaces"
+                      className="h-10 w-full rounded-xl border border-border bg-background pl-10 pr-3.5 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                    />
+                  </div>
+                )}
+
+                {!error && schoolGroups.length > 0 && (
+                  <div className="max-h-[390px] space-y-3 overflow-y-auto pr-0.5">
+                    {schoolGroups.map((group) => {
+                      const accent = getSchoolAccent(group.schoolSlug);
+                      const initials = getSchoolInitials(group.schoolName);
+
+                      return (
+                        <div
+                          key={group.schoolSlug}
+                          className="overflow-hidden rounded-2xl border border-border/90 bg-background/90 shadow-xs transition-shadow hover:shadow-sm"
+                        >
+                          <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-muted/25 px-4 py-2.5">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight ring-1 ring-inset ${accent}`}
+                                aria-hidden="true"
+                              >
+                                {initials}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-extrabold uppercase tracking-wide text-foreground">
+                                  {group.schoolName}
+                                </p>
+                                <p className="truncate text-[11px] text-muted-foreground">
+                                  /{group.schoolSlug}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground ring-1 ring-border/70">
+                              {group.accounts.length} {group.accounts.length === 1 ? "profile" : "profiles"}
+                            </span>
+                          </div>
+
+                          <div className="divide-y divide-border/60">
+                            {group.accounts.map((account) => {
+                              const rowKey = `${account.schoolSlug}:${account.id}`;
+                              const isOpening = selectedKey === rowKey;
+                              const roleMeta = getRoleMeta(account.role);
+                              const RoleIcon = roleMeta.icon;
+                              const extraDetail = getDistinctDetail(account.role, account.detail);
+
+                              return (
+                                <button
+                                  type="button"
+                                  key={rowKey}
+                                  disabled={busy}
+                                  onClick={() => void select(account)}
+                                  className={`group flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed ${
+                                    isOpening
+                                      ? "bg-primary/8"
+                                      : "hover:bg-primary/[0.04] disabled:opacity-55"
+                                  }`}
+                                >
+                                  <span
+                                    className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${roleMeta.iconWrap}`}
+                                    aria-hidden="true"
+                                  >
+                                    <RoleIcon className="size-4" />
+                                  </span>
+
+                                  <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap items-center gap-2">
+                                      <span className="truncate text-sm font-bold text-foreground">
+                                        {account.name}
+                                      </span>
+                                      <span
+                                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${roleMeta.badge}`}
+                                      >
+                                        {formatRoleLabel(account.role)}
+                                      </span>
+                                    </span>
+                                    {extraDetail && (
+                                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                                        {extraDetail}
+                                      </span>
+                                    )}
+                                  </span>
+
+                                  {isOpening ? (
+                                    <LoaderCircle className="size-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!error && accounts.length > 0 && schoolGroups.length === 0 && (
+                  <p className="rounded-2xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+                    No matching schools or profiles for &ldquo;{searchQuery}&rdquo;.
+                  </p>
+                )}
+
                 {status !== "choose" || error ? isSignedIn
                   ? <Link href={activePath} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Open workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>
                   : <button type="button" onClick={() => window.location.assign("/api/v1/public/auth/google/start")} className="schooldb-primary-action flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-ring">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white! " aria-hidden="true"><GoogleSignInIcon /></span> Continue with Google <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </button> : null}
-                <Link href="/choose-school" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-center text-sm font-bold transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring"><Mail className="size-4 shrink-0 text-primary" aria-hidden="true" /> School-specific login · Email / WhatsApp OTP</Link>
+
+                <Link href="/choose-school" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring">
+                  <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" /> School-specific login · Email / WhatsApp OTP
+                </Link>
               </div>
-              <p className="mt-6 flex items-start gap-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /> Only active, eligible school memberships are available. School privacy settings still apply.</p>
+              <p className="mt-5 flex items-start gap-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /> Only active, eligible school memberships are available. School privacy settings still apply.
+              </p>
             </div>
           </div>
           <nav aria-label="Privacy and security" className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-muted-foreground">
