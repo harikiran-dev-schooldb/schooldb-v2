@@ -49,10 +49,17 @@ export async function POST(request: Request, { params }: Context) {
         create: { clerkUserId, email: primaryEmail, firstName: clerkUser.firstName, lastName: clerkUser.lastName },
         update: { email: primaryEmail, firstName: clerkUser.firstName, lastName: clerkUser.lastName },
       });
+      const existingMembership = await tx.membership.findUnique({
+        where: { userId_schoolId: { userId: user.id, schoolId: invitation.schoolId } },
+        select: { role: true },
+      });
+      if (existingMembership && existingMembership.role !== "PARENT") {
+        throw new ApiError(409, "This account already has a non-parent role in this school and cannot be converted via parent registration.");
+      }
       await tx.membership.upsert({
         where: { userId_schoolId: { userId: user.id, schoolId: invitation.schoolId } },
         create: { userId: user.id, schoolId: invitation.schoolId, role: "PARENT", isActive: false },
-        update: { role: "PARENT" },
+        update: {},
       });
       const claimed = await tx.parentRegistrationInvitation.updateMany({
         where: { id: invitation.id, schoolId: invitation.schoolId, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },

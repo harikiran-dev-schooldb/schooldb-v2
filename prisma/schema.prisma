@@ -30,6 +30,7 @@ model AcademicYear {
   exams                           Exam[]
   feePlans                        FeePlan[]
   homeworks                       Homework[]
+  lmsCourses                      LmsCourse[]
   enrollments                     StudentEnrollment[]
   allocations                     TeacherAllocation[]
   classTeacherAssignments         ClassTeacherAssignment[]
@@ -112,6 +113,15 @@ model School {
   feePayments                   FeePayment[]
   feePlans                      FeePlan[]
   homeworks                     Homework[]
+  lmsCourses                    LmsCourse[]
+  lmsModules                    LmsModule[]
+  lmsLessons                    LmsLesson[]
+  lmsLessonProgress             LmsLessonProgress[]
+  lmsAssignments                LmsAssignment[]
+  lmsAssignmentSubmissions      LmsAssignmentSubmission[]
+  lmsQuizzes                    LmsQuiz[]
+  lmsQuizQuestions              LmsQuizQuestion[]
+  lmsQuizAttempts               LmsQuizAttempt[]
   leaveRequests                 LeaveRequest[]
   libraryBooks                  LibraryBook[]
   libraryCopies                 LibraryBookCopy[]
@@ -740,6 +750,9 @@ model Student {
   complianceConsents            StudentComplianceConsent[]
   apaarWorkflow                 StudentApaarWorkflow?
   alumniProfile                 AlumniProfile?
+  lmsLessonProgress             LmsLessonProgress[]
+  lmsAssignmentSubmissions      LmsAssignmentSubmission[]
+  lmsQuizAttempts               LmsQuizAttempt[]
 
   @@unique([schoolId, admissionNo])
   @@unique([schoolId, id])
@@ -1426,6 +1439,7 @@ model Class {
   examSchedules           ExamSchedule[]
   feePlans                FeePlanClass[]
   homeworks               Homework[]
+  lmsCourses              LmsCourse[]
   sections                Section[]
   enrollments             StudentEnrollment[]
   allocations             TeacherAllocation[]
@@ -1483,6 +1497,7 @@ model Section {
   attendanceSessions      AttendanceSession[]
   examSchedules           ExamSchedule[]
   homeworks               Homework[]
+  lmsCourses              LmsCourse[]
   class                   Class                    @relation(fields: [classId], references: [id], onDelete: Cascade)
   enrollments             StudentEnrollment[]
   allocations             TeacherAllocation[]
@@ -1990,6 +2005,7 @@ model Subject {
   classSubjects      ClassSubject[]
   examSchedules      ExamSchedule[]
   homeworks          Homework[]
+  lmsCourses         LmsCourse[]
   school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   allocations        TeacherAllocation[]
 
@@ -2032,6 +2048,7 @@ model Teacher {
   updatedAt               DateTime                 @updatedAt
   attendanceSessions      AttendanceSession[]
   homeworks               Homework[]
+  lmsCourses              LmsCourse[]
   libraryLoans            LibraryLoan[]
   school                  School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   allocations             TeacherAllocation[]
@@ -4229,4 +4246,226 @@ model GoogleAccountSwitchGrant {
 
   @@index([schoolId, userId])
   @@index([expiresAt])
+}
+
+enum LmsCourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LmsLessonType {
+  ARTICLE
+  VIDEO
+  RESOURCE
+}
+
+model LmsCourse {
+  id             String          @id @default(cuid())
+  schoolId       String
+  academicYearId String?
+  classId        String
+  sectionId      String?
+  subjectId      String?
+  teacherId      String?
+  title          String          @db.VarChar(200)
+  description    String?         @db.Text
+  status         LmsCourseStatus @default(DRAFT)
+  publishedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  school         School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear   AcademicYear?   @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  class          Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  section        Section?        @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  subject        Subject?        @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  teacher        Teacher?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  modules        LmsModule[]
+  assignments    LmsAssignment[]
+  quizzes        LmsQuiz[]
+
+  @@index([schoolId, academicYearId, status, updatedAt(sort: Desc)])
+  @@index([schoolId, classId, sectionId, status])
+  @@index([schoolId, subjectId])
+  @@index([schoolId, teacherId])
+}
+
+model LmsModule {
+  id           String      @id @default(cuid())
+  schoolId     String
+  courseId     String
+  title        String      @db.VarChar(200)
+  description  String?     @db.Text
+  displayOrder Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  school       School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  course       LmsCourse   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons      LmsLesson[]
+
+  @@index([courseId, displayOrder])
+  @@index([schoolId, courseId])
+}
+
+model LmsLesson {
+  id              String              @id @default(cuid())
+  schoolId        String
+  moduleId        String
+  title           String              @db.VarChar(200)
+  type            LmsLessonType       @default(ARTICLE)
+  content         String?             @db.Text
+  videoUrl               String?             @db.VarChar(1000)
+  allowExternalVideoLink Boolean             @default(false)
+  resourceUrl            String?             @db.VarChar(1000)
+  resourceLabel   String?             @db.VarChar(200)
+  durationMinutes Int?
+  displayOrder    Int                 @default(0)
+  published       Boolean             @default(true)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  school          School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  module          LmsModule           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress        LmsLessonProgress[]
+
+  @@index([moduleId, displayOrder])
+  @@index([schoolId, moduleId])
+}
+
+model LmsLessonProgress {
+  id          String    @id @default(cuid())
+  schoolId    String
+  lessonId    String
+  studentId   String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  lesson      LmsLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, studentId])
+  @@index([schoolId, studentId, completed])
+  @@index([schoolId, lessonId])
+}
+
+enum LmsSubmissionStatus {
+  SUBMITTED
+  GRADED
+  RETURNED
+}
+
+model LmsAssignment {
+  id                   String                    @id @default(cuid())
+  schoolId             String
+  courseId             String
+  title                String                    @db.VarChar(200)
+  instructions         String?                   @db.Text
+  dueAt                DateTime?
+  maxScore             Int                       @default(100)
+  allowLateSubmissions Boolean                   @default(true)
+  published            Boolean                   @default(true)
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  school               School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  course               LmsCourse                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  submissions          LmsAssignmentSubmission[]
+
+  @@index([schoolId, courseId, dueAt])
+  @@index([courseId, createdAt])
+}
+
+model LmsAssignmentSubmission {
+  id             String              @id @default(cuid())
+  schoolId       String
+  assignmentId   String
+  studentId      String
+  content        String?             @db.Text
+  attachmentUrl  String?             @db.VarChar(1000)
+  attachmentName String?             @db.VarChar(200)
+  status         LmsSubmissionStatus @default(SUBMITTED)
+  isLate         Boolean             @default(false)
+  score          Int?
+  feedback       String?             @db.Text
+  submittedAt    DateTime            @default(now())
+  gradedAt       DateTime?
+  gradedByUserId String?
+  gradedByName   String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  school         School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  assignment     LmsAssignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student        Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@index([schoolId, assignmentId, status])
+  @@index([schoolId, studentId])
+}
+
+enum LmsQuizQuestionType {
+  SINGLE_CHOICE
+  TRUE_FALSE
+}
+
+model LmsQuiz {
+  id                  String            @id @default(cuid())
+  schoolId            String
+  courseId            String
+  title               String            @db.VarChar(200)
+  instructions        String?           @db.Text
+  timeLimitMinutes    Int?
+  passingScorePercent Int               @default(40)
+  maxAttempts         Int               @default(1)
+  published           Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  school              School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  course              LmsCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions           LmsQuizQuestion[]
+  attempts            LmsQuizAttempt[]
+
+  @@index([schoolId, courseId, createdAt])
+  @@index([courseId, published])
+}
+
+model LmsQuizQuestion {
+  id                 String              @id @default(cuid())
+  schoolId           String
+  quizId             String
+  prompt             String              @db.Text
+  type               LmsQuizQuestionType @default(SINGLE_CHOICE)
+  options            Json
+  correctOptionIndex Int
+  marks              Int                 @default(1)
+  explanation        String?             @db.Text
+  displayOrder       Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  quiz               LmsQuiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, displayOrder])
+  @@index([schoolId, quizId])
+}
+
+model LmsQuizAttempt {
+  id          String   @id @default(cuid())
+  schoolId    String
+  quizId      String
+  studentId   String
+  answers     Json
+  score       Int
+  maxScore    Int
+  percentage  Int
+  passed      Boolean
+  startedAt   DateTime @default(now())
+  submittedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  quiz        LmsQuiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, quizId, submittedAt(sort: Desc)])
+  @@index([schoolId, studentId, quizId])
 }

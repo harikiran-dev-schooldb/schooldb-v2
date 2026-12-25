@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { clerkClient } from "@clerk/nextjs/server";
 
@@ -272,7 +272,7 @@ export async function provisionStaffLogin(input: {
       // supplies the session ticket but does not need its phone feature.
       clerkPhone: null,
       phoneIdentifierMode: "SCHOOLDB_OTP",
-      externalId: input.externalId ?? `schooldb:${input.schoolId}:staff:${phone}`,
+      externalId: input.externalId ?? `schooldb:${input.schoolId}:staff:${randomUUID()}`,
       allowRoleUpdate: true,
     });
   } catch (error) {

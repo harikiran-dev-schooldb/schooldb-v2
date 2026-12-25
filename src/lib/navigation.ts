@@ -172,6 +172,7 @@ export const navigation: NavigationItem[] = [
     roles: TEACHING_ROLES,
     children: [
       { title: "Homework", href: "homework" },
+      { title: "Courses & LMS", href: "lms" },
       { title: "Exams & Results", href: "exams" },
       { title: "Results Analytics", href: "exams/subject-performance" },
       { title: "Student Follow-Ups", href: "student-follow-ups" },

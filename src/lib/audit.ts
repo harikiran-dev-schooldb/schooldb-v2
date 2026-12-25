@@ -11,6 +11,7 @@ export const AUDIT_MODULES = [
   "FEES",
   "ACADEMICS",
   "HOMEWORK",
+  "LMS",
   "COMMUNICATION",
   "SYSTEM",
   "OPERATIONS",

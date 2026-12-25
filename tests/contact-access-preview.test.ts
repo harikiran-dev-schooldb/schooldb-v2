@@ -102,9 +102,9 @@ test("both preview clients honor the server reveal interval and subtract elapsed
   assert.ok(android.includes("Lifecycle.State.RESUMED"));
 });
 test("historical audit summaries and exports use privacy-safe projections", () => {
-  const page = source("src/app/[schoolSlug]/(app)/audit-logs/page.tsx");
+  const service = source("src/features/audit-logs/service.ts");
   const route = source("src/app/[schoolSlug]/(app)/audit-logs/export/route.ts");
-  assert.match(page, /logs\.map\(privacySafeAuditRow\)/);
+  assert.match(service, /logs\.map\(privacySafeAuditRow\)/);
   assert.match(route, /rows\.map\(privacySafeAuditRow\)/);
   assert.doesNotMatch(route, /rows: rows/);
 });

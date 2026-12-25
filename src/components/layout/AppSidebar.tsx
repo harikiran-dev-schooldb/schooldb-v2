@@ -196,7 +196,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || (!event.metaKey && !event.ctrlKey) || !event.shiftKey) {
+      if (event.key?.toLowerCase() !== "k" || (!event.metaKey && !event.ctrlKey) || !event.shiftKey) {
         return;
       }
       event.preventDefault();

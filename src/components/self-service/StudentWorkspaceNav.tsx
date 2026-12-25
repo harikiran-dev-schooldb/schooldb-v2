@@ -17,6 +17,7 @@ const sections = [
     links: [
       { path: "", label: "Overview", icon: LayoutDashboard },
       { path: "/homework", label: "Homework", icon: BookOpenCheck },
+      { path: "/courses", label: "Courses", icon: GraduationCap },
       { path: "/timetable", label: "Timetable", icon: CalendarDays },
       { path: "/attendance", label: "Attendance", icon: CalendarCheck2 },
     ],

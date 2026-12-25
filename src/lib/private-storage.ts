@@ -45,7 +45,8 @@ type PrivateDocumentCollection =
   | "school-logos"
   | "id-card-back-images"
   | "support-ticket-attachments"
-  | "report-exports";
+  | "report-exports"
+  | "lms-lesson-videos";
 
 function hasBlobCredentials() {
   return Boolean(
@@ -54,7 +55,7 @@ function hasBlobCredentials() {
   );
 }
 
-function isBlobStorageKey(storageKey: string) {
+export function isBlobStorageKey(storageKey: string) {
   try {
     return new URL(storageKey).protocol === "https:";
   } catch {
@@ -74,7 +75,7 @@ function storagePath(
   storageKey: string,
   collection: PrivateDocumentCollection = "student-documents",
 ) {
-  if (!/^[a-f0-9-]+\.(?:pdf|jpg|png|webp|csv|xlsx)$/.test(storageKey)) {
+  if (!/^[a-f0-9-]+\.(?:pdf|jpg|png|webp|csv|xlsx|mp4|webm|mov)$/.test(storageKey)) {
     throw new Error("Invalid private storage key");
   }
   const directory = path.join(storageRoot(), collection);
@@ -374,4 +375,78 @@ export async function deletePrivateReportExport(storageKey: string) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
+}
+
+export const MAX_LMS_VIDEO_BYTES = 150 * 1024 * 1024;
+const LMS_VIDEO_MIME_EXTENSIONS: Record<string, string> = {
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/quicktime": ".mov",
+};
+export const LMS_VIDEO_ACCEPT = Object.keys(LMS_VIDEO_MIME_EXTENSIONS);
+
+export function lmsVideoContentType(storageKey: string) {
+  let pathname = storageKey;
+  try {
+    pathname = new URL(storageKey).pathname;
+  } catch {
+    // Local storage keys are already path-like.
+  }
+  if (pathname.endsWith(".webm")) return "video/webm";
+  if (pathname.endsWith(".mov")) return "video/quicktime";
+  return "video/mp4";
+}
+
+export async function saveLmsLessonVideo(file: File) {
+  const extension = LMS_VIDEO_MIME_EXTENSIONS[file.type];
+  if (!extension) {
+    throw new Error("Only MP4, WebM, and MOV video files are allowed.");
+  }
+  if (file.size <= 0 || file.size > MAX_LMS_VIDEO_BYTES) {
+    throw new Error("Lesson video must be smaller than 150 MB.");
+  }
+
+  const contents = Buffer.from(await file.arrayBuffer());
+  const storageKey = `${randomUUID()}${extension}`;
+
+  if (hasBlobCredentials()) {
+    const blob = await put(`lms-lesson-videos/${storageKey}`, contents, {
+      access: "private",
+      addRandomSuffix: false,
+      contentType: file.type,
+      maximumSizeInBytes: MAX_LMS_VIDEO_BYTES,
+    });
+    return {
+      storageKey: blob.url,
+      mimeType: file.type,
+      sizeBytes: file.size,
+    };
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Private cloud storage is not configured. Connect a Vercel Blob store before uploading lesson videos.",
+    );
+  }
+
+  const destination = storagePath(storageKey, "lms-lesson-videos");
+  await mkdir(path.dirname(destination), { recursive: true });
+  await writeFile(destination, contents, { flag: "wx" });
+  return {
+    storageKey,
+    mimeType: file.type,
+    sizeBytes: file.size,
+  };
+}
+
+export function getLmsLessonVideoLocalPath(storageKey: string) {
+  return storagePath(storageKey, "lms-lesson-videos");
+}
+
+export async function getLmsLessonVideoBlobStream(storageKey: string) {
+  const result = await get(storageKey, { access: "private" });
+  if (!result || result.statusCode !== 200 || !result.stream) {
+    throw new Error("Stored lesson video was not found.");
+  }
+  return result.stream;
 }
