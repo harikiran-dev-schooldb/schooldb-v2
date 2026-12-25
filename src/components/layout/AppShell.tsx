@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 
 import { WorkspaceConnectionBanner } from "./WorkspaceConnectionBanner";
 import { AppHeader } from "./AppHeader";
@@ -23,16 +22,11 @@ type Props = {
 };
 
 export function AppShell({ children }: Props) {
-  const pathname = usePathname();
   const { school } = useSchool();
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const schoolLogo = school.logo
     ? `/api/v1/public/schools/${encodeURIComponent(school.slug)}/logo?v=${new Date(school.updatedAt).getTime()}`
     : null;
-
-  if (/\/presentation\/?$/.test(pathname)) {
-    return <>{children}</>;
-  }
 
   return (
     <div className="schooldb-workspace min-h-screen overflow-x-clip bg-background">

@@ -115,6 +115,6 @@ export function resolveWorkspaceLanding(school:RouteAccessConfig,membership:Memb
  const preferred=membership.role==="TEACHER"?["teacher/dashboard",...(configured?[configured]:[])]:[...(configured?[configured]:[]),...(isAdmissionsOnlySchool(school)?["admissions/dashboard"]:[]),"dashboard","admissions/dashboard"];
  for(const href of preferred)if(allowed(href))return href;
  const candidates=navigation.flatMap(item=>item.href?[item.href]:(item.children??[]).map(child=>child.href));
- for(const href of candidates)if(!["schools","schools/route-access","user-guide","teacher/profile","settings","notification-inbox","bulk-operations","presentation"].includes(href)&&allowed(href))return href;
+ for(const href of candidates)if(!["schools","schools/route-access","user-guide","teacher/profile","settings","notification-inbox","bulk-operations"].includes(href)&&allowed(href))return href;
  return null;
 }

@@ -49,7 +49,6 @@ export const BULK_OPERATION_ROUTES = [
 
 const navigationRoutes = [
   "dashboard",
-  "presentation",
   "teacher/dashboard",
   "reports",
   "management-analytics",
@@ -233,7 +232,7 @@ export const SCHOOL_MODULES = [
  {key:"INVENTORY",label:"Inventory",description:"Inventory and assets",routes:["inventory"]},
  {key:"CALENDAR",label:"Calendar & Leave",description:"Calendar and leave requests",routes:["calendar","leave-requests"]},
  {key:"COMMUNICATION",label:"Communication",description:"Announcements and WhatsApp",routes:["notifications","whatsapp"]},
- {key:"REPORTS",label:"Reports & Analytics",description:"ERP reports, management analytics and compliance readiness",routes:["reports","management-analytics","compliance","presentation"]},
+ {key:"REPORTS",label:"Reports & Analytics",description:"ERP reports, management analytics and compliance readiness",routes:["reports","management-analytics","compliance"]},
 ] as const;
 export const ADMISSIONS_SUPPORT_DEMO_ROUTES = [...ADMISSIONS_ONLY_ROUTES,"queries","parent-queries"];
 export function isAdmissionsSupportWorkspace(config:RouteAccessConfig){

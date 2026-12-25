@@ -79,7 +79,7 @@ function routeGroups(): RouteGroup[] {
 const ROUTE_GROUPS = routeGroups();
 const ALL_ROUTES = [...CONFIGURABLE_ROUTES];
 const OPTIONAL_CAMPUS_ROUTES = new Set([
-  "presentation", "staff-operations", "visitors", "student-health", "inventory",
+  "staff-operations", "visitors", "student-health", "inventory",
   "student-pickup", "maintenance", "library", "transport", "whatsapp",
 ]);
 const CORE_SCHOOL_ROUTES = ALL_ROUTES.filter(

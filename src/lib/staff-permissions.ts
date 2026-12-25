@@ -65,7 +65,6 @@ const DEFAULT_ROLE_LEVELS: Record<string, Partial<Record<StaffPermissionModule, 
 
 export const ROUTE_MODULES: Partial<Record<string, StaffPermissionModule>> = {
   dashboard: "DASHBOARD",
-  presentation: "DASHBOARD",
   students: "STUDENTS",
   alumni: "STUDENTS",
   "students/class-report": "STUDENTS",
