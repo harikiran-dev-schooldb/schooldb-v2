@@ -1,7 +1,7 @@
 import { requireCurrentTeacher, requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export type StaffLeaveFilters = { classId?: string; sectionId?: string; from?: string; to?: string };
+export type StaffLeaveFilters = { syllabusId?: string; branchId?: string; classId?: string; sectionId?: string; from?: string; to?: string };
 
 function filterDate(value?: string) {
   if (!value) return undefined;
@@ -30,7 +30,22 @@ export async function listStaffLeaveRequests(schoolSlug: string, filters: StaffL
     where: {
       schoolId: membership.schoolId,
       ...(from || to ? { startDate: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
-      ...(filters.classId || filters.sectionId ? { enrollment: { ...(filters.classId ? { classId: filters.classId } : {}), ...(filters.sectionId ? { sectionId: filters.sectionId } : {}) } } : {}),
+      ...(filters.syllabusId || filters.branchId || filters.classId || filters.sectionId
+        ? {
+            enrollment: {
+              ...(filters.classId ? { classId: filters.classId } : {}),
+              ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
+              ...(filters.syllabusId || filters.branchId
+                ? {
+                    class: {
+                      ...(filters.syllabusId ? { syllabusId: filters.syllabusId } : {}),
+                      ...(filters.branchId ? { academicBranchId: filters.branchId } : {}),
+                    },
+                  }
+                : {}),
+            },
+          }
+        : {}),
       ...(allocationScope
         ? {
             OR: allocationScope.map(({ classId, sectionId }) => ({

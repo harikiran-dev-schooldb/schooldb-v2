@@ -31,6 +31,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { useSchool } from "@/contexts/school-context";
 import { PromotionFileImport } from "@/features/student-enrollments/components/PromotionFileImport";
 
@@ -143,7 +145,8 @@ export default function StudentPromotionPage() {
   const { school } = useSchool();
 
   const [academicYears, setAcademicYears] = useState<Option[]>([]);
-  const [classes, setClasses] = useState<Option[]>([]);
+  const [sourceClasses, setSourceClasses] = useState<Option[]>([]);
+  const [targetClasses, setTargetClasses] = useState<Option[]>([]);
   const [sourceSections, setSourceSections] = useState<Option[]>([]);
   const [targetSections, setTargetSections] = useState<Option[]>([]);
 
@@ -151,10 +154,14 @@ export default function StudentPromotionPage() {
 
   const [toAcademicYearId, setToAcademicYearId] = useState("");
 
+  const [fromSyllabusId, setFromSyllabusId] = useState("");
+  const [fromBranchId, setFromBranchId] = useState("");
   const [fromClassId, setFromClassId] = useState("");
 
   const [fromSectionId, setFromSectionId] = useState("");
 
+  const [toSyllabusId, setToSyllabusId] = useState("");
+  const [toBranchId, setToBranchId] = useState("");
   const [toClassId, setToClassId] = useState("");
 
   const [toSectionId, setToSectionId] = useState("");
@@ -218,30 +225,50 @@ export default function StudentPromotionPage() {
   }, []);
 
   /* ------------------------------------------------------------------ */
-  /* Load classes                                                       */
+  /* Load source & target classes (cascading syllabus -> branch)        */
   /* ------------------------------------------------------------------ */
 
   useEffect(() => {
-    async function loadClasses() {
+    let active = true;
+    async function loadSourceClasses() {
       try {
-        const response = await fetch("/api/v1/classes/options");
-
+        const qs = new URLSearchParams();
+        if (fromSyllabusId) qs.set("syllabusId", fromSyllabusId);
+        if (fromBranchId) qs.set("branchId", fromBranchId);
+        const response = await fetch(`/api/v1/classes/options${qs.size ? `?${qs.toString()}` : ""}`);
         const payload = await response.json();
-
         if (!response.ok || !payload.success) {
           throw new Error(payload.message ?? "Unable to load classes.");
         }
-
-        setClasses(Array.isArray(payload.data) ? payload.data : []);
+        if (active) setSourceClasses(Array.isArray(payload.data) ? payload.data : []);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Unable to load classes.",
-        );
+        if (active) setError(err instanceof Error ? err.message : "Unable to load classes.");
       }
     }
+    void loadSourceClasses();
+    return () => { active = false; };
+  }, [fromSyllabusId, fromBranchId]);
 
-    void loadClasses();
-  }, []);
+  useEffect(() => {
+    let active = true;
+    async function loadTargetClasses() {
+      try {
+        const qs = new URLSearchParams();
+        if (toSyllabusId) qs.set("syllabusId", toSyllabusId);
+        if (toBranchId) qs.set("branchId", toBranchId);
+        const response = await fetch(`/api/v1/classes/options${qs.size ? `?${qs.toString()}` : ""}`);
+        const payload = await response.json();
+        if (!response.ok || !payload.success) {
+          throw new Error(payload.message ?? "Unable to load classes.");
+        }
+        if (active) setTargetClasses(Array.isArray(payload.data) ? payload.data : []);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load classes.");
+      }
+    }
+    void loadTargetClasses();
+    return () => { active = false; };
+  }, [toSyllabusId, toBranchId]);
 
   /* ------------------------------------------------------------------ */
   /* Source sections                                                    */
@@ -607,8 +634,12 @@ export default function StudentPromotionPage() {
   function resetPromotion() {
     setFromAcademicYearId("");
     setToAcademicYearId("");
+    setFromSyllabusId("");
+    setFromBranchId("");
     setFromClassId("");
     setFromSectionId("");
+    setToSyllabusId("");
+    setToBranchId("");
     setToClassId("");
     setToSectionId("");
     setDecision("PROMOTE");
@@ -633,7 +664,9 @@ export default function StudentPromotionPage() {
     academicYears.find((item) => item.id === toAcademicYearId)?.label ?? "—";
 
   const targetClassName =
-    classes.find((item) => item.id === toClassId)?.label ?? "—";
+    targetClasses.find((item) => item.id === toClassId)?.label ??
+    sourceClasses.find((item) => item.id === toClassId)?.label ??
+    "—";
 
   const targetSectionName =
     targetSections.find((item) => item.id === toSectionId)?.label ?? "—";
@@ -816,6 +849,59 @@ export default function StudentPromotionPage() {
             disabled={loadingYears}
           />}
 
+          {scope === "SECTION" && (
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">Syllabus</span>
+              <SyllabusSelect
+                value={fromSyllabusId}
+                allowAll
+                onChange={(val) => {
+                  const next = val ?? "";
+                  setFromSyllabusId(next);
+                  setFromBranchId("");
+                  setFromClassId("");
+                  setFromSectionId("");
+                  setSourceSections([]);
+                  setStudents([]);
+                  setSelectedStudents(new Set());
+                  if (decision === "DETAIN") {
+                    setToSyllabusId(next);
+                    setToBranchId("");
+                    setToClassId("");
+                    setToSectionId("");
+                    setTargetSections([]);
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {scope === "SECTION" && (
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">Branch</span>
+              <AcademicBranchSelect
+                syllabusId={fromSyllabusId || undefined}
+                value={fromBranchId}
+                allowAll
+                onChange={(val) => {
+                  const next = val ?? "";
+                  setFromBranchId(next);
+                  setFromClassId("");
+                  setFromSectionId("");
+                  setSourceSections([]);
+                  setStudents([]);
+                  setSelectedStudents(new Set());
+                  if (decision === "DETAIN") {
+                    setToBranchId(next);
+                    setToClassId("");
+                    setToSectionId("");
+                    setTargetSections([]);
+                  }
+                }}
+              />
+            </div>
+          )}
+
           {scope === "SECTION" && <SelectField
             label="Class"
             value={fromClassId}
@@ -826,6 +912,8 @@ export default function StudentPromotionPage() {
               setStudents([]);
               setSelectedStudents(new Set());
               if (decision === "DETAIN") {
+                setToSyllabusId(fromSyllabusId);
+                setToBranchId(fromBranchId);
                 setToClassId(value);
                 setToSectionId("");
                 setTargetSections([]);
@@ -833,7 +921,7 @@ export default function StudentPromotionPage() {
               setError(null);
               setResult(null);
             }}
-            options={classes}
+            options={sourceClasses}
           />}
 
           {scope === "SECTION" && <SelectField
@@ -899,7 +987,11 @@ export default function StudentPromotionPage() {
               setDecision(next);
               setPreview(null);
               setToSectionId("");
-              if (next === "DETAIN") setToClassId(fromClassId);
+              if (next === "DETAIN") {
+                setToSyllabusId(fromSyllabusId);
+                setToBranchId(fromBranchId);
+                setToClassId(fromClassId);
+              }
             }}
             options={[
               { id: "PROMOTE", label: "Promote to next class" },
@@ -919,6 +1011,46 @@ export default function StudentPromotionPage() {
             disabled={loadingYears}
           />
 
+          {scope === "SECTION" && (
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">Syllabus</span>
+              <SyllabusSelect
+                value={toSyllabusId}
+                allowAll
+                disabled={decision === "DETAIN" || !fromClassId}
+                onChange={(val) => {
+                  setToSyllabusId(val ?? "");
+                  setToBranchId("");
+                  setToClassId("");
+                  setToSectionId("");
+                  setTargetSections([]);
+                  setResult(null);
+                  setPreview(null);
+                }}
+              />
+            </div>
+          )}
+
+          {scope === "SECTION" && (
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">Branch</span>
+              <AcademicBranchSelect
+                syllabusId={toSyllabusId || undefined}
+                value={toBranchId}
+                allowAll
+                disabled={decision === "DETAIN" || !fromClassId}
+                onChange={(val) => {
+                  setToBranchId(val ?? "");
+                  setToClassId("");
+                  setToSectionId("");
+                  setTargetSections([]);
+                  setResult(null);
+                  setPreview(null);
+                }}
+              />
+            </div>
+          )}
+
           {scope === "SECTION" && <SelectField
             label="Class"
             value={toClassId}
@@ -929,7 +1061,7 @@ export default function StudentPromotionPage() {
               setResult(null);
               setPreview(null);
             }}
-            options={classes}
+            options={targetClasses}
             disabled={decision === "DETAIN" || !fromClassId}
           />}
 

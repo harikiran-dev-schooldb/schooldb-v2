@@ -126,15 +126,23 @@ internal fun AdminOutstandingFeesScreen(
             },
         )
     }
+    val contentRepo = remember { AdminContentRepository(api) }
     var viewMode by rememberSaveable { mutableStateOf("STUDENT") }
     var academicYearId by rememberSaveable(initialAcademicYearId) { mutableStateOf(initialAcademicYearId) }
+    var syllabusId by rememberSaveable { mutableStateOf("") }
+    var branchId by rememberSaveable { mutableStateOf("") }
     var classId by rememberSaveable { mutableStateOf("") }
     var page by rememberSaveable { mutableIntStateOf(1) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
+    var syllabi by remember { mutableStateOf<List<AdminSyllabusOption>>(emptyList()) }
     var academicYearName by remember { mutableStateOf<String?>(null) }
     var academicYears by remember { mutableStateOf<List<OutstandingYearOption>>(emptyList()) }
     var classes by remember { mutableStateOf<List<OutstandingClassOption>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        syllabi = runCatching { withContext(Dispatchers.IO) { contentRepo.options() } }.getOrDefault(emptyList())
+    }
     var students by remember { mutableStateOf<List<OutstandingStudentRow>>(emptyList()) }
     var installments by remember { mutableStateOf<List<OutstandingInstallmentRow>>(emptyList()) }
     var total by remember { mutableIntStateOf(0) }
@@ -391,8 +399,48 @@ internal fun AdminOutstandingFeesScreen(
                 }
             }
 
-            // 3. Scrollable Class Filter Pills
+            // 3. Syllabus & Branch Filters + Scrollable Class Filter Pills
+            if (syllabi.isNotEmpty()) {
+                val branches = if (syllabusId.isBlank()) syllabi.flatMap { it.branches }
+                else syllabi.find { it.id == syllabusId }?.branches.orEmpty()
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.schooldb.mobile.ui.WorkspaceOptionPicker(
+                            label = "Syllabus",
+                            value = syllabusId,
+                            options = listOf("" to "All syllabi") + syllabi.map { it.id to it.name },
+                            modifier = Modifier.weight(1f),
+                            onSelect = {
+                                syllabusId = it
+                                branchId = ""
+                                classId = ""
+                                page = 1
+                            },
+                            placeholder = "All syllabi",
+                        )
+                        com.schooldb.mobile.ui.WorkspaceOptionPicker(
+                            label = "Branch",
+                            value = branchId,
+                            options = listOf("" to "All branches") + branches.map { it.id to it.name },
+                            modifier = Modifier.weight(1f),
+                            onSelect = {
+                                branchId = it
+                                classId = ""
+                                page = 1
+                            },
+                            placeholder = "All branches",
+                        )
+                    }
+                }
+            }
             if (classes.isNotEmpty()) {
+                val branches = if (syllabusId.isBlank()) syllabi.flatMap { it.branches }
+                else syllabi.find { it.id == syllabusId }?.branches.orEmpty()
+                val allowedClassIds = if (syllabusId.isBlank() && branchId.isBlank()) null else {
+                    val matching = if (branchId.isNotBlank()) branches.filter { it.id == branchId } else branches
+                    matching.flatMap { it.classes }.map { it.id }.toSet()
+                }
+                val filteredClasses = if (allowedClassIds == null) classes else classes.filter { it.id in allowedClassIds }
                 item {
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -407,7 +455,7 @@ internal fun AdminOutstandingFeesScreen(
                                 page = 1
                             },
                         )
-                        classes.forEach { cls ->
+                        filteredClasses.forEach { cls ->
                             OutstandingClassPill(
                                 label = cls.name,
                                 selected = classId == cls.id,

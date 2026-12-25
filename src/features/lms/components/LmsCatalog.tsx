@@ -29,6 +29,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
+import { ClassSelect } from "@/components/common/select/ClassSelect";
 import type { LmsCourseSummary, LmsOptionsData } from "../types";
 
 type CourseListPayload = {
@@ -60,6 +63,8 @@ export function LmsCatalog() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [syllabusFilter, setSyllabusFilter] = useState<string>("");
+  const [branchFilter, setBranchFilter] = useState<string>("");
   const [classFilter, setClassFilter] = useState<string>("");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -67,6 +72,8 @@ export function LmsCatalog() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [academicYearId, setAcademicYearId] = useState("");
+  const [formSyllabusId, setFormSyllabusId] = useState("");
+  const [formBranchId, setFormBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [subjectId, setSubjectId] = useState("");
@@ -258,19 +265,36 @@ export function LmsCatalog() {
               <option value="ARCHIVED">Archived</option>
             </select>
 
-            <select
-              aria-label="Filter by class"
+            <SyllabusSelect
+              value={syllabusFilter}
+              allowAll
+              triggerClassName="w-full sm:w-36"
+              onChange={(val) => {
+                setSyllabusFilter(val ?? "");
+                setBranchFilter("");
+                setClassFilter("");
+              }}
+            />
+
+            <AcademicBranchSelect
+              syllabusId={syllabusFilter || undefined}
+              value={branchFilter}
+              allowAll
+              triggerClassName="w-full sm:w-36"
+              onChange={(val) => {
+                setBranchFilter(val ?? "");
+                setClassFilter("");
+              }}
+            />
+
+            <ClassSelect
+              syllabusId={syllabusFilter || undefined}
+              branchId={branchFilter || undefined}
               value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="">All classes</option>
-              {(options?.classes ?? []).map((cls) => (
-                <option key={cls.id} value={cls.id}>
-                  {cls.name}
-                </option>
-              ))}
-            </select>
+              allowAll
+              triggerClassName="w-full sm:w-40"
+              onChange={(val) => setClassFilter(val ?? "")}
+            />
           </div>
 
           <Button onClick={() => setCreateOpen(true)}>
@@ -389,24 +413,49 @@ export function LmsCatalog() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="lms-course-class">Class</Label>
-                <select
-                  id="lms-course-class"
-                  required
-                  value={classId}
-                  onChange={(e) => {
-                    setClassId(e.target.value);
+                <Label>Syllabus</Label>
+                <SyllabusSelect
+                  value={formSyllabusId}
+                  allowAll
+                  disabled={submitting}
+                  onChange={(val) => {
+                    setFormSyllabusId(val ?? "");
+                    setFormBranchId("");
+                    setClassId("");
                     setSectionId("");
                   }}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="">Select class</option>
-                  {(options?.classes ?? []).map((cls) => (
-                    <option key={cls.id} value={cls.id}>
-                      {cls.name}
-                    </option>
-                  ))}
-                </select>
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Branch</Label>
+                <AcademicBranchSelect
+                  syllabusId={formSyllabusId || undefined}
+                  value={formBranchId}
+                  allowAll
+                  disabled={submitting}
+                  onChange={(val) => {
+                    setFormBranchId(val ?? "");
+                    setClassId("");
+                    setSectionId("");
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Class</Label>
+                <ClassSelect
+                  syllabusId={formSyllabusId || undefined}
+                  branchId={formBranchId || undefined}
+                  value={classId}
+                  disabled={submitting}
+                  placeholder="Select class"
+                  onChange={(val) => {
+                    setClassId(val ?? "");
+                    setSectionId("");
+                  }}
+                />
               </div>
 
               <div className="space-y-1.5">

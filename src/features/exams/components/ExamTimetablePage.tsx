@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 
 type Exam = {
   id: string;
@@ -42,6 +44,9 @@ export function ExamTimetablePage({ schoolSlug, examId }: Props) {
   const router = useRouter();
   const [exam, setExam] = useState<Exam | null>(null);
   const [schedules, setSchedules] = useState<ExamSchedule[]>([]);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
+  const [allowedClassIds, setAllowedClassIds] = useState<Set<string> | null>(null);
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -82,13 +87,42 @@ export function ExamTimetablePage({ schoolSlug, examId }: Props) {
     };
   }, [examId]);
 
+  useEffect(() => {
+    if (!syllabusId && !branchId) {
+      return;
+    }
+    let active = true;
+    const qs = new URLSearchParams();
+    if (syllabusId) qs.set("syllabusId", syllabusId);
+    if (branchId) qs.set("branchId", branchId);
+    void fetch(`/api/v1/classes/options?${qs.toString()}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        setAllowedClassIds(
+          new Set(Array.isArray(json.data) ? json.data.map((c: { id: string }) => c.id) : []),
+        );
+      })
+      .catch(() => {
+        if (active) setAllowedClassIds(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [syllabusId, branchId]);
+
   const classes = useMemo(() => {
+    const activeFilter = syllabusId || branchId ? allowedClassIds : null;
     const map = new Map<string, string>();
-    schedules.forEach((item) => map.set(item.class.id, item.class.name));
+    schedules.forEach((item) => {
+      if (!activeFilter || activeFilter.has(item.class.id)) {
+        map.set(item.class.id, item.class.name);
+      }
+    });
     return [...map.entries()]
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  }, [schedules]);
+  }, [schedules, syllabusId, branchId, allowedClassIds]);
 
   const sections = useMemo(() => {
     if (!classId) return [];
@@ -151,7 +185,33 @@ export function ExamTimetablePage({ schoolSlug, examId }: Props) {
           <h2 className="text-sm font-semibold">Schedule Workspace</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Choose a class and optionally a section to view its exam timetable.</p>
         </div>
-        <CardContent className="grid gap-4 p-5 md:grid-cols-2">
+        <CardContent className="grid gap-4 p-5 md:grid-cols-4">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold">Syllabus</span>
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              onChange={(val) => {
+                setSyllabusId(val ?? "");
+                setBranchId("");
+                setClassId("");
+                setSectionId("");
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs font-semibold">Branch</span>
+            <AcademicBranchSelect
+              syllabusId={syllabusId || undefined}
+              value={branchId}
+              allowAll
+              onChange={(val) => {
+                setBranchId(val ?? "");
+                setClassId("");
+                setSectionId("");
+              }}
+            />
+          </div>
           <label className="space-y-2">
             <span className="text-xs font-semibold">Class</span>
             <select

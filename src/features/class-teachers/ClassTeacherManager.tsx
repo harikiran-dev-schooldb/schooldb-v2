@@ -9,6 +9,8 @@ import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelec
 import { TeacherSelect } from "@/components/common/select/TeacherSelect";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
 import { SectionSelect } from "@/components/common/select/SectionSelect";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { FormField } from "@/components/common/forms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,6 +62,8 @@ export function ClassTeacherManager() {
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [form, setForm] = useState<ClassTeacherAssignmentInput>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -90,6 +94,8 @@ export function ClassTeacherManager() {
 
   function startCreate() {
     setEditingId(null);
+    setSyllabusId("");
+    setBranchId("");
     setForm(emptyForm);
     setErrors({});
     setOpen(true);
@@ -220,9 +226,39 @@ export function ClassTeacherManager() {
               <TeacherSelect value={form.teacherId} onChange={(teacherId) => setForm((value) => ({ ...value, teacherId }))} />
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Syllabus">
+                <SyllabusSelect
+                  value={syllabusId}
+                  allowAll
+                  onChange={(value) => {
+                    setSyllabusId(value);
+                    setBranchId("");
+                    setForm((prev) => ({ ...prev, classId: "", sectionId: "" }));
+                  }}
+                  triggerClassName="h-10 w-full rounded-xl"
+                />
+              </FormField>
+              <FormField label="Branch">
+                <AcademicBranchSelect
+                  syllabusId={syllabusId}
+                  value={branchId}
+                  allowAll
+                  onChange={(value) => {
+                    setBranchId(value);
+                    setForm((prev) => ({ ...prev, classId: "", sectionId: "" }));
+                  }}
+                  triggerClassName="h-10 w-full rounded-xl"
+                />
+              </FormField>
               <FormField label="Class" required error={errors.classId}>
                 <RemoteCombobox
-                  url="/api/v1/classes/options"
+                  url={(() => {
+                    const params = new URLSearchParams();
+                    if (syllabusId) params.set("syllabusId", syllabusId);
+                    if (branchId) params.set("branchId", branchId);
+                    const qs = params.toString();
+                    return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
+                  })()}
                   value={form.classId}
                   placeholder="Select class"
                   onChange={(classId) => setForm((value) => ({ ...value, classId, sectionId: "" }))}

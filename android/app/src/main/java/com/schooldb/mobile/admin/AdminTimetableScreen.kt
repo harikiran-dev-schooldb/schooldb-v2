@@ -166,6 +166,8 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf("class") }
     var layoutStyle by rememberSaveable { mutableStateOf("grid") }
     var academicYearId by rememberSaveable { mutableStateOf("") }
+    var syllabusId by rememberSaveable { mutableStateOf("") }
+    var branchId by rememberSaveable { mutableStateOf("") }
     var classId by rememberSaveable { mutableStateOf("") }
     var sectionId by rememberSaveable { mutableStateOf("") }
     var teacherId by rememberSaveable { mutableStateOf("") }
@@ -175,6 +177,7 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     var refreshKey by remember { mutableIntStateOf(0) }
     var inspectedEntry by remember { mutableStateOf<TimetableEntry?>(null) }
 
+    var syllabi by remember { mutableStateOf<List<AdminSyllabusOption>>(emptyList()) }
     var years by remember { mutableStateOf<List<TimetableYearOption>>(emptyList()) }
     var classes by remember { mutableStateOf<List<TimetableClassOption>>(emptyList()) }
     var teachers by remember { mutableStateOf<List<TimetableTeacherOption>>(emptyList()) }
@@ -182,6 +185,11 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
     var entries by remember { mutableStateOf<List<TimetableEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        runCatching { AdminContentRepository(api).options() }
+            .onSuccess { syllabi = it }
+    }
 
     LaunchedEffect(mode, academicYearId, classId, sectionId, teacherId, selectedDay, refreshKey) {
         loading = true
@@ -282,8 +290,21 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
         }
     }
 
+    val selectedSyllabus = syllabi.firstOrNull { it.id == syllabusId }
+    val availableBranches = selectedSyllabus?.branches.orEmpty()
+    val selectedBranch = availableBranches.firstOrNull { it.id == branchId }
+    val allowedClassIds = remember(syllabi, syllabusId, branchId) {
+        when {
+            branchId.isNotBlank() -> selectedBranch?.classes?.map { it.id }?.toSet()
+            syllabusId.isNotBlank() -> availableBranches.flatMap { it.classes }.map { it.id }.toSet()
+            else -> null
+        }
+    }
+    val filteredClasses = remember(classes, allowedClassIds) {
+        if (allowedClassIds == null) classes else classes.filter { it.id in allowedClassIds }
+    }
     val currentYear = years.firstOrNull { it.id == academicYearId }
-    val currentClass = classes.firstOrNull { it.id == classId }
+    val currentClass = filteredClasses.firstOrNull { it.id == classId } ?: classes.firstOrNull { it.id == classId }
     val currentSections = currentClass?.sections.orEmpty()
     val currentSection = currentSections.firstOrNull { it.id == sectionId }
     val currentTeacher = teachers.firstOrNull { it.id == teacherId }
@@ -342,31 +363,77 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
             item {
                 when (mode) {
                     "class" -> {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CompactDropdownPill(
-                                label = currentClass?.name ?: "Class",
-                                options = classes.map { it.id to it.name },
-                                selectedId = classId,
-                                modifier = Modifier.weight(1.25f),
-                                onSelect = { nextClassId ->
-                                    classId = nextClassId
-                                    sectionId = classes.firstOrNull { it.id == nextClassId }?.sections?.firstOrNull()?.id.orEmpty()
-                                },
-                            )
-                            CompactDropdownPill(
-                                label = currentSection?.let { "Sec ${it.name}" } ?: "Sec",
-                                options = currentSections.map { it.id to "Section ${it.name}" },
-                                selectedId = sectionId,
-                                modifier = Modifier.weight(0.95f),
-                                onSelect = { sectionId = it },
-                            )
-                            CompactDropdownPill(
-                                label = currentYear?.name ?: "Year",
-                                options = years.map { it.id to (it.name + if (it.active) " · Active" else "") },
-                                selectedId = academicYearId,
-                                modifier = Modifier.weight(1.05f),
-                                onSelect = { academicYearId = it },
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (syllabi.isNotEmpty()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CompactDropdownPill(
+                                        label = selectedSyllabus?.name ?: "All syllabi",
+                                        options = listOf("" to "All syllabi") + syllabi.map { it.id to it.name },
+                                        selectedId = syllabusId,
+                                        modifier = Modifier.weight(1f),
+                                        onSelect = { nextSyllabusId ->
+                                            syllabusId = nextSyllabusId
+                                            branchId = ""
+                                            val nextAllowed = if (nextSyllabusId.isBlank()) null else {
+                                                syllabi.firstOrNull { it.id == nextSyllabusId }?.branches
+                                                    ?.flatMap { it.classes }?.map { it.id }?.toSet()
+                                            }
+                                            val nextClasses = if (nextAllowed == null) classes else classes.filter { it.id in nextAllowed }
+                                            if (nextClasses.none { it.id == classId }) {
+                                                val firstClass = nextClasses.firstOrNull()
+                                                classId = firstClass?.id.orEmpty()
+                                                sectionId = firstClass?.sections?.firstOrNull()?.id.orEmpty()
+                                            }
+                                        },
+                                    )
+                                    CompactDropdownPill(
+                                        label = selectedBranch?.name ?: "All branches",
+                                        options = listOf("" to "All branches") + availableBranches.map { it.id to it.name },
+                                        selectedId = branchId,
+                                        modifier = Modifier.weight(1f),
+                                        onSelect = { nextBranchId ->
+                                            branchId = nextBranchId
+                                            val nextAllowed = when {
+                                                nextBranchId.isNotBlank() -> availableBranches.firstOrNull { it.id == nextBranchId }?.classes?.map { it.id }?.toSet()
+                                                syllabusId.isNotBlank() -> availableBranches.flatMap { it.classes }.map { it.id }.toSet()
+                                                else -> null
+                                            }
+                                            val nextClasses = if (nextAllowed == null) classes else classes.filter { it.id in nextAllowed }
+                                            if (nextClasses.none { it.id == classId }) {
+                                                val firstClass = nextClasses.firstOrNull()
+                                                classId = firstClass?.id.orEmpty()
+                                                sectionId = firstClass?.sections?.firstOrNull()?.id.orEmpty()
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CompactDropdownPill(
+                                    label = currentClass?.name ?: "Class",
+                                    options = filteredClasses.map { it.id to it.name },
+                                    selectedId = classId,
+                                    modifier = Modifier.weight(1.25f),
+                                    onSelect = { nextClassId ->
+                                        classId = nextClassId
+                                        sectionId = filteredClasses.firstOrNull { it.id == nextClassId }?.sections?.firstOrNull()?.id.orEmpty()
+                                    },
+                                )
+                                CompactDropdownPill(
+                                    label = currentSection?.let { "Sec ${it.name}" } ?: "Sec",
+                                    options = currentSections.map { it.id to "Section ${it.name}" },
+                                    selectedId = sectionId,
+                                    modifier = Modifier.weight(0.95f),
+                                    onSelect = { sectionId = it },
+                                )
+                                CompactDropdownPill(
+                                    label = currentYear?.name ?: "Year",
+                                    options = years.map { it.id to (it.name + if (it.active) " · Active" else "") },
+                                    selectedId = academicYearId,
+                                    modifier = Modifier.weight(1.05f),
+                                    onSelect = { academicYearId = it },
+                                )
+                            }
                         }
                     }
                     "teacher" -> {

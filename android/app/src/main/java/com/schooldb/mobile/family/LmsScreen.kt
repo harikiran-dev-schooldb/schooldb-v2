@@ -54,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -408,6 +409,16 @@ private fun LmsCourseDetailView(
     LaunchedEffect(detail?.id, isContentLocked) {
         if (isContentLocked) {
             activeTab = CourseSectionTab.EXAMS
+        }
+    }
+
+    BackHandler(enabled = LmsFullscreenOverlay.isActive) {
+        LmsFullscreenOverlay.exit()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            LmsFullscreenOverlay.clearAll()
         }
     }
 

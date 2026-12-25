@@ -876,6 +876,20 @@ private fun AdmissionActionDialog(
 ) {
     var name by remember { mutableStateOf("") }; var parent by remember { mutableStateOf("") }; var mobile by remember { mutableStateOf("") }
     var dob by remember { mutableStateOf(row?.string("dob")?.take(10).orEmpty()) }
+    var syllabusId by remember { mutableStateOf("") }; var branchId by remember { mutableStateOf("") }
+    var syllabi by remember { mutableStateOf<List<AdminSyllabusOption>>(emptyList()) }
+    LaunchedEffect(action) {
+        if (action == "new" && syllabi.isEmpty()) {
+            syllabi = runCatching { withContext(Dispatchers.IO) { AdminContentRepository().options() } }.getOrDefault(emptyList())
+        }
+    }
+    val branches = if (syllabusId.isBlank()) syllabi.flatMap { it.branches }
+    else syllabi.find { it.id == syllabusId }?.branches.orEmpty()
+    val allowedClassIds = if (syllabusId.isBlank() && branchId.isBlank()) null else {
+        val matching = if (branchId.isNotBlank()) branches.filter { it.id == branchId } else branches
+        matching.flatMap { it.classes }.map { it.id }.toSet()
+    }
+    val filteredClasses = if (allowedClassIds == null) classes else classes.filter { it.string("id") in allowedClassIds }
     var cls by remember { mutableStateOf("") }; var option by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
     var stage by remember { mutableStateOf("ENTRANCE") }; var whenText by remember { mutableStateOf("") }; var member by remember { mutableStateOf("") }
     val validDate = runCatching { LocalDate.parse(dob) }.getOrNull()?.let { !it.isAfter(LocalDate.now()) } == true
@@ -900,7 +914,15 @@ private fun AdmissionActionDialog(
                         OutlinedTextField(name, { name = it }, label = { Text("Student name") })
                         OutlinedTextField(parent, { parent = it }, label = { Text("Parent name") })
                         OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile number") })
-                        AdmissionChoice("Class", cls, classes.map { it.string("id") to it.string("name") }) { cls = it }
+                        if (syllabi.isNotEmpty()) {
+                            AdmissionChoice("Syllabus", syllabusId, listOf("" to "All syllabi") + syllabi.map { it.id to it.name }) {
+                                syllabusId = it; branchId = ""; cls = ""
+                            }
+                            AdmissionChoice("Academic branch", branchId, listOf("" to "All branches") + branches.map { it.id to it.name }) {
+                                branchId = it; cls = ""
+                            }
+                        }
+                        AdmissionChoice("Class", cls, filteredClasses.map { it.string("id") to it.string("name") }) { cls = it }
                         OutlinedTextField(dob, { dob = it }, label = { Text("DOB (optional, YYYY-MM-DD)") })
                         OutlinedTextField(note, { note = it }, label = { Text("Notes") })
                     }

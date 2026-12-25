@@ -35,7 +35,7 @@ export function StudentEnrollmentToolbar({
         onSearch={onSearch}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <SyllabusSelect
           value={syllabusId}
           allowAll
@@ -45,7 +45,7 @@ export function StudentEnrollmentToolbar({
             onClassChange("");
             onSectionChange("");
           }}
-          triggerClassName="h-10 min-w-36 rounded-xl"
+          triggerClassName="h-10 w-full rounded-xl bg-background sm:w-36"
         />
         <AcademicBranchSelect
           syllabusId={syllabusId}
@@ -56,7 +56,7 @@ export function StudentEnrollmentToolbar({
             onClassChange("");
             onSectionChange("");
           }}
-          triggerClassName="h-10 min-w-36 rounded-xl"
+          triggerClassName="h-10 w-full rounded-xl bg-background sm:w-40"
         />
         <ClassSelect
           syllabusId={syllabusId}
@@ -65,14 +65,14 @@ export function StudentEnrollmentToolbar({
           onChange={onClassChange}
           allowAll
           placeholder="All Classes"
-          triggerClassName="h-10 min-w-40 rounded-xl"
+          triggerClassName="h-10 w-full rounded-xl bg-background sm:w-40"
         />
         <SectionSelect
           classId={classId}
           value={sectionId}
           onChange={onSectionChange}
           placeholder="All Sections"
-          triggerClassName="h-10 min-w-40 rounded-xl"
+          triggerClassName="h-10 w-full rounded-xl bg-background sm:w-36"
         />
         {search || syllabusId || branchId || classId || sectionId ? (
           <ClearFiltersButton

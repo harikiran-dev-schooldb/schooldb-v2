@@ -1547,9 +1547,29 @@ internal fun StudentDirectoryFilters(
     onRte: (String) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var syllabi by androidx.compose.runtime.remember { mutableStateOf<List<AdminSyllabusOption>>(emptyList()) }
+    var syllabusId by rememberSaveable { mutableStateOf("") }
+    var branchId by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        syllabi = runCatching {
+            withContext(Dispatchers.IO) { AdminContentRepository().options() }
+        }.getOrDefault(emptyList())
+    }
+    val branches = if (syllabusId.isBlank()) syllabi.flatMap { it.branches }
+    else syllabi.find { it.id == syllabusId }?.branches.orEmpty()
+    val allowedClassIds = if (syllabusId.isBlank() && branchId.isBlank()) null else {
+        val matchingBranches = if (branchId.isNotBlank()) branches.filter { it.id == branchId } else branches
+        matchingBranches.flatMap { it.classes }.map { it.id }.toSet()
+    }
+    val filteredClasses = if (allowedClassIds == null) state.studentClasses
+    else state.studentClasses.filter { it.id in allowedClassIds }
+
     val haptic = LocalHapticFeedback.current
-    val filterCount = listOf(classId, sectionId, gender, rte).count { it.isNotBlank() }
-    val visibleSections = state.studentSections.filter { classId.isBlank() || it.classId == classId }
+    val filterCount = listOf(syllabusId, branchId, classId, sectionId, gender, rte).count { it.isNotBlank() }
+    val visibleSections = state.studentSections.filter {
+        (classId.isBlank() || it.classId == classId) &&
+            (allowedClassIds == null || it.classId in allowedClassIds)
+    }
     val classNames = state.studentClasses.associate { it.id to it.name }
     val sectionOptions = visibleSections.map { section ->
         val className = classNames[section.classId]
@@ -1568,18 +1588,47 @@ internal fun StudentDirectoryFilters(
             }
             if (filterCount > 0) TextButton(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                syllabusId = ""; branchId = ""
                 onClass(""); onSection(""); onGender(""); onRte("")
             }) { Text("Reset") }
         }
         if (expanded) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (expanded) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (syllabi.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    StudentFilterDropdown(
+                        label = "Syllabus",
+                        options = listOf("" to "All syllabi") + syllabi.map { it.id to it.name },
+                        selected = syllabusId,
+                        onSelect = {
+                            syllabusId = it
+                            branchId = ""
+                            onClass("")
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    StudentFilterDropdown(
+                        label = "Branch",
+                        options = listOf("" to "All branches") + branches.map { it.id to it.name },
+                        selected = branchId,
+                        onSelect = {
+                            branchId = it
+                            onClass("")
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StudentFilterDropdown(
                     label = "Class",
-                    options = listOf("" to "All classes") + state.studentClasses.map { it.id to it.name },
+                    options = listOf("" to "All classes") + filteredClasses.map { it.id to it.name },
                     selected = classId,
                     onSelect = onClass,
                     modifier = Modifier.weight(1f),

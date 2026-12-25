@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Filter, X } from "lucide-react";
 
 import { CrudToolbar } from "@/components/common/crud";
+import { ClassSelect } from "@/components/common/select/ClassSelect";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -55,7 +59,6 @@ export function FeePlanToolbar({
   academicYearOptions,
   classId,
   onClassChange,
-  classOptions,
   frequency,
   onFrequencyChange,
   status,
@@ -63,6 +66,8 @@ export function FeePlanToolbar({
   onClearFilters,
   hasActiveFilters,
 }: Props) {
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const triggerClassName =
     "h-10 w-full min-w-36 rounded-xl border-border/70 bg-background/80 sm:w-40";
 
@@ -94,22 +99,37 @@ export function FeePlanToolbar({
         </SelectContent>
       </Select>
 
-      <Select
-        value={classId || "ALL"}
-        onValueChange={(value) => onClassChange(normalizeFilter(value))}
-      >
-        <SelectTrigger className={triggerClassName}>
-          <SelectValue placeholder="All Classes" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">All Classes</SelectItem>
-          {classOptions.map((option) => (
-            <SelectItem key={option.id} value={option.id}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <SyllabusSelect
+        value={syllabusId}
+        allowAll
+        onChange={(value) => {
+          setSyllabusId(value);
+          setBranchId("");
+          onClassChange("");
+        }}
+        triggerClassName={triggerClassName}
+      />
+
+      <AcademicBranchSelect
+        syllabusId={syllabusId}
+        value={branchId}
+        allowAll
+        onChange={(value) => {
+          setBranchId(value);
+          onClassChange("");
+        }}
+        triggerClassName={triggerClassName}
+      />
+
+      <ClassSelect
+        syllabusId={syllabusId}
+        branchId={branchId}
+        value={classId}
+        allowAll
+        placeholder="All Classes"
+        onChange={onClassChange}
+        triggerClassName={triggerClassName}
+      />
 
       <Select
         value={frequency || "ALL"}
@@ -142,13 +162,17 @@ export function FeePlanToolbar({
         </SelectContent>
       </Select>
 
-      {hasActiveFilters && (
+      {(hasActiveFilters || syllabusId || branchId) && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
           className="h-10 w-full rounded-xl px-3 sm:w-auto"
-          onClick={onClearFilters}
+          onClick={() => {
+            setSyllabusId("");
+            setBranchId("");
+            onClearFilters();
+          }}
         >
           <X className="size-4" />
           Clear

@@ -19,6 +19,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.annotation.Keep
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -77,17 +78,19 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 private fun setLandscapeImmersive(activity: Activity?, enabled: Boolean) {
     val act = activity ?: return
-    act.requestedOrientation = if (enabled) {
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    } else {
-        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-    val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
-    if (enabled) {
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-    } else {
-        controller.show(WindowInsetsCompat.Type.systemBars())
+    runCatching {
+        act.requestedOrientation = if (enabled) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
+        if (enabled) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 }
 
@@ -258,8 +261,16 @@ fun LmsVideoPlayer(
     }
 }
 
-private fun buildCustomYouTubePlayerHtml(videoId: String): String {
+private fun escapeHtml(text: String): String = text
+    .replace("&", "&amp;")
+    .replace("<", "&lt;")
+    .replace(">", "&gt;")
+    .replace("\"", "&quot;")
+    .replace("'", "&#39;")
+
+private fun buildCustomYouTubePlayerHtml(videoId: String, title: String): String {
     val safeId = videoId.replace(Regex("[^a-zA-Z0-9_-]"), "")
+    val safeTitle = escapeHtml(title)
     val apiSrc = youtubeIframeApiUrl()
     val hostUrl = youtubeNoCookieHost()
     val originUrl = embedRefererOrigin()
@@ -272,24 +283,44 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
             * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
             html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
             #wrap { position: fixed; inset: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+            /* Keep full uncropped 16:9 video frame so top/bottom lesson text is never sliced off */
             #player, #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+            #poster { position: absolute; inset: 0; z-index: 6; background: radial-gradient(circle at center, #182032 0%, #0b0d12 75%); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 14px 16px; transition: opacity 0.25s ease; }
+            #posterTitle { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.92); text-align: center; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #poster.hidden { opacity: 0; pointer-events: none; }
+            /* Mask YouTube's paused top title overlay without cropping the playing video */
+            #pauseTopMask { position: absolute; left: 0; right: 0; top: 0; height: 60px; z-index: 8; background: linear-gradient(to bottom, #0b0d12 70%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+            #pauseTopMask.visible { opacity: 1; }
+            #topBar { position: absolute; left: 0; right: 0; top: 0; z-index: 22; padding: 10px 14px; background: linear-gradient(to bottom, rgba(0,0,0,0.88), transparent); color: #fff; display: none; align-items: center; justify-content: space-between; gap: 10px; transition: opacity 0.22s ease; }
+            #wrap.fs-mode #topBar { display: flex; }
+            #topBar.hidden { opacity: 0; pointer-events: none; }
+            #topTitle { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
             #shield { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: transparent; cursor: pointer; }
-            #centerPlay { width: 58px; height: 58px; border-radius: 999px; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255,255,255,0.22); color: #fff; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s ease, transform 0.15s ease; }
+            #centerPlay { width: 58px; height: 58px; border-radius: 999px; background: rgba(11, 13, 18, 0.85); border: 1px solid rgba(255,255,255,0.24); color: #fff; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s ease, transform 0.15s ease; }
             #centerPlay.hidden { opacity: 0; pointer-events: none; transform: scale(0.92); }
-            #controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; padding: 20px 12px 10px; background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.55) 65%, transparent); color: #fff; display: flex; flex-direction: column; gap: 6px; transition: opacity 0.22s ease; }
-            #controls.hidden { opacity: 0; pointer-events: none; }
+            /* Solid opaque bottom bar so no underlying iframe chrome can ever bleed behind the time or buttons */
+            #controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; padding: 8px 12px 10px; background: #0b0d12; border-top: 1px solid rgba(255,255,255,0.08); color: #fff; display: flex; flex-direction: column; gap: 6px; transition: opacity 0.22s ease, transform 0.22s ease; }
+            #controls.hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
             #seek { width: 100%; height: 4px; accent-color: #3b82f6; cursor: pointer; margin: 0; }
             .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
             .grp { display: flex; align-items: center; gap: 6px; }
             .btn { background: rgba(255,255,255,0.12); color: #fff; border: 0; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; }
             .btn:active { background: rgba(255,255,255,0.26); }
-            .time { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.9); margin-left: 2px; }
+            .time { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.92); margin-left: 2px; }
             svg { width: 15px; height: 15px; fill: currentColor; }
           </style>
         </head>
         <body>
           <div id="wrap">
             <div id="player"></div>
+            <div id="poster"><div id="posterTitle">$safeTitle</div></div>
+            <div id="pauseTopMask"></div>
+            <div id="topBar">
+              <div id="topTitle">$safeTitle</div>
+              <button id="closeFsBtn" class="btn" type="button" aria-label="Exit full screen">
+                <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            </div>
             <div id="shield">
               <div id="centerPlay" aria-label="Play">
                 <svg viewBox="0 0 24 24" style="width:24px;height:24px;margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
@@ -319,12 +350,18 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
             var player = null;
             var ready = false;
             var playing = false;
+            var hasStarted = false;
             var seeking = false;
             var isFs = false;
             var speeds = [0.75, 1, 1.25, 1.5, 2];
             var speedIdx = 1;
             var hideTimer = null;
 
+            var wrap = document.getElementById('wrap');
+            var poster = document.getElementById('poster');
+            var pauseTopMask = document.getElementById('pauseTopMask');
+            var topBar = document.getElementById('topBar');
+            var closeFsBtn = document.getElementById('closeFsBtn');
             var shield = document.getElementById('shield');
             var centerPlay = document.getElementById('centerPlay');
             var controls = document.getElementById('controls');
@@ -348,20 +385,31 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
 
             function showControls(autoHide) {
               controls.classList.remove('hidden');
+              topBar.classList.remove('hidden');
               if (hideTimer) clearTimeout(hideTimer);
               if (autoHide && playing) {
                 hideTimer = setTimeout(function() {
                   controls.classList.add('hidden');
+                  topBar.classList.add('hidden');
                 }, 3200);
               }
             }
 
             function syncPlayUi() {
               if (playing) {
+                hasStarted = true;
+                poster.classList.add('hidden');
+                pauseTopMask.classList.remove('visible');
                 centerPlay.classList.add('hidden');
                 playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
                 showControls(true);
               } else {
+                if (!hasStarted) {
+                  poster.classList.remove('hidden');
+                  pauseTopMask.classList.remove('visible');
+                } else {
+                  pauseTopMask.classList.add('visible');
+                }
                 centerPlay.classList.remove('hidden');
                 playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
                 showControls(false);
@@ -370,9 +418,15 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
 
             window.setFullscreenUi = function(active) {
               isFs = !!active;
+              if (isFs) {
+                wrap.classList.add('fs-mode');
+              } else {
+                wrap.classList.remove('fs-mode');
+              }
               fsIcon.innerHTML = isFs
                 ? '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>'
                 : '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+              showControls(true);
             };
 
             function togglePlay() {
@@ -437,13 +491,16 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
               showControls(true);
             });
 
-            fsBtn.addEventListener('click', function(e) {
+            function requestToggleFullscreen(e) {
               e.stopPropagation();
               if (window.SchoolDbPlayer && window.SchoolDbPlayer.toggleFullscreen) {
                 window.SchoolDbPlayer.toggleFullscreen();
               }
               showControls(true);
-            });
+            }
+
+            fsBtn.addEventListener('click', requestToggleFullscreen);
+            closeFsBtn.addEventListener('click', requestToggleFullscreen);
 
             function onYouTubeIframeAPIReady() {
               player = new YT.Player('player', {
@@ -469,6 +526,9 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
                   },
                   onStateChange: function(ev) {
                     playing = (ev.data === 1);
+                    if (ev.data === 0) {
+                      hasStarted = false;
+                    }
                     syncPlayUi();
                   }
                 }
@@ -497,6 +557,141 @@ private fun buildCustomYouTubePlayerHtml(videoId: String): String {
     """.trimIndent()
 }
 
+internal object LmsFullscreenOverlay {
+    var isActive by mutableStateOf(false)
+        private set
+
+    private var activeActivity: Activity? = null
+    private var activeVideoId: String? = null
+    private var activeWebView: WebView? = null
+    private var overlayView: FrameLayout? = null
+    private var inlineContainer: FrameLayout? = null
+
+    fun acquireExistingWebView(videoId: String): WebView? =
+        if (activeVideoId == videoId) activeWebView else null
+
+    fun register(videoId: String, webView: WebView, inline: FrameLayout?) {
+        if (activeVideoId == videoId && activeWebView === webView && inline != null) {
+            inlineContainer = inline
+        }
+    }
+
+    fun toggle(activity: Activity?, videoId: String, webView: WebView, inline: FrameLayout?) {
+        if (isActive && activeWebView === webView) {
+            exit()
+        } else {
+            enter(activity, videoId, webView, inline)
+        }
+    }
+
+    fun enter(activity: Activity?, videoId: String, webView: WebView, inline: FrameLayout?) {
+        val act = activity ?: return
+        val decor = act.window?.decorView as? FrameLayout ?: return
+        if (isActive && activeWebView !== webView) {
+            exit()
+        }
+        activeActivity = act
+        activeVideoId = videoId
+        activeWebView = webView
+        if (inline != null) {
+            inlineContainer = inline
+        }
+
+        val overlay = overlayView ?: FrameLayout(act).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            isClickable = true
+            isFocusable = true
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }.also { overlayView = it }
+
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        overlay.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        if (overlay.parent !== decor) {
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+            decor.addView(overlay)
+        }
+        overlay.bringToFront()
+        isActive = true
+        setLandscapeImmersive(act, true)
+        webView.evaluateJavascript("window.setFullscreenUi && window.setFullscreenUi(true);", null)
+    }
+
+    fun exit() {
+        val webView = activeWebView
+        val overlay = overlayView
+        val act = activeActivity
+
+        if (overlay != null) {
+            if (webView != null) {
+                overlay.removeView(webView)
+            }
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+            overlayView = null
+        }
+
+        val inline = inlineContainer
+        if (webView != null && inline != null && inline.isAttachedToWindow && webView.parent !== inline) {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            inline.addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+        }
+
+        isActive = false
+        setLandscapeImmersive(act, false)
+        webView?.evaluateJavascript("window.setFullscreenUi && window.setFullscreenUi(false);", null)
+    }
+
+    fun releaseIfNotFullscreen(videoId: String, webView: WebView) {
+        // Keep WebView alive when LazyColumn recycles the inline card during landscape rotation.
+        if (isActive && activeWebView === webView) return
+        if (activeVideoId == videoId && activeWebView === webView) {
+            activeActivity = null
+            activeVideoId = null
+            activeWebView = null
+            inlineContainer = null
+        }
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.destroy()
+    }
+
+    fun clearAll() {
+        val webView = activeWebView
+        if (isActive) {
+            exit()
+        }
+        activeActivity = null
+        activeVideoId = null
+        activeWebView = null
+        inlineContainer = null
+        if (webView != null) {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
+    }
+}
+
+@Keep
+private class PlayerJsBridge(private val onToggleFullscreen: () -> Unit) {
+    @JavascriptInterface
+    fun toggleFullscreen() {
+        onToggleFullscreen()
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun CustomYouTubePlayerCard(
@@ -508,10 +703,11 @@ private fun CustomYouTubePlayerCard(
     val activity = remember(context) { context.findActivity() }
     val baseUrl = remember { embedRefererOrigin() + "/" }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
-    var isFullScreen by remember(videoId) { mutableStateOf(false) }
+    val inlineContainerRef = remember(videoId) { arrayOfNulls<FrameLayout>(1) }
+    val isFullScreen = LmsFullscreenOverlay.isActive
 
     val webView = remember(videoId) {
-        WebView(context).apply {
+        LmsFullscreenOverlay.acquireExistingWebView(videoId) ?: WebView(context).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -522,12 +718,9 @@ private fun CustomYouTubePlayerCard(
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             addJavascriptInterface(
-                object {
-                    @JavascriptInterface
-                    fun toggleFullscreen() {
-                        mainHandler.post {
-                            isFullScreen = !isFullScreen
-                        }
+                PlayerJsBridge {
+                    mainHandler.post {
+                        LmsFullscreenOverlay.toggle(activity, videoId, this, inlineContainerRef[0])
                     }
                 },
                 "SchoolDbPlayer",
@@ -545,24 +738,13 @@ private fun CustomYouTubePlayerCard(
                     return !(isEmbed || isOrigin)
                 }
             }
-            loadDataWithBaseURL(baseUrl, buildCustomYouTubePlayerHtml(videoId), "text/html", "utf-8", null)
+            loadDataWithBaseURL(baseUrl, buildCustomYouTubePlayerHtml(videoId, title), "text/html", "utf-8", null)
         }
-    }
-
-    LaunchedEffect(isFullScreen) {
-        setLandscapeImmersive(activity, isFullScreen)
-        webView.evaluateJavascript("window.setFullscreenUi && window.setFullscreenUi($isFullScreen);", null)
-    }
-
-    BackHandler(enabled = isFullScreen) {
-        isFullScreen = false
     }
 
     DisposableEffect(webView) {
         onDispose {
-            setLandscapeImmersive(activity, false)
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.destroy()
+            LmsFullscreenOverlay.releaseIfNotFullscreen(videoId, webView)
         }
     }
 
@@ -574,76 +756,39 @@ private fun CustomYouTubePlayerCard(
         color = Color.Black,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        if (!isFullScreen) {
-            AndroidView(
-                factory = { ctx ->
-                    FrameLayout(ctx).apply {
+        AndroidView(
+            factory = { ctx ->
+                FrameLayout(ctx).apply {
+                    inlineContainerRef[0] = this
+                    LmsFullscreenOverlay.register(videoId, webView, this)
+                    if (!isFullScreen && webView.parent !== this) {
                         (webView.parent as? ViewGroup)?.removeView(webView)
-                        addView(webView)
-                    }
-                },
-                update = { container ->
-                    if (webView.parent !== container) {
-                        (webView.parent as? ViewGroup)?.removeView(webView)
-                        container.addView(webView)
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-
-    if (isFullScreen) {
-        Dialog(
-            onDismissRequest = { isFullScreen = false },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            ),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black),
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        FrameLayout(ctx).apply {
-                            (webView.parent as? ViewGroup)?.removeView(webView)
-                            addView(webView)
-                        }
-                    },
-                    update = { container ->
-                        if (webView.parent !== container) {
-                            (webView.parent as? ViewGroup)?.removeView(webView)
-                            container.addView(webView)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopStart)
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = title,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { isFullScreen = false }) {
-                        Icon(Icons.Default.Close, contentDescription = "Close full screen", tint = Color.White)
+                        addView(
+                            webView,
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            ),
+                        )
                     }
                 }
-            }
-        }
+            },
+            update = { container ->
+                inlineContainerRef[0] = container
+                LmsFullscreenOverlay.register(videoId, webView, container)
+                if (!isFullScreen && webView.parent !== container) {
+                    (webView.parent as? ViewGroup)?.removeView(webView)
+                    container.addView(
+                        webView,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 

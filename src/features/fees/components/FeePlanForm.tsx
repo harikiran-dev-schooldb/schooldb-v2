@@ -16,6 +16,8 @@ import { LockKeyhole } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { customScheduleError } from "../custom-schedule-validation";
 
 import { toast } from "sonner";
@@ -86,6 +88,9 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
 
   const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [classSyllabusId, setClassSyllabusId] = useState<string>("");
+  const [classBranchId, setClassBranchId] = useState<string>("");
+  const [filteredClassIds, setFilteredClassIds] = useState<Set<string> | null>(null);
 
   const [feeCategories, setFeeCategories] = useState<FeeCategory[]>([]);
 
@@ -123,6 +128,11 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
     control: form.control,
     name: "appliesToAllClasses",
   });
+
+  const selectedClassIds = useWatch({
+    control: form.control,
+    name: "classIds",
+  }) ?? [];
 
   const selectedYear = useWatch({ control: form.control, name: "academicYearId" });
   const watchedItems = useWatch({
@@ -181,6 +191,42 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
 
     void loadData();
   }, [form, mode]);
+
+  useEffect(() => {
+    if (!classSyllabusId && !classBranchId) {
+      return;
+    }
+    let active = true;
+    const qs = new URLSearchParams();
+    if (classSyllabusId) qs.set("syllabusId", classSyllabusId);
+    if (classBranchId) qs.set("branchId", classBranchId);
+    void fetch(`/api/v1/classes/options?${qs.toString()}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        const ids = new Set<string>(
+          Array.isArray(json.data) ? json.data.map((c: { id: string }) => c.id) : [],
+        );
+        setFilteredClassIds(ids);
+      })
+      .catch(() => {
+        if (active) setFilteredClassIds(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [classSyllabusId, classBranchId]);
+
+  const visibleClasses = (classSyllabusId || classBranchId) && filteredClassIds
+    ? classes.filter((c) => filteredClassIds.has(c.id))
+    : classes;
+
+  function toggleClassId(id: string) {
+    const next = selectedClassIds.includes(id)
+      ? selectedClassIds.filter((item) => item !== id)
+      : [...selectedClassIds, id];
+    form.setValue("classIds", next, { shouldDirty: true, shouldValidate: true });
+  }
 
   /*
    * Load existing fee plan in edit mode.
@@ -513,21 +559,47 @@ export function FeePlanForm({ mode, feePlanId, onSuccess, onPendingChange }: Pro
         </label>
 
         {!appliesToAllClasses && (
-          <div className="grid gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-2">
-            {classes.map((schoolClass) => (
-              <label
-                key={schoolClass.id}
-                className="flex items-center gap-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  value={schoolClass.id}
-                  {...form.register("classIds")}
-                />
+          <div className="space-y-2.5">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <SyllabusSelect
+                value={classSyllabusId}
+                allowAll
+                disabled={loading}
+                onChange={(val) => {
+                  setClassSyllabusId(val ?? "");
+                  setClassBranchId("");
+                }}
+              />
+              <AcademicBranchSelect
+                syllabusId={classSyllabusId || undefined}
+                value={classBranchId}
+                allowAll
+                disabled={loading}
+                onChange={(val) => setClassBranchId(val ?? "")}
+              />
+            </div>
+            <div className="grid gap-2 rounded-xl border border-border bg-card p-3 sm:grid-cols-2">
+              {visibleClasses.length === 0 ? (
+                <p className="col-span-2 py-2 text-center text-xs text-muted-foreground">
+                  No classes match the selected syllabus/branch.
+                </p>
+              ) : (
+                visibleClasses.map((schoolClass) => (
+                  <label
+                    key={schoolClass.id}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedClassIds.includes(schoolClass.id)}
+                      onChange={() => toggleClassId(schoolClass.id)}
+                    />
 
-                {schoolClass.name}
-              </label>
-            ))}
+                    {schoolClass.name}
+                  </label>
+                ))
+              )}
+            </div>
           </div>
         )}
       </div>

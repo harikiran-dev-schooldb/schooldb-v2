@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { FormField, SubmitButton } from "@/components/common/forms";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
 import { AcademicYearSelect } from "@/components/common/select/AcademicYearSelect";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { refreshTable } from "@/lib/table-event";
@@ -55,6 +57,8 @@ export function TeacherAllocationForm({
   onSuccess,
 }: Props) {
   const [loading, setLoading] = useState(false);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
 
   const form = useForm<TeacherAllocationFormInput>({
     resolver: zodResolver(teacherAllocationSchema),
@@ -341,6 +345,36 @@ export function TeacherAllocationForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          {/* Syllabus */}
+          <FormField label="Syllabus">
+            <SyllabusSelect
+              value={syllabusId}
+              allowAll
+              disabled={!academicYearId}
+              onChange={(value) => {
+                setSyllabusId(value);
+                setBranchId("");
+                handleClassChange("");
+              }}
+              triggerClassName="h-10 w-full rounded-xl"
+            />
+          </FormField>
+
+          {/* Branch */}
+          <FormField label="Branch">
+            <AcademicBranchSelect
+              syllabusId={syllabusId}
+              value={branchId}
+              allowAll
+              disabled={!academicYearId}
+              onChange={(value) => {
+                setBranchId(value);
+                handleClassChange("");
+              }}
+              triggerClassName="h-10 w-full rounded-xl"
+            />
+          </FormField>
+
           {/* Class */}
 
           <FormField
@@ -349,7 +383,13 @@ export function TeacherAllocationForm({
             error={form.formState.errors.classId?.message}
           >
             <RemoteCombobox
-              url="/api/v1/classes/options"
+              url={(() => {
+                const params = new URLSearchParams();
+                if (syllabusId) params.set("syllabusId", syllabusId);
+                if (branchId) params.set("branchId", branchId);
+                const qs = params.toString();
+                return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
+              })()}
               value={classId ?? ""}
               placeholder={
                 !academicYearId ? "Select academic year first" : "Select class"

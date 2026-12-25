@@ -38,6 +38,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SegmentedSwitch } from "@/components/ui/segmented-switch";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { cn } from "@/lib/utils";
 
 type House = {
@@ -98,6 +100,9 @@ export default function StudentHousesPage() {
   const [view, setView] = useState<"houses" | "create" | "allocate">("houses");
   const [houseId, setHouseId] = useState("");
   const [houseFilter, setHouseFilter] = useState(initialHouseId);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
+  const [allowedClassIds, setAllowedClassIds] = useState<Set<string> | null>(null);
   const [classId, setClassId] = useState("ALL");
   const [sectionId, setSectionId] = useState("ALL");
   const [selected, setSelected] = useState<string[]>([]);
@@ -155,7 +160,35 @@ export default function StudentHousesPage() {
     void load();
   }, [load]);
 
-  const sections = data.classes.find((c) => c.id === classId)?.sections ?? [];
+  useEffect(() => {
+    if (!syllabusId && !branchId) {
+      return;
+    }
+    let active = true;
+    const qs = new URLSearchParams();
+    if (syllabusId) qs.set("syllabusId", syllabusId);
+    if (branchId) qs.set("branchId", branchId);
+    void fetch(`/api/v1/classes/options?${qs.toString()}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return;
+        setAllowedClassIds(
+          new Set(Array.isArray(json.data) ? json.data.map((c: { id: string }) => c.id) : []),
+        );
+      })
+      .catch(() => {
+        if (active) setAllowedClassIds(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [syllabusId, branchId]);
+
+  const filteredClasses = useMemo(() => {
+    const activeFilter = syllabusId || branchId ? allowedClassIds : null;
+    return activeFilter ? data.classes.filter((c) => activeFilter.has(c.id)) : data.classes;
+  }, [data.classes, syllabusId, branchId, allowedClassIds]);
+  const sections = filteredClasses.find((c) => c.id === classId)?.sections ?? [];
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return data.enrollments.filter(
@@ -361,8 +394,8 @@ export default function StudentHousesPage() {
       </Card>
       <Card className={cn("premium-card rounded-3xl border-border/70", view !== "allocate" && "hidden")}>
         <CardContent className="p-5">
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end">
-            <div className="min-w-48">
+          <div className="mb-5 flex flex-col flex-wrap gap-3 lg:flex-row lg:items-end">
+            <div className="min-w-44">
               <p className="mb-1 text-xs text-muted-foreground">
                 Academic Year
               </p>
@@ -386,7 +419,37 @@ export default function StudentHousesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="min-w-44">
+            <div className="min-w-36">
+              <p className="mb-1 text-xs text-muted-foreground">Syllabus</p>
+              <SyllabusSelect
+                value={syllabusId}
+                allowAll
+                triggerClassName="w-full sm:w-36"
+                onChange={(val) => {
+                  setSyllabusId(val ?? "");
+                  setBranchId("");
+                  setClassId("ALL");
+                  setSectionId("ALL");
+                  setSelected([]);
+                }}
+              />
+            </div>
+            <div className="min-w-36">
+              <p className="mb-1 text-xs text-muted-foreground">Branch</p>
+              <AcademicBranchSelect
+                syllabusId={syllabusId || undefined}
+                value={branchId}
+                allowAll
+                triggerClassName="w-full sm:w-36"
+                onChange={(val) => {
+                  setBranchId(val ?? "");
+                  setClassId("ALL");
+                  setSectionId("ALL");
+                  setSelected([]);
+                }}
+              />
+            </div>
+            <div className="min-w-40">
               <p className="mb-1 text-xs text-muted-foreground">Class</p>
               <Select
                 value={classId}
@@ -401,7 +464,7 @@ export default function StudentHousesPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">All Classes</SelectItem>
-                  {data.classes.map((c) => (
+                  {filteredClasses.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>

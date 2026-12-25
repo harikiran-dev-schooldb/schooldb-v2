@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { CreateUpdateView } from "@/components/common/CreateUpdateView";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +33,8 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
   const { school } = useSchool();
 
   const [academicYearId, setAcademicYearId] = useState(initialAcademicYearId ?? "");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState(initialClassId ?? "");
   const [subjectId, setSubjectId] = useState("");
 
@@ -226,7 +230,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
         </CardHeader>
 
         <CardContent className="p-6">
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] xl:items-end">
             {/* Academic Year */}
             <Field label="Academic Year">
               <RemoteCombobox
@@ -235,16 +239,56 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
                 placeholder="Select academic year"
                 onChange={(value) => {
                   setAcademicYearId(value);
+                  setSyllabusId("");
+                  setBranchId("");
                   setClassId("");
                   setSubjectId("");
                 }}
               />
             </Field>
 
+            {/* Syllabus */}
+            <Field label="Syllabus">
+              <SyllabusSelect
+                value={syllabusId}
+                allowAll
+                disabled={!academicYearId}
+                onChange={(value) => {
+                  setSyllabusId(value);
+                  setBranchId("");
+                  setClassId("");
+                  setSubjectId("");
+                }}
+                triggerClassName="h-10 w-full rounded-xl"
+              />
+            </Field>
+
+            {/* Branch */}
+            <Field label="Branch">
+              <AcademicBranchSelect
+                syllabusId={syllabusId}
+                value={branchId}
+                allowAll
+                disabled={!academicYearId}
+                onChange={(value) => {
+                  setBranchId(value);
+                  setClassId("");
+                  setSubjectId("");
+                }}
+                triggerClassName="h-10 w-full rounded-xl"
+              />
+            </Field>
+
             {/* Class */}
             <Field label="Class">
               <RemoteCombobox
-                url="/api/v1/classes/options"
+                url={(() => {
+                  const params = new URLSearchParams();
+                  if (syllabusId) params.set("syllabusId", syllabusId);
+                  if (branchId) params.set("branchId", branchId);
+                  const qs = params.toString();
+                  return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
+                })()}
                 value={classId}
                 placeholder="Select class"
                 disabled={!academicYearId}

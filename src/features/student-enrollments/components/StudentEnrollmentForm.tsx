@@ -26,6 +26,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { RemoteCombobox } from "@/components/common/combobox/RemoteCombobox";
+import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
+import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
 
 import {
   FormField,
@@ -92,6 +94,8 @@ export function StudentEnrollmentForm({
 
   const [studentLabel, setStudentLabel] = useState("");
   const [academicYearLabel, setAcademicYearLabel] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [originalClassId, setOriginalClassId] = useState("");
   const [classChangePreview, setClassChangePreview] =
     useState<ClassChangePreview | null>(null);
@@ -153,6 +157,8 @@ export function StudentEnrollmentForm({
         );
 
         setAcademicYearLabel(item.academicYear?.name ?? "");
+        setSyllabusId(item.class?.syllabusId ?? "");
+        setBranchId(item.class?.academicBranchId ?? item.class?.branchId ?? "");
         setOriginalClassId(item.classId);
 
         form.reset({
@@ -360,6 +366,34 @@ export function StudentEnrollmentForm({
         )}
       </FormField>
 
+      {/* Syllabus */}
+      <FormField label="Syllabus">
+        <SyllabusSelect
+          value={syllabusId}
+          allowAll
+          onChange={(value) => {
+            setSyllabusId(value);
+            setBranchId("");
+            handleClassChange("");
+          }}
+          triggerClassName="h-10 w-full rounded-xl"
+        />
+      </FormField>
+
+      {/* Branch */}
+      <FormField label="Branch">
+        <AcademicBranchSelect
+          syllabusId={syllabusId}
+          value={branchId}
+          allowAll
+          onChange={(value) => {
+            setBranchId(value);
+            handleClassChange("");
+          }}
+          triggerClassName="h-10 w-full rounded-xl"
+        />
+      </FormField>
+
       {/* Class */}
       <FormField
         label="Class"
@@ -367,7 +401,13 @@ export function StudentEnrollmentForm({
         error={form.formState.errors.classId?.message}
       >
         <RemoteCombobox
-          url="/api/v1/classes/options"
+          url={(() => {
+            const params = new URLSearchParams();
+            if (syllabusId) params.set("syllabusId", syllabusId);
+            if (branchId) params.set("branchId", branchId);
+            const qs = params.toString();
+            return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
+          })()}
           value={classId ?? ""}
           placeholder="Select Class"
           onChange={handleClassChange}

@@ -80,11 +80,15 @@ internal fun AddAdminExamScheduleDialog(
     onSaved: () -> Unit,
 ) {
     val api = remember { AuthenticatedApiClient() }
+    val contentRepo = remember { AdminContentRepository(api) }
+    var syllabi by remember { mutableStateOf<List<AdminSyllabusOption>>(emptyList()) }
     var classes by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var sections by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var subjects by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var syllabusId by rememberSaveable { mutableStateOf("") }
+    var branchId by rememberSaveable { mutableStateOf("") }
     var classId by rememberSaveable { mutableStateOf("") }
     var sectionId by rememberSaveable { mutableStateOf("") }
     var subjectId by rememberSaveable { mutableStateOf("") }
@@ -102,6 +106,9 @@ internal fun AddAdminExamScheduleDialog(
             val encodedClass = android.net.Uri.encode(classId)
             val encodedYear = android.net.Uri.encode(yearId)
             withContext(Dispatchers.IO) {
+                if (syllabi.isEmpty()) {
+                    syllabi = runCatching { contentRepo.options() }.getOrDefault(emptyList())
+                }
                 if (classes.isEmpty()) classes = api.examOptions("classes/options?academicYearId=$encodedYear")
                 if (classId.isNotBlank()) coroutineScope {
                     val sectionOptions = async { api.examOptions("sections/options?classId=$encodedClass&academicYearId=$encodedYear") }
@@ -119,6 +126,21 @@ internal fun AddAdminExamScheduleDialog(
         } finally {
             loading = false
         }
+    }
+
+    val branches = remember(syllabi, syllabusId) {
+        if (syllabusId.isBlank()) syllabi.flatMap { it.branches }
+        else syllabi.find { it.id == syllabusId }?.branches.orEmpty()
+    }
+    val allowedClassIds = remember(syllabi, syllabusId, branchId) {
+        if (syllabusId.isBlank() && branchId.isBlank()) null
+        else {
+            val matchingBranches = if (branchId.isNotBlank()) branches.filter { it.id == branchId } else branches
+            matchingBranches.flatMap { it.classes }.map { it.id }.toSet()
+        }
+    }
+    val filteredClasses = remember(classes, allowedClassIds) {
+        if (allowedClassIds == null) classes else classes.filter { it.first in allowedClassIds }
     }
 
     val scheduledDate = dateOrNull(date)
@@ -151,7 +173,34 @@ internal fun AddAdminExamScheduleDialog(
     ) {
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        WorkspaceOptionPicker("Class", classId, classes, onSelect = {
+        if (syllabi.isNotEmpty()) {
+            WorkspaceOptionPicker(
+                "Syllabus",
+                syllabusId,
+                listOf("" to "All syllabi") + syllabi.map { it.id to it.name },
+                onSelect = {
+                    syllabusId = it
+                    branchId = ""
+                    classId = ""
+                    sectionId = ""
+                    subjectId = ""
+                },
+                placeholder = "All syllabi",
+            )
+            WorkspaceOptionPicker(
+                "Academic branch",
+                branchId,
+                listOf("" to "All branches") + branches.map { it.id to it.name },
+                onSelect = {
+                    branchId = it
+                    classId = ""
+                    sectionId = ""
+                    subjectId = ""
+                },
+                placeholder = "All branches",
+            )
+        }
+        WorkspaceOptionPicker("Class", classId, filteredClasses, onSelect = {
             classId = it
             sectionId = ""
             subjectId = ""

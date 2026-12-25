@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from "@/components/common/layout";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { Badge } from "@/components/ui/badge";
 import { LeaveDecisionControl } from "@/features/leave-requests/LeaveDecisionControl";
+import { LeaveRequestFilters } from "@/features/leave-requests/LeaveRequestFilters";
 import { leaveRequestFilterOptions, listStaffLeaveRequests } from "@/features/leave-requests/service";
 import { formatDate } from "@/lib/self-service-format";
 
@@ -49,7 +50,7 @@ export default async function LeaveRequestsManagementPage({
   searchParams,
 }: {
   params: Promise<{ schoolSlug: string }>;
-  searchParams: Promise<{ type?: string; classId?: string; sectionId?: string; from?: string; to?: string; page?: string; donePage?: string }>;
+  searchParams: Promise<{ type?: string; syllabusId?: string; branchId?: string; classId?: string; sectionId?: string; from?: string; to?: string; page?: string; donePage?: string }>;
 }) {
   const { schoolSlug } = await params;
   const query = await searchParams;
@@ -57,16 +58,17 @@ export default async function LeaveRequestsManagementPage({
   const pendingPage = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
   const donePage = Math.max(1, Number.parseInt(query.donePage ?? "1", 10) || 1);
   const [allRequests, filterOptions] = await Promise.all([
-    listStaffLeaveRequests(schoolSlug, { classId: query.classId, sectionId: query.sectionId, from: query.from, to: query.to }),
+    listStaffLeaveRequests(schoolSlug, { syllabusId: query.syllabusId, branchId: query.branchId, classId: query.classId, sectionId: query.sectionId, from: query.from, to: query.to }),
     leaveRequestFilterOptions(schoolSlug),
   ]);
-  const availableSections = query.classId ? filterOptions.sections.filter((section) => section.classId === query.classId) : filterOptions.sections;
   const requests = selectedType === "ALL" ? allRequests : allRequests.filter((request) => request.requestType === selectedType);
   const pending = requests.filter((request) => request.status === "PENDING");
   const completed = requests.filter((request) => request.status !== "PENDING");
   const buildPageHref = (paramName: "page" | "donePage", nextPage: number) => {
     const next = new URLSearchParams();
     if (selectedType !== "ALL") next.set("type", selectedType);
+    if (query.syllabusId) next.set("syllabusId", query.syllabusId);
+    if (query.branchId) next.set("branchId", query.branchId);
     if (query.classId) next.set("classId", query.classId);
     if (query.sectionId) next.set("sectionId", query.sectionId);
     if (query.from) next.set("from", query.from);
@@ -110,37 +112,25 @@ export default async function LeaveRequestsManagementPage({
         </div>
       </div>
 
-      <form className="mt-3 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
-        {selectedType !== "ALL" && <input type="hidden" name="type" value={selectedType} />}
-        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">Class
-          <select name="classId" defaultValue={query.classId ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground">
-            <option value="">All classes</option>
-            {filterOptions.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">Section
-          <select name="sectionId" defaultValue={query.sectionId ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground">
-            <option value="">All sections</option>
-            {availableSections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">From date
-          <input name="from" type="date" defaultValue={query.from ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground" />
-        </label>
-        <label className="grid gap-1.5 text-xs font-bold text-muted-foreground">To date
-          <input name="to" type="date" defaultValue={query.to ?? ""} className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground" />
-        </label>
-        <div className="flex items-end gap-2">
-          <button type="submit" className="h-10 flex-1 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90">Apply</button>
-          <Link href={selectedType === "ALL" ? `/${schoolSlug}/leave-requests` : `/${schoolSlug}/leave-requests?type=${selectedType}`} className="flex h-10 items-center rounded-xl border border-border px-3 text-sm font-bold text-muted-foreground hover:bg-muted">Clear</Link>
-        </div>
-      </form>
+      <LeaveRequestFilters
+        schoolSlug={schoolSlug}
+        selectedType={selectedType}
+        initialSyllabusId={query.syllabusId}
+        initialBranchId={query.branchId}
+        initialClassId={query.classId}
+        initialSectionId={query.sectionId}
+        initialFrom={query.from}
+        initialTo={query.to}
+        sections={filterOptions.sections}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {filterTypes.map((filter) => {
           const active = selectedType === filter;
           const filterQuery = new URLSearchParams();
           if (filter !== "ALL") filterQuery.set("type", filter);
+          if (query.syllabusId) filterQuery.set("syllabusId", query.syllabusId);
+          if (query.branchId) filterQuery.set("branchId", query.branchId);
           if (query.classId) filterQuery.set("classId", query.classId);
           if (query.sectionId) filterQuery.set("sectionId", query.sectionId);
           if (query.from) filterQuery.set("from", query.from);
