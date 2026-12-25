@@ -130,6 +130,10 @@ export type LmsQuizItem = {
   scheduledStartAt: string | null;
   scheduledEndAt: string | null;
   lockCourseContent: boolean;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  negativeMarksPerWrong: number;
+  showAnswersAfterSubmit: boolean;
   published: boolean;
   createdAt: string;
   questionCount: number;
@@ -167,7 +171,7 @@ export type StudentQuizReviewItem = {
   prompt: string;
   options: string[];
   selectedOptionIndex: number | null;
-  correctOptionIndex: number;
+  correctOptionIndex: number | null;
   isCorrect: boolean;
   marksEarned: number;
   marksPossible: number;
@@ -203,10 +207,19 @@ export type StudentQuizItem = {
   scheduledStartAt: string | null;
   scheduledEndAt: string | null;
   lockCourseContent: boolean;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  negativeMarksPerWrong: number;
+  showAnswersAfterSubmit: boolean;
   scheduleState: "OPEN" | "UPCOMING" | "ENDED";
   questionCount: number;
   totalMarks: number;
   attemptsUsed: number;
+  inProgressAttempt: {
+    id: string;
+    startedAt: string;
+    expiresAt: string | null;
+  } | null;
   bestAttempt: {
     id: string;
     score: number;

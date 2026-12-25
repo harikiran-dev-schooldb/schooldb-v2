@@ -97,6 +97,7 @@ export const lmsRepository = {
               orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
             },
             attempts: {
+              where: { status: "SUBMITTED" },
               select: { id: true, passed: true },
             },
           },
@@ -688,7 +689,7 @@ export const lmsRepository = {
 
   async listQuizAttempts(schoolId: string, quizId: string) {
     return prisma.lmsQuizAttempt.findMany({
-      where: { schoolId, quizId },
+      where: { schoolId, quizId, status: "SUBMITTED" },
       orderBy: [{ submittedAt: "desc" }],
       include: {
         student: {
@@ -708,11 +709,29 @@ export const lmsRepository = {
     studentId: string,
   ) {
     return prisma.lmsQuizAttempt.count({
-      where: { schoolId, quizId, studentId },
+      where: { schoolId, quizId, studentId, status: "SUBMITTED" },
+    });
+  },
+
+  async findInProgressQuizAttempt(
+    schoolId: string,
+    quizId: string,
+    studentId: string,
+  ) {
+    return prisma.lmsQuizAttempt.findFirst({
+      where: { schoolId, quizId, studentId, status: "IN_PROGRESS" },
+      orderBy: [{ startedAt: "desc" }],
     });
   },
 
   async createQuizAttempt(data: Prisma.LmsQuizAttemptUncheckedCreateInput) {
     return prisma.lmsQuizAttempt.create({ data });
+  },
+
+  async updateQuizAttempt(
+    id: string,
+    data: Prisma.LmsQuizAttemptUncheckedUpdateInput,
+  ) {
+    return prisma.lmsQuizAttempt.update({ where: { id }, data });
   },
 };

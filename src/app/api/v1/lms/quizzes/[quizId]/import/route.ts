@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { apiHandler } from "@/lib/api";
 import { recordAuditLog } from "@/lib/audit";
 import { requireRole, requireTeacherClassSection } from "@/lib/auth";
@@ -5,11 +6,16 @@ import { ApiError } from "@/lib/errors";
 import { ApiResponse } from "@/lib/response";
 import { parseMcqFile } from "@/features/lms/lib/mcq-parser";
 import { lmsRepository } from "@/features/lms/repositories/lms.repository";
+import { createLmsQuizQuestionSchema } from "@/features/lms/schemas/lms.schema";
 import { lmsService } from "@/features/lms/services/lms.service";
 
 type Context = { params: Promise<{ quizId: string }> };
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const bulkQuestionsSchema = z.object({
+  questions: z.array(createLmsQuizQuestionSchema).min(1).max(250),
+});
 
 export async function POST(req: Request, context: Context) {
   return apiHandler(async () => {
@@ -22,6 +28,41 @@ export async function POST(req: Request, context: Context) {
       await requireTeacherClassSection(
         existing.course.classId,
         existing.course.sectionId || undefined,
+      );
+    }
+
+    const contentType = req.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const body = await req.json().catch(() => ({}));
+      const parsed = bulkQuestionsSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new ApiError(
+          400,
+          parsed.error.issues[0]?.message ?? "Invalid questions payload.",
+        );
+      }
+      const created = await lmsService.importQuizQuestions(
+        tenant.schoolId,
+        quizId,
+        parsed.data.questions,
+      );
+      await recordAuditLog({
+        actor: tenant,
+        module: "LMS",
+        action: "CREATE",
+        entityType: "LMS_QUIZ_QUESTION",
+        entityId: quizId,
+        summary: `Imported ${created.length} generated MCQ(s) into online exam "${existing.title}".`,
+      });
+      return ApiResponse.success(
+        {
+          importedCount: created.length,
+          skippedCount: 0,
+          warnings: [],
+          questions: created,
+        },
+        `Added ${created.length} question${created.length === 1 ? "" : "s"} to exam.`,
+        201,
       );
     }
 

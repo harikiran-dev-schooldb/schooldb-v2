@@ -216,14 +216,39 @@ export function StudentCourseReader({
     return () => window.clearInterval(timer);
   }, [takingQuizId, remainingSeconds, submitExam, submittingQuiz]);
 
-  function startQuiz(quiz: StudentQuizItem) {
-    autoSubmittedRef.current = false;
-    setSelectedQuizId(quiz.id);
-    setTakingQuizId(quiz.id);
-    setQuizStartedAt(new Date().toISOString());
-    setQuizAnswers({});
-    setLatestResult(null);
-    setRemainingSeconds(quiz.timeLimitMinutes ? quiz.timeLimitMinutes * 60 : null);
+  const [startingQuizId, setStartingQuizId] = useState<string | null>(null);
+
+  async function startQuiz(quiz: StudentQuizItem) {
+    setStartingQuizId(quiz.id);
+    try {
+      const qs = new URLSearchParams({ schoolSlug });
+      const res = await fetch(
+        `/api/v1/my/lms/${encodeURIComponent(studentId)}/quizzes/${encodeURIComponent(quiz.id)}/start?${qs.toString()}`,
+        { method: "POST" },
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Could not start exam.");
+      const session = json.data as { startedAt: string; expiresAt: string | null };
+      autoSubmittedRef.current = false;
+      setSelectedQuizId(quiz.id);
+      setTakingQuizId(quiz.id);
+      setQuizStartedAt(session.startedAt);
+      setQuizAnswers({});
+      setLatestResult(null);
+      if (session.expiresAt) {
+        const secs = Math.max(
+          0,
+          Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000),
+        );
+        setRemainingSeconds(secs);
+      } else {
+        setRemainingSeconds(quiz.timeLimitMinutes ? quiz.timeLimitMinutes * 60 : null);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not start exam.");
+    } finally {
+      setStartingQuizId(null);
+    }
   }
 
   function selectAssignment(item: StudentAssignmentItem) {
@@ -743,9 +768,18 @@ export function StudentCourseReader({
                             {formatDateTime(activeQuiz.scheduledEndAt)}.
                           </p>
                         ) : activeQuiz.attemptsUsed < activeQuiz.maxAttempts ? (
-                          <Button onClick={() => startQuiz(activeQuiz)}>
+                          <Button
+                            disabled={startingQuizId === activeQuiz.id}
+                            onClick={() => void startQuiz(activeQuiz)}
+                          >
                             <Play className="mr-1.5 size-4" />
-                            {activeQuiz.attemptsUsed > 0 ? "Retake exam" : "Start exam"}
+                            {startingQuizId === activeQuiz.id
+                              ? "Starting..."
+                              : activeQuiz.inProgressAttempt
+                                ? "Resume exam"
+                                : activeQuiz.attemptsUsed > 0
+                                  ? "Retake exam"
+                                  : "Start exam"}
                           </Button>
                         ) : (
                           <p className="text-xs text-muted-foreground">
@@ -787,11 +821,19 @@ export function StudentCourseReader({
                                         ? item.options[item.selectedOptionIndex] ?? "—"
                                         : "Not answered"}
                                     </span>
-                                    {" · "}
-                                    Correct answer:{" "}
-                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                      {item.options[item.correctOptionIndex]}
-                                    </span>
+                                    {item.correctOptionIndex !== null ? (
+                                      <>
+                                        {" · "}
+                                        Correct answer:{" "}
+                                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                          {item.options[item.correctOptionIndex]}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <span className="ml-2 text-muted-foreground">
+                                        · Answer key hidden
+                                      </span>
+                                    )}
                                   </p>
                                   {item.explanation && (
                                     <p className="rounded-md bg-secondary/40 px-2.5 py-1.5 text-xs text-muted-foreground">

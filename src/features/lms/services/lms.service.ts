@@ -1,5 +1,10 @@
 import { ApiError } from "@/lib/errors";
 import { buildBunnyHlsUrl } from "../lib/bunny-stream";
+import {
+  deterministicShuffle,
+  getShuffledOptions,
+  gradeQuizSubmission,
+} from "../lib/quiz-integrity";
 import { extractBunnyStreamVideo } from "../lib/video-embed";
 import { lmsRepository, type LmsCourseListFilters } from "../repositories/lms.repository";
 import type {
@@ -195,8 +200,7 @@ export const lmsService = {
           ).length,
         }),
       ),
-      quizzes: row.quizzes.map(
-        (q): LmsQuizItem => ({
+      quizzes: row.quizzes.map((q): LmsQuizItem => ({
           id: q.id,
           courseId: q.courseId,
           title: q.title,
@@ -207,6 +211,10 @@ export const lmsService = {
           scheduledStartAt: q.scheduledStartAt ? q.scheduledStartAt.toISOString() : null,
           scheduledEndAt: q.scheduledEndAt ? q.scheduledEndAt.toISOString() : null,
           lockCourseContent: q.lockCourseContent,
+          shuffleQuestions: q.shuffleQuestions,
+          shuffleOptions: q.shuffleOptions,
+          negativeMarksPerWrong: q.negativeMarksPerWrong,
+          showAnswersAfterSubmit: q.showAnswersAfterSubmit,
           published: q.published,
           createdAt: q.createdAt.toISOString(),
           questionCount: q.questions.length,
@@ -224,8 +232,7 @@ export const lmsService = {
             explanation: question.explanation,
             displayOrder: question.displayOrder,
           })),
-        }),
-      ),
+        })),
     };
   },
 
@@ -663,7 +670,9 @@ export const lmsService = {
       }),
       quizzes: course.quizzes.map((q): StudentQuizItem => {
         const totalMarks = q.questions.reduce((sum, item) => sum + item.marks, 0);
-        const bestAttempt = q.attempts.reduce<(typeof q.attempts)[number] | null>(
+        const submittedAttempts = q.attempts.filter((a) => a.status === "SUBMITTED");
+        const inProgress = q.attempts.find((a) => a.status === "IN_PROGRESS") ?? null;
+        const bestAttempt = submittedAttempts.reduce<(typeof submittedAttempts)[number] | null>(
           (best, current) => {
             if (!best) return current;
             if (current.percentage > best.percentage) return current;
@@ -674,25 +683,30 @@ export const lmsService = {
           },
           null,
         );
-        const latestAttempt = q.attempts[0] ?? null;
+        const latestAttempt = submittedAttempts[0] ?? null;
         const latestAnswers = latestAttempt ? parseAnswersMap(latestAttempt.answers) : null;
         const latestReview: StudentQuizReviewItem[] | null = latestAnswers
-          ? q.questions.map((question) => {
-              const selected = latestAnswers[question.id] ?? null;
-              const isCorrect = selected === question.correctOptionIndex;
-              return {
-                questionId: question.id,
+          ? gradeQuizSubmission({
+              questions: q.questions.map((question) => ({
+                id: question.id,
                 prompt: question.prompt,
                 options: parseStringArray(question.options),
-                selectedOptionIndex: selected,
                 correctOptionIndex: question.correctOptionIndex,
-                isCorrect,
-                marksEarned: isCorrect ? question.marks : 0,
-                marksPossible: question.marks,
+                marks: question.marks,
                 explanation: question.explanation,
-              };
-            })
+              })),
+              answers: latestAnswers,
+              negativeMarksPerWrong: q.negativeMarksPerWrong,
+              passingScorePercent: q.passingScorePercent,
+              showAnswersAfterSubmit: q.showAnswersAfterSubmit,
+            }).review
           : null;
+
+        const nextAttemptNumber = submittedAttempts.length + 1;
+        const seedBase = `${params.studentId}:${q.id}:${nextAttemptNumber}`;
+        const orderedQuestions = q.shuffleQuestions
+          ? deterministicShuffle(q.questions, `${seedBase}:q`)
+          : q.questions;
 
         const scheduleState = getQuizScheduleState(q, now);
         return {
@@ -706,10 +720,21 @@ export const lmsService = {
           scheduledStartAt: q.scheduledStartAt ? q.scheduledStartAt.toISOString() : null,
           scheduledEndAt: q.scheduledEndAt ? q.scheduledEndAt.toISOString() : null,
           lockCourseContent: q.lockCourseContent,
+          shuffleQuestions: q.shuffleQuestions,
+          shuffleOptions: q.shuffleOptions,
+          negativeMarksPerWrong: q.negativeMarksPerWrong,
+          showAnswersAfterSubmit: q.showAnswersAfterSubmit,
           scheduleState,
           questionCount: q.questions.length,
           totalMarks,
-          attemptsUsed: q.attempts.length,
+          attemptsUsed: submittedAttempts.length,
+          inProgressAttempt: inProgress
+            ? {
+                id: inProgress.id,
+                startedAt: inProgress.startedAt.toISOString(),
+                expiresAt: inProgress.expiresAt ? inProgress.expiresAt.toISOString() : null,
+              }
+            : null,
           bestAttempt: bestAttempt
             ? {
                 id: bestAttempt.id,
@@ -721,13 +746,17 @@ export const lmsService = {
               }
             : null,
           latestReview,
-          questions: q.questions.map((question) => ({
+          questions: orderedQuestions.map((question, idx) => ({
             id: question.id,
             prompt: question.prompt,
             type: question.type,
-            options: parseStringArray(question.options),
+            options: getShuffledOptions(
+              parseStringArray(question.options),
+              `${seedBase}:o:${question.id}`,
+              q.shuffleOptions,
+            ).options,
             marks: question.marks,
-            displayOrder: question.displayOrder,
+            displayOrder: idx,
           })),
         };
       }),
@@ -858,6 +887,10 @@ export const lmsService = {
       scheduledStartAt: input.scheduledStartAt ? new Date(input.scheduledStartAt) : null,
       scheduledEndAt: input.scheduledEndAt ? new Date(input.scheduledEndAt) : null,
       lockCourseContent: input.lockCourseContent ?? true,
+      shuffleQuestions: input.shuffleQuestions ?? false,
+      shuffleOptions: input.shuffleOptions ?? false,
+      negativeMarksPerWrong: input.negativeMarksPerWrong ?? 0,
+      showAnswersAfterSubmit: input.showAnswersAfterSubmit ?? true,
       published: input.published,
     });
   },
@@ -883,6 +916,18 @@ export const lmsService = {
         : {}),
       ...(input.lockCourseContent !== undefined
         ? { lockCourseContent: input.lockCourseContent }
+        : {}),
+      ...(input.shuffleQuestions !== undefined
+        ? { shuffleQuestions: input.shuffleQuestions }
+        : {}),
+      ...(input.shuffleOptions !== undefined
+        ? { shuffleOptions: input.shuffleOptions }
+        : {}),
+      ...(input.negativeMarksPerWrong !== undefined
+        ? { negativeMarksPerWrong: input.negativeMarksPerWrong }
+        : {}),
+      ...(input.showAnswersAfterSubmit !== undefined
+        ? { showAnswersAfterSubmit: input.showAnswersAfterSubmit }
         : {}),
       ...(input.published !== undefined ? { published: input.published } : {}),
     });
@@ -981,14 +1026,13 @@ export const lmsService = {
     };
   },
 
-  async submitStudentQuizAttempt(params: {
+  async startStudentQuizAttempt(params: {
     schoolId: string;
     studentId: string;
     classId: string;
     sectionId: string;
     quizId: string;
-    input: SubmitLmsQuizAttemptInput;
-  }): Promise<StudentQuizAttemptResult> {
+  }) {
     const quiz = await lmsRepository.findQuizById(params.schoolId, params.quizId);
     if (!quiz || !quiz.published || quiz.course.status !== "PUBLISHED") {
       throw new ApiError(404, "Online exam not found.");
@@ -1024,49 +1068,171 @@ export const lmsService = {
       );
     }
 
-    let score = 0;
-    let maxScore = 0;
-    const normalizedAnswers: Record<string, number> = {};
-    const review: StudentQuizReviewItem[] = quiz.questions.map((question) => {
-      maxScore += question.marks;
-      const selectedRaw = params.input.answers[question.id];
-      const selected = typeof selectedRaw === "number" ? selectedRaw : null;
-      if (selected !== null) normalizedAnswers[question.id] = selected;
-      const isCorrect = selected === question.correctOptionIndex;
-      const marksEarned = isCorrect ? question.marks : 0;
-      score += marksEarned;
+    const inProgress = await lmsRepository.findInProgressQuizAttempt(
+      params.schoolId,
+      params.quizId,
+      params.studentId,
+    );
+    if (inProgress) {
       return {
-        questionId: question.id,
+        id: inProgress.id,
+        quizId: inProgress.quizId,
+        startedAt: inProgress.startedAt.toISOString(),
+        expiresAt: inProgress.expiresAt ? inProgress.expiresAt.toISOString() : null,
+      };
+    }
+
+    let expiresAt: Date | null = null;
+    if (quiz.timeLimitMinutes) {
+      expiresAt = new Date(now.getTime() + quiz.timeLimitMinutes * 60_000);
+    }
+    if (quiz.scheduledEndAt) {
+      expiresAt = expiresAt && expiresAt < quiz.scheduledEndAt ? expiresAt : quiz.scheduledEndAt;
+    }
+
+    const created = await lmsRepository.createQuizAttempt({
+      schoolId: params.schoolId,
+      quizId: params.quizId,
+      studentId: params.studentId,
+      status: "IN_PROGRESS",
+      answers: {},
+      score: 0,
+      maxScore: 0,
+      percentage: 0,
+      passed: false,
+      startedAt: now,
+      expiresAt,
+      submittedAt: now,
+    });
+
+    return {
+      id: created.id,
+      quizId: created.quizId,
+      startedAt: created.startedAt.toISOString(),
+      expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
+    };
+  },
+
+  async submitStudentQuizAttempt(params: {
+    schoolId: string;
+    studentId: string;
+    classId: string;
+    sectionId: string;
+    quizId: string;
+    input: SubmitLmsQuizAttemptInput;
+  }): Promise<StudentQuizAttemptResult> {
+    const quiz = await lmsRepository.findQuizById(params.schoolId, params.quizId);
+    if (!quiz || !quiz.published || quiz.course.status !== "PUBLISHED") {
+      throw new ApiError(404, "Online exam not found.");
+    }
+    if (
+      quiz.course.classId !== params.classId ||
+      (quiz.course.sectionId && quiz.course.sectionId !== params.sectionId)
+    ) {
+      throw new ApiError(403, "You do not have access to this online exam.");
+    }
+    if (quiz.questions.length === 0) {
+      throw new ApiError(400, "This online exam does not have any questions yet.");
+    }
+
+    const now = new Date();
+    const inProgress = await lmsRepository.findInProgressQuizAttempt(
+      params.schoolId,
+      params.quizId,
+      params.studentId,
+    );
+    const scheduleState = getQuizScheduleState(quiz, now);
+    if (scheduleState === "UPCOMING") {
+      throw new ApiError(400, "This online exam has not started yet.");
+    }
+    if (scheduleState === "ENDED") {
+      const graceEnd = quiz.scheduledEndAt ? quiz.scheduledEndAt.getTime() + 30_000 : 0;
+      if (!inProgress || now.getTime() > graceEnd) {
+        throw new ApiError(400, "The scheduled window for this online exam has ended.");
+      }
+    }
+
+    const existingCount = await lmsRepository.countStudentQuizAttempts(
+      params.schoolId,
+      params.quizId,
+      params.studentId,
+    );
+    if (existingCount >= quiz.maxAttempts) {
+      throw new ApiError(
+        400,
+        `You have already used all ${quiz.maxAttempts} allowed attempt(s) for this exam.`,
+      );
+    }
+
+    if (inProgress?.expiresAt && now.getTime() > inProgress.expiresAt.getTime() + 30_000) {
+      throw new ApiError(400, "The time limit for this exam attempt has expired.");
+    }
+
+    const nextAttemptNumber = existingCount + 1;
+    const seedBase = `${params.studentId}:${quiz.id}:${nextAttemptNumber}`;
+    const originalAnswers: Record<string, number> = {};
+    const parsedQuestions = quiz.questions.map((question) => {
+      const rawOptions = parseStringArray(question.options);
+      const { toOriginalIndex } = getShuffledOptions(
+        rawOptions,
+        `${seedBase}:o:${question.id}`,
+        quiz.shuffleOptions,
+      );
+      const selectedDisplayed = params.input.answers[question.id];
+      if (typeof selectedDisplayed === "number") {
+        const mapped = quiz.shuffleOptions
+          ? toOriginalIndex[selectedDisplayed]
+          : selectedDisplayed;
+        if (typeof mapped === "number") {
+          originalAnswers[question.id] = mapped;
+        }
+      }
+      return {
+        id: question.id,
         prompt: question.prompt,
-        options: parseStringArray(question.options),
-        selectedOptionIndex: selected,
+        options: rawOptions,
         correctOptionIndex: question.correctOptionIndex,
-        isCorrect,
-        marksEarned,
-        marksPossible: question.marks,
+        marks: question.marks,
         explanation: question.explanation,
       };
     });
 
-    const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
-    const passed = percentage >= quiz.passingScorePercent;
-    const submittedAt = new Date();
-    const startedAt = params.input.startedAt
-      ? new Date(params.input.startedAt)
-      : submittedAt;
-
-    const attempt = await lmsRepository.createQuizAttempt({
-      schoolId: params.schoolId,
-      quizId: params.quizId,
-      studentId: params.studentId,
-      answers: normalizedAnswers,
-      score,
-      maxScore,
-      percentage,
-      passed,
-      startedAt,
-      submittedAt,
+    const graded = gradeQuizSubmission({
+      questions: parsedQuestions,
+      answers: originalAnswers,
+      negativeMarksPerWrong: quiz.negativeMarksPerWrong,
+      passingScorePercent: quiz.passingScorePercent,
+      showAnswersAfterSubmit: quiz.showAnswersAfterSubmit,
     });
+
+    const submittedAt = now;
+    const startedAt =
+      inProgress?.startedAt ??
+      (params.input.startedAt ? new Date(params.input.startedAt) : submittedAt);
+
+    const attempt = inProgress
+      ? await lmsRepository.updateQuizAttempt(inProgress.id, {
+          status: "SUBMITTED",
+          answers: originalAnswers,
+          score: graded.score,
+          maxScore: graded.maxScore,
+          percentage: graded.percentage,
+          passed: graded.passed,
+          submittedAt,
+        })
+      : await lmsRepository.createQuizAttempt({
+          schoolId: params.schoolId,
+          quizId: params.quizId,
+          studentId: params.studentId,
+          status: "SUBMITTED",
+          answers: originalAnswers,
+          score: graded.score,
+          maxScore: graded.maxScore,
+          percentage: graded.percentage,
+          passed: graded.passed,
+          startedAt,
+          submittedAt,
+        });
 
     return {
       id: attempt.id,
@@ -1076,7 +1242,7 @@ export const lmsService = {
       percentage: attempt.percentage,
       passed: attempt.passed,
       submittedAt: attempt.submittedAt.toISOString(),
-      review,
+      review: graded.review,
     };
   },
 };

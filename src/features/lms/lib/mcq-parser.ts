@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import {
   createLmsQuizQuestionSchema,
   type CreateLmsQuizQuestionInput,
-} from "../schemas/lms.schema";
+} from "../schemas/lms.schema.ts";
 
 export type McqParseResult = {
   questions: CreateLmsQuizQuestionInput[];

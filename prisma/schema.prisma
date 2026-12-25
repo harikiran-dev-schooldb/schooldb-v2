@@ -4407,19 +4407,28 @@ enum LmsQuizQuestionType {
   TRUE_FALSE
 }
 
+enum LmsQuizAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
 model LmsQuiz {
-  id                  String            @id @default(cuid())
-  schoolId            String
-  courseId            String
-  title               String            @db.VarChar(200)
-  instructions        String?           @db.Text
-  timeLimitMinutes    Int?
-  passingScorePercent Int               @default(40)
-  maxAttempts         Int               @default(1)
-  scheduledStartAt    DateTime?
-  scheduledEndAt      DateTime?
-  lockCourseContent   Boolean           @default(true)
-  published           Boolean           @default(true)
+  id                     String            @id @default(cuid())
+  schoolId               String
+  courseId               String
+  title                  String            @db.VarChar(200)
+  instructions           String?           @db.Text
+  timeLimitMinutes       Int?
+  passingScorePercent    Int               @default(40)
+  maxAttempts            Int               @default(1)
+  scheduledStartAt       DateTime?
+  scheduledEndAt         DateTime?
+  lockCourseContent      Boolean           @default(true)
+  shuffleQuestions       Boolean           @default(false)
+  shuffleOptions         Boolean           @default(false)
+  negativeMarksPerWrong  Int               @default(0)
+  showAnswersAfterSubmit Boolean           @default(true)
+  published              Boolean           @default(true)
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
   school              School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -4452,19 +4461,21 @@ model LmsQuizQuestion {
 }
 
 model LmsQuizAttempt {
-  id          String   @id @default(cuid())
+  id          String               @id @default(cuid())
   schoolId    String
   quizId      String
   studentId   String
+  status      LmsQuizAttemptStatus @default(SUBMITTED)
   answers     Json
   score       Int
   maxScore    Int
   percentage  Int
   passed      Boolean
-  startedAt   DateTime @default(now())
-  submittedAt DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  startedAt   DateTime             @default(now())
+  expiresAt   DateTime?
+  submittedAt DateTime             @default(now())
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
   school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   quiz        LmsQuiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
   student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)

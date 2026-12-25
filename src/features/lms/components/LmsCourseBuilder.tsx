@@ -19,6 +19,7 @@ import {
   Lock,
   Play,
   Plus,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -124,8 +125,33 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
   const [quizScheduledStartAt, setQuizScheduledStartAt] = useState("");
   const [quizScheduledEndAt, setQuizScheduledEndAt] = useState("");
   const [quizLockCourseContent, setQuizLockCourseContent] = useState(true);
+  const [quizShuffleQuestions, setQuizShuffleQuestions] = useState(false);
+  const [quizShuffleOptions, setQuizShuffleOptions] = useState(false);
+  const [quizNegativeMarks, setQuizNegativeMarks] = useState("0");
+  const [quizShowAnswersAfterSubmit, setQuizShowAnswersAfterSubmit] = useState(true);
   const [savingQuiz, setSavingQuiz] = useState(false);
   const [importingQuizId, setImportingQuizId] = useState<string | null>(null);
+  const [aiQuizId, setAiQuizId] = useState<string | null>(null);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiLessonId, setAiLessonId] = useState("");
+  const [aiSourceText, setAiSourceText] = useState("");
+  const [aiFile, setAiFile] = useState<File | null>(null);
+  const [aiCount, setAiCount] = useState("10");
+  const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
+  const [aiQuestionType, setAiQuestionType] = useState<"SINGLE_CHOICE" | "TRUE_FALSE" | "MIXED">("SINGLE_CHOICE");
+  const [aiMarks, setAiMarks] = useState("1");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiPreviewQuestions, setAiPreviewQuestions] = useState<
+    Array<{
+      prompt: string;
+      type: "SINGLE_CHOICE" | "TRUE_FALSE";
+      options: string[];
+      correctOptionIndex: number;
+      marks: number;
+      explanation: string | null;
+    }>
+  >([]);
 
   const [questionDialogQuizId, setQuestionDialogQuizId] = useState<string | null>(null);
   const [questionPrompt, setQuestionPrompt] = useState("");
@@ -459,6 +485,10 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
             ? new Date(quizScheduledEndAt).toISOString()
             : null,
           lockCourseContent: quizLockCourseContent,
+          shuffleQuestions: quizShuffleQuestions,
+          shuffleOptions: quizShuffleOptions,
+          negativeMarksPerWrong: quizNegativeMarks ? Number(quizNegativeMarks) : 0,
+          showAnswersAfterSubmit: quizShowAnswersAfterSubmit,
           published: true,
         }),
       });
@@ -473,6 +503,10 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
       setQuizScheduledStartAt("");
       setQuizScheduledEndAt("");
       setQuizLockCourseContent(true);
+      setQuizShuffleQuestions(false);
+      setQuizShuffleOptions(false);
+      setQuizNegativeMarks("0");
+      setQuizShowAnswersAfterSubmit(true);
       setQuizDialogOpen(false);
       void loadCourse();
     } catch (err) {
@@ -1054,6 +1088,18 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setAiQuizId(quiz.id);
+                        setAiPreviewQuestions([]);
+                        setAiFile(null);
+                      }}
+                    >
+                      <Sparkles className="mr-1.5 size-3.5 text-primary" />
+                      AI Generate MCQs
+                    </Button>
                     <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground">
                       <Upload className="size-3.5" />
                       {importingQuizId === quiz.id
@@ -1557,6 +1603,49 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
               </span>
             </label>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="lms-quiz-negative">Negative marks per wrong</Label>
+                <Input
+                  id="lms-quiz-negative"
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={quizNegativeMarks}
+                  onChange={(e) => setQuizNegativeMarks(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col justify-center gap-2 rounded-lg border border-border/70 bg-secondary/15 p-3 text-xs">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={quizShuffleQuestions}
+                    onChange={(e) => setQuizShuffleQuestions(e.target.checked)}
+                    className="size-4 rounded border-input"
+                  />
+                  <span className="font-medium text-foreground">Shuffle question order</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={quizShuffleOptions}
+                    onChange={(e) => setQuizShuffleOptions(e.target.checked)}
+                    className="size-4 rounded border-input"
+                  />
+                  <span className="font-medium text-foreground">Shuffle answer options</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={quizShowAnswersAfterSubmit}
+                    onChange={(e) => setQuizShowAnswersAfterSubmit(e.target.checked)}
+                    className="size-4 rounded border-input"
+                  />
+                  <span className="font-medium text-foreground">Show correct answers after submit</span>
+                </label>
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="lms-quiz-instructions">Exam instructions (optional)</Label>
               <Textarea
@@ -2027,6 +2116,254 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
               allowExternalVideoLink={Boolean(previewLesson.allowExternalVideoLink)}
             />
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Generate MCQs Dialog */}
+      <Dialog
+        open={Boolean(aiQuizId)}
+        onOpenChange={(open) => {
+          if (!open && !aiGenerating && !aiSaving) {
+            setAiQuizId(null);
+            setAiPreviewQuestions([]);
+            setAiFile(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              AI Generate MCQs
+            </DialogTitle>
+            <DialogDescription>
+              Generate MCQs from a topic, an existing course lesson, pasted notes, or a PDF/DOCX/TXT document, then review before adding to the exam.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-topic">Topic (optional)</Label>
+                <Input
+                  id="ai-mcq-topic"
+                  value={aiTopic}
+                  onChange={(e) => setAiTopic(e.target.value)}
+                  placeholder="e.g. Photosynthesis & Cellular Respiration"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-lesson">Or pick a course lesson</Label>
+                <select
+                  id="ai-mcq-lesson"
+                  value={aiLessonId}
+                  onChange={(e) => setAiLessonId(e.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">None</option>
+                  {(course?.modules ?? []).flatMap((mod) =>
+                    mod.lessons.map((lesson) => (
+                      <option key={lesson.id} value={lesson.id}>
+                        {mod.title} — {lesson.title}
+                      </option>
+                    )),
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-mcq-file">Upload study document (PDF, DOCX, TXT, MD)</Label>
+              <Input
+                id="ai-mcq-file"
+                type="file"
+                accept=".pdf,.docx,.txt,.md,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={(e) => setAiFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-mcq-notes">Or paste lesson text / study notes</Label>
+              <Textarea
+                id="ai-mcq-notes"
+                rows={3}
+                value={aiSourceText}
+                onChange={(e) => setAiSourceText(e.target.value)}
+                placeholder="Paste chapter summary, definitions, or key concepts..."
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-count">Questions</Label>
+                <Input
+                  id="ai-mcq-count"
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={aiCount}
+                  onChange={(e) => setAiCount(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-difficulty">Difficulty</Label>
+                <select
+                  id="ai-mcq-difficulty"
+                  value={aiDifficulty}
+                  onChange={(e) => setAiDifficulty(e.target.value as "EASY" | "MEDIUM" | "HARD")}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="EASY">Easy</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HARD">Hard</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-type">Type</Label>
+                <select
+                  id="ai-mcq-type"
+                  value={aiQuestionType}
+                  onChange={(e) =>
+                    setAiQuestionType(e.target.value as "SINGLE_CHOICE" | "TRUE_FALSE" | "MIXED")
+                  }
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="SINGLE_CHOICE">Single Choice</option>
+                  <option value="TRUE_FALSE">True / False</option>
+                  <option value="MIXED">Mixed</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-mcq-marks">Marks each</Label>
+                <Input
+                  id="ai-mcq-marks"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={aiMarks}
+                  onChange={(e) => setAiMarks(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                disabled={aiGenerating || aiSaving}
+                onClick={async () => {
+                  if (!aiQuizId) return;
+                  setAiGenerating(true);
+                  try {
+                    const form = new FormData();
+                    if (aiTopic.trim()) form.append("topic", aiTopic.trim());
+                    if (aiLessonId) form.append("lessonId", aiLessonId);
+                    if (aiSourceText.trim()) form.append("sourceText", aiSourceText.trim());
+                    if (aiFile) form.append("file", aiFile);
+                    form.append("count", aiCount || "10");
+                    form.append("difficulty", aiDifficulty);
+                    form.append("questionType", aiQuestionType);
+                    form.append("marksPerQuestion", aiMarks || "1");
+
+                    const res = await fetch(`/api/v1/lms/quizzes/${aiQuizId}/generate`, {
+                      method: "POST",
+                      body: form,
+                    });
+                    const json = await res.json();
+                    if (!res.ok) throw new Error(json.message || "Could not generate MCQs.");
+                    setAiPreviewQuestions(json.data?.questions ?? []);
+                    toast.success(`Generated ${json.data?.questions?.length ?? 0} MCQ(s) for review.`);
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Could not generate MCQs.");
+                  } finally {
+                    setAiGenerating(false);
+                  }
+                }}
+              >
+                <Sparkles className="mr-1.5 size-4" />
+                {aiGenerating ? "Generating..." : "Generate Preview"}
+              </Button>
+            </div>
+
+            {aiPreviewQuestions.length > 0 && (
+              <div className="space-y-2.5 border-t border-border/70 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Preview ({aiPreviewQuestions.length} questions)
+                </p>
+                <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                  {aiPreviewQuestions.map((q, idx) => (
+                    <div
+                      key={`${idx}-${q.prompt.slice(0, 20)}`}
+                      className="rounded-lg border border-border/70 bg-secondary/20 p-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold text-foreground">
+                          Q{idx + 1}. {q.prompt}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAiPreviewQuestions((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label="Remove generated question"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
+                      <p className="mt-1 text-muted-foreground">
+                        Options: {q.options.map((o, i) => (i === q.correctOptionIndex ? `[${o}]` : o)).join(" · ")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={aiGenerating || aiSaving}
+              onClick={() => {
+                setAiQuizId(null);
+                setAiPreviewQuestions([]);
+                setAiFile(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={aiPreviewQuestions.length === 0 || aiGenerating || aiSaving}
+              onClick={async () => {
+                if (!aiQuizId || aiPreviewQuestions.length === 0) return;
+                setAiSaving(true);
+                try {
+                  const res = await fetch(`/api/v1/lms/quizzes/${aiQuizId}/import`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ questions: aiPreviewQuestions }),
+                  });
+                  const json = await res.json();
+                  if (!res.ok) throw new Error(json.message || "Could not add generated MCQs.");
+                  toast.success(json.message || "Added generated MCQs to exam.");
+                  setAiQuizId(null);
+                  setAiPreviewQuestions([]);
+                  setAiFile(null);
+                  void loadCourse();
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Could not add generated MCQs.");
+                } finally {
+                  setAiSaving(false);
+                }
+              }}
+            >
+              {aiSaving
+                ? "Adding..."
+                : `Add ${aiPreviewQuestions.length} Question${aiPreviewQuestions.length === 1 ? "" : "s"} to Exam`}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -126,6 +126,10 @@ export const createLmsQuizSchema = z
     scheduledStartAt: optionalIsoDate,
     scheduledEndAt: optionalIsoDate,
     lockCourseContent: z.boolean().default(true),
+    shuffleQuestions: z.boolean().default(false),
+    shuffleOptions: z.boolean().default(false),
+    negativeMarksPerWrong: z.coerce.number().int().min(0).max(50).default(0),
+    showAnswersAfterSubmit: z.boolean().default(true),
     published: z.boolean().default(true),
   })
   .refine(
@@ -149,6 +153,10 @@ export const updateLmsQuizSchema = z
     scheduledStartAt: optionalIsoDate,
     scheduledEndAt: optionalIsoDate,
     lockCourseContent: z.boolean().optional(),
+    shuffleQuestions: z.boolean().optional(),
+    shuffleOptions: z.boolean().optional(),
+    negativeMarksPerWrong: z.coerce.number().int().min(0).max(50).optional(),
+    showAnswersAfterSubmit: z.boolean().optional(),
     published: z.boolean().optional(),
   })
   .refine(
