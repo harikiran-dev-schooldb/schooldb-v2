@@ -4416,6 +4416,9 @@ model LmsQuiz {
   timeLimitMinutes    Int?
   passingScorePercent Int               @default(40)
   maxAttempts         Int               @default(1)
+  scheduledStartAt    DateTime?
+  scheduledEndAt      DateTime?
+  lockCourseContent   Boolean           @default(true)
   published           Boolean           @default(true)
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt

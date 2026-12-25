@@ -109,16 +109,58 @@ export const gradeLmsSubmissionSchema = z.object({
 
 export const lmsQuizQuestionTypeSchema = z.enum(["SINGLE_CHOICE", "TRUE_FALSE"]);
 
-export const createLmsQuizSchema = z.object({
-  title: z.string().trim().min(2, "Exam title is required.").max(200),
-  instructions: z.string().trim().max(10000).optional().nullable(),
-  timeLimitMinutes: z.coerce.number().int().min(1).max(300).optional().nullable(),
-  passingScorePercent: z.coerce.number().int().min(1).max(100).default(40),
-  maxAttempts: z.coerce.number().int().min(1).max(20).default(1),
-  published: z.boolean().default(true),
-});
+const optionalIsoDate = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .refine((val) => !val || !Number.isNaN(Date.parse(val)), "Invalid date/time.");
 
-export const updateLmsQuizSchema = createLmsQuizSchema.partial();
+export const createLmsQuizSchema = z
+  .object({
+    title: z.string().trim().min(2, "Exam title is required.").max(200),
+    instructions: z.string().trim().max(10000).optional().nullable(),
+    timeLimitMinutes: z.coerce.number().int().min(1).max(300).optional().nullable(),
+    passingScorePercent: z.coerce.number().int().min(1).max(100).default(40),
+    maxAttempts: z.coerce.number().int().min(1).max(20).default(1),
+    scheduledStartAt: optionalIsoDate,
+    scheduledEndAt: optionalIsoDate,
+    lockCourseContent: z.boolean().default(true),
+    published: z.boolean().default(true),
+  })
+  .refine(
+    (data) => {
+      if (!data.scheduledStartAt || !data.scheduledEndAt) return true;
+      return Date.parse(data.scheduledEndAt) > Date.parse(data.scheduledStartAt);
+    },
+    {
+      message: "Exam end time must be after start time.",
+      path: ["scheduledEndAt"],
+    },
+  );
+
+export const updateLmsQuizSchema = z
+  .object({
+    title: z.string().trim().min(2, "Exam title is required.").max(200).optional(),
+    instructions: z.string().trim().max(10000).optional().nullable(),
+    timeLimitMinutes: z.coerce.number().int().min(1).max(300).optional().nullable(),
+    passingScorePercent: z.coerce.number().int().min(1).max(100).optional(),
+    maxAttempts: z.coerce.number().int().min(1).max(20).optional(),
+    scheduledStartAt: optionalIsoDate,
+    scheduledEndAt: optionalIsoDate,
+    lockCourseContent: z.boolean().optional(),
+    published: z.boolean().optional(),
+  })
+  .refine(
+    (data) => {
+      if (!data.scheduledStartAt || !data.scheduledEndAt) return true;
+      return Date.parse(data.scheduledEndAt) > Date.parse(data.scheduledStartAt);
+    },
+    {
+      message: "Exam end time must be after start time.",
+      path: ["scheduledEndAt"],
+    },
+  );
 
 export const createLmsQuizQuestionSchema = z
   .object({

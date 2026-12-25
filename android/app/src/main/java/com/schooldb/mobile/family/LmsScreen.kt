@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -398,9 +399,17 @@ private fun LmsCourseDetailView(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val contentLock = detail?.contentLockedByExam
+    val isContentLocked = contentLock != null
     var activeTab by rememberSaveable(detail?.id) { mutableStateOf(CourseSectionTab.LESSONS) }
     var expandedLessonId by rememberSaveable(detail?.id) { mutableStateOf<String?>(null) }
     var togglingLessonId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(detail?.id, isContentLocked) {
+        if (isContentLocked) {
+            activeTab = CourseSectionTab.EXAMS
+        }
+    }
 
     LaunchedEffect(detail?.id) {
         if (expandedLessonId == null && detail != null) {
@@ -458,6 +467,46 @@ private fun LmsCourseDetailView(
                     item {
                         CourseProgressBanner(detail)
                     }
+                    if (contentLock != null) {
+                        item {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = LmsAmber.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, LmsAmber.copy(alpha = 0.4f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Lock,
+                                        contentDescription = null,
+                                        tint = LmsAmber,
+                                        modifier = Modifier.padding(top = 2.dp).size(18.dp),
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            "Course videos, PDFs, and files are locked during \"${contentLock.quizTitle}\"",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            if (contentLock.scheduledEndAt != null) {
+                                                "Complete your scheduled exam in Online Exams. Content unlocks after ${formatLmsDateTime(contentLock.scheduledEndAt)}."
+                                            } else {
+                                                "Complete your scheduled exam in Online Exams. Content unlocks once the exam window closes."
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -469,10 +518,15 @@ private fun LmsCourseDetailView(
                                     CourseSectionTab.EXAMS -> detail.quizzes.size
                                     CourseSectionTab.ASSIGNMENTS -> detail.assignments.size
                                 }
+                                val labelText = if (section == CourseSectionTab.LESSONS && isContentLocked) {
+                                    "${section.label} (Locked)"
+                                } else {
+                                    "${section.label} ($count)"
+                                }
                                 WorkspaceFilterChip(
                                     selected = activeTab == section,
                                     onClick = { activeTab = section },
-                                    label = { Text("${section.label} ($count)") },
+                                    label = { Text(labelText) },
                                 )
                             }
                         }
@@ -480,7 +534,40 @@ private fun LmsCourseDetailView(
 
                     when (activeTab) {
                         CourseSectionTab.LESSONS -> {
-                            if (detail.modules.isEmpty()) {
+                            if (isContentLocked) {
+                                item {
+                                    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(20.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Lock,
+                                                contentDescription = null,
+                                                tint = LmsAmber,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                            Text(
+                                                "Lessons, videos, and files are locked",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            Text(
+                                                "An online exam is currently in progress. Switch to Online Exams to take your exam.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Button(
+                                                onClick = { activeTab = CourseSectionTab.EXAMS },
+                                                shape = RoundedCornerShape(10.dp),
+                                            ) {
+                                                Text("Go to Online Exams", fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (detail.modules.isEmpty()) {
                                 item {
                                     EmptyLmsCard("No lessons yet", "Your teacher has not added lessons to this course yet.")
                                 }
@@ -748,7 +835,7 @@ private fun LmsQuizCard(
     var submitting by remember(quiz.id) { mutableStateOf(false) }
     var latestResult by remember(quiz.id) { mutableStateOf<LmsQuizAttemptResult?>(null) }
 
-    val canAttempt = quiz.attemptsUsed < quiz.maxAttempts && quiz.questions.isNotEmpty()
+    val canAttempt = quiz.scheduleState == "OPEN" && quiz.attemptsUsed < quiz.maxAttempts && quiz.questions.isNotEmpty()
     val reviewItems = latestResult?.review ?: quiz.latestReview
 
     WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -787,6 +874,37 @@ private fun LmsQuizCard(
 
             quiz.instructions?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            quiz.scheduledStartAt?.let { startIso ->
+                val windowText = buildString {
+                    append("Exam window: ")
+                    append(formatLmsDateTime(startIso))
+                    quiz.scheduledEndAt?.let { endIso ->
+                        append(" – ")
+                        append(formatLmsDateTime(endIso))
+                    }
+                }
+                Text(
+                    windowText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (quiz.scheduleState == "UPCOMING" && quiz.scheduledStartAt != null) {
+                Text(
+                    "Scheduled to start on ${formatLmsDateTime(quiz.scheduledStartAt)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LmsAmber,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else if (quiz.scheduleState == "ENDED" && quiz.scheduledEndAt != null) {
+                Text(
+                    "Exam window closed on ${formatLmsDateTime(quiz.scheduledEndAt)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Text(
@@ -1071,6 +1189,7 @@ private fun LmsHeaderCard(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     refreshing: Boolean,
+    showBack: Boolean = false,
 ) {
     WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
@@ -1078,8 +1197,10 @@ private fun LmsHeaderCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
+            if (showBack) {
+                SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
@@ -1119,3 +1240,10 @@ private fun EmptyLmsCard(title: String, detail: String) {
 private fun formatLmsDate(iso: String): String =
     runCatching { OffsetDateTime.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy")) }
         .getOrDefault(iso.take(10))
+
+private fun formatLmsDateTime(iso: String): String =
+    runCatching {
+        OffsetDateTime.parse(iso)
+            .atZoneSameInstant(java.time.ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a"))
+    }.getOrDefault(formatLmsDate(iso))

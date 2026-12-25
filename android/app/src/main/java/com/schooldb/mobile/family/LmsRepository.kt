@@ -15,7 +15,7 @@ class LmsRepository(
             cacheTtlMillis = 60_000L,
             forceRefresh = forceRefresh,
         )
-        val data = response.optJSONObject("data") ?: JSONObject()
+        val data = response.optJSONObject("data") ?: response
         val items = data.optJSONArray("items") ?: JSONArray()
         return buildList(items.length()) {
             for (index in 0 until items.length()) {
@@ -48,7 +48,7 @@ class LmsRepository(
             cacheTtlMillis = 30_000L,
             forceRefresh = forceRefresh,
         )
-        val data = response.optJSONObject("data") ?: JSONObject()
+        val data = response.optJSONObject("data") ?: response
         return parseCourseDetail(data)
     }
 
@@ -61,7 +61,8 @@ class LmsRepository(
             .put("lessonId", lessonId)
             .put("completed", completed)
         val response = api.post("api/v1/my/lms/$studentId/progress", body)
-        return response.optJSONObject("data")?.optBoolean("completed", completed) ?: completed
+        val data = response.optJSONObject("data") ?: response
+        return data.optBoolean("completed", completed)
     }
 
     suspend fun submitAssignment(
@@ -80,7 +81,7 @@ class LmsRepository(
             "api/v1/my/lms/$studentId/assignments/$assignmentId/submit",
             body,
         )
-        val data = response.optJSONObject("data") ?: JSONObject()
+        val data = response.optJSONObject("data") ?: response
         return parseSubmission(data)
     }
 
@@ -102,7 +103,7 @@ class LmsRepository(
             "api/v1/my/lms/$studentId/quizzes/$quizId/attempt",
             body,
         )
-        val data = response.optJSONObject("data") ?: JSONObject()
+        val data = response.optJSONObject("data") ?: response
         return LmsQuizAttemptResult(
             id = data.optString("id"),
             quizId = data.optString("quizId", quizId),
@@ -118,7 +119,8 @@ class LmsRepository(
     suspend fun getSignedBunnyEmbedUrl(libraryId: String, videoId: String): String? {
         val query = "api/v1/lms/media/videos?bunnyEmbed=1&libraryId=${Uri.encode(libraryId)}&videoId=${Uri.encode(videoId)}"
         val response = api.get(path = query, cacheTtlMillis = 0L, forceRefresh = true)
-        return response.optJSONObject("data")?.optNullableString("embedUrl")
+        val data = response.optJSONObject("data") ?: response
+        return data.optNullableString("embedUrl")
     }
 
     fun resolveMediaUrl(rawUrl: String): String {
@@ -228,6 +230,10 @@ class LmsRepository(
                         timeLimitMinutes = qObj.optNullableInt("timeLimitMinutes"),
                         passingScorePercent = qObj.optInt("passingScorePercent", 40),
                         maxAttempts = qObj.optInt("maxAttempts", 1),
+                        scheduledStartAt = qObj.optNullableString("scheduledStartAt"),
+                        scheduledEndAt = qObj.optNullableString("scheduledEndAt"),
+                        lockCourseContent = qObj.optBoolean("lockCourseContent", false),
+                        scheduleState = qObj.optString("scheduleState", "OPEN"),
                         questionCount = qObj.optInt("questionCount", questions.size),
                         totalMarks = qObj.optInt("totalMarks", 0),
                         attemptsUsed = qObj.optInt("attemptsUsed", 0),
@@ -248,6 +254,16 @@ class LmsRepository(
             }
         }
 
+        val lockObj = obj.optJSONObject("contentLockedByExam")
+        val contentLock = lockObj?.let {
+            LmsCourseContentLock(
+                quizId = it.optString("quizId"),
+                quizTitle = it.optString("quizTitle"),
+                scheduledStartAt = it.optNullableString("scheduledStartAt"),
+                scheduledEndAt = it.optNullableString("scheduledEndAt"),
+            )
+        }
+
         return LmsCourseDetail(
             id = obj.optString("id"),
             title = obj.optString("title"),
@@ -260,6 +276,7 @@ class LmsRepository(
             lessonCount = obj.optInt("lessonCount", 0),
             completedCount = obj.optInt("completedCount", 0),
             progressPercent = obj.optInt("progressPercent", 0),
+            contentLockedByExam = contentLock,
             modules = modules,
             assignments = assignments,
             quizzes = quizzes,

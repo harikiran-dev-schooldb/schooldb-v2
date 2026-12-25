@@ -16,6 +16,7 @@ import {
   FileText,
   FolderPlus,
   Link2,
+  Lock,
   Play,
   Plus,
   Trash2,
@@ -120,7 +121,11 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
   const [quizTimeLimit, setQuizTimeLimit] = useState("30");
   const [quizPassingPercent, setQuizPassingPercent] = useState("40");
   const [quizMaxAttempts, setQuizMaxAttempts] = useState("1");
+  const [quizScheduledStartAt, setQuizScheduledStartAt] = useState("");
+  const [quizScheduledEndAt, setQuizScheduledEndAt] = useState("");
+  const [quizLockCourseContent, setQuizLockCourseContent] = useState(true);
   const [savingQuiz, setSavingQuiz] = useState(false);
+  const [importingQuizId, setImportingQuizId] = useState<string | null>(null);
 
   const [questionDialogQuizId, setQuestionDialogQuizId] = useState<string | null>(null);
   const [questionPrompt, setQuestionPrompt] = useState("");
@@ -447,17 +452,27 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
           timeLimitMinutes: quizTimeLimit ? Number(quizTimeLimit) : null,
           passingScorePercent: quizPassingPercent ? Number(quizPassingPercent) : 40,
           maxAttempts: quizMaxAttempts ? Number(quizMaxAttempts) : 1,
+          scheduledStartAt: quizScheduledStartAt
+            ? new Date(quizScheduledStartAt).toISOString()
+            : null,
+          scheduledEndAt: quizScheduledEndAt
+            ? new Date(quizScheduledEndAt).toISOString()
+            : null,
+          lockCourseContent: quizLockCourseContent,
           published: true,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "Could not create online exam.");
-      toast.success("Online exam created. Add questions next.");
+      toast.success("Online exam created. Add or import MCQs next.");
       setQuizTitle("");
       setQuizInstructions("");
       setQuizTimeLimit("30");
       setQuizPassingPercent("40");
       setQuizMaxAttempts("1");
+      setQuizScheduledStartAt("");
+      setQuizScheduledEndAt("");
+      setQuizLockCourseContent(true);
       setQuizDialogOpen(false);
       void loadCourse();
     } catch (err) {
@@ -466,6 +481,38 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
       );
     } finally {
       setSavingQuiz(false);
+    }
+  }
+
+  async function handleImportMcqsFile(
+    quizId: string,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingQuizId(quizId);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/v1/lms/quizzes/${quizId}/import`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Could not import MCQs.");
+      const importedCount: number = json.data?.importedCount ?? 0;
+      const skippedCount: number = json.data?.skippedCount ?? 0;
+      toast.success(
+        skippedCount > 0
+          ? `Imported ${importedCount} MCQs (${skippedCount} skipped).`
+          : `Imported ${importedCount} MCQ${importedCount === 1 ? "" : "s"} from ${file.name}.`,
+      );
+      void loadCourse();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not import MCQs.");
+    } finally {
+      setImportingQuizId(null);
+      e.target.value = "";
     }
   }
 
@@ -988,10 +1035,38 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                         {quiz.attemptCount} attempt{quiz.attemptCount === 1 ? "" : "s"}
                       </span>
                       <span>{quiz.passCount} passed</span>
+                      {quiz.scheduledStartAt && (
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarClock className="size-3.5" />
+                          {formatDateTime(quiz.scheduledStartAt)}
+                          {quiz.scheduledEndAt
+                            ? ` – ${formatDateTime(quiz.scheduledEndAt)}`
+                            : ""}
+                        </span>
+                      )}
+                      {quiz.scheduledStartAt && quiz.lockCourseContent && (
+                        <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+                          <Lock className="size-3" />
+                          Videos &amp; files locked during exam
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground">
+                      <Upload className="size-3.5" />
+                      {importingQuizId === quiz.id
+                        ? "Importing..."
+                        : "Import MCQs (PDF / File)"}
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,.txt,.md,.csv,.xlsx,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        className="hidden"
+                        disabled={importingQuizId === quiz.id}
+                        onChange={(e) => handleImportMcqsFile(quiz.id, e)}
+                      />
+                    </label>
                     <Button
                       size="sm"
                       variant="outline"
@@ -1443,6 +1518,44 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                 />
               </div>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="lms-quiz-start">Scheduled start (optional)</Label>
+                <Input
+                  id="lms-quiz-start"
+                  type="datetime-local"
+                  value={quizScheduledStartAt}
+                  onChange={(e) => setQuizScheduledStartAt(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="lms-quiz-end">Scheduled end (optional)</Label>
+                <Input
+                  id="lms-quiz-end"
+                  type="datetime-local"
+                  value={quizScheduledEndAt}
+                  onChange={(e) => setQuizScheduledEndAt(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-lg border border-border/70 bg-secondary/25 p-3 text-xs">
+              <input
+                type="checkbox"
+                checked={quizLockCourseContent}
+                onChange={(e) => setQuizLockCourseContent(e.target.checked)}
+                className="mt-0.5 size-4 rounded border-input"
+              />
+              <span>
+                <span className="font-semibold text-foreground">
+                  Lock course videos, PDFs, and files during the exam
+                </span>
+                <span className="mt-0.5 block text-muted-foreground">
+                  While this scheduled exam window is active, students cannot open lesson videos, study notes, or attached PDFs/files.
+                </span>
+              </span>
+            </label>
 
             <div className="space-y-1.5">
               <Label htmlFor="lms-quiz-instructions">Exam instructions (optional)</Label>

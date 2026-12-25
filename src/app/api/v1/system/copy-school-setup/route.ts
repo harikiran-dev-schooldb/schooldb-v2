@@ -16,9 +16,15 @@ const optionsSchema = z.object({
   periods: z.boolean(),
 }).refine(o => o.years || o.structure || o.subjects || o.periods, "Choose at least one setup category.")
   .refine(o => !o.subjects || (o.years && o.structure), "Class-subject mappings require years and academic structure.");
+const selectionSchema = z.object({
+  branchIds: z.array(z.string().min(1)).optional(),
+  classIds: z.array(z.string().min(1)).optional(),
+  sectionIds: z.array(z.string().min(1)).optional(),
+}).optional();
 const inputSchema = z.object({
   sourceSchoolId: z.string().min(1).max(100),
   options: optionsSchema,
+  selection: selectionSchema,
   mode: z.enum(["preview", "apply"]),
 });
 
@@ -32,9 +38,57 @@ async function actor() {
   return member;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   return apiHandler(async () => {
     const member = await actor();
+    const { searchParams } = new URL(request.url);
+    const sourceSchoolId = searchParams.get("sourceSchoolId")?.trim();
+
+    if (sourceSchoolId) {
+      if (sourceSchoolId === member.schoolId) {
+        throw new ApiError(400, "Choose a different source school.");
+      }
+      const sourceMembership = await prisma.membership.findFirst({
+        where: { userId: member.userId, schoolId: sourceSchoolId, role: "SUPER_ADMIN", isActive: true },
+        select: { schoolId: true },
+      });
+      if (!sourceMembership) {
+        throw new ApiError(403, "Active Super Admin access to the source school is required.");
+      }
+      const syllabi = await prisma.syllabus.findMany({
+        where: { schoolId: sourceSchoolId },
+        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          branches: {
+            where: { schoolId: sourceSchoolId },
+            orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              classes: {
+                where: { schoolId: sourceSchoolId },
+                orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+                select: {
+                  id: true,
+                  name: true,
+                  code: true,
+                  sections: {
+                    orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+                    select: { id: true, name: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+      return ApiResponse.success({ structure: syllabi });
+    }
+
     const memberships = await prisma.membership.findMany({
       where: { userId: member.userId, role: "SUPER_ADMIN", isActive: true, schoolId: { not: member.schoolId } },
       select: { school: { select: { id: true, name: true, slug: true } } },
@@ -48,7 +102,7 @@ export async function POST(request: Request) {
   return apiHandler(async () => {
     const member = await actor();
     const input = await validateBody(request, inputSchema);
-    const { options } = input;
+    const { options, selection } = input;
     if (input.sourceSchoolId === member.schoolId) throw new ApiError(400, "Choose a different source school.");
     const requiredRoutes = [
       ...(options.years ? ["academic-year"] : []),
@@ -57,6 +111,11 @@ export async function POST(request: Request) {
       ...(options.periods ? ["periods"] : []),
     ];
     const apply = input.mode === "apply";
+    const branchSet = selection?.branchIds ? new Set(selection.branchIds) : null;
+    const classSet = selection?.classIds ? new Set(selection.classIds) : null;
+    const sectionSet = selection?.sectionIds ? new Set(selection.sectionIds) : null;
+    const hasSelectiveStructure = Boolean(branchSet || classSet || sectionSet);
+
     const result = await runSerializableTransaction(async tx => {
       // Recheck both memberships and target entitlements inside the transaction.
       const [source, target] = await Promise.all([
@@ -98,24 +157,33 @@ export async function POST(request: Request) {
           where: { schoolId: sourceId },
           include: { branches: { where: { schoolId: sourceId }, include: { classes: { where: { schoolId: sourceId }, include: { sections: true } } } } },
         });
+        let matchedAnyBranch = false;
         for (const s of syllabi) {
+          const selectedBranches = s.branches.filter(b => !branchSet || branchSet.has(b.id));
+          if (hasSelectiveStructure && selectedBranches.length === 0) continue;
+          matchedAnyBranch = true;
           const existing = await tx.syllabus.findUnique({ where: { schoolId_name: { schoolId, name: s.name } }, select: { id: true } });
           const syllabusId = await resolve("syllabi", existing, () => tx.syllabus.create({ data: { schoolId, name: s.name, code: s.code, description: s.description, displayOrder: s.displayOrder, active: s.active }, select: { id: true } }));
-          for (const b of s.branches) {
+          for (const b of selectedBranches) {
             const oldBranch = syllabusId ? await tx.academicBranch.findUnique({ where: { syllabusId_name: { syllabusId, name: b.name } }, select: { id: true, schoolId: true } }) : null;
             if (oldBranch && oldBranch.schoolId !== schoolId) throw new ApiError(409, "Destination branch has an invalid school reference.");
             const branchId = await resolve("branches", oldBranch, () => tx.academicBranch.create({ data: { schoolId, syllabusId: syllabusId!, name: b.name, code: b.code, description: b.description, displayOrder: b.displayOrder, active: b.active }, select: { id: true } }));
-            for (const c of b.classes) {
+            const selectedClasses = b.classes.filter(c => !classSet || classSet.has(c.id));
+            for (const c of selectedClasses) {
               const oldClass = branchId ? await tx.class.findUnique({ where: { branchId_name: { branchId, name: c.name } }, select: { id: true, schoolId: true } }) : null;
               if (oldClass && oldClass.schoolId !== schoolId) throw new ApiError(409, "Destination class has an invalid school reference.");
               const classId = await resolve("classes", oldClass, () => tx.class.create({ data: { schoolId, branchId: branchId!, name: c.name, code: c.code, description: c.description, displayOrder: c.displayOrder, active: c.active }, select: { id: true } }));
               classMap.set(c.id, classId);
-              for (const section of c.sections) {
+              const selectedSections = c.sections.filter(sec => !sectionSet || sectionSet.has(sec.id));
+              for (const section of selectedSections) {
                 const old = classId ? await tx.section.findUnique({ where: { classId_name: { classId, name: section.name } }, select: { id: true } }) : null;
                 await resolve("sections", old, () => tx.section.create({ data: { classId: classId!, name: section.name, displayOrder: section.displayOrder, active: section.active }, select: { id: true } }));
               }
             }
           }
+        }
+        if (hasSelectiveStructure && syllabi.some(s => s.branches.length > 0) && !matchedAnyBranch) {
+          throw new ApiError(400, "Select at least one branch to copy.");
         }
       }
 
@@ -127,6 +195,7 @@ export async function POST(request: Request) {
         }
         const mappings = await tx.classSubject.findMany({ where: { schoolId: sourceId }, select: { academicYearId: true, classId: true, subjectId: true, active: true } });
         for (const m of mappings) {
+          if (hasSelectiveStructure && !classMap.has(m.classId)) continue;
           if (!yearMap.has(m.academicYearId) || !classMap.has(m.classId) || !subjectMap.has(m.subjectId)) {
             throw new ApiError(409, "A source subject mapping references missing or invalid academic setup.");
           }

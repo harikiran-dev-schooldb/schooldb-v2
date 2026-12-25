@@ -26,10 +26,43 @@ import type {
   LmsQuizItem,
   LmsSubmissionItem,
   StudentCourseCard,
+  StudentCourseContentLock,
   StudentQuizAttemptResult,
   StudentQuizItem,
   StudentQuizReviewItem,
 } from "../types";
+
+function getQuizScheduleState(
+  quiz: { scheduledStartAt: Date | null; scheduledEndAt: Date | null },
+  now: Date,
+): "OPEN" | "UPCOMING" | "ENDED" {
+  if (quiz.scheduledStartAt && now.getTime() < quiz.scheduledStartAt.getTime()) {
+    return "UPCOMING";
+  }
+  if (quiz.scheduledEndAt && now.getTime() > quiz.scheduledEndAt.getTime()) {
+    return "ENDED";
+  }
+  return "OPEN";
+}
+
+function isQuizLockingCourseContent(
+  quiz: {
+    published: boolean;
+    lockCourseContent: boolean;
+    scheduledStartAt: Date | null;
+    scheduledEndAt: Date | null;
+  },
+  now: Date,
+): boolean {
+  if (!quiz.published || !quiz.lockCourseContent || !quiz.scheduledStartAt) {
+    return false;
+  }
+  if (now.getTime() < quiz.scheduledStartAt.getTime()) return false;
+  if (quiz.scheduledEndAt && now.getTime() > quiz.scheduledEndAt.getTime()) {
+    return false;
+  }
+  return true;
+}
 
 function resolveLessonHlsUrl(videoUrl: string | null): string | null {
   if (!videoUrl) return null;
@@ -171,6 +204,9 @@ export const lmsService = {
           timeLimitMinutes: q.timeLimitMinutes,
           passingScorePercent: q.passingScorePercent,
           maxAttempts: q.maxAttempts,
+          scheduledStartAt: q.scheduledStartAt ? q.scheduledStartAt.toISOString() : null,
+          scheduledEndAt: q.scheduledEndAt ? q.scheduledEndAt.toISOString() : null,
+          lockCourseContent: q.lockCourseContent,
           published: q.published,
           createdAt: q.createdAt.toISOString(),
           questionCount: q.questions.length,
@@ -532,6 +568,23 @@ export const lmsService = {
     const course = await lmsRepository.findStudentCourseDetail(params);
     if (!course) return null;
 
+    const now = new Date();
+    const activeLockQuiz =
+      course.quizzes.find((q) => isQuizLockingCourseContent(q, now)) ?? null;
+    const contentLockedByExam: StudentCourseContentLock | null = activeLockQuiz
+      ? {
+          quizId: activeLockQuiz.id,
+          quizTitle: activeLockQuiz.title,
+          scheduledStartAt: activeLockQuiz.scheduledStartAt
+            ? activeLockQuiz.scheduledStartAt.toISOString()
+            : null,
+          scheduledEndAt: activeLockQuiz.scheduledEndAt
+            ? activeLockQuiz.scheduledEndAt.toISOString()
+            : null,
+        }
+      : null;
+    const isContentLocked = Boolean(contentLockedByExam);
+
     const lessonCount = course.modules.reduce((s, m) => s + m.lessons.length, 0);
     const completedCount = course.modules.reduce(
       (s, m) => s + m.lessons.filter((l) => l.progress[0]?.completed).length,
@@ -552,6 +605,7 @@ export const lmsService = {
       completedCount,
       progressPercent:
         lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0,
+      contentLockedByExam,
       modules: course.modules.map((mod) => ({
         id: mod.id,
         courseId: mod.courseId,
@@ -563,12 +617,14 @@ export const lmsService = {
           moduleId: lesson.moduleId,
           title: lesson.title,
           type: lesson.type,
-          content: lesson.content,
-          videoUrl: lesson.videoUrl,
-          hlsUrl: resolveLessonHlsUrl(lesson.videoUrl),
-          allowExternalVideoLink: lesson.allowExternalVideoLink,
-          resourceUrl: lesson.resourceUrl,
-          resourceLabel: lesson.resourceLabel,
+          content: isContentLocked ? null : lesson.content,
+          videoUrl: isContentLocked ? null : lesson.videoUrl,
+          hlsUrl: isContentLocked ? null : resolveLessonHlsUrl(lesson.videoUrl),
+          allowExternalVideoLink: isContentLocked
+            ? false
+            : lesson.allowExternalVideoLink,
+          resourceUrl: isContentLocked ? null : lesson.resourceUrl,
+          resourceLabel: isContentLocked ? null : lesson.resourceLabel,
           durationMinutes: lesson.durationMinutes,
           displayOrder: lesson.displayOrder,
           published: lesson.published,
@@ -638,6 +694,7 @@ export const lmsService = {
             })
           : null;
 
+        const scheduleState = getQuizScheduleState(q, now);
         return {
           id: q.id,
           courseId: q.courseId,
@@ -646,6 +703,10 @@ export const lmsService = {
           timeLimitMinutes: q.timeLimitMinutes,
           passingScorePercent: q.passingScorePercent,
           maxAttempts: q.maxAttempts,
+          scheduledStartAt: q.scheduledStartAt ? q.scheduledStartAt.toISOString() : null,
+          scheduledEndAt: q.scheduledEndAt ? q.scheduledEndAt.toISOString() : null,
+          lockCourseContent: q.lockCourseContent,
+          scheduleState,
           questionCount: q.questions.length,
           totalMarks,
           attemptsUsed: q.attempts.length,
@@ -694,6 +755,17 @@ export const lmsService = {
       (course.sectionId && course.sectionId !== params.sectionId)
     ) {
       throw new ApiError(403, "You do not have access to this course lesson.");
+    }
+
+    const lockingQuiz = await lmsRepository.findActiveLockingQuizForCourse(
+      params.schoolId,
+      course.id,
+    );
+    if (lockingQuiz) {
+      throw new ApiError(
+        403,
+        `Course videos, files, and lessons are locked while the online exam "${lockingQuiz.title}" is active.`,
+      );
     }
 
     const record = await lmsRepository.upsertLessonProgress({
@@ -783,6 +855,9 @@ export const lmsService = {
       timeLimitMinutes: input.timeLimitMinutes ?? null,
       passingScorePercent: input.passingScorePercent,
       maxAttempts: input.maxAttempts,
+      scheduledStartAt: input.scheduledStartAt ? new Date(input.scheduledStartAt) : null,
+      scheduledEndAt: input.scheduledEndAt ? new Date(input.scheduledEndAt) : null,
+      lockCourseContent: input.lockCourseContent ?? true,
       published: input.published,
     });
   },
@@ -800,6 +875,15 @@ export const lmsService = {
         ? { passingScorePercent: input.passingScorePercent }
         : {}),
       ...(input.maxAttempts !== undefined ? { maxAttempts: input.maxAttempts } : {}),
+      ...(input.scheduledStartAt !== undefined
+        ? { scheduledStartAt: input.scheduledStartAt ? new Date(input.scheduledStartAt) : null }
+        : {}),
+      ...(input.scheduledEndAt !== undefined
+        ? { scheduledEndAt: input.scheduledEndAt ? new Date(input.scheduledEndAt) : null }
+        : {}),
+      ...(input.lockCourseContent !== undefined
+        ? { lockCourseContent: input.lockCourseContent }
+        : {}),
       ...(input.published !== undefined ? { published: input.published } : {}),
     });
     if (!updated) throw new ApiError(404, "Online exam not found.");
@@ -832,6 +916,29 @@ export const lmsService = {
       explanation: input.explanation || null,
       displayOrder,
     });
+  },
+
+  async importQuizQuestions(
+    schoolId: string,
+    quizId: string,
+    inputs: CreateLmsQuizQuestionInput[],
+  ) {
+    const quiz = await lmsRepository.findQuizById(schoolId, quizId);
+    if (!quiz) throw new ApiError(404, "Online exam not found.");
+    const startOrder = await lmsRepository.nextQuizQuestionOrder(quizId);
+    return lmsRepository.createQuizQuestionsMany(
+      inputs.map((input, idx) => ({
+        schoolId,
+        quizId,
+        prompt: input.prompt,
+        type: input.type,
+        options: input.options,
+        correctOptionIndex: input.correctOptionIndex,
+        marks: input.marks,
+        explanation: input.explanation || null,
+        displayOrder: startOrder + idx,
+      })),
+    );
   },
 
   async deleteQuizQuestion(schoolId: string, questionId: string) {
@@ -894,6 +1001,15 @@ export const lmsService = {
     }
     if (quiz.questions.length === 0) {
       throw new ApiError(400, "This online exam does not have any questions yet.");
+    }
+
+    const now = new Date();
+    const scheduleState = getQuizScheduleState(quiz, now);
+    if (scheduleState === "UPCOMING") {
+      throw new ApiError(400, "This online exam has not started yet.");
+    }
+    if (scheduleState === "ENDED") {
+      throw new ApiError(400, "The scheduled window for this online exam has ended.");
     }
 
     const existingCount = await lmsRepository.countStudentQuizAttempts(

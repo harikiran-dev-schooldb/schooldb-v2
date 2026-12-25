@@ -13,6 +13,13 @@ data class LmsCourseCard(
     val progressPercent: Int,
 )
 
+data class LmsCourseContentLock(
+    val quizId: String,
+    val quizTitle: String,
+    val scheduledStartAt: String?,
+    val scheduledEndAt: String?,
+)
+
 data class LmsCourseDetail(
     val id: String,
     val title: String,
@@ -25,6 +32,7 @@ data class LmsCourseDetail(
     val lessonCount: Int,
     val completedCount: Int,
     val progressPercent: Int,
+    val contentLockedByExam: LmsCourseContentLock?,
     val modules: List<LmsModuleItem>,
     val assignments: List<LmsAssignmentItem>,
     val quizzes: List<LmsQuizItem>,
@@ -119,6 +127,10 @@ data class LmsQuizItem(
     val timeLimitMinutes: Int?,
     val passingScorePercent: Int,
     val maxAttempts: Int,
+    val scheduledStartAt: String?,
+    val scheduledEndAt: String?,
+    val lockCourseContent: Boolean,
+    val scheduleState: String,
     val questionCount: Int,
     val totalMarks: Int,
     val attemptsUsed: Int,

@@ -1,14 +1,24 @@
 package com.schooldb.mobile.family
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,12 +59,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 private data class BunnyVideoRef(val libraryId: String, val videoId: String)
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun setLandscapeImmersive(activity: Activity?, enabled: Boolean) {
+    val act = activity ?: return
+    act.requestedOrientation = if (enabled) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
+    if (enabled) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    } else {
+        controller.show(WindowInsetsCompat.Type.systemBars())
+    }
+}
 
 private fun extractBunnyVideoRef(url: String): BunnyVideoRef? {
     val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return null
@@ -85,14 +120,22 @@ private fun extractYouTubeId(url: String): String? {
     }
 }
 
-private fun buildYouTubeEmbedUrl(videoId: String): String = Uri.Builder()
+private fun embedRefererOrigin(): String = Uri.Builder()
+    .scheme("https")
+    .authority("www.schooldb.co.in")
+    .build()
+    .toString()
+
+private fun youtubeIframeApiUrl(): String = Uri.Builder()
+    .scheme("https")
+    .authority("www.youtube.com")
+    .appendPath("iframe_api")
+    .build()
+    .toString()
+
+private fun youtubeNoCookieHost(): String = Uri.Builder()
     .scheme("https")
     .authority("www.youtube-nocookie.com")
-    .appendPath("embed")
-    .appendPath(videoId)
-    .appendQueryParameter("rel", "0")
-    .appendQueryParameter("modestbranding", "1")
-    .appendQueryParameter("playsinline", "1")
     .build()
     .toString()
 
@@ -153,17 +196,35 @@ fun LmsVideoPlayer(
     val rawUrl = videoUrl?.trim().orEmpty()
     if (rawUrl.isBlank()) return
 
-    val bunnyRef = remember(rawUrl) { extractBunnyVideoRef(rawUrl) }
     val youtubeId = remember(rawUrl) { extractYouTubeId(rawUrl) }
+    if (youtubeId != null) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CustomYouTubePlayerCard(
+                title = title,
+                videoId = youtubeId,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (allowExternalVideoLink) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, buildYouTubeWatchUri(youtubeId)))
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Text(" Watch on YouTube", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        return
+    }
 
+    val bunnyRef = remember(rawUrl) { extractBunnyVideoRef(rawUrl) }
     var resolvedEmbedUrl by remember(rawUrl) {
-        mutableStateOf(
-            when {
-                youtubeId != null -> buildYouTubeEmbedUrl(youtubeId)
-                bunnyRef != null -> null
-                else -> rawUrl
-            },
-        )
+        mutableStateOf(if (bunnyRef != null) null else rawUrl)
     }
 
     LaunchedEffect(bunnyRef) {
@@ -174,39 +235,412 @@ fun LmsVideoPlayer(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f),
-            shape = RoundedCornerShape(14.dp),
-            color = Color.Black,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            val embed = resolvedEmbedUrl
-            if (embed != null) {
-                EmbeddedVideoWebView(
-                    embedUrl = embed,
-                    blockExternalNav = !allowExternalVideoLink,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading video…", color = Color.White, style = MaterialTheme.typography.bodySmall)
-                }
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Black,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        val embed = resolvedEmbedUrl
+        if (embed != null) {
+            EmbeddedVideoWebView(
+                embedUrl = embed,
+                blockExternalNav = !allowExternalVideoLink,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Loading video…", color = Color.White, style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (allowExternalVideoLink && youtubeId != null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, buildYouTubeWatchUri(youtubeId)))
+    }
+}
+
+private fun buildCustomYouTubePlayerHtml(videoId: String): String {
+    val safeId = videoId.replace(Regex("[^a-zA-Z0-9_-]"), "")
+    val apiSrc = youtubeIframeApiUrl()
+    val hostUrl = youtubeNoCookieHost()
+    val originUrl = embedRefererOrigin()
+    return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+          <style>
+            * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+            html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+            #wrap { position: fixed; inset: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+            #player, #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+            #shield { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: transparent; cursor: pointer; }
+            #centerPlay { width: 58px; height: 58px; border-radius: 999px; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255,255,255,0.22); color: #fff; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s ease, transform 0.15s ease; }
+            #centerPlay.hidden { opacity: 0; pointer-events: none; transform: scale(0.92); }
+            #controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; padding: 20px 12px 10px; background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.55) 65%, transparent); color: #fff; display: flex; flex-direction: column; gap: 6px; transition: opacity 0.22s ease; }
+            #controls.hidden { opacity: 0; pointer-events: none; }
+            #seek { width: 100%; height: 4px; accent-color: #3b82f6; cursor: pointer; margin: 0; }
+            .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+            .grp { display: flex; align-items: center; gap: 6px; }
+            .btn { background: rgba(255,255,255,0.12); color: #fff; border: 0; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; }
+            .btn:active { background: rgba(255,255,255,0.26); }
+            .time { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.9); margin-left: 2px; }
+            svg { width: 15px; height: 15px; fill: currentColor; }
+          </style>
+        </head>
+        <body>
+          <div id="wrap">
+            <div id="player"></div>
+            <div id="shield">
+              <div id="centerPlay" aria-label="Play">
+                <svg viewBox="0 0 24 24" style="width:24px;height:24px;margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
+            <div id="controls">
+              <input id="seek" type="range" min="0" max="100" step="0.5" value="0" />
+              <div class="row">
+                <div class="grp">
+                  <button id="playBtn" class="btn" type="button" aria-label="Play or pause">
+                    <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  </button>
+                  <button id="backBtn" class="btn" type="button" aria-label="Back 10 seconds">-10s</button>
+                  <button id="fwdBtn" class="btn" type="button" aria-label="Forward 10 seconds">+10s</button>
+                  <span id="timeText" class="time">0:00 / 0:00</span>
+                </div>
+                <div class="grp">
+                  <button id="speedBtn" class="btn" type="button">1x</button>
+                  <button id="fsBtn" class="btn" type="button" aria-label="Full screen">
+                    <svg id="fsIcon" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <script>
+            var player = null;
+            var ready = false;
+            var playing = false;
+            var seeking = false;
+            var isFs = false;
+            var speeds = [0.75, 1, 1.25, 1.5, 2];
+            var speedIdx = 1;
+            var hideTimer = null;
+
+            var shield = document.getElementById('shield');
+            var centerPlay = document.getElementById('centerPlay');
+            var controls = document.getElementById('controls');
+            var seek = document.getElementById('seek');
+            var playBtn = document.getElementById('playBtn');
+            var playIcon = document.getElementById('playIcon');
+            var backBtn = document.getElementById('backBtn');
+            var fwdBtn = document.getElementById('fwdBtn');
+            var timeText = document.getElementById('timeText');
+            var speedBtn = document.getElementById('speedBtn');
+            var fsBtn = document.getElementById('fsBtn');
+            var fsIcon = document.getElementById('fsIcon');
+
+            function fmt(sec) {
+              if (!isFinite(sec) || sec < 0) return '0:00';
+              var t = Math.floor(sec);
+              var m = Math.floor(t / 60);
+              var s = t % 60;
+              return m + ':' + (s < 10 ? '0' + s : s);
+            }
+
+            function showControls(autoHide) {
+              controls.classList.remove('hidden');
+              if (hideTimer) clearTimeout(hideTimer);
+              if (autoHide && playing) {
+                hideTimer = setTimeout(function() {
+                  controls.classList.add('hidden');
+                }, 3200);
+              }
+            }
+
+            function syncPlayUi() {
+              if (playing) {
+                centerPlay.classList.add('hidden');
+                playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                showControls(true);
+              } else {
+                centerPlay.classList.remove('hidden');
+                playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+                showControls(false);
+              }
+            }
+
+            window.setFullscreenUi = function(active) {
+              isFs = !!active;
+              fsIcon.innerHTML = isFs
+                ? '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>'
+                : '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+            };
+
+            function togglePlay() {
+              if (!ready || !player) return;
+              if (playing) {
+                player.pauseVideo();
+              } else {
+                player.playVideo();
+              }
+            }
+
+            shield.addEventListener('click', function() {
+              if (controls.classList.contains('hidden')) {
+                showControls(true);
+              } else {
+                togglePlay();
+              }
+            });
+
+            playBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              togglePlay();
+            });
+
+            backBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              if (!ready || !player) return;
+              var t = Math.max(0, (player.getCurrentTime() || 0) - 10);
+              player.seekTo(t, true);
+              showControls(true);
+            });
+
+            fwdBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              if (!ready || !player) return;
+              var d = player.getDuration() || 0;
+              var t = Math.min(d, (player.getCurrentTime() || 0) + 10);
+              player.seekTo(t, true);
+              showControls(true);
+            });
+
+            seek.addEventListener('input', function() {
+              seeking = true;
+              var d = (ready && player) ? (player.getDuration() || 0) : 0;
+              timeText.textContent = fmt(Number(seek.value)) + ' / ' + fmt(d);
+            });
+
+            seek.addEventListener('change', function() {
+              if (ready && player) {
+                player.seekTo(Number(seek.value), true);
+              }
+              seeking = false;
+              showControls(true);
+            });
+
+            speedBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              speedIdx = (speedIdx + 1) % speeds.length;
+              var rate = speeds[speedIdx];
+              speedBtn.textContent = rate + 'x';
+              if (ready && player) player.setPlaybackRate(rate);
+              showControls(true);
+            });
+
+            fsBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              if (window.SchoolDbPlayer && window.SchoolDbPlayer.toggleFullscreen) {
+                window.SchoolDbPlayer.toggleFullscreen();
+              }
+              showControls(true);
+            });
+
+            function onYouTubeIframeAPIReady() {
+              player = new YT.Player('player', {
+                videoId: '$safeId',
+                host: '$hostUrl',
+                playerVars: {
+                  controls: 0,
+                  modestbranding: 1,
+                  rel: 0,
+                  iv_load_policy: 3,
+                  disablekb: 1,
+                  fs: 0,
+                  playsinline: 1,
+                  enablejsapi: 1,
+                  origin: '$originUrl'
+                },
+                events: {
+                  onReady: function(ev) {
+                    ready = true;
+                    var d = ev.target.getDuration() || 0;
+                    if (d > 0) seek.max = d;
+                    timeText.textContent = '0:00 / ' + fmt(d);
+                  },
+                  onStateChange: function(ev) {
+                    playing = (ev.data === 1);
+                    syncPlayUi();
+                  }
+                }
+              });
+            }
+
+            setInterval(function() {
+              if (!ready || !player || seeking) return;
+              try {
+                var c = player.getCurrentTime() || 0;
+                var d = player.getDuration() || 0;
+                if (d > 0) {
+                  seek.max = d;
+                  seek.value = Math.min(c, d);
+                }
+                timeText.textContent = fmt(c) + ' / ' + fmt(d);
+              } catch (err) {}
+            }, 500);
+
+            var tag = document.createElement('script');
+            tag.src = '$apiSrc';
+            document.head.appendChild(tag);
+          </script>
+        </body>
+        </html>
+    """.trimIndent()
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun CustomYouTubePlayerCard(
+    title: String,
+    videoId: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val baseUrl = remember { embedRefererOrigin() + "/" }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    var isFullScreen by remember(videoId) { mutableStateOf(false) }
+
+    val webView = remember(videoId) {
+        WebView(context).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            addJavascriptInterface(
+                object {
+                    @JavascriptInterface
+                    fun toggleFullscreen() {
+                        mainHandler.post {
+                            isFullScreen = !isFullScreen
+                        }
+                    }
+                },
+                "SchoolDbPlayer",
+            )
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val uri = request?.url ?: return true
+                    val host = uri.host?.lowercase().orEmpty()
+                    val path = uri.path?.lowercase().orEmpty()
+                    val isEmbed = (host.contains("youtube.com") || host.contains("youtube-nocookie.com")) && path.startsWith("/embed/")
+                    val isOrigin = host.contains("schooldb.co.in")
+                    return !(isEmbed || isOrigin)
+                }
+            }
+            loadDataWithBaseURL(baseUrl, buildCustomYouTubePlayerHtml(videoId), "text/html", "utf-8", null)
+        }
+    }
+
+    LaunchedEffect(isFullScreen) {
+        setLandscapeImmersive(activity, isFullScreen)
+        webView.evaluateJavascript("window.setFullscreenUi && window.setFullscreenUi($isFullScreen);", null)
+    }
+
+    BackHandler(enabled = isFullScreen) {
+        isFullScreen = false
+    }
+
+    DisposableEffect(webView) {
+        onDispose {
+            setLandscapeImmersive(activity, false)
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Black,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        if (!isFullScreen) {
+            AndroidView(
+                factory = { ctx ->
+                    FrameLayout(ctx).apply {
+                        (webView.parent as? ViewGroup)?.removeView(webView)
+                        addView(webView)
+                    }
+                },
+                update = { container ->
+                    if (webView.parent !== container) {
+                        (webView.parent as? ViewGroup)?.removeView(webView)
+                        container.addView(webView)
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+
+    if (isFullScreen) {
+        Dialog(
+            onDismissRequest = { isFullScreen = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+            ) {
+                AndroidView(
+                    factory = { ctx ->
+                        FrameLayout(ctx).apply {
+                            (webView.parent as? ViewGroup)?.removeView(webView)
+                            addView(webView)
                         }
                     },
+                    update = { container ->
+                        if (webView.parent !== container) {
+                            (webView.parent as? ViewGroup)?.removeView(webView)
+                            container.addView(webView)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopStart)
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Text(" Watch on YouTube", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { isFullScreen = false }) {
+                        Icon(Icons.Default.Close, contentDescription = "Close full screen", tint = Color.White)
+                    }
                 }
             }
         }
@@ -221,6 +655,7 @@ private fun ExoPlayerVideoCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     var isFullScreen by remember(streamUrl) { mutableStateOf(false) }
 
     val exoPlayer = remember(streamUrl) {
@@ -231,8 +666,20 @@ private fun ExoPlayerVideoCard(
         }
     }
 
+    DisposableEffect(isFullScreen) {
+        if (isFullScreen) {
+            setLandscapeImmersive(activity, true)
+        }
+        onDispose {
+            if (isFullScreen) {
+                setLandscapeImmersive(activity, false)
+            }
+        }
+    }
+
     DisposableEffect(exoPlayer) {
         onDispose {
+            setLandscapeImmersive(activity, false)
             exoPlayer.release()
         }
     }
@@ -288,7 +735,10 @@ private fun ExoPlayerVideoCard(
     if (isFullScreen) {
         Dialog(
             onDismissRequest = { isFullScreen = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
         ) {
             Box(
                 modifier = Modifier
@@ -340,6 +790,32 @@ private fun ExoPlayerVideoCard(
     }
 }
 
+private fun buildEmbedIframeHtml(embedUrl: String): String {
+    val safeUrl = embedUrl
+        .replace("&", "&amp;")
+        .replace("\"", "&quot;")
+    return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+          <style>
+            html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+            iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+          </style>
+        </head>
+        <body>
+          <iframe
+            src="$safeUrl"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowfullscreen
+          ></iframe>
+        </body>
+        </html>
+    """.trimIndent()
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun EmbeddedVideoWebView(
@@ -347,6 +823,34 @@ private fun EmbeddedVideoWebView(
     blockExternalNav: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val baseUrl = remember { embedRefererOrigin() + "/" }
+
+    var customView by remember { mutableStateOf<View?>(null) }
+    var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
+
+    fun exitWebFullScreen() {
+        val decor = activity?.window?.decorView as? FrameLayout
+        customView?.let { view ->
+            decor?.removeView(view)
+        }
+        customView = null
+        customViewCallback?.onCustomViewHidden()
+        customViewCallback = null
+        setLandscapeImmersive(activity, false)
+    }
+
+    BackHandler(enabled = customView != null) {
+        exitWebFullScreen()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            exitWebFullScreen()
+        }
+    }
+
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
@@ -354,27 +858,61 @@ private fun EmbeddedVideoWebView(
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                webChromeClient = WebChromeClient()
+                webChromeClient = object : WebChromeClient() {
+                    override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                        if (view == null) return
+                        if (customView != null) {
+                            callback?.onCustomViewHidden()
+                            return
+                        }
+                        val decor = activity?.window?.decorView as? FrameLayout
+                        if (decor == null) {
+                            callback?.onCustomViewHidden()
+                            return
+                        }
+                        view.setBackgroundColor(android.graphics.Color.BLACK)
+                        decor.addView(
+                            view,
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            ),
+                        )
+                        customView = view
+                        customViewCallback = callback
+                        setLandscapeImmersive(activity, true)
+                    }
+
+                    override fun onHideCustomView() {
+                        exitWebFullScreen()
+                    }
+                }
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
                         request: WebResourceRequest?,
                     ): Boolean {
                         if (!blockExternalNav) return false
-                        val host = request?.url?.host?.lowercase().orEmpty()
-                        val allowed = host.contains("youtube-nocookie.com") ||
+                        val uri = request?.url ?: return true
+                        val host = uri.host?.lowercase().orEmpty()
+                        val path = uri.path?.lowercase().orEmpty()
+                        val isEmbedFrame = (host.contains("youtube.com") || host.contains("youtube-nocookie.com")) && path.startsWith("/embed/")
+                        val isAllowed = isEmbedFrame ||
                             host.contains("mediadelivery.net") ||
                             host.contains("player.vimeo.com") ||
-                            host.contains("b-cdn.net")
-                        return !allowed
+                            host.contains("b-cdn.net") ||
+                            host.contains("schooldb.co.in")
+                        return !isAllowed
                     }
                 }
-                loadUrl(embedUrl)
+                tag = embedUrl
+                loadDataWithBaseURL(baseUrl, buildEmbedIframeHtml(embedUrl), "text/html", "utf-8", null)
             }
         },
         update = { webView ->
-            if (webView.url != embedUrl) {
-                webView.loadUrl(embedUrl)
+            if (webView.tag != embedUrl) {
+                webView.tag = embedUrl
+                webView.loadDataWithBaseURL(baseUrl, buildEmbedIframeHtml(embedUrl), "text/html", "utf-8", null)
             }
         },
         modifier = modifier,

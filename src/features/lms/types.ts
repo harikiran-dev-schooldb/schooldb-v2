@@ -127,6 +127,9 @@ export type LmsQuizItem = {
   timeLimitMinutes: number | null;
   passingScorePercent: number;
   maxAttempts: number;
+  scheduledStartAt: string | null;
+  scheduledEndAt: string | null;
+  lockCourseContent: boolean;
   published: boolean;
   createdAt: string;
   questionCount: number;
@@ -182,6 +185,13 @@ export type StudentQuizAttemptResult = {
   review: StudentQuizReviewItem[];
 };
 
+export type StudentCourseContentLock = {
+  quizId: string;
+  quizTitle: string;
+  scheduledStartAt: string | null;
+  scheduledEndAt: string | null;
+};
+
 export type StudentQuizItem = {
   id: string;
   courseId: string;
@@ -190,6 +200,10 @@ export type StudentQuizItem = {
   timeLimitMinutes: number | null;
   passingScorePercent: number;
   maxAttempts: number;
+  scheduledStartAt: string | null;
+  scheduledEndAt: string | null;
+  lockCourseContent: boolean;
+  scheduleState: "OPEN" | "UPCOMING" | "ENDED";
   questionCount: number;
   totalMarks: number;
   attemptsUsed: number;

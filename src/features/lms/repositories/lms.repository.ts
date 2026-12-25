@@ -627,6 +627,38 @@ export const lmsRepository = {
     return prisma.lmsQuizQuestion.create({ data });
   },
 
+  async createQuizQuestionsMany(
+    items: Prisma.LmsQuizQuestionUncheckedCreateInput[],
+  ) {
+    return prisma.$transaction(
+      items.map((data) => prisma.lmsQuizQuestion.create({ data })),
+    );
+  },
+
+  async findActiveLockingQuizForCourse(
+    schoolId: string,
+    courseId: string,
+    now: Date = new Date(),
+  ) {
+    return prisma.lmsQuiz.findFirst({
+      where: {
+        schoolId,
+        courseId,
+        published: true,
+        lockCourseContent: true,
+        scheduledStartAt: { lte: now },
+        OR: [{ scheduledEndAt: null }, { scheduledEndAt: { gte: now } }],
+      },
+      orderBy: [{ scheduledStartAt: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        scheduledStartAt: true,
+        scheduledEndAt: true,
+      },
+    });
+  },
+
   async findQuizQuestionById(schoolId: string, questionId: string) {
     return prisma.lmsQuizQuestion.findFirst({
       where: { id: questionId, schoolId },

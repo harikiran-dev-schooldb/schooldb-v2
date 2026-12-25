@@ -15,6 +15,7 @@ import {
   FileQuestion,
   FileText,
   Link2,
+  Lock,
   Play,
   Send,
   Timer,
@@ -33,6 +34,7 @@ import type {
   LmsModuleItem,
   StudentAssignmentItem,
   StudentAssignmentSubmission,
+  StudentCourseContentLock,
   StudentQuizAttemptResult,
   StudentQuizItem,
 } from "../types";
@@ -47,6 +49,7 @@ type StudentCourseReaderProps = {
     description: string | null;
     subject: { id: string; name: string } | null;
     teacher: { id: string; fullName: string } | null;
+    contentLockedByExam?: StudentCourseContentLock | null;
     modules: LmsModuleItem[];
     assignments: StudentAssignmentItem[];
     quizzes: StudentQuizItem[];
@@ -72,9 +75,11 @@ export function StudentCourseReader({
   studentId,
   course,
 }: StudentCourseReaderProps) {
+  const contentLock = course.contentLockedByExam ?? null;
+  const isContentLocked = Boolean(contentLock);
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const [activeTab, setActiveTab] = useState<"lessons" | "exams" | "assignments">(
-    "lessons",
+    isContentLocked ? "exams" : "lessons",
   );
 
   const [completedMap, setCompletedMap] = useState<Record<string, boolean>>(() =>
@@ -327,9 +332,14 @@ export function StudentCourseReader({
             <Button
               size="sm"
               variant={activeTab === "lessons" ? "default" : "outline"}
+              disabled={isContentLocked}
               onClick={() => setActiveTab("lessons")}
             >
-              <BookOpen className="mr-1.5 size-4" />
+              {isContentLocked ? (
+                <Lock className="mr-1.5 size-4" />
+              ) : (
+                <BookOpen className="mr-1.5 size-4" />
+              )}
               Lessons &amp; Videos ({totalLessons})
             </Button>
             <Button
@@ -352,7 +362,37 @@ export function StudentCourseReader({
         </CardHeader>
       </Card>
 
-      {activeTab === "lessons" ? (
+      {contentLock && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 text-sm text-amber-950 dark:text-amber-200">
+          <Lock className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">
+              Course videos, PDFs, and study files are locked during &ldquo;{contentLock.quizTitle}&rdquo;
+            </p>
+            <p className="text-xs opacity-90">
+              Complete your scheduled online exam in the Online Exams tab.
+              {contentLock.scheduledEndAt
+                ? ` Access to lessons and study materials will automatically unlock after ${formatDateTime(contentLock.scheduledEndAt)}.`
+                : " Access will unlock once the exam window closes."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "lessons" ? (isContentLocked ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+            <Lock className="size-7 text-amber-600" />
+            <p className="text-sm font-semibold">Lessons, videos, and files are temporarily locked</p>
+            <p className="max-w-md text-xs text-muted-foreground">
+              An online exam is currently in progress for this course. Switch to the Online Exams tab to take your exam.
+            </p>
+            <Button size="sm" className="mt-2" onClick={() => setActiveTab("exams")}>
+              Go to Online Exams
+            </Button>
+          </CardContent>
+        </Card>
+      ) :
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             {course.modules.map((mod, idx) => (
@@ -678,9 +718,29 @@ export function StudentCourseReader({
                           </div>
                         )}
 
+                        {activeQuiz.scheduledStartAt && (
+                          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <CalendarClock className="size-3.5" />
+                            Exam window: {formatDateTime(activeQuiz.scheduledStartAt)}
+                            {activeQuiz.scheduledEndAt
+                              ? ` – ${formatDateTime(activeQuiz.scheduledEndAt)}`
+                              : ""}
+                          </p>
+                        )}
+
                         {activeQuiz.questions.length === 0 ? (
                           <p className="text-sm text-muted-foreground">
                             Questions have not been added to this exam yet.
+                          </p>
+                        ) : activeQuiz.scheduleState === "UPCOMING" ? (
+                          <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                            This exam is scheduled to start on{" "}
+                            {formatDateTime(activeQuiz.scheduledStartAt)}.
+                          </p>
+                        ) : activeQuiz.scheduleState === "ENDED" ? (
+                          <p className="text-xs text-muted-foreground">
+                            The scheduled window for this exam ended on{" "}
+                            {formatDateTime(activeQuiz.scheduledEndAt)}.
                           </p>
                         ) : activeQuiz.attemptsUsed < activeQuiz.maxAttempts ? (
                           <Button onClick={() => startQuiz(activeQuiz)}>
