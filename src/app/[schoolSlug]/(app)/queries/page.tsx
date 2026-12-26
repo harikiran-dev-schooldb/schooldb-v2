@@ -4,11 +4,9 @@ import {
   CheckCircle2,
   CircleDot,
   Inbox,
-  MessageSquareText,
   Printer,
   Search,
   SlidersHorizontal,
-  Sparkles,
   TimerReset,
   UserRound,
 } from "lucide-react";

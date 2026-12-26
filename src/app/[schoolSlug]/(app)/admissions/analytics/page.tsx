@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   Download,
   FileCheck2,
   Inbox,

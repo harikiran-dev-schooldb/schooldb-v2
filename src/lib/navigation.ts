@@ -191,6 +191,7 @@ export const navigation: NavigationItem[] = [
         roles: FEE_VIEW_ROLES,
       },
       { title: "Payment History", href: "fees/payments", roles: FEE_ROLES },
+      { title: "Cashfree Payments", href: "fees/cashfree", roles: FEE_ROLES },
       {
         title: "UPI Verification",
         href: "fees/upi-verification",
@@ -305,6 +306,7 @@ export const navigation: NavigationItem[] = [
       { title: "Announcements", href: "notifications", roles: TEACHING_ROLES },
       { title: "My Inbox", href: "notification-inbox", roles: STAFF_ROLES },
       { title: "Parent–Teacher Inbox", href: "messages", roles: [...ADMIN_ROLES, "TEACHER"] },
+      { title: "PTM Slots", href: "ptm", roles: [...ADMIN_ROLES, "TEACHER"] },
       { title: "Automation & Alerts", href: "automations", roles: ADMIN_ROLES },
       { title: "WhatsApp Messages", href: "whatsapp", roles: ADMIN_ROLES },
     ],

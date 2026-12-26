@@ -1,5 +1,3 @@
-import { FileBadge2 } from "lucide-react";
-
 import { PageHeader } from "@/components/common/PageHeader";
 import { CertificateSettingsForm } from "@/features/students/components/certificates/CertificateSettingsForm";
 import { DEFAULT_CERTIFICATE_SETTING } from "@/features/students/certificate-settings";

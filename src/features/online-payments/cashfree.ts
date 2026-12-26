@@ -162,6 +162,22 @@ export function getCashfreeOrderRefunds(orderId: string) {
   );
 }
 
+export type CashfreeOrderSettlement = {
+  cf_settlement_id?: string | number;
+  settlement_utr?: string;
+  amount_settled?: number;
+  service_charge?: number;
+  service_tax?: number;
+  transfer_time?: string;
+  settlement_date?: string;
+};
+
+export function getCashfreeOrderSettlement(orderId: string) {
+  return cashfreeRequest<CashfreeOrderSettlement | CashfreeOrderSettlement[]>(
+    `/orders/${encodeURIComponent(orderId)}/settlements`,
+  );
+}
+
 export type CashfreeReconItem = {
   cf_payment_id?: string | number;
   order_id?: string;

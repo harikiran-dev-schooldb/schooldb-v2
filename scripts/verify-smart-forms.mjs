@@ -53,6 +53,7 @@ try {
   await assert.rejects(feePlanRepository.create(a.schoolId,invalid));
   assert.equal(await prisma.feePlan.count({where:{schoolId:a.schoolId,name:"Invalid"}}),0);
   await assert.rejects(feePlanRepository.create(a.schoolId,{...a.input,name:"Cross tenant",items:b.input.items}));
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const metadata={...a.input,name:"Renamed",items:a.input.items.map(({customInstallments: _schedule,...item})=>item)};
   await feePlanRepository.update(a.plan.id,a.schoolId,metadata);
   assert.equal(await prisma.feePlanCustomInstallment.count({where:{feePlanItemId:a.item.id}}),1);

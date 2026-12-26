@@ -380,7 +380,14 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
 
                 {status !== "choose" || error ? isSignedIn
                   ? <Link href={activePath} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Open workspace <ArrowRight className="size-4" aria-hidden="true" /></Link>
-                  : <button type="button" onClick={() => window.location.assign("/api/v1/public/auth/google/start")} className="schooldb-primary-action flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-ring">
+                  : <button
+                    type="button"
+                    onClick={() => {
+                      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                      window.location.assign("/api/v1/public/auth/google/start");
+                    }}
+                    className="schooldb-primary-action flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white! " aria-hidden="true"><GoogleSignInIcon /></span> Continue with Google <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </button> : null}
 

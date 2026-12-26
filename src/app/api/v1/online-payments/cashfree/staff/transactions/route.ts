@@ -5,6 +5,7 @@ import { ApiResponse } from "@/lib/response";
 import { mapWithConcurrency } from "@/features/notifications/batch";
 import {
   getCashfreeOrderPayments,
+  getCashfreeOrderSettlement,
   getCashfreeProviderOrder,
 } from "@/features/online-payments/cashfree";
 
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
         createdAt: { gte: startBound, lte: endBound },
       },
       orderBy: [{ createdAt: "desc" }],
-      take: 40,
+      take: 25,
       select: {
         providerOrderId: true,
         providerPaymentId: true,
@@ -68,6 +69,27 @@ export async function GET(request: Request) {
       localOrders,
       5,
       async (order) => {
+        if (order.status === "EXPIRED") {
+          return {
+            cfPaymentId: order.providerPaymentId,
+            orderId: order.providerOrderId,
+            amount: Number(order.amount),
+            status: order.status,
+            paymentGroup: null,
+            utr: null,
+            paymentTime: order.createdAt.toISOString(),
+            settledAt: null,
+            settlementUtr: null,
+            settledAmount: null,
+            serviceCharge: 0,
+            serviceTax: 0,
+            localOrderStatus: order.status,
+            receiptNo: order.feePayment?.receiptNo ?? null,
+            studentName: order.studentEnrollment.student.fullName ?? null,
+            admissionNo: order.studentEnrollment.student.admissionNo ?? null,
+          };
+        }
+
         const [cfOrder, cfPayments] = await Promise.all([
           getCashfreeProviderOrder(order.providerOrderId).catch(() => null),
           getCashfreeOrderPayments(order.providerOrderId).catch(() => []),
@@ -77,6 +99,16 @@ export async function GET(request: Request) {
           cfPayments.find((p) => p.payment_status === "SUCCESS") ??
           cfPayments[0] ??
           null;
+
+        const settlementRaw =
+          primaryPayment?.payment_status === "SUCCESS"
+            ? await getCashfreeOrderSettlement(order.providerOrderId).catch(
+                () => null,
+              )
+            : null;
+        const settlement = Array.isArray(settlementRaw)
+          ? settlementRaw[0] ?? null
+          : settlementRaw;
 
         return {
           cfPaymentId: primaryPayment?.cf_payment_id
@@ -98,8 +130,15 @@ export async function GET(request: Request) {
             primaryPayment?.payment_completion_time ??
             primaryPayment?.payment_time ??
             order.createdAt.toISOString(),
-          serviceCharge: 0,
-          serviceTax: 0,
+          settledAt:
+            settlement?.transfer_time ?? settlement?.settlement_date ?? null,
+          settlementUtr: settlement?.settlement_utr ?? null,
+          settledAmount:
+            settlement?.amount_settled !== undefined
+              ? Number(settlement.amount_settled)
+              : null,
+          serviceCharge: Number(settlement?.service_charge ?? 0),
+          serviceTax: Number(settlement?.service_tax ?? 0),
           localOrderStatus: order.status,
           receiptNo: order.feePayment?.receiptNo ?? null,
           studentName: order.studentEnrollment.student.fullName ?? null,

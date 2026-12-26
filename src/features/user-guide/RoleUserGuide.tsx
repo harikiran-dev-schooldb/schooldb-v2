@@ -19,7 +19,6 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
