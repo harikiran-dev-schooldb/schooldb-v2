@@ -144,6 +144,12 @@ export function isRouteAllowed(config: RouteAccessConfig, href?: string) {
   }
 
   if (config.allowedRoutes.includes(href)) return true;
+  if (
+    (href === "fees/cashfree" || href === "fees/easebuzz") &&
+    config.allowedRoutes.includes("fees/payments")
+  ) {
+    return true;
+  }
   const parentRoute = resolveConfiguredRoute(href);
   return Boolean(parentRoute && parentRoute !== href && config.allowedRoutes.includes(parentRoute));
 }
@@ -157,6 +163,15 @@ const knownRoutes = [
 
 export function resolveConfiguredRoute(relativePath: string) {
   const normalizedPath = relativePath.replace(/^\/+|\/+$/g, "");
+  // Legacy / index fee link redirects to the fee dashboard.
+  if (normalizedPath === "fees") return "fees/dashboard";
+  // Legacy academic-structure path maps to setup/academic-structure.
+  if (
+    normalizedPath === "academic-structure" ||
+    normalizedPath.startsWith("academic-structure/")
+  ) {
+    return "setup/academic-structure";
+  }
   // Legacy receipt links redirect to the canonical protected receipt page.
   if (normalizedPath === "fee-receipts" || normalizedPath.startsWith("fee-receipts/")) return "fees/receipts";
   // Privacy & Security is a protected Settings sub-page. Keep it under the
