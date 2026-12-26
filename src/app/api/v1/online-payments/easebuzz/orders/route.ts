@@ -18,6 +18,9 @@ export async function POST(request: Request) {
     );
 
     if (!enrollment) throw new ApiError(400, "No active enrollment was found.");
+    if (!membership.school.easebuzzEnabled) {
+      throw new ApiError(403, "Easebuzz online payments are currently disabled for this school.");
+    }
 
     const order = await easebuzzPaymentService.createOrder({
       input,

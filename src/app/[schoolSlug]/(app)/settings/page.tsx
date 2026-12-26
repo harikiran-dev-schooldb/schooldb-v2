@@ -2,7 +2,10 @@ import { StaffEmailVerification } from "@/features/settings/StaffEmailVerificati
 import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { DirectUpiSettingsCard } from "@/features/online-payments/components/DirectUpiSettingsCard";
+import { OnlinePaymentGatewaysCard } from "@/features/online-payments/components/OnlinePaymentGatewaysCard";
 import { VirtualAccountSettingsCard } from "@/features/online-payments/components/VirtualAccountSettingsCard";
+import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
+import { isEasebuzzConfigured } from "@/features/online-payments/easebuzz";
 import { AccountSettingsPage } from "@/features/settings/AccountSettingsPage";
 import { PendingProfileImageApprovals } from "@/features/settings/PendingProfileImageApprovals";
 import {
@@ -81,6 +84,15 @@ export default async function SettingsPage({
         </Link>
       ) : null}
       {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification schoolSlug={schoolSlug} email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
+      {membership.role === "SUPER_ADMIN" ? (
+        <OnlinePaymentGatewaysCard
+          schoolSlug={schoolSlug}
+          initialCashfreeEnabled={membership.school.cashfreeEnabled}
+          initialEasebuzzEnabled={membership.school.easebuzzEnabled}
+          cashfreeConfigured={isCashfreeConfigured()}
+          easebuzzConfigured={isEasebuzzConfigured()}
+        />
+      ) : null}
       {canManagePayments ? (
         <>
           <DirectUpiSettingsCard

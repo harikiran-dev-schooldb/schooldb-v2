@@ -41,8 +41,10 @@ export default async function StudentFeesPage({
       academicYearId: enrollment?.academicYearId,
       isCurrentYear: current,
     });
-  const cashfreeAvailable = isCashfreeConfigured();
-  const easebuzzAvailable = isEasebuzzConfigured();
+  const cashfreeAvailable =
+    isCashfreeConfigured() && membership.school.cashfreeEnabled;
+  const easebuzzAvailable =
+    isEasebuzzConfigured() && membership.school.easebuzzEnabled;
   const directUpiAvailable =
     membership.school.directUpiEnabled &&
     Boolean(membership.school.directUpiId) &&

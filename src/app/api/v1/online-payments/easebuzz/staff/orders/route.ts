@@ -17,6 +17,9 @@ export async function POST(request: Request) {
       ["SUPER_ADMIN", "SCHOOL_ADMIN", "ACCOUNTANT"],
       input.schoolSlug,
     );
+    if (!membership.school.easebuzzEnabled) {
+      throw new ApiError(403, "Easebuzz online payments are currently disabled for this school.");
+    }
     const enrollment = await prisma.studentEnrollment.findFirst({
       where: {
         schoolId: membership.schoolId,

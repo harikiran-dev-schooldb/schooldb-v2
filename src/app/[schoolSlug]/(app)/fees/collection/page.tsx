@@ -18,9 +18,11 @@ export default async function FeeCollectionPage({ params }: Props) {
   const membership = await requirePermission(PERMISSIONS.FEE_READ, schoolSlug);
   const allowCashfreePayments =
     isCashfreeConfigured() &&
+    membership.school.cashfreeEnabled &&
     hasModuleAccess(membership, "FEES", "MANAGE");
   const allowEasebuzzPayments =
     isEasebuzzConfigured() &&
+    membership.school.easebuzzEnabled &&
     hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
