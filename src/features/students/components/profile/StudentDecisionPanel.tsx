@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   CalendarCheck2,
   ClipboardList,
+  FileText,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -212,9 +213,18 @@ export async function StudentDecisionPanel(props: Props) {
             </h2>
           </div>
         </div>
-        <span className="rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-semibold text-muted-foreground">
-          {enrollment.academicYear.name} · Staff review only
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/${props.schoolSlug}/ptm/briefing/${props.studentId}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-card px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-secondary/70"
+          >
+            <FileText className="size-3.5" />
+            PTM Briefing
+          </Link>
+          <span className="rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-semibold text-muted-foreground">
+            {enrollment.academicYear.name} · Staff review only
+          </span>
+        </div>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">

@@ -18,6 +18,7 @@ import type {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ManualFeeReminderButton } from "@/features/fees/components/ManualFeeReminderButton";
+import { OverdueWhatsAppRecoveryButton } from "@/features/fees/components/OverdueWhatsAppRecoveryButton";
 
 type Props = {
   schoolSlug: string;
@@ -279,23 +280,35 @@ export function OutstandingFeesContainer({
         <div className="flex flex-col gap-3 rounded-2xl border border-primary/15 bg-gradient-to-r from-primary/[0.07] via-card to-card p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-bold text-foreground">
-              WhatsApp fee reminders
+              Overdue fee reminders &amp; WhatsApp recovery
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Send overdue reminders using the filters selected above. Weekly
-              automatic reminders continue separately.
+              Send in-app push reminders or open pre-filled WhatsApp recovery
+              messages (₹0 fee, no Meta template cost).
             </p>
           </div>
-          <ManualFeeReminderButton
-            schoolSlug={schoolSlug}
-            filters={{
-              search: search.trim() || undefined,
-              academicYearId: academicYearId || undefined,
-              installmentName: installmentName || undefined,
-              classId: classId || undefined,
-              sectionId: sectionId || undefined,
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <OverdueWhatsAppRecoveryButton
+              schoolSlug={schoolSlug}
+              filters={{
+                search: search.trim() || undefined,
+                academicYearId: academicYearId || undefined,
+                installmentName: installmentName || undefined,
+                classId: classId || undefined,
+                sectionId: sectionId || undefined,
+              }}
+            />
+            <ManualFeeReminderButton
+              schoolSlug={schoolSlug}
+              filters={{
+                search: search.trim() || undefined,
+                academicYearId: academicYearId || undefined,
+                installmentName: installmentName || undefined,
+                classId: classId || undefined,
+                sectionId: sectionId || undefined,
+              }}
+            />
+          </div>
         </div>
       )}
 

@@ -19,7 +19,7 @@ export default async function PtmPage({
         title="Parent-Teacher Meetings (PTM)"
         description="Publish appointment slots for parents and track upcoming PTM bookings."
       />
-      <PtmManager isTeacher={membership.role === "TEACHER"} />
+      <PtmManager isTeacher={membership.role === "TEACHER"} schoolSlug={schoolSlug} />
     </PageContainer>
   );
 }

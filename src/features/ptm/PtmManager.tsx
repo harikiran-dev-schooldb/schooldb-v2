@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Calendar, Clock, Link2, MapPin, Plus, Trash2, Users } from "lucide-react";
+import { Calendar, Clock, FileText, Link2, MapPin, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,13 @@ type PtmSlotItem = {
 
 type TeacherOption = { id: string; fullName: string };
 
-export function PtmManager({ isTeacher }: { isTeacher: boolean }) {
+export function PtmManager({
+  isTeacher,
+  schoolSlug,
+}: {
+  isTeacher: boolean;
+  schoolSlug: string;
+}) {
   const [slots, setSlots] = useState<PtmSlotItem[]>([]);
   const [teachers, setTeachers] = useState<TeacherOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -278,11 +285,27 @@ export function PtmManager({ isTeacher }: { isTeacher: boolean }) {
                       )}
                     </div>
                     {slot.bookings.length > 0 && (
-                      <div className="pt-1 text-xs text-foreground">
-                        Booked by:{" "}
-                        {slot.bookings
-                          .map((b) => `${b.student.fullName ?? b.student.admissionNo} (${b.student.admissionNo})`)
-                          .join(", ")}
+                      <div className="space-y-1.5 pt-2">
+                        {slot.bookings.map((b) => (
+                          <div
+                            key={b.id}
+                            className="flex flex-wrap items-center gap-2 text-xs text-foreground"
+                          >
+                            <span>
+                              Booked by:{" "}
+                              <span className="font-medium">
+                                {b.student.fullName ?? b.student.admissionNo}
+                              </span>{" "}
+                              ({b.student.admissionNo})
+                            </span>
+                            <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" asChild>
+                              <Link href={`/${schoolSlug}/ptm/briefing/${b.student.id}`}>
+                                <FileText className="mr-1 size-3" />
+                                PTM Briefing
+                              </Link>
+                            </Button>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
