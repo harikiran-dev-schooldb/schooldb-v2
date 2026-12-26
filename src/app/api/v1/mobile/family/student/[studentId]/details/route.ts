@@ -10,6 +10,8 @@ import { getStudentYearlyPerformance } from "@/features/exams/services/student-y
 import { homeworkService } from "@/features/homework/services/homework.service";
 import { studentFeeLedgerService } from "@/features/student-fees/services/student-fee-ledger.service";
 import { studentFeeService } from "@/features/student-fees/services/student-fee.service";
+import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
+import { isEasebuzzConfigured } from "@/features/online-payments/easebuzz";
 import { timetableService } from "@/features/timetable/services/timetable.service";
 import { audienceVisibility } from "@/features/audiences/types";
 import { apiHandler } from "@/lib/api";
@@ -383,6 +385,12 @@ export async function GET(
       })),
       fees: {
         summary: feeSummary,
+        paymentGateways: {
+          cashfreeAvailable:
+            isCashfreeConfigured() && membership.school.cashfreeEnabled,
+          easebuzzAvailable:
+            isEasebuzzConfigured() && membership.school.easebuzzEnabled,
+        },
         installments: ledgers.flatMap((ledger) =>
           ledger.installments.map((installment) => ({
             id: installment.id,

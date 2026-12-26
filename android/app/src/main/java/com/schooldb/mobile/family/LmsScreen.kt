@@ -26,16 +26,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Button
@@ -273,7 +273,7 @@ private fun LmsCourseListView(
                                     Modifier.size(44.dp).background(LmsIndigo.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Icons.Outlined.MenuBook, contentDescription = null, tint = LmsIndigo, modifier = Modifier.size(22.dp))
+                                    Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, tint = LmsIndigo, modifier = Modifier.size(22.dp))
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("No courses published yet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -791,7 +791,7 @@ private fun LmsLessonCard(
                             },
                             shape = RoundedCornerShape(10.dp),
                         ) {
-                            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(lesson.resourceLabel?.takeIf { it.isNotBlank() } ?: "Open resource")
                         }

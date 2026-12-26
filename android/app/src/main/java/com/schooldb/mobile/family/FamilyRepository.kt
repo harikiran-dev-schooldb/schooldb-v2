@@ -25,18 +25,28 @@ class FamilyRepository(
     suspend fun downloadHomeworkAttachment(studentId: String, assignmentId: String): DownloadedFile =
         api.download("api/v1/homework/$assignmentId/attachment?studentId=${android.net.Uri.encode(studentId)}")
 
-    suspend fun createPayment(studentId: String, installmentIds: List<String>): FamilyPaymentOrder {
+    suspend fun createPayment(
+        studentId: String,
+        installmentIds: List<String>,
+        gateway: String = "CASHFREE",
+    ): FamilyPaymentOrder {
         val body = JSONObject()
             .put("schoolSlug", SchoolContext.schoolSlug())
             .put("studentId", studentId)
             .put("installmentIds", JSONArray(installmentIds))
             .put("idempotencyKey", UUID.randomUUID().toString())
-        return api.post("api/v1/online-payments/cashfree/orders", body).toPaymentOrder("ACTIVE")
+        val path = if (gateway == "EASEBUZZ") {
+            "api/v1/online-payments/easebuzz/orders"
+        } else {
+            "api/v1/online-payments/cashfree/orders"
+        }
+        return api.post(path, body).toPaymentOrder("ACTIVE", gateway)
     }
 
     suspend fun verifyPayment(studentId: String, order: FamilyPaymentOrder): FamilyPaymentOrder {
+        val gatewayPath = if (order.gateway == "EASEBUZZ") "easebuzz" else "cashfree"
         val data = api.post(
-            "api/v1/online-payments/cashfree/orders/${order.orderId}/verify",
+            "api/v1/online-payments/$gatewayPath/orders/${order.orderId}/verify",
             JSONObject()
                 .put("schoolSlug", SchoolContext.schoolSlug())
                 .put("studentId", studentId),
@@ -48,12 +58,13 @@ class FamilyRepository(
         )
     }
 
-    private fun JSONObject.toPaymentOrder(defaultStatus: String) = FamilyPaymentOrder(
+    private fun JSONObject.toPaymentOrder(defaultStatus: String, gateway: String = "CASHFREE") = FamilyPaymentOrder(
         orderId = getString("orderId"),
         publicUrl = getString("publicUrl"),
         amount = optDouble("amount"),
         status = optString("status", defaultStatus),
         feePaymentId = optionalText("feePaymentId"),
+        gateway = gateway,
     )
 
     suspend fun dashboard(forceRefresh: Boolean = false): FamilyDashboard {
@@ -206,12 +217,17 @@ class FamilyRepository(
 
         val feesJson = data.getJSONObject("fees")
         val feeSummary = feesJson.getJSONObject("summary")
+        val paymentGatewaysJson = feesJson.optJSONObject("paymentGateways")
+        val cashfreeAvailable = paymentGatewaysJson?.optBoolean("cashfreeAvailable", true) ?: true
+        val easebuzzAvailable = paymentGatewaysJson?.optBoolean("easebuzzAvailable", false) ?: false
         val installmentsJson = feesJson.optJSONArray("installments") ?: JSONArray()
         val paymentsJson = feesJson.optJSONArray("payments") ?: JSONArray()
         val fees = FamilyFeeDetails(
             payable = feeSummary.optDouble("payable"),
             paid = feeSummary.optDouble("paid"),
             outstanding = feeSummary.optDouble("outstanding"),
+            cashfreeAvailable = cashfreeAvailable,
+            easebuzzAvailable = easebuzzAvailable,
             installments = buildList {
                 repeat(installmentsJson.length()) { index ->
                     val item = installmentsJson.getJSONObject(index)

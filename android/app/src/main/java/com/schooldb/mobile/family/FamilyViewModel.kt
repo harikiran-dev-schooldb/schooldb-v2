@@ -214,7 +214,7 @@ class FamilyViewModel(
         }
     }
 
-    fun startPayment(installmentIds: List<String>) {
+    fun startPayment(installmentIds: List<String>, gateway: String = "CASHFREE") {
         val studentId = _uiState.value.selectedStudentId ?: return
         if (_uiState.value.detailsLoading || _uiState.value.details?.workspace?.canPay != true || workspaceQuery.view != "FEES") return
         if (installmentIds.isEmpty()) {
@@ -222,6 +222,7 @@ class FamilyViewModel(
             return
         }
         if (_uiState.value.paymentLoading) return
+        val gatewayLabel = if (gateway == "EASEBUZZ") "Easebuzz" else "Cashfree"
         _uiState.value = _uiState.value.copy(
             paymentLoading = true,
             paymentMessage = null,
@@ -230,13 +231,13 @@ class FamilyViewModel(
         viewModelScope.launch {
             try {
                 val order = withContext(Dispatchers.IO) {
-                    repository.createPayment(studentId, installmentIds.distinct())
+                    repository.createPayment(studentId, installmentIds.distinct(), gateway)
                 }
                 if (_uiState.value.selectedStudentId == studentId) {
                     _uiState.value = _uiState.value.copy(
                         paymentLoading = false,
                         paymentOrder = order,
-                        paymentMessage = "Secure Cashfree checkout is ready.",
+                        paymentMessage = "Secure $gatewayLabel checkout is ready.",
                     )
                 }
             } catch (error: Exception) {

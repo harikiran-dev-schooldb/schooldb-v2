@@ -121,6 +121,8 @@ data class FamilyFeeDetails(
     val outstanding: Double,
     val installments: List<FamilyFeeInstallment>,
     val payments: List<FamilyFeePayment>,
+    val cashfreeAvailable: Boolean = true,
+    val easebuzzAvailable: Boolean = false,
 )
 
 data class FamilyPaymentOrder(
@@ -129,6 +131,7 @@ data class FamilyPaymentOrder(
     val amount: Double,
     val status: String,
     val feePaymentId: String? = null,
+    val gateway: String = "CASHFREE",
 )
 
 data class FamilyResult(

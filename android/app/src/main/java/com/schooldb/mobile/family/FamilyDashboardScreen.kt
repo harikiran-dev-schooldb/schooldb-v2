@@ -1620,7 +1620,7 @@ private fun FeesTab(
     state: FamilyUiState,
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
-    onStartPayment: (List<String>) -> Unit,
+    onStartPayment: (List<String>, String) -> Unit,
     onVerifyPayment: () -> Unit,
     onClearPayment: () -> Unit,
     modifier: Modifier,
@@ -1654,7 +1654,8 @@ private fun FeesTab(
     }
 
     val loadedDetails = state.details
-    val canPaySticky = loadedDetails?.workspace?.canPay == true && activeOrder == null
+    val anyGatewayAvailable = loadedDetails?.fees?.let { it.cashfreeAvailable || it.easebuzzAvailable } == true
+    val canPaySticky = loadedDetails?.workspace?.canPay == true && anyGatewayAvailable && activeOrder == null
     val stickySelected = loadedDetails?.fees?.installments
         ?.filter { it.outstanding > 0 && it.id in selectedIds }
         .orEmpty()
@@ -1662,8 +1663,10 @@ private fun FeesTab(
 
     Box(modifier.fillMaxSize()) {
     DetailList(Modifier.fillMaxSize().padding(bottom = if (showStickyCheckout) 88.dp else 0.dp), dashboard, student, "Fees", state, onSelect, onRefresh, onBack) { details ->
-        val canPay = details.workspace?.canPay == true
-        if (!canPay) item { Text("Historical fees are read-only. Contact the school office about earlier balances.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+        val gatewaysAvailable = details.fees.cashfreeAvailable || details.fees.easebuzzAvailable
+        val canPay = details.workspace?.canPay == true && gatewaysAvailable
+        if (details.workspace?.canPay != true) item { Text("Historical fees are read-only. Contact the school office about earlier balances.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+        else if (!gatewaysAvailable) item { Text("Online fee payments are currently disabled for this school. Contact the school office for payment options.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         val outstanding = details.fees.installments.filter { it.outstanding > 0 }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1741,7 +1744,7 @@ private fun FeesTab(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    if (isPaid) "Payment confirmed" else "Cashfree payment",
+                                    if (isPaid) "Payment confirmed" else if (order.gateway == "EASEBUZZ") "Easebuzz payment" else "Cashfree payment",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -1868,16 +1871,33 @@ private fun FeesTab(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                Button(
-                    onClick = { onStartPayment(stickySelected.map { it.id }) },
-                    enabled = !state.paymentLoading,
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    if (state.paymentLoading) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(Modifier.width(8.dp))
+                val cashfreeOn = loadedDetails?.fees?.cashfreeAvailable == true
+                val easebuzzOn = loadedDetails?.fees?.easebuzzAvailable == true
+                if (easebuzzOn) {
+                    Button(
+                        onClick = { onStartPayment(stickySelected.map { it.id }, "EASEBUZZ") },
+                        enabled = !state.paymentLoading,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        if (state.paymentLoading) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (cashfreeOn) "Easebuzz" else "Pay securely", fontWeight = FontWeight.SemiBold)
                     }
-                    Text("Pay securely", fontWeight = FontWeight.SemiBold)
+                }
+                if (cashfreeOn) {
+                    Button(
+                        onClick = { onStartPayment(stickySelected.map { it.id }, "CASHFREE") },
+                        enabled = !state.paymentLoading,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        if (state.paymentLoading) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (easebuzzOn) "Cashfree" else "Pay securely", fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -1888,7 +1908,8 @@ private fun FeesTab(
             onDismissRequest = { showCancelPaymentDialog = false },
             title = { Text("Cancel this payment?") },
             text = {
-                Text("If you already paid in Cashfree, tap Check status first so your receipt is recorded. Cancelling clears this checkout session so you can select installments again.")
+                val gatewayLabel = if (activeOrder.gateway == "EASEBUZZ") "Easebuzz" else "Cashfree"
+                Text("If you already paid in $gatewayLabel, tap Check status first so your receipt is recorded. Cancelling clears this checkout session so you can select installments again.")
             },
             confirmButton = {
                 Button(
