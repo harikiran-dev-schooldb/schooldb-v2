@@ -165,6 +165,12 @@ export function resolveConfiguredRoute(relativePath: string) {
   const normalizedPath = relativePath.replace(/^\/+|\/+$/g, "");
   // Legacy / index fee link redirects to the fee dashboard.
   if (normalizedPath === "fees") return "fees/dashboard";
+  if (
+    normalizedPath === "fees/students" ||
+    normalizedPath.startsWith("fees/students/")
+  ) {
+    return "fees/collection";
+  }
   // Legacy academic-structure path maps to setup/academic-structure.
   if (
     normalizedPath === "academic-structure" ||
