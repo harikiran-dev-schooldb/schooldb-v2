@@ -208,10 +208,48 @@ export function SubjectPerformancePage({ schoolSlug }: Props) {
           <Filter label="Examination"><Select value={examId} onValueChange={setExamId} disabled={loadingExams || !filteredExams.length}><SelectTrigger><SelectValue placeholder="Select exam" /></SelectTrigger><SelectContent>{filteredExams.map((exam) => <SelectItem key={exam.id} value={exam.id}>{exam.name}</SelectItem>)}</SelectContent></Select></Filter>
           <Filter label="Teacher"><Select value={teacherId} disabled={role === "TEACHER" || loadingTeachers} onValueChange={(value) => { setTeacherId(value); setClassId(""); setSectionId(""); setSelectedSubjectId("ALL"); }}><SelectTrigger><SelectValue placeholder="Select teacher" /></SelectTrigger><SelectContent>{role === "TEACHER" ? <SelectItem value="SELF">My assigned subjects</SelectItem> : <><SelectItem value="ALL">All teachers</SelectItem>{teachers.map((teacher) => <SelectItem key={teacher.id} value={teacher.id}>{teacher.label}</SelectItem>)}</>}</SelectContent></Select></Filter>
           <Filter label="Syllabus"><SyllabusSelect value={syllabusId} onChange={(value) => { setSyllabusId(value); setBranchId(""); setClassId(""); setSectionId(""); }} /></Filter>
-          <Filter label="Academic branch"><AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); }} /></Filter>
-          <Filter label="Class"><ClassSelect key={`${academicYearId}:${syllabusId}:${branchId}`} syllabusId={syllabusId} branchId={branchId} academicYearId={academicYearId} value={classId} disabled={!branchId} onChange={(value) => { setClassId(value); setSectionId(""); }} /></Filter>
-          <Filter label="Section"><SectionSelect key={`${academicYearId}:${classId}`} classId={classId} academicYearId={academicYearId} value={sectionId} allowAll={false} disabled={scope === "CLASS" || !classId} placeholder={scope === "CLASS" ? "All sections" : "Select section"} onChange={setSectionId} /></Filter>
-          <Filter label="Subject"><Select value={selectedSubjectId} onValueChange={setSelectedSubjectId} disabled={!data?.subjects.length}><SelectTrigger><SelectValue placeholder="All subjects" /></SelectTrigger><SelectContent><SelectItem value="ALL">All subjects</SelectItem>{data?.subjects.map((subject) => <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>)}</SelectContent></Select></Filter>
+          <Filter
+            label="Academic branch"
+            hint={!syllabusId ? "Choose syllabus to unlock" : undefined}
+          >
+            <AcademicBranchSelect syllabusId={syllabusId} value={branchId} onChange={(value) => { setBranchId(value); setClassId(""); setSectionId(""); }} />
+          </Filter>
+          <Filter
+            label="Class"
+            hint={
+              !syllabusId
+                ? "Choose syllabus and branch first"
+                : !branchId
+                  ? "Choose academic branch to unlock"
+                  : undefined
+            }
+          >
+            <ClassSelect key={`${academicYearId}:${syllabusId}:${branchId}`} syllabusId={syllabusId} branchId={branchId} academicYearId={academicYearId} value={classId} disabled={!branchId} onChange={(value) => { setClassId(value); setSectionId(""); }} />
+          </Filter>
+          <Filter
+            label="Section"
+            hint={
+              scope === "CLASS"
+                ? "Switch to Section-wise to filter"
+                : !classId
+                  ? "Choose class to unlock"
+                  : undefined
+            }
+          >
+            <SectionSelect key={`${academicYearId}:${classId}`} classId={classId} academicYearId={academicYearId} value={sectionId} allowAll={false} disabled={scope === "CLASS" || !classId} placeholder={scope === "CLASS" ? "All sections" : !classId ? "Choose class first" : "Select section"} onChange={setSectionId} />
+          </Filter>
+          <Filter
+            label="Subject"
+            hint={
+              !classId
+                ? "Choose class to view subjects"
+                : !data?.subjects.length
+                  ? "Subjects populate after loading scope"
+                  : undefined
+            }
+          >
+            <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId} disabled={!data?.subjects.length}><SelectTrigger><SelectValue placeholder="All subjects" /></SelectTrigger><SelectContent><SelectItem value="ALL">All subjects</SelectItem>{data?.subjects.map((subject) => <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>)}</SelectContent></Select>
+          </Filter>
         </div>
       </CardContent></Card>
 
@@ -357,7 +395,7 @@ function statusClass(status: StudentResult["status"]) {
   return "bg-amber-100 text-amber-700";
 }
 
-function Filter({ label, children }: { label: string; children: React.ReactNode }) { return <label className="space-y-2"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>{children}</label>; }
+function Filter({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) { return <label className="space-y-1.5"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>{children}{hint ? <span className="block text-[11px] text-muted-foreground">{hint}</span> : null}</label>; }
 function ScopeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) { return <Button type="button" variant={active ? "default" : "outline"} size="sm" onClick={onClick}>{children}</Button>; }
 function Metric({ icon: Icon, label, value }: { icon: typeof UsersRound; label: string; value: string | number }) { return <Card><CardContent className="flex items-center gap-4 p-5"><div className="flex size-11 items-center justify-center rounded-xl bg-primary/10"><Icon className="size-5 text-primary" /></div><div><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-bold">{value}</p></div></CardContent></Card>; }
 function Mini({ label, value }: { label: string; value: string | number }) { return <div className="rounded-xl bg-muted/50 px-2 py-2"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-sm font-bold">{value}</p></div>; }

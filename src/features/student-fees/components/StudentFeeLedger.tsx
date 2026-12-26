@@ -137,7 +137,18 @@ function date(value: string) {
   }).format(new Date(value));
 }
 
-function getStatusBadge(status: Installment["status"]) {
+function istDateKey(value: string | Date) {
+  const parsed = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(parsed.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(parsed);
+}
+
+function getStatusBadge(status: Installment["status"], dueDate: string) {
   switch (status) {
     case "PAID":
       return {
@@ -156,12 +167,29 @@ function getStatusBadge(status: Installment["status"]) {
         label: "Waived",
         className: "border-border bg-muted text-muted-foreground",
       };
-    case "PENDING":
+    case "PENDING": {
+      const dueKey = istDateKey(dueDate);
+      const todayKey = istDateKey(new Date());
+      if (dueKey && todayKey && dueKey > todayKey) {
+        return {
+          label: "Upcoming",
+          className:
+            "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300",
+        };
+      }
+      if (dueKey && todayKey && dueKey === todayKey) {
+        return {
+          label: "Due today",
+          className:
+            "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300",
+        };
+      }
       return {
-        label: "Due",
+        label: "Overdue",
         className:
           "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-300",
       };
+    }
   }
 }
 
@@ -536,15 +564,20 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
                     {ledger.installments.length !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <span
-                  className={`shrink-0 text-sm font-bold tabular-nums ${
-                    ledger.summary.outstanding > 0
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  {money(ledger.summary.outstanding)}
-                </span>
+                <div className="shrink-0 text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {ledger.summary.outstanding > 0 ? "Outstanding" : "Settled"}
+                  </p>
+                  <p
+                    className={`mt-0.5 text-sm font-bold tabular-nums ${
+                      ledger.summary.outstanding > 0
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {money(ledger.summary.outstanding)}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
@@ -800,7 +833,10 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
                   </tr>
                 )}
                 {paginatedInstallments.map((installment) => {
-                  const status = getStatusBadge(installment.status);
+                  const status = getStatusBadge(
+                    installment.status,
+                    installment.dueDate,
+                  );
                   const progress = getPaymentProgress(
                     installment.paidAmount,
                     installment.payableAmount,

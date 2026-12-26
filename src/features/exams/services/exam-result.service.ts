@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { isAssessmentEntryMissing } from "../assessment";
 import { rankPassingStudents } from "../exam-ranking";
+import { summarizeExamSubjectTotals } from "../exam-totals";
 import {
   assignedExamScheduleFilter,
   canViewExamSchedule,
@@ -167,34 +168,22 @@ export const examResultService = {
         enrollment.examMarks.map((mark) => [mark.examScheduleId, mark]),
       );
 
-      let totalObtained = 0;
-      let totalMaxMarks = 0;
-      let pending = false;
-      let failedSubjects = 0;
+      const scheduleSummary = summarizeExamSubjectTotals(
+        applicableSchedules.map((schedule) => {
+          const mark = marksBySchedule.get(schedule.id);
+          return {
+            assessmentType: schedule.assessmentType,
+            status: getSubjectResultStatus(schedule, mark),
+            maxMarks: Number(schedule.maxMarks),
+            marksObtained: mark?.marksObtained !== null && mark?.marksObtained !== undefined ? Number(mark.marksObtained) : null,
+          };
+        }),
+        { includePendingInMaxMarks: false },
+      );
 
-      for (const schedule of applicableSchedules) {
-        const mark = marksBySchedule.get(schedule.id);
-        const subjectStatus = getSubjectResultStatus(schedule, mark);
-        if (subjectStatus === "PENDING") {
-          pending = true;
-          continue;
-        }
-        if (subjectStatus === "EXEMPTED") continue;
-        if (subjectStatus === "ABSENT" || subjectStatus === "FAIL") {
-          failedSubjects += 1;
-        }
-        if (schedule.assessmentType === "MARKS") {
-          totalMaxMarks += Number(schedule.maxMarks);
-          if (subjectStatus !== "ABSENT") {
-            totalObtained += Number(mark?.marksObtained ?? 0);
-          }
-        }
-      }
-
-      const percentage =
-        totalMaxMarks > 0
-          ? Number(((totalObtained / totalMaxMarks) * 100).toFixed(2))
-          : 0;
+      const pending = scheduleSummary.pendingSubjects > 0;
+      const failedSubjects = scheduleSummary.failedSubjects + scheduleSummary.absentSubjects;
+      const { totalObtained, totalMaxMarks, percentage } = scheduleSummary;
 
       return {
         studentId: enrollment.student.id,
@@ -372,42 +361,28 @@ export const examResultService = {
         enrollment.examMarks.map((mark) => [mark.examScheduleId, mark]),
       );
 
-      let totalObtained = 0;
-      let totalMaxMarks = 0;
-      const failedSubjectNames: string[] = [];
-      let absentSubjects = 0;
-      let pending = false;
-
-      for (const schedule of applicableSchedules) {
+      const scheduleRows = applicableSchedules.map((schedule) => {
         const mark = marksBySchedule.get(schedule.id);
-        const subjectStatus = getSubjectResultStatus(schedule, mark);
-
-        if (subjectStatus === "PENDING") {
-          pending = true;
-          continue;
-        }
-
-        if (subjectStatus === "EXEMPTED") continue;
-
-        if (subjectStatus === "ABSENT") {
-          absentSubjects += 1;
-        }
-        if (subjectStatus === "ABSENT" || subjectStatus === "FAIL") {
-          failedSubjectNames.push(schedule.subject.name);
-        }
-
-        if (schedule.assessmentType === "MARKS") {
-          totalMaxMarks += Number(schedule.maxMarks);
-          if (subjectStatus !== "ABSENT") {
-            totalObtained += Number(mark?.marksObtained ?? 0);
-          }
-        }
-      }
-
-      const percentage =
-        totalMaxMarks > 0
-          ? Number(((totalObtained / totalMaxMarks) * 100).toFixed(2))
-          : 0;
+        return {
+          subjectName: schedule.subject.name,
+          assessmentType: schedule.assessmentType,
+          status: getSubjectResultStatus(schedule, mark),
+          maxMarks: Number(schedule.maxMarks),
+          marksObtained:
+            mark?.marksObtained !== null && mark?.marksObtained !== undefined
+              ? Number(mark.marksObtained)
+              : null,
+        };
+      });
+      const failedSubjectNames = scheduleRows
+        .filter((row) => row.status === "ABSENT" || row.status === "FAIL")
+        .map((row) => row.subjectName);
+      const scheduleSummary = summarizeExamSubjectTotals(scheduleRows, {
+        includePendingInMaxMarks: false,
+      });
+      const pending = scheduleSummary.pendingSubjects > 0;
+      const absentSubjects = scheduleSummary.absentSubjects;
+      const { totalObtained, totalMaxMarks, percentage } = scheduleSummary;
 
       return {
         studentId: enrollment.student.id,
@@ -774,25 +749,11 @@ export const examResultService = {
          * maximum marks are excluded from the percentage denominator.
          */
 
-        const percentageMaxMarks =
-          subjectResults.reduce(
-            (total, subject) =>
-              subject.status === "EXEMPTED" || subject.assessmentType === "GRADE"
-                ? total
-                : total + subject.maxMarks,
-            0,
-          );
-
-        const percentage =
-          percentageMaxMarks > 0
-            ? Number(
-                (
-                  (totalObtained /
-                    percentageMaxMarks) *
-                  100
-                ).toFixed(2),
-              )
-            : 0;
+        const totals = summarizeExamSubjectTotals(subjectResults, {
+          includePendingInMaxMarks: true,
+        });
+        const percentageMaxMarks = totals.totalMaxMarks;
+        const percentage = totals.percentage;
 
         /*
          * ------------------------------------------------------------------

@@ -13,13 +13,14 @@ import {
 
 type Props = {
   children: ReactNode;
+  label?: string;
 };
 
-export function ActionMenu({ children }: Props) {
+export function ActionMenu({ children, label = "Open row actions" }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" aria-label={label}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

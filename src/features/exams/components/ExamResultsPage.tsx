@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ABSENT_MARKS_POLICY_NOTE } from "../exam-totals";
 
 import { ClassSelect, SectionSelect } from "@/components/common/select";
 import { AcademicBranchSelect } from "@/components/common/select/AcademicBranchSelect";
@@ -472,6 +473,9 @@ export function ExamResultsPage({ schoolSlug, examId }: Props) {
                 </div>
               ) : (
                 <>
+                <div className="border-b bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+                  {ABSENT_MARKS_POLICY_NOTE}
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1100px] text-sm">
                     <thead className="bg-muted/30">

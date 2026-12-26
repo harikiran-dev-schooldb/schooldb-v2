@@ -11,14 +11,15 @@ import { TeacherDialog } from "./TeacherDialog";
 
 type Props = {
   teacherId: string;
+  teacherName?: string | null;
 };
 
-export function TeacherActions({ teacherId }: Props) {
+export function TeacherActions({ teacherId, teacherName }: Props) {
   const [editOpen, setEditOpen] = useState(false);
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={teacherName ? `Actions for ${teacherName}` : "Actions for teacher"}>
         <DropdownMenuItem asChild>
           <Link href={`teachers/${teacherId}`}>
             <Eye className="mr-2 h-4 w-4" />

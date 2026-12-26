@@ -149,14 +149,16 @@ export default async function Page({
         />
         <StatCard
           label="Conversion rate"
-          value={`${conversion}%`}
+          value={total === 0 ? "—" : `${conversion}%`}
           helper={
-            conversion >= 60
-              ? "Healthy application conversion"
-              : "Opportunity to improve follow-up"
+            total === 0
+              ? "No application activity recorded yet"
+              : conversion >= 60
+                ? "Healthy application conversion"
+                : "Opportunity to improve follow-up"
           }
           icon={TrendingUp}
-          tone={conversion >= 60 ? "success" : "warning"}
+          tone={total === 0 ? "primary" : conversion >= 60 ? "success" : "warning"}
         />
       </section>
       <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
@@ -164,39 +166,50 @@ export default async function Page({
           title="Class-wise conversion"
           description="Converted students compared with all applications"
         >
-          <div className="space-y-5">
-            {classes.map((item) => {
-              const rows = applications.filter(
-                (row) => row.applyingClassId === item.id,
-              );
-              const count = rows.reduce((sum, row) => sum + row._count._all, 0);
-              const done = rows
-                .filter((row) => row.status === "CONVERTED")
-                .reduce((sum, row) => sum + row._count._all, 0);
-              const rate = count ? Math.round((done / count) * 100) : 0;
-              return (
-                <div key={item.id}>
-                  <div className="mb-2 flex items-end justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {done} converted from {count} applications
-                      </p>
+          {total === 0 ? (
+            <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-6 text-center">
+              <p className="text-sm font-semibold text-foreground">
+                No admissions applications yet
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Class-wise conversion metrics will appear once applications are recorded for this academic year.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {classes.map((item) => {
+                const rows = applications.filter(
+                  (row) => row.applyingClassId === item.id,
+                );
+                const count = rows.reduce((sum, row) => sum + row._count._all, 0);
+                const done = rows
+                  .filter((row) => row.status === "CONVERTED")
+                  .reduce((sum, row) => sum + row._count._all, 0);
+                const rate = count ? Math.round((done / count) * 100) : 0;
+                return (
+                  <div key={item.id}>
+                    <div className="mb-2 flex items-end justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {done} converted from {count} applications
+                        </p>
+                      </div>
+                      <span className="text-sm font-black tabular-nums">
+                        {rate}%
+                      </span>
                     </div>
-                    <span className="text-sm font-black tabular-nums">
-                      {rate}%
-                    </span>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width]"
+                        style={{ width: `${rate}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary transition-[width]"
-                      style={{ width: `${rate}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </AdmissionPanel>
         <AdmissionPanel
           title="Enquiry sources"

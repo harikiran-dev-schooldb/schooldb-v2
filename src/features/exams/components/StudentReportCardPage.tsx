@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { Button } from "@/components/ui/button";
+import { ABSENT_MARKS_POLICY_NOTE } from "../exam-totals";
 
 type SubjectResult = {
   scheduleId: string;
@@ -47,7 +48,7 @@ type SubjectResult = {
   grade: string | null;
 
   status: string;
-  resultStatus: "PASS" | "FAIL" | "ABSENT";
+  resultStatus: "PASS" | "FAIL" | "ABSENT" | "EXEMPTED";
 
   remarks: string | null;
 };
@@ -93,6 +94,7 @@ type StudentResultData = {
     passedSubjects: number;
     failedSubjects: number;
     absentSubjects: number;
+    exemptedSubjects?: number;
 
     totalObtained: number;
     totalMaxMarks: number;
@@ -444,6 +446,13 @@ export function StudentReportCardPage({
               </div>
             </div>
           </div>
+
+          {data.summary.absentSubjects > 0 ||
+          (data.summary.exemptedSubjects ?? 0) > 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground print:text-black">
+              {ABSENT_MARKS_POLICY_NOTE}
+            </p>
+          ) : null}
         </section>
 
         {/* ============================================================ */}
@@ -790,7 +799,7 @@ function AttendanceCell({
 /* RESULT STATUS                                                              */
 /* ========================================================================== */
 
-function ResultStatus({ status }: { status: "PASS" | "FAIL" | "ABSENT" }) {
+function ResultStatus({ status }: { status: "PASS" | "FAIL" | "ABSENT" | "EXEMPTED" }) {
   if (status === "PASS") {
     return (
       <span className="font-semibold text-emerald-700 print:text-black">
@@ -803,6 +812,14 @@ function ResultStatus({ status }: { status: "PASS" | "FAIL" | "ABSENT" }) {
     return (
       <span className="font-semibold text-amber-700 print:text-black">
         ABSENT
+      </span>
+    );
+  }
+
+  if (status === "EXEMPTED") {
+    return (
+      <span className="font-semibold text-muted-foreground print:text-black">
+        EXEMPTED
       </span>
     );
   }

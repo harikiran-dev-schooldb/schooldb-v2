@@ -53,7 +53,7 @@ export function FeeAgingCard({
           </div>
           <div className="rounded-xl bg-indigo-500/12 px-3.5 py-2 text-right ring-1 ring-indigo-500/15 dark:bg-indigo-500/20 dark:ring-indigo-400/20">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
-              Collection efficiency
+              Payable value collected
             </p>
             <p className="text-xl font-bold text-indigo-700 tabular-nums dark:text-indigo-200">
               {collectionEfficiency}%

@@ -71,7 +71,13 @@ export function ClassSelect({
       }
     >
       <SelectTrigger aria-label="Class" className={triggerClassName}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue
+          placeholder={
+            disabled && !branchId && !allowAll
+              ? "Choose branch first"
+              : placeholder
+          }
+        />
       </SelectTrigger>
 
       <SelectContent>

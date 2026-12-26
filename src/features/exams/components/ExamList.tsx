@@ -348,10 +348,11 @@ export function ExamList({ schoolSlug, academicYearId, onCreate, onEdit, onDelet
                         variant="outline"
                         size="icon"
                         className="rounded-xl"
-                        title="Edit exam"
+                        aria-label={`Edit ${exam.name}`}
+                        title={`Edit ${exam.name}`}
                         onClick={() => onEdit(exam)}
                       >
-                        <Pencil className="size-4" />
+                        <Pencil className="size-4" aria-hidden="true" />
                       </Button>
                     )}
 
@@ -361,10 +362,11 @@ export function ExamList({ schoolSlug, academicYearId, onCreate, onEdit, onDelet
                         variant="outline"
                         size="icon"
                         className="rounded-xl text-destructive hover:bg-destructive/5 hover:text-destructive"
-                        title="Delete exam"
+                        aria-label={`Delete ${exam.name}`}
+                        title={`Delete ${exam.name}`}
                         onClick={() => onDelete(exam)}
                       >
-                        <Trash2 className="size-4" />
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

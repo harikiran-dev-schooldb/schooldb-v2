@@ -42,6 +42,7 @@ export const feeCategoryColumns: ColumnDef<FeeCategoryListItem>[] = [
       <FeeCategoryActions
         feeCategoryId={row.original.id}
         active={row.original.active}
+        feeCategoryName={row.original.name}
       />
     ),
   },

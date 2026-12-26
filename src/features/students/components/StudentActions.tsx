@@ -11,15 +11,16 @@ import { StudentStatusDialog } from "./StudentStatusDialog";
 
 type Props = {
   studentId: string;
+  studentName?: string | null;
 };
 
-export function StudentActions({ studentId }: Props) {
+export function StudentActions({ studentId, studentName }: Props) {
   const [editOpen, setEditOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={studentName ? `Actions for ${studentName}` : "Actions for student"}>
         <DropdownMenuItem
           asChild
           className="group cursor-pointer rounded-lg px-3 py-2.5 font-medium focus:bg-primary/5 focus:text-primary"

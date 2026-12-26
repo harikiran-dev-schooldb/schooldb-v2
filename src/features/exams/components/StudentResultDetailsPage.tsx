@@ -24,6 +24,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ABSENT_MARKS_POLICY_NOTE } from "../exam-totals";
 
 type SubjectResult = {
   scheduleId: string;
@@ -53,7 +54,7 @@ type SubjectResult = {
   grade: string | null;
 
   status: string;
-  resultStatus: "PASS" | "FAIL" | "ABSENT";
+  resultStatus: "PASS" | "FAIL" | "ABSENT" | "EXEMPTED";
 
   remarks: string | null;
 };
@@ -88,6 +89,7 @@ type StudentResultData = {
     passedSubjects: number;
     failedSubjects: number;
     absentSubjects: number;
+    exemptedSubjects?: number;
 
     totalObtained: number;
     totalMaxMarks: number;
@@ -408,6 +410,12 @@ export function StudentResultDetailsPage({
           icon={<Target className="size-5" />}
           label="Total Marks"
           value={`${data.summary.totalObtained} / ${data.summary.totalMaxMarks}`}
+          description={
+            data.summary.absentSubjects > 0 ||
+            (data.summary.exemptedSubjects ?? 0) > 0
+              ? "Absent = 0 marks; exempted excluded"
+              : undefined
+          }
         />
 
         <SummaryCard
@@ -421,8 +429,17 @@ export function StudentResultDetailsPage({
           label="Subjects Passed"
           value={`${data.summary.passedSubjects} / ${data.summary.totalSubjects}`}
           description={
-            data.summary.failedSubjects > 0
-              ? `${data.summary.failedSubjects} failed`
+            data.summary.failedSubjects > 0 || data.summary.absentSubjects > 0
+              ? [
+                  data.summary.failedSubjects > 0
+                    ? `${data.summary.failedSubjects} failed`
+                    : null,
+                  data.summary.absentSubjects > 0
+                    ? `${data.summary.absentSubjects} absent`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")
               : "All subjects passed"
           }
         />
@@ -474,6 +491,13 @@ export function StudentResultDetailsPage({
           </CardContent>
         </Card>
       </div>
+
+      {data.summary.absentSubjects > 0 ||
+      (data.summary.exemptedSubjects ?? 0) > 0 ? (
+        <p className="rounded-xl border border-border/60 bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+          {ABSENT_MARKS_POLICY_NOTE}
+        </p>
+      ) : null}
 
       {/* ------------------------------------------------------------------ */}
       {/* ATTENDANCE                                                         */}
@@ -803,7 +827,7 @@ function StatusBadge({ status }: { status: string }) {
 /* RESULT BADGE                                                               */
 /* -------------------------------------------------------------------------- */
 
-function ResultBadge({ status }: { status: "PASS" | "FAIL" | "ABSENT" }) {
+function ResultBadge({ status }: { status: "PASS" | "FAIL" | "ABSENT" | "EXEMPTED" }) {
   if (status === "PASS") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600">
@@ -818,6 +842,14 @@ function ResultBadge({ status }: { status: "PASS" | "FAIL" | "ABSENT" }) {
       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600">
         <AlertCircle className="size-3.5" />
         ABSENT
+      </span>
+    );
+  }
+
+  if (status === "EXEMPTED") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+        EXEMPTED
       </span>
     );
   }

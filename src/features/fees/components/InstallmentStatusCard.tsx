@@ -75,7 +75,7 @@ export function InstallmentStatusCard({
           </CardTitle>
 
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Overview of all fee installment payment statuses.
+            Breakdown of fee installment statuses (% of installments fully paid).
           </p>
         </div>
 
@@ -83,7 +83,9 @@ export function InstallmentStatusCard({
           <span className="font-bold text-indigo-600 tabular-nums dark:text-indigo-300">
             {paidPercentage}%
           </span>
-          <span className="ml-1.5 text-xs text-muted-foreground">collected</span>
+          <span className="ml-1.5 text-xs text-muted-foreground">
+            of installments fully paid
+          </span>
         </div>
       </CardHeader>
 

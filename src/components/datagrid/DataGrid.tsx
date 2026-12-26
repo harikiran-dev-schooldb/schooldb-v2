@@ -39,6 +39,7 @@ export function DataGrid<TData>({
   loading = false,
   columnControls = false,
   initialHiddenColumns,
+  autoHideEmptyColumns,
   page = 1,
   pageSize,
   totalItems,
@@ -59,6 +60,24 @@ export function DataGrid<TData>({
   const sorting = externalSorting ?? localSorting;
   const [columnVisibility, setColumnVisibility] =
     useState<VisibilityState>(defaultVisibility);
+  const [userCustomizedColumns, setUserCustomizedColumns] = useState(false);
+
+  const effectiveVisibility: VisibilityState =
+    !userCustomizedColumns && autoHideEmptyColumns?.length && data.length > 0
+      ? {
+          ...columnVisibility,
+          ...Object.fromEntries(
+            autoHideEmptyColumns
+              .filter((columnId) =>
+                data.every((row) => {
+                  const value = (row as unknown as Record<string, unknown>)[columnId];
+                  return value === null || value === undefined || value === "";
+                }),
+              )
+              .map((columnId) => [columnId, false]),
+          ),
+        }
+      : columnVisibility;
 
   // TanStack Table exposes functions that React Compiler cannot safely memoize.
   // Keep the standard TanStack API and suppress only this known compatibility warning.
@@ -68,13 +87,18 @@ export function DataGrid<TData>({
     columns,
     state: {
       sorting,
-      columnVisibility,
+      columnVisibility: effectiveVisibility,
     },
     onSortingChange: onSortingChange ?? setSorting,
     manualSorting: Boolean(onSortingChange),
     enableMultiSort: false,
     sortDescFirst: false,
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange: (updater) => {
+      setUserCustomizedColumns(true);
+      setColumnVisibility((prev) =>
+        typeof updater === "function" ? updater(effectiveVisibility ?? prev) : updater,
+      );
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
@@ -132,7 +156,12 @@ export function DataGrid<TData>({
                 </DropdownMenuCheckboxItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setColumnVisibility(defaultVisibility)}>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setUserCustomizedColumns(false);
+                  setColumnVisibility(defaultVisibility);
+                }}
+              >
                 Reset columns
               </DropdownMenuItem>
             </DropdownMenuContent>

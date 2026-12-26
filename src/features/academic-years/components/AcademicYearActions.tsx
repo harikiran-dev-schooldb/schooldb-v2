@@ -16,9 +16,14 @@ import { refreshTable } from "@/lib/table-event";
 type Props = {
   academicYearId: string;
   active: boolean;
+  academicYearName?: string;
 };
 
-export function AcademicYearActions({ academicYearId, active }: Props) {
+export function AcademicYearActions({
+  academicYearId,
+  active,
+  academicYearName,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   async function activate() {
@@ -43,7 +48,7 @@ export function AcademicYearActions({ academicYearId, active }: Props) {
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={academicYearName ? `Actions for ${academicYearName}` : "Actions for academic year"}>
         <DropdownMenuItem onClick={() => setOpen(true)}>
           <Pencil className="mr-2 h-4 w-4" />
           Edit

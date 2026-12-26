@@ -91,6 +91,11 @@ export const teacherColumns: ColumnDef<TeacherListItem>[] = [
   {
     id: "actions",
     header: "Actions",
-    cell: ({ row }) => <TeacherActions teacherId={row.original.id} />,
+    cell: ({ row }) => (
+      <TeacherActions
+        teacherId={row.original.id}
+        teacherName={row.original.fullName || row.original.employeeId}
+      />
+    ),
   },
 ];

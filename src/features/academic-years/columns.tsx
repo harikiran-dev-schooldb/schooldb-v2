@@ -36,6 +36,7 @@ export const academicYearColumns: ColumnDef<AcademicYearListItem>[] = [
       <AcademicYearActions
         academicYearId={row.original.id}
         active={row.original.active}
+        academicYearName={row.original.name}
       />
     ),
   },

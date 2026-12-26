@@ -12,14 +12,15 @@ import { SectionDialog } from "./SectionDialog";
 
 type Props = {
   sectionId: string;
+  sectionLabel?: string;
 };
 
-export function SectionActions({ sectionId }: Props) {
+export function SectionActions({ sectionId, sectionLabel }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={sectionLabel ? `Actions for ${sectionLabel}` : "Actions for section"}>
         <DropdownMenuItem onClick={() => setOpen(true)}>
           <Pencil className="mr-2 h-4 w-4" />
           Edit

@@ -248,7 +248,10 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             </Field>
 
             {/* Syllabus */}
-            <Field label="Syllabus">
+            <Field
+              label="Syllabus"
+              hint={!academicYearId ? "Choose academic year first" : undefined}
+            >
               <SyllabusSelect
                 value={syllabusId}
                 allowAll
@@ -264,7 +267,10 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             </Field>
 
             {/* Branch */}
-            <Field label="Branch">
+            <Field
+              label="Branch"
+              hint={!academicYearId ? "Choose academic year first" : undefined}
+            >
               <AcademicBranchSelect
                 syllabusId={syllabusId}
                 value={branchId}
@@ -280,7 +286,10 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             </Field>
 
             {/* Class */}
-            <Field label="Class">
+            <Field
+              label="Class"
+              hint={!academicYearId ? "Choose academic year first" : undefined}
+            >
               <RemoteCombobox
                 url={(() => {
                   const params = new URLSearchParams();
@@ -290,7 +299,7 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
                   return qs ? `/api/v1/classes/options?${qs}` : "/api/v1/classes/options";
                 })()}
                 value={classId}
-                placeholder="Select class"
+                placeholder={!academicYearId ? "Choose academic year first" : "Select class"}
                 disabled={!academicYearId}
                 onChange={(value) => {
                   setClassId(value);
@@ -300,11 +309,14 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
             </Field>
 
             {/* Subject */}
-            <Field label="Subject">
+            <Field
+              label="Subject"
+              hint={!classId ? "Choose class to unlock" : undefined}
+            >
               <RemoteCombobox
                 url="/api/v1/subjects/options"
                 value={subjectId}
-                placeholder="Select subject"
+                placeholder={!classId ? "Choose class first" : "Select subject"}
                 disabled={!classId}
                 onChange={setSubjectId}
               />
@@ -484,16 +496,22 @@ export function ClassSubjectsPage({ initialAcademicYearId, initialClassId }: Pro
 
 function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="space-y-2">
+    <label className="space-y-1.5">
       <span className="text-xs font-semibold">{label}</span>
 
       {children}
+
+      {hint ? (
+        <span className="block text-[11px] text-muted-foreground">{hint}</span>
+      ) : null}
     </label>
   );
 }

@@ -36,6 +36,11 @@ export const sectionColumns: ColumnDef<SectionListItem>[] = [
   {
     id: "actions",
     header: "",
-    cell: ({ row }) => <SectionActions sectionId={row.original.id} />,
+    cell: ({ row }) => (
+      <SectionActions
+        sectionId={row.original.id}
+        sectionLabel={`${row.original.className} ${row.original.name}`}
+      />
+    ),
   },
 ];

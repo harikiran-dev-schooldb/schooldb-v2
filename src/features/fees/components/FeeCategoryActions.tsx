@@ -16,9 +16,14 @@ import { refreshTable } from "@/lib/table-event";
 type Props = {
   feeCategoryId: string;
   active: boolean;
+  feeCategoryName?: string;
 };
 
-export function FeeCategoryActions({ feeCategoryId, active }: Props) {
+export function FeeCategoryActions({
+  feeCategoryId,
+  active,
+  feeCategoryName,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   async function changeStatus(nextActive: boolean) {
@@ -50,7 +55,7 @@ export function FeeCategoryActions({ feeCategoryId, active }: Props) {
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={feeCategoryName ? `Actions for ${feeCategoryName}` : "Actions for fee category"}>
         <DropdownMenuItem onClick={() => setOpen(true)}>
           <Pencil className="mr-2 h-4 w-4" />
           Edit

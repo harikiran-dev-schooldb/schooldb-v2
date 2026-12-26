@@ -465,16 +465,20 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
                           {canManageExamSetup && <Button
                             variant="outline"
                             size="icon-sm"
+                            aria-label={`Edit ${schedule.subject.name} schedule for ${schedule.class.name}${schedule.section?.name ? ` ${schedule.section.name}` : ""}`}
+                            title={`Edit ${schedule.subject.name} schedule for ${schedule.class.name}`}
                             onClick={() => handleEditSchedule(schedule)}
                           >
-                            <Pencil className="size-3.5" />
+                            <Pencil className="size-3.5" aria-hidden="true" />
                           </Button>}
                           {canManageExamSetup && <Button
                             variant="outline"
                             size="icon-sm"
+                            aria-label={`Delete ${schedule.subject.name} schedule for ${schedule.class.name}${schedule.section?.name ? ` ${schedule.section.name}` : ""}`}
+                            title={`Delete ${schedule.subject.name} schedule for ${schedule.class.name}`}
                             onClick={() => handleDeleteSchedule(schedule)}
                           >
-                            <Trash2 className="size-3.5" />
+                            <Trash2 className="size-3.5" aria-hidden="true" />
                           </Button>}
                         </div>
                       </td>
@@ -517,16 +521,20 @@ export function ExamDetailsPage({ schoolSlug, examId }: Props) {
                     {canManageExamSetup && <Button
                       variant="outline"
                       size="icon"
+                      aria-label={`Edit ${schedule.subject.name} schedule for ${schedule.class.name}${schedule.section?.name ? ` ${schedule.section.name}` : ""}`}
+                      title={`Edit ${schedule.subject.name} schedule for ${schedule.class.name}`}
                       onClick={() => handleEditSchedule(schedule)}
                     >
-                      <Pencil className="size-4" />
+                      <Pencil className="size-4" aria-hidden="true" />
                     </Button>}
                     {canManageExamSetup && <Button
                       variant="outline"
                       size="icon"
+                      aria-label={`Delete ${schedule.subject.name} schedule for ${schedule.class.name}${schedule.section?.name ? ` ${schedule.section.name}` : ""}`}
+                      title={`Delete ${schedule.subject.name} schedule for ${schedule.class.name}`}
                       onClick={() => handleDeleteSchedule(schedule)}
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>}
                   </div>
                 </div>

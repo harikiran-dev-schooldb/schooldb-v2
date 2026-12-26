@@ -47,6 +47,8 @@ export const classColumns: ColumnDef<ClassListItem>[] = [
   {
     id: "actions",
     header: "",
-    cell: ({ row }) => <ClassActions classId={row.original.id} />,
+    cell: ({ row }) => (
+      <ClassActions classId={row.original.id} className={row.original.name} />
+    ),
   },
 ];

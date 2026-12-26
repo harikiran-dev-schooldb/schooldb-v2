@@ -114,7 +114,10 @@ export const studentEnrollmentColumns: ColumnDef<StudentEnrollmentListItem>[] =
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <StudentEnrollmentActions enrollmentId={row.original.id} />
+        <StudentEnrollmentActions
+          enrollmentId={row.original.id}
+          studentName={row.original.studentName}
+        />
       ),
     },
   ];

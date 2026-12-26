@@ -22,6 +22,21 @@ type Props = {
   followUps: boolean;
 };
 
+function formatEvidenceDate(value: string | Date) {
+  const normalized =
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
+      ? `${value.trim()}T12:00:00+05:30`
+      : value;
+  const parsed = typeof normalized === "string" ? new Date(normalized) : normalized;
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(parsed);
+}
+
 export async function StudentDecisionPanel(props: Props) {
   if (!props.attendance && !props.academics && !props.followUps) return null;
 
@@ -312,8 +327,8 @@ export async function StudentDecisionPanel(props: Props) {
                       <span className="font-semibold text-foreground">
                         {e.name}
                       </span>
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">
-                        {e.date}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {formatEvidenceDate(e.date)}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -448,7 +463,7 @@ export async function StudentDecisionPanel(props: Props) {
                           </span>
                           <span className="tabular-nums text-muted-foreground">
                             {t.status === "OPEN" ? "Open" : "In progress"} · due{" "}
-                            {t.dueDate.toISOString().slice(0, 10)}
+                            {formatEvidenceDate(t.dueDate)}
                           </span>
                         </div>
                       ))

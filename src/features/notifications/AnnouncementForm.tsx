@@ -78,18 +78,33 @@ export function AnnouncementForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">
           Category
-          <select name="category" className={field}>
-            {["GENERAL", "FEES", "EXAM", "HOMEWORK", "ATTENDANCE", "EMERGENCY"].map(
-              (value) => <option key={value}>{value}</option>,
-            )}
+          <select name="category" className={field} defaultValue="GENERAL">
+            {[
+              { value: "GENERAL", label: "General" },
+              { value: "FEES", label: "Fees" },
+              { value: "EXAM", label: "Exam" },
+              { value: "HOMEWORK", label: "Homework" },
+              { value: "ATTENDANCE", label: "Attendance" },
+              { value: "EMERGENCY", label: "Emergency" },
+            ].map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
 
         <label className="grid gap-2 text-sm font-medium">
           Priority
-          <select name="priority" className={field}>
-            {["NORMAL", "IMPORTANT", "URGENT"].map((value) => (
-              <option key={value}>{value}</option>
+          <select name="priority" className={field} defaultValue="NORMAL">
+            {[
+              { value: "NORMAL", label: "Normal" },
+              { value: "IMPORTANT", label: "Important" },
+              { value: "URGENT", label: "Urgent" },
+            ].map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
             ))}
           </select>
         </label>

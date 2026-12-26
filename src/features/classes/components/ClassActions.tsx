@@ -13,14 +13,15 @@ import { ClassDialog } from "./ClassDialog";
 
 type Props = {
   classId: string;
+  className?: string;
 };
 
-export function ClassActions({ classId }: Props) {
+export function ClassActions({ classId, className }: Props) {
   const [editOpen, setEditOpen] = useState(false);
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={className ? `Actions for class ${className}` : "Actions for class"}>
         <DropdownMenuItem asChild>
           <Link href={`classes/${classId}`}>
             <Eye className="mr-2 h-4 w-4" />

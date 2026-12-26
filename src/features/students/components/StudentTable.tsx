@@ -252,7 +252,8 @@ export function StudentTable() {
       <DataGrid
         key={`${school.slug}:${membership.id}`}
         columnControls
-        initialHiddenColumns={["className", "sectionName", "rollNo", "dob", "gender", "bloodGroup", "isRte"]}
+        initialHiddenColumns={["rollNo", "dob", "gender", "bloodGroup", "isRte"]}
+        autoHideEmptyColumns={["fatherName", "phone"]}
         columns={
           canManageStudents
             ? studentColumns

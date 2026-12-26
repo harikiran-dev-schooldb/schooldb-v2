@@ -249,7 +249,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
         "transition-[width] duration-300 ease-out",
         mobile
           ? "w-full p-0 [padding-top:env(safe-area-inset-top)] [padding-bottom:env(safe-area-inset-bottom)]"
-          : ["sticky top-0 p-3", collapsed ? "w-[82px]" : "w-[254px]"],
+          : ["sticky top-0 p-3", collapsed ? "w-[82px]" : "w-[276px]"],
       )}
     >
       <div
@@ -531,7 +531,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                       )}
                     >
                       <div className="min-h-0 overflow-hidden">
-                        <div className="ml-[21px] border-l border-sidebar-border pl-3 pt-1">
+                        <div className="ml-4 border-l border-sidebar-border pl-2.5 pt-1">
                           <div className="space-y-0.5">
                             {item.children!.map((child) => {
                               const href = `/${school.slug}/${child.href}`;
@@ -554,11 +554,12 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                 <Link
                                   key={child.title}
                                   href={href}
+                                  title={child.title}
                                   aria-current={active ? "page" : undefined}
                                   onClick={handleNavigation}
                                   className={cn(
-                                    "group relative flex min-h-11 items-center gap-2.5 xl:min-h-0",
-                                    "rounded-lg px-3 py-2",
+                                    "group relative flex min-h-11 items-center gap-2 xl:min-h-0",
+                                    "rounded-lg px-2.5 py-2",
                                     "text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                                     "transition-all duration-150",
                                     active
@@ -583,7 +584,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     )}
                                   />
 
-                                  <span className="truncate">
+                                  <span className="leading-snug">
                                     {child.title}
                                   </span>
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { summarizeExamSubjectTotals } from "@/features/exams/exam-totals";
 import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { publicSchoolLogoUrl } from "@/lib/school-branding";
@@ -380,66 +381,29 @@ export async function GET(
     /* OVERALL RESULT                                                     */
     /* ------------------------------------------------------------------ */
 
-    const gradedSubjects = subjects.filter(
-      (subject) =>
-        subject.assessmentType === "MARKS" &&
-        (subject.resultStatus === "PASS" || subject.resultStatus === "FAIL"),
+    const totals = summarizeExamSubjectTotals(
+      subjects.map((subject) => ({
+        assessmentType: subject.assessmentType,
+        status: subject.resultStatus,
+        maxMarks: subject.maxMarks,
+        marksObtained: subject.marksObtained,
+      })),
     );
-
-    const totalMaxMarks =
-      gradedSubjects.reduce(
-        (total, subject) =>
-          total + subject.maxMarks,
-        0,
-      );
-
-    const totalObtained =
-      gradedSubjects.reduce(
-        (total, subject) =>
-          total +
-          (subject.marksObtained ?? 0),
-        0,
-      );
-
-    const passedSubjects =
-      subjects.filter(
-        (subject) =>
-          subject.resultStatus === "PASS",
-      ).length;
-
-    const failedSubjects =
-      subjects.filter(
-        (subject) =>
-          subject.resultStatus === "FAIL",
-      ).length;
-
-    const absentSubjects =
-      subjects.filter(
-        (subject) =>
-          subject.resultStatus === "ABSENT",
-      ).length;
-
-    const exemptedSubjects =
-      subjects.filter(
-        (subject) =>
-          subject.resultStatus === "EXEMPTED",
-      ).length;
-
-    const percentage =
-      totalMaxMarks > 0
-        ? Number(
-            (
-              (totalObtained /
-                totalMaxMarks) *
-              100
-            ).toFixed(2),
-          )
-        : 0;
+    const {
+      totalMaxMarks,
+      totalObtained,
+      passedSubjects,
+      failedSubjects,
+      absentSubjects,
+      exemptedSubjects,
+      percentage,
+    } = totals;
+    const gradedSubjectsCount = totals.gradedSubjects;
 
     /*
      * EXEMPTED subjects do not fail the student.
      *
-     * ABSENT subjects do fail the overall result.
+     * ABSENT subjects count as 0 toward total marks and fail the overall result.
      *
      * A student with no marks cannot be declared PASS.
      */
@@ -486,7 +450,7 @@ export async function GET(
           totalSubjects: subjects.length,
 
           gradedSubjects:
-            gradedSubjects.length,
+            gradedSubjectsCount,
 
           passedSubjects,
 

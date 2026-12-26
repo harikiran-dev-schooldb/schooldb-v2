@@ -37,8 +37,26 @@ function formatGender(value: StudentListItem["gender"]) {
 }
 
 export const studentColumns: ColumnDef<StudentListItem>[] = [
-  { accessorKey: "className", header: "Class", enableHiding: true },
-  { accessorKey: "sectionName", header: "Section", enableHiding: true },
+  {
+    accessorKey: "className",
+    header: "Class",
+    enableHiding: true,
+    cell: ({ row }) => (
+      <span className="font-medium text-foreground">
+        {row.original.className || "—"}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "sectionName",
+    header: "Section",
+    enableHiding: true,
+    cell: ({ row }) => (
+      <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground">
+        {row.original.sectionName || "—"}
+      </span>
+    ),
+  },
   {
     accessorKey: "admissionNo",
     header: "Admission No",
@@ -198,7 +216,10 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
     header: "",
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <StudentActions studentId={row.original.id} />
+        <StudentActions
+          studentId={row.original.id}
+          studentName={row.original.fullName || row.original.admissionNo}
+        />
       </div>
     ),
   },

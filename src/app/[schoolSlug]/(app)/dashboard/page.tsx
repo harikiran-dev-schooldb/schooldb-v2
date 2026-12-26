@@ -929,7 +929,7 @@ export default function DashboardPage() {
                   eyebrow="Fee Health"
                   title="Installment status"
                   centerValue={fees ? `${Math.round(fees.summary.collectionEfficiency)}%` : "—"}
-                  centerLabel="collected"
+                  centerLabel="of payable value collected"
                   slices={donutSlices}
                   href={`/${school.slug}/fees/outstanding${data.academicYear?.id ? `?academicYearId=${encodeURIComponent(data.academicYear.id)}` : ""}`}
                   ctaLabel="Collect"
@@ -1255,7 +1255,7 @@ export default function DashboardPage() {
                 </div>
                 {fees && (
                   <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300">
-                    {Math.round(fees.summary.collectionEfficiency)}% collected
+                    {Math.round(fees.summary.collectionEfficiency)}% of payable value collected
                   </span>
                 )}
               </div>

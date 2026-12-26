@@ -67,7 +67,15 @@ export function AcademicBranchSelect({
       }}
     >
       <SelectTrigger aria-label="Academic branch" className={triggerClassName}>
-        <SelectValue placeholder={allowAll ? "All branches" : "Select branch"} />
+        <SelectValue
+          placeholder={
+            !scopeKey
+              ? "Choose syllabus first"
+              : allowAll
+                ? "All branches"
+                : "Select branch"
+          }
+        />
       </SelectTrigger>
       <SelectContent>
         {allowAll && <SelectItem value="ALL">All branches</SelectItem>}

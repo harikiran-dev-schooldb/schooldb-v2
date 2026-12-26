@@ -10,6 +10,8 @@ export interface DataGridProps<TData> {
   columnControls?: boolean;
   /** Optional column IDs hidden by default until toggled on via the Columns menu. */
   initialHiddenColumns?: string[];
+  /** Optional column IDs automatically hidden when every loaded row has an empty value until toggled on manually. */
+  autoHideEmptyColumns?: string[];
   /** @deprecated Display view persistence was removed; kept optional for caller compatibility. */
   viewStorageKey?: string;
 

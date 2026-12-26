@@ -81,7 +81,13 @@ export function SectionSelect({
       disabled={disabled || !classId}
     >
       <SelectTrigger aria-label="Section" className={triggerClassName}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue
+          placeholder={
+            !classId && !allowAll && placeholder === "Select Section"
+              ? "Choose class first"
+              : placeholder
+          }
+        />
       </SelectTrigger>
 
       <SelectContent>

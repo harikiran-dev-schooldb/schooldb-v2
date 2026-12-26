@@ -133,7 +133,7 @@ export function FeePlanActions({ feePlanId, active, feePlanName }: Props) {
 
   return (
     <>
-      <ActionMenu>
+      <ActionMenu label={`Actions for ${feePlanName}`}>
         <DropdownMenuItem onClick={() => setEditOpen(true)}>
           <Pencil className="mr-2 h-4 w-4" />
           Edit
