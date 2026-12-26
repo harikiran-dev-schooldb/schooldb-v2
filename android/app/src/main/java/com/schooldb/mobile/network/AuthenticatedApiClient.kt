@@ -234,6 +234,15 @@ class AuthenticatedApiClient(
         }
     }
 
+    suspend fun authHeaders(): Map<String, String> = withContext(Dispatchers.IO) {
+        val token = sessionToken()
+        mapOf(
+            "Authorization" to "Bearer $token",
+            "x-school-slug" to SchoolContext.schoolSlug(),
+            "X-SchoolDB-Client" to "android/${BuildConfig.VERSION_NAME}",
+        )
+    }
+
     private suspend fun sessionToken(): String {
         val currentUserId = Clerk.activeUser?.id
         val now = System.currentTimeMillis()

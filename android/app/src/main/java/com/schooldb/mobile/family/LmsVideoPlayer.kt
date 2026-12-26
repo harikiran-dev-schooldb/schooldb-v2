@@ -64,9 +64,15 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import com.schooldb.mobile.BuildConfig
+import com.schooldb.mobile.network.AuthenticatedApiClient
 
 private data class BunnyVideoRef(val libraryId: String, val videoId: String)
 
@@ -802,21 +808,63 @@ private fun ExoPlayerVideoCard(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     var isFullScreen by remember(streamUrl) { mutableStateOf(false) }
+    var retryTick by remember(streamUrl) { mutableStateOf(0) }
+    var playbackError by remember(streamUrl, retryTick) { mutableStateOf<String?>(null) }
 
-    val exoPlayer = remember(streamUrl) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(streamUrl))
-            prepare()
-            playWhenReady = false
+    val requiresAuth = remember(streamUrl) {
+        val base = BuildConfig.API_BASE_URL.trimEnd('/')
+        streamUrl.startsWith(base, ignoreCase = true)
+    }
+    var authHeaders by remember(streamUrl, retryTick) {
+        mutableStateOf<Map<String, String>?>(if (requiresAuth) null else emptyMap())
+    }
+
+    LaunchedEffect(streamUrl, requiresAuth, retryTick) {
+        if (requiresAuth) {
+            authHeaders = runCatching { AuthenticatedApiClient().authHeaders() }
+                .getOrElse {
+                    playbackError = "Unable to authenticate video stream. Please retry."
+                    emptyMap()
+                }
+        }
+    }
+
+    val headers = authHeaders
+    val exoPlayer = remember(streamUrl, headers, retryTick) {
+        if (headers == null) {
+            null
+        } else {
+            val dataSourceFactory = DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .apply {
+                    if (headers.isNotEmpty()) {
+                        setDefaultRequestProperties(headers)
+                    }
+                }
+            ExoPlayer.Builder(context)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+                .apply {
+                    addListener(
+                        object : Player.Listener {
+                            override fun onPlayerError(error: PlaybackException) {
+                                playbackError = error.localizedMessage ?: "Unable to play this video."
+                            }
+                        },
+                    )
+                    setMediaItem(MediaItem.fromUri(streamUrl))
+                    prepare()
+                    playWhenReady = false
+                }
         }
     }
 
     DisposableEffect(isFullScreen) {
-        if (isFullScreen) {
+        if (isFullScreen && exoPlayer != null) {
             setLandscapeImmersive(activity, true)
         }
         onDispose {
-            if (isFullScreen) {
+            if (isFullScreen && exoPlayer != null) {
                 setLandscapeImmersive(activity, false)
             }
         }
@@ -825,7 +873,7 @@ private fun ExoPlayerVideoCard(
     DisposableEffect(exoPlayer) {
         onDispose {
             setLandscapeImmersive(activity, false)
-            exoPlayer.release()
+            exoPlayer?.release()
         }
     }
 
@@ -836,7 +884,26 @@ private fun ExoPlayerVideoCard(
             .clip(RoundedCornerShape(14.dp))
             .background(Color.Black),
     ) {
-        if (!isFullScreen) {
+        if (playbackError != null) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = playbackError ?: "Unable to play video.",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(onClick = { retryTick += 1 }) {
+                    Text("Retry", color = Color.White)
+                }
+            }
+        } else if (exoPlayer == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Loading video…", color = Color.White, style = MaterialTheme.typography.bodySmall)
+            }
+        } else if (!isFullScreen) {
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
@@ -877,7 +944,7 @@ private fun ExoPlayerVideoCard(
         }
     }
 
-    if (isFullScreen) {
+    if (isFullScreen && exoPlayer != null) {
         Dialog(
             onDismissRequest = { isFullScreen = false },
             properties = DialogProperties(
