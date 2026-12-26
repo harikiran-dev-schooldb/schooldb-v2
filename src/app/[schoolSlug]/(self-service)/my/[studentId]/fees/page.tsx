@@ -18,6 +18,7 @@ import { isValidUpiId } from "@/features/online-payments/direct-upi";
 import { OnlineFeeCheckout } from "@/features/online-payments/components/OnlineFeeCheckout";
 import { StudentVirtualAccountCard } from "@/features/online-payments/components/StudentVirtualAccountCard";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
+import { isEasebuzzConfigured } from "@/features/online-payments/easebuzz";
 import { getStudentFeesPageData } from "@/features/self-service/service";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
 import { formatCurrency, formatDate } from "@/lib/self-service-format";
@@ -41,6 +42,7 @@ export default async function StudentFeesPage({
       isCurrentYear: current,
     });
   const cashfreeAvailable = isCashfreeConfigured();
+  const easebuzzAvailable = isEasebuzzConfigured();
   const directUpiAvailable =
     membership.school.directUpiEnabled &&
     Boolean(membership.school.directUpiId) &&
@@ -68,13 +70,14 @@ export default async function StudentFeesPage({
         </div>
       </section>
 
-      {current && payableInstallments.length > 0 && (cashfreeAvailable || directUpiAvailable) ? (
+      {current && payableInstallments.length > 0 && (cashfreeAvailable || easebuzzAvailable || directUpiAvailable) ? (
         <OnlineFeeCheckout
           schoolSlug={schoolSlug}
           studentId={studentId}
           admissionNo={student.admissionNo}
           installments={payableInstallments}
           cashfreeAvailable={cashfreeAvailable}
+          easebuzzAvailable={easebuzzAvailable}
           directUpi={
             directUpiAvailable && membership.school.directUpiId
               ? {

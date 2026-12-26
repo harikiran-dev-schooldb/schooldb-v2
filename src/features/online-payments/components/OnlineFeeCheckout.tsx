@@ -32,6 +32,7 @@ export function OnlineFeeCheckout({
   admissionNo,
   installments,
   cashfreeAvailable,
+  easebuzzAvailable = false,
   directUpi,
 }: {
   schoolSlug: string;
@@ -39,6 +40,7 @@ export function OnlineFeeCheckout({
   admissionNo: string;
   installments: InstallmentOption[];
   cashfreeAvailable: boolean;
+  easebuzzAvailable?: boolean;
   directUpi?: {
     upiId: string;
     payeeName: string;
@@ -48,6 +50,7 @@ export function OnlineFeeCheckout({
   const router = useRouter();
   const [selected, setSelected] = useState(() => installments.map((item) => item.id));
   const [submitting, setSubmitting] = useState(false);
+  const [easebuzzSubmitting, setEasebuzzSubmitting] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [upiOpen, setUpiOpen] = useState(false);
   const [order, setOrder] = useState<StudentCashfreeOrder | null>(null);
@@ -152,6 +155,48 @@ export function OnlineFeeCheckout({
     }
   }
 
+  async function payWithEasebuzz() {
+    if (!selected.length || total <= 0) {
+      toast.error("Select at least one installment.");
+      return;
+    }
+    if (!easebuzzAvailable) {
+      toast.error("Easebuzz checkout is not configured.");
+      return;
+    }
+
+    setEasebuzzSubmitting(true);
+    try {
+      const response = await fetch("/api/v1/online-payments/easebuzz/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          schoolSlug,
+          studentId,
+          installmentIds: selected,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const result = (await response.json()) as {
+        success: boolean;
+        message?: string;
+        data?: {
+          orderId: string;
+          payUrl: string;
+          publicUrl: string;
+          amount: number;
+        };
+      };
+      if (!response.ok || !result.success || !result.data?.payUrl) {
+        throw new Error(result.message || "Unable to start Easebuzz checkout.");
+      }
+      window.location.assign(result.data.payUrl);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to start Easebuzz checkout.");
+      setEasebuzzSubmitting(false);
+    }
+  }
+
   return (
     <>
       {cashfreeAvailable ? (
@@ -169,7 +214,7 @@ export function OnlineFeeCheckout({
               </span>
               <div>
                 <p className="text-lg font-bold">Pay fees online</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">Select installments and choose Direct UPI or Cashfree.</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Select installments and choose an available payment method.</p>
               </div>
             </div>
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/20 bg-card px-3 py-1 text-xs font-semibold text-primary">
@@ -241,11 +286,22 @@ export function OnlineFeeCheckout({
                   Direct UPI
                 </Button>
               ) : null}
+              {easebuzzAvailable ? (
+                <Button
+                  size="xl"
+                  onClick={() => void payWithEasebuzz()}
+                  disabled={!selected.length || total <= 0 || submitting || easebuzzSubmitting}
+                  className="min-w-44 bg-teal-600 text-white shadow-[0_10px_26px_rgba(13,148,136,0.25)] hover:bg-teal-700"
+                >
+                  <CreditCard className="size-4" />
+                  {easebuzzSubmitting ? "Redirecting to Easebuzz…" : "Pay via Easebuzz"}
+                </Button>
+              ) : null}
               {cashfreeAvailable ? (
                 <Button
                   size="xl"
                   onClick={() => void payWithCashfree()}
-                  disabled={!selected.length || total <= 0 || submitting}
+                  disabled={!selected.length || total <= 0 || submitting || easebuzzSubmitting}
                   className="min-w-44 bg-indigo-600 shadow-[0_10px_26px_rgba(79,70,229,0.25)] hover:bg-indigo-700"
                 >
                   <QrCode className="size-4" />
@@ -259,6 +315,11 @@ export function OnlineFeeCheckout({
             {directUpi ? (
               <p>
                 Direct UPI sends money to the school UPI account. Enter the UTR after payment so the school can verify it before the fee is marked paid.
+              </p>
+            ) : null}
+            {easebuzzAvailable ? (
+              <p>
+                Easebuzz supports UPI, cards, and netbanking and updates your fee receipt automatically after payment confirmation.
               </p>
             ) : null}
             {cashfreeAvailable ? (

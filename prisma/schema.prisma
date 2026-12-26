@@ -2612,6 +2612,7 @@ model CashfreePaymentOrder {
   id                  String                      @id @default(cuid())
   schoolId            String
   studentEnrollmentId String
+  gateway             PaymentGateway              @default(CASHFREE)
   providerOrderId     String                      @unique
   providerPaymentId   String?                     @unique
   idempotencyKey      String                      @unique
@@ -3087,6 +3088,11 @@ enum FeePaymentStatus {
   CANCELLED
   REFUNDED
   VOID
+}
+
+enum PaymentGateway {
+  CASHFREE
+  EASEBUZZ
 }
 
 enum CashfreePaymentOrderStatus {

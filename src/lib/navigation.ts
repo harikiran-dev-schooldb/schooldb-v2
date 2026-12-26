@@ -192,6 +192,7 @@ export const navigation: NavigationItem[] = [
       },
       { title: "Payment History", href: "fees/payments", roles: FEE_ROLES },
       { title: "Cashfree Payments", href: "fees/cashfree", roles: FEE_ROLES },
+      { title: "Easebuzz Payments", href: "fees/easebuzz", roles: FEE_ROLES },
       {
         title: "UPI Verification",
         href: "fees/upi-verification",

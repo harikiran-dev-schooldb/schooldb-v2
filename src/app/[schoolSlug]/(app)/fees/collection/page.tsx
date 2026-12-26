@@ -2,6 +2,7 @@ import { ReceiptIndianRupee } from "lucide-react";
 
 import { FeeCollectionContainer } from "@/features/student-fees/components/FeeCollectionContainer";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
+import { isEasebuzzConfigured } from "@/features/online-payments/easebuzz";
 import { PERMISSIONS } from "@/lib/access-control";
 import { requirePermission } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
@@ -17,6 +18,9 @@ export default async function FeeCollectionPage({ params }: Props) {
   const membership = await requirePermission(PERMISSIONS.FEE_READ, schoolSlug);
   const allowCashfreePayments =
     isCashfreeConfigured() &&
+    hasModuleAccess(membership, "FEES", "MANAGE");
+  const allowEasebuzzPayments =
+    isEasebuzzConfigured() &&
     hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
@@ -43,6 +47,7 @@ export default async function FeeCollectionPage({ params }: Props) {
         <FeeCollectionContainer
           schoolSlug={schoolSlug}
           allowCashfreePayments={allowCashfreePayments}
+          allowEasebuzzPayments={allowEasebuzzPayments}
         />
       </section>
     </div>

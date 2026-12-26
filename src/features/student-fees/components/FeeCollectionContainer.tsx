@@ -10,6 +10,7 @@ import {
 } from "@/features/student-fees/components/FeeTermsCard";
 import { RecordFeePaymentDialog } from "@/features/student-fees/components/RecordFeePaymentDialog";
 import { StaffCashfreePaymentDialog } from "@/features/online-payments/components/StaffCashfreeQrDialog";
+import { StaffEasebuzzPaymentDialog } from "@/features/online-payments/components/StaffEasebuzzPaymentDialog";
 import { StudentFeeSearch } from "./StudentFeeSearch";
 
 type Student = {
@@ -62,9 +63,14 @@ type FeeDetailsResponse = {
 type Props = {
   schoolSlug: string;
   allowCashfreePayments?: boolean;
+  allowEasebuzzPayments?: boolean;
 };
 
-export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = false }: Props) {
+export function FeeCollectionContainer({
+  schoolSlug,
+  allowCashfreePayments = false,
+  allowEasebuzzPayments = false,
+}: Props) {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   const [installments, setInstallments] = useState<Installment[]>([]);
@@ -82,6 +88,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
 
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [cashfreeInstallment, setCashfreeInstallment] = useState<Installment | null>(null);
+  const [easebuzzInstallment, setEasebuzzInstallment] = useState<Installment | null>(null);
 
   const [feesError, setFeesError] = useState<string | null>(null);
   const requestVersion = useRef(0);
@@ -257,6 +264,7 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
               loading={false}
               onCollect={handleCollect}
               onCashfreePayment={allowCashfreePayments ? setCashfreeInstallment : undefined}
+              onEasebuzzPayment={allowEasebuzzPayments ? setEasebuzzInstallment : undefined}
             />
           )}
         </div>
@@ -318,6 +326,27 @@ export function FeeCollectionContainer({ schoolSlug, allowCashfreePayments = fal
           initialInstallmentId={cashfreeInstallment.id}
           onSuccess={() => {
             void selectStudent(selectedStudent,feeYear||undefined);
+          }}
+        />
+      ) : null}
+
+      {selectedStudent && easebuzzInstallment ? (
+        <StaffEasebuzzPaymentDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setEasebuzzInstallment(null);
+          }}
+          schoolSlug={schoolSlug}
+          student={selectedStudent}
+          installment={{
+            id: easebuzzInstallment.id,
+            name: easebuzzInstallment.name,
+            outstanding: easebuzzInstallment.outstanding,
+            studentFeeId: easebuzzInstallment.studentFeeId ?? "",
+            sequence: easebuzzInstallment.sequence ?? 0,
+          }}
+          onSuccess={() => {
+            void selectStudent(selectedStudent, feeYear || undefined);
           }}
         />
       ) : null}

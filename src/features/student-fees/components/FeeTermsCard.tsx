@@ -28,6 +28,7 @@ type Props = {
   loading: boolean;
   onCollect: (installment: Installment) => void;
   onCashfreePayment?: (installment: Installment) => void;
+  onEasebuzzPayment?: (installment: Installment) => void;
 };
 
 function money(value: number) {
@@ -47,7 +48,13 @@ function getStatusClass(status: Installment["status"]) {
   }
 }
 
-export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayment }: Props) {
+export function FeeTermsCard({
+  installments,
+  loading,
+  onCollect,
+  onCashfreePayment,
+  onEasebuzzPayment,
+}: Props) {
   const [outstandingOnly, setOutstandingOnly] = useState(false);
   const [dueFirst,setDueFirst]=useState(false);
   const visible = (outstandingOnly ? installments.filter(item => item.outstanding > 0) : installments).slice();
@@ -156,6 +163,16 @@ export function FeeTermsCard({ installments, loading, onCollect, onCashfreePayme
 
                     {installment.outstanding > 0 ? (
                       <div className="flex flex-col gap-2 sm:flex-row">
+                        {onEasebuzzPayment ? (
+                          <Button
+                            variant="outline"
+                            className="min-w-28 rounded-xl border-teal-200 text-teal-700 hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300"
+                            onClick={() => onEasebuzzPayment(installment)}
+                          >
+                            <CreditCard className="size-4" />
+                            Easebuzz
+                          </Button>
+                        ) : null}
                         {onCashfreePayment ? (
                           <Button
                             variant="outline"
