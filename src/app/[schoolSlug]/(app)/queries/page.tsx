@@ -112,7 +112,33 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
         <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(130px,1fr)_minmax(140px,1fr)_150px_minmax(180px,2fr)_auto] xl:items-center">
           {status !== "ALL" && <input type="hidden" name="status" value={status} />}
           <WorkspaceFilterSelect key={`priority:${priority}`} name="priority" label="Filter by priority" defaultValue={priority} options={[{id:"ALL",name:"All priorities"},{id:"URGENT",name:"Urgent"},{id:"HIGH",name:"High"},{id:"NORMAL",name:"Normal"},{id:"LOW",name:"Low"}]}/>
-          <WorkspaceFilterSelect key={`source:${source}`} name="source" label="Filter by source" defaultValue={source} options={[{id:"ALL",name:"All sources"},...sources.filter(item=>item.source !== "ALL").map(item=>({id:item.source,name:item.source.replaceAll("_"," ")}))]}/>
+          <WorkspaceFilterSelect
+            key={`source:${source}`}
+            name="source"
+            label="Filter by source"
+            defaultValue={source}
+            options={[
+              { id: "ALL", name: "All sources" },
+              ...Array.from(
+                new Set([
+                  "PARENT_QR",
+                  ...sources
+                    .filter((item) => item.source !== "ALL")
+                    .map((item) => item.source),
+                ]),
+              ).map((value) => ({
+                id: value,
+                name:
+                  value === "PARENT_QR"
+                    ? "Parent QR"
+                    : value
+                        .toLowerCase()
+                        .split("_")
+                        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                        .join(" "),
+              })),
+            ]}
+          />
           <label className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-border/70 bg-background px-3 text-sm font-semibold"><input className="size-4 accent-primary" type="checkbox" name="unread" value="1" defaultChecked={unreadOnly} /> Unread only</label>
           <div className="relative min-w-0">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

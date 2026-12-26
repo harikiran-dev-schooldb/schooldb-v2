@@ -79,7 +79,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
       aria-label="Mobile workspace navigation"
       className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md print:hidden xl:hidden"
     >
-      <div className="relative grid min-h-[3.75rem] grid-flow-col auto-cols-fr items-stretch gap-1 overflow-hidden rounded-full border border-border/80 bg-card/88 p-1.5 shadow-[0_14px_38px_-10px_rgba(11,18,32,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl dark:border-border/75 dark:bg-card/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="relative grid min-h-[3.75rem] grid-flow-col auto-cols-fr items-stretch gap-0.5 overflow-hidden rounded-full border border-border/80 bg-card/88 p-1.5 shadow-[0_14px_38px_-10px_rgba(11,18,32,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl dark:border-border/75 dark:bg-card/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)] sm:gap-1">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-8 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/45 to-transparent"
@@ -93,7 +93,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
               href={`/${school.slug}/${item.href}`}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5 text-[10.5px] font-semibold transition-all duration-150",
+                "relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 text-[9.5px] font-semibold tracking-tight transition-all duration-150 sm:px-1.5 sm:text-[10.5px] sm:tracking-normal",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 active
                   ? "bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_22%,transparent)] dark:bg-primary/25 dark:text-primary-foreground"
@@ -114,7 +114,7 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
         <button
           type="button"
           onClick={onMore}
-          className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5 text-[10.5px] font-semibold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 text-[9.5px] font-semibold tracking-tight text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-1.5 sm:text-[10.5px] sm:tracking-normal"
           aria-label="Open all workspace navigation"
         >
           <Grid3X3 className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />

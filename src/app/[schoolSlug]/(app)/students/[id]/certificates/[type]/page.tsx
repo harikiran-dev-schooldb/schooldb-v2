@@ -21,7 +21,8 @@ function dateLabel(value: Date | null | undefined) {
 }
 
 export default async function StudentCertificatePage({ params, searchParams }: Props) {
-  const [{ schoolSlug, id, type }, filters] = await Promise.all([params, searchParams]);
+  const [{ schoolSlug, id, type: rawType }, filters] = await Promise.all([params, searchParams]);
+  const type = rawType.toLowerCase();
   if (!validTypes.has(type)) notFound();
   const tenant = await requireTenant(schoolSlug);
   const issueType = type === "bonafide" ? "BONAFIDE" : type === "study" ? "STUDY" : type === "transfer" ? "TRANSFER" : null;

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AbsenteeSelectionPage } from "@/features/attendance/components/AbsenteeSelectionPage";
 import { getPreparedAbsenteeSession } from "@/features/attendance/service";
@@ -8,6 +8,7 @@ type AttendanceMode = "ONCE_DAILY" | "MORNING_AFTERNOON" | "EVERY_PERIOD";
 type Scope = "SCHOOL" | "SYLLABUS" | "BRANCH" | "CLASS" | "SECTION";
 
 type Props = {
+  params: Promise<{ schoolSlug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -23,8 +24,9 @@ function valueOf(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
 }
 
-export default async function AttendanceAbsenteesPage({ searchParams }: Props) {
-  const tenant = await requireTenant();
+export default async function AttendanceAbsenteesPage({ params, searchParams }: Props) {
+  const { schoolSlug } = await params;
+  const tenant = await requireTenant(schoolSlug);
   const query = await searchParams;
   const academicYearId = valueOf(query.academicYearId);
   const attendanceDate = valueOf(query.attendanceDate);
@@ -35,7 +37,7 @@ export default async function AttendanceAbsenteesPage({ searchParams }: Props) {
     !/^\d{4}-\d{2}-\d{2}$/.test(attendanceDate) ||
     !scopes.has(scope)
   ) {
-    notFound();
+    redirect(`/${schoolSlug}/attendance`);
   }
 
   const syllabusId = valueOf(query.syllabusId);
@@ -52,7 +54,7 @@ export default async function AttendanceAbsenteesPage({ searchParams }: Props) {
     (["CLASS", "SECTION"].includes(scope) && !classId) ||
     (scope === "SECTION" && !sectionId)
   ) {
-    notFound();
+    redirect(`/${schoolSlug}/attendance`);
   }
 
   const prepared = await getPreparedAbsenteeSession({
