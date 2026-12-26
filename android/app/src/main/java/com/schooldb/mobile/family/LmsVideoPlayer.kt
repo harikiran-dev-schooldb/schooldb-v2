@@ -186,8 +186,11 @@ fun LmsVideoPlayer(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val resolvedNativeUrl = remember(hlsUrl, videoUrl) {
+    val rawUrl = videoUrl?.trim().orEmpty()
+    val bunnyRef = remember(rawUrl) { extractBunnyVideoRef(rawUrl) }
+    val resolvedNativeUrl = remember(hlsUrl, videoUrl, bunnyRef) {
         when {
+            bunnyRef != null -> null
             !hlsUrl.isNullOrBlank() -> repository.resolveMediaUrl(hlsUrl)
             !videoUrl.isNullOrBlank() && isNativeVideoUrl(videoUrl) -> repository.resolveMediaUrl(videoUrl)
             else -> null
@@ -203,7 +206,6 @@ fun LmsVideoPlayer(
         return
     }
 
-    val rawUrl = videoUrl?.trim().orEmpty()
     if (rawUrl.isBlank()) return
 
     val youtubeId = remember(rawUrl) { extractYouTubeId(rawUrl) }
@@ -232,7 +234,6 @@ fun LmsVideoPlayer(
         return
     }
 
-    val bunnyRef = remember(rawUrl) { extractBunnyVideoRef(rawUrl) }
     var resolvedEmbedUrl by remember(rawUrl) {
         mutableStateOf(if (bunnyRef != null) null else rawUrl)
     }
@@ -820,7 +821,9 @@ private fun ExoPlayerVideoCard(
         streamUrl.startsWith(base, ignoreCase = true) || pathMatches
     }
     var authHeaders by remember(streamUrl, retryTick) {
-        mutableStateOf<Map<String, String>?>(if (requiresAuth) null else emptyMap())
+        mutableStateOf<Map<String, String>?>(
+            if (requiresAuth) null else mapOf("Referer" to embedRefererOrigin()),
+        )
     }
 
     LaunchedEffect(streamUrl, requiresAuth, retryTick) {
@@ -828,7 +831,7 @@ private fun ExoPlayerVideoCard(
             authHeaders = runCatching { AuthenticatedApiClient().authHeaders() }
                 .getOrElse {
                     playbackError = "Unable to authenticate video stream. Please retry."
-                    emptyMap()
+                    mapOf("Referer" to embedRefererOrigin())
                 }
         }
     }
