@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { BoardStarterTemplatesCard } from "@/features/school-setup/components/BoardStarterTemplatesCard";
 import {
   buildSetupReadiness,
   readSetupParam,
@@ -150,6 +151,8 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
           </div>
         </CardContent>
       </Card>
+
+      <BoardStarterTemplatesCard schoolSlug={schoolSlug} />
 
       {canOpen("bulk-operations")&&<Card className="premium-card overflow-hidden rounded-3xl border-border/70"><CardContent className="p-0"><div className="flex items-start gap-3 border-b border-border/60 bg-muted/20 p-5 sm:p-6"><div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><UploadCloud className="size-5"/></div><div><h2 className="font-bold">Bring an existing school into SchoolDB</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Work in dependency order. Download templates, validate a small batch, compare counts and confirm before importing more records. Never upload a real school file to a demo workspace.</p></div></div><div className="grid gap-2 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">{[["bulk-operations/classes","1 · Classes and sections"],["bulk-operations/subjects","2 · Subjects"],["bulk-operations/teachers","3 · Teachers"],["bulk-operations/students","4 · Student records"],["bulk-operations/fee-plans","5 · Fee plans"],["bulk-operations/fee-assignments","6 · Fee assignments"],["bulk-operations/admin/parent-links","7 · Verified parent links"]].filter(([route])=>canOpen(route)).map(([route,label])=><Link key={route} href={linkTo(route)} className="group flex items-center justify-between rounded-xl border border-border/70 bg-background p-3 text-sm font-semibold transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm"><span>{label}</span><ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary"/></Link>)}</div></CardContent></Card>}
       {checks.length > 0 && (

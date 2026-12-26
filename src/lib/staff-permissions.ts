@@ -378,6 +378,7 @@ const ROLE_ONLY_API_PREFIXES = [
   "/api/v1/onboarding",
   "/api/v1/parent-registration",
   "/api/v1/privacy-policy",
+  "/api/v1/school-setup",
   "/api/v1/schools",
   "/api/v1/settings/managed-profile-image",
   "/api/v1/settings/profile-image-requests",
