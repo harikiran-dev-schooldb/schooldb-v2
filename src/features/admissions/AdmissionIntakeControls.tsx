@@ -104,7 +104,7 @@ export function StageEditor({id,stage,status,at,memberId,members,admin,score,max
       <label className="text-xs">Marks obtained<Input type="number" name="score" min={0} max={100000} step={1} defaultValue={score??""}/></label>
       <label className="text-xs">Maximum marks<Input type="number" name="maxScore" min={1} max={100000} step={1} defaultValue={maxScore??""}/></label>
     </div>
-    <label className="text-xs">Internal evaluation<textarea name="evaluation" maxLength={1000} defaultValue={evaluation??""} className="mt-1 min-h-20 w-full rounded-lg border bg-background p-2 text-sm" placeholder="Assessment or interview notes"/></label>
+    <label className="text-xs">Internal evaluation<textarea name="evaluation" maxLength={1000} defaultValue={evaluation??""} className="mt-1 min-h-20 w-full rounded-lg border bg-card p-2 text-sm" placeholder="Assessment or interview notes"/></label>
     <Button size="sm" type="submit" disabled={busy}>Save stage &amp; evaluation</Button>
   </form>;
 }

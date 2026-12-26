@@ -230,7 +230,7 @@ export function FeeCollectionContainer({
         </div>
       ) : (
         <div className="w-full space-y-3">
-          {feeYears.length>0&&<div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><label className="text-sm font-semibold">Fee academic year <select aria-label="Fee academic year" value={feeYear} disabled={feesLoading||paymentDialogOpen||Boolean(cashfreeInstallment)} onChange={e=>void selectStudent(selectedStudent,e.target.value)} className="ml-2 min-h-10 rounded-lg border bg-background px-3">{feeYears.map(year=><option key={year.id} value={year.id}>{year.name}{year.active?" (current)":""}</option>)}</select></label><span className="text-xs text-muted-foreground">Balances and receipts are limited to the selected enrollment year.</span></div>}
+          {feeYears.length>0&&<div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3"><label className="text-sm font-semibold">Fee academic year <select aria-label="Fee academic year" value={feeYear} disabled={feesLoading||paymentDialogOpen||Boolean(cashfreeInstallment)} onChange={e=>void selectStudent(selectedStudent,e.target.value)} className="ml-2 min-h-10 rounded-lg border bg-card px-3">{feeYears.map(year=><option key={year.id} value={year.id}>{year.name}{year.active?" (current)":""}</option>)}</select></label><span className="text-xs text-muted-foreground">Balances and receipts are limited to the selected enrollment year.</span></div>}
           <SelectedStudentCard
             student={selectedStudent}
             installments={installments}

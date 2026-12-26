@@ -197,7 +197,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
           >
             <Input
               placeholder="e.g. Class 10"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               {...form.register("name")}
             />
           </FormField>
@@ -208,7 +208,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
           >
             <Input
               placeholder="e.g. X"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               {...form.register("code")}
             />
           </FormField>
@@ -220,7 +220,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
             >
               <Input
                 placeholder="Optional description for this class"
-                className="h-11 bg-background"
+                className="h-11 bg-card"
                 {...form.register("description")}
               />
             </FormField>
@@ -233,7 +233,7 @@ export function ClassForm({ mode, classId, onSuccess }: Props) {
             <Input
               type="number"
               min="0"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               {...form.register("displayOrder", {
                 valueAsNumber: true,
               })}

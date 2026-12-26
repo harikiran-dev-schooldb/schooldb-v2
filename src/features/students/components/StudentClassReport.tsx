@@ -96,7 +96,7 @@ export function StudentClassReport() {
                 setSectionId("");
               }}
               allowAll
-              triggerClassName="h-11 w-full rounded-xl bg-background text-xs sm:h-9"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
             />
           </div>
 
@@ -113,7 +113,7 @@ export function StudentClassReport() {
                 setSectionId("");
               }}
               allowAll
-              triggerClassName="h-11 w-full rounded-xl bg-background text-xs sm:h-9"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
             />
           </div>
 
@@ -131,7 +131,7 @@ export function StudentClassReport() {
               }}
               allowAll
               placeholder="All Classes"
-              triggerClassName="h-11 w-full rounded-xl bg-background text-xs sm:h-9"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
             />
           </div>
 
@@ -144,7 +144,7 @@ export function StudentClassReport() {
               value={sectionId}
               onChange={setSectionId}
               placeholder="All Sections"
-              triggerClassName="h-11 w-full rounded-xl bg-background text-xs sm:h-9"
+              triggerClassName="h-11 w-full rounded-xl bg-card text-xs sm:h-9"
             />
           </div>
 
@@ -156,7 +156,7 @@ export function StudentClassReport() {
               value={gender}
               onValueChange={(value) => setGender(value as GenderFilter)}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl bg-background text-xs sm:h-9">
+              <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
                 <SelectValue placeholder="All genders" />
               </SelectTrigger>
               <SelectContent>
@@ -176,7 +176,7 @@ export function StudentClassReport() {
               value={rteFilter}
               onValueChange={(value) => setRteFilter(value as RteFilter)}
             >
-              <SelectTrigger className="h-11 w-full rounded-xl bg-background text-xs sm:h-9">
+              <SelectTrigger className="h-11 w-full rounded-xl bg-card text-xs sm:h-9">
                 <SelectValue placeholder="RTE status" />
               </SelectTrigger>
               <SelectContent>

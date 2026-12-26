@@ -42,7 +42,7 @@ function PlanningCell({ yearId, classId, className, field, value, admin }: { yea
   const label = field === "termFee" ? "Term fee" : field === "termCount" ? "Terms per year" : "Seat capacity";
   if (!admin) return <span className="font-semibold tabular-nums">{value ?? "—"}</span>;
   return <form className={`flex items-center gap-2 ${field === "termCount" ? "min-w-32" : "min-w-44"}`} onSubmit={(event) => { event.preventDefault(); void save({ yearId, classId, field, value: draft === "" ? null : Number(draft) }); }}>
-    <Input aria-label={`${label} for ${className}`} className="h-10 min-w-0 rounded-xl bg-background/80 tabular-nums" type="number" inputMode="numeric" min={field === "termCount" ? 1 : 0} max={field === "termCount" ? 12 : field === "seatCapacity" ? 100000 : 100000000} value={draft} onChange={(event) => setDraft(event.target.value)} />
+    <Input aria-label={`${label} for ${className}`} className="h-10 min-w-0 rounded-xl bg-card tabular-nums" type="number" inputMode="numeric" min={field === "termCount" ? 1 : 0} max={field === "termCount" ? 12 : field === "seatCapacity" ? 100000 : 100000000} value={draft} onChange={(event) => setDraft(event.target.value)} />
     <Button size="sm" type="submit" disabled={busy || draft === original}>{busy ? "Saving…" : "Save"}</Button>
   </form>;
 }

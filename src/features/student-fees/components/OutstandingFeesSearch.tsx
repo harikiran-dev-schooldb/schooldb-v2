@@ -182,7 +182,7 @@ export function OutstandingFeesSearch({
                     }
                   }}
                   placeholder="Search student or admission number..."
-                  className="h-11 rounded-xl border-border/70 bg-background pl-11 shadow-none transition-all focus-visible:ring-2 focus-visible:ring-primary/20"
+                  className="h-11 rounded-xl border-border/70 bg-card pl-11 shadow-none transition-all focus-visible:ring-2 focus-visible:ring-primary/20"
                 />
               </div>
             </FilterField>

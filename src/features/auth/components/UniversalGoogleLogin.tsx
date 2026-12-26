@@ -274,7 +274,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter by school, name, or role…"
                       aria-label="Filter workspaces"
-                      className="h-10 w-full rounded-xl border border-border bg-background pl-10 pr-3.5 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                      className="h-10 w-full rounded-xl border border-border bg-card pl-10 pr-3.5 text-sm shadow-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                     />
                   </div>
                 )}
@@ -288,9 +288,9 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
                       return (
                         <div
                           key={group.schoolSlug}
-                          className="overflow-hidden rounded-2xl border border-border/90 bg-background/90 shadow-xs transition-shadow hover:shadow-sm"
+                          className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-shadow hover:shadow-sm"
                         >
-                          <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-muted/25 px-4 py-2.5">
+                          <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-card px-4 py-2.5">
                             <div className="flex min-w-0 items-center gap-2.5">
                               <span
                                 className={`flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight ring-1 ring-inset ${accent}`}
@@ -307,7 +307,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
                                 </p>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground ring-1 ring-border/70">
+                            <span className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground ring-1 ring-border/70">
                               {group.accounts.length} {group.accounts.length === 1 ? "profile" : "profiles"}
                             </span>
                           </div>
@@ -391,7 +391,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white! " aria-hidden="true"><GoogleSignInIcon /></span> Continue with Google <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </button> : null}
 
-                <Link href="/choose-school" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring">
+                <Link href="/choose-school" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-center text-sm font-semibold text-foreground shadow-xs transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring">
                   <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" /> School-specific login · Email / WhatsApp OTP
                 </Link>
               </div>

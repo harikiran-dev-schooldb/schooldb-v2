@@ -88,14 +88,14 @@ export function HomeworkTable({ className }: Props) {
               allowAll
               value={syllabusId}
               onChange={setSyllabusId}
-              triggerClassName="h-11 w-full bg-background sm:h-10 sm:w-40"
+              triggerClassName="h-11 w-full bg-card sm:h-10 sm:w-40"
             />
             <AcademicBranchSelect
               allowAll
               syllabusId={syllabusId}
               value={branchId}
               onChange={setBranchId}
-              triggerClassName="h-11 w-full bg-background sm:h-10 sm:w-44"
+              triggerClassName="h-11 w-full bg-card sm:h-10 sm:w-44"
             />
             {search || syllabusId || branchId ? (
               <ClearFiltersButton

@@ -69,7 +69,7 @@ export function FeePlanToolbar({
   const [syllabusId, setSyllabusId] = useState("");
   const [branchId, setBranchId] = useState("");
   const triggerClassName =
-    "h-10 w-full min-w-36 rounded-xl border-border/70 bg-background/80 sm:w-40";
+    "h-10 w-full min-w-36 rounded-xl border-border/70 bg-card sm:w-40";
 
   return (
     <CrudToolbar

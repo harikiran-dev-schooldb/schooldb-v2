@@ -47,7 +47,7 @@ export function SchoolAssistantPanel({ schoolSlug, availableTopics, aiAvailable 
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); void ask(question); }}>
       <label className="block space-y-1 text-sm font-medium">
         Ask a school question
-        <textarea className="block w-full resize-y rounded-xl border bg-background p-3 text-sm" rows={3} maxLength={300} value={question} disabled={busy} onChange={e => { setQuestion(e.target.value); setResult(null); setError(""); }} placeholder="How much fee collection is pending?" />
+        <textarea className="block w-full resize-y rounded-xl border bg-card p-3 text-sm" rows={3} maxLength={300} value={question} disabled={busy} onChange={e => { setQuestion(e.target.value); setResult(null); setError(""); }} placeholder="How much fee collection is pending?" />
       </label>
       <p className="text-xs text-muted-foreground">Do not enter names, contact details, student identifiers or passwords. One topic per question; custom dates, individual lookups and instructions to change records are not supported.</p>
       {aiAvailable && <label className="flex items-start gap-2 rounded-xl border p-3 text-sm">

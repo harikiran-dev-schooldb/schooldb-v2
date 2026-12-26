@@ -210,7 +210,7 @@ export function SectionForm({ mode, sectionId, initialClassId, onSuccess }: Prop
           >
             <Input
               placeholder="e.g. Section A"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               {...form.register("name")}
             />
           </FormField>
@@ -222,7 +222,7 @@ export function SectionForm({ mode, sectionId, initialClassId, onSuccess }: Prop
             <Input
               type="number"
               min="0"
-              className="h-11 bg-background"
+              className="h-11 bg-card"
               {...form.register("displayOrder", {
                 valueAsNumber: true,
               })}

@@ -266,7 +266,7 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
           min={field.type === "number" ? 0 : undefined}
           step={field.type === "number" ? "0.01" : undefined}
           placeholder={field.placeholder}
-          className="h-11 bg-background"
+          className="h-11 bg-card"
           {...form.register(field.name)}
         />}
       </FormField>
@@ -362,10 +362,10 @@ export function StudentForm({ mode, studentId, onSuccess, onPendingChange }: Pro
       >
         <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-2">
           <FormField label="Admission No" required error={errorFor("admissionNo")}>
-            <Input className="h-11 bg-background" placeholder="e.g. ADM-2026-001" {...form.register("admissionNo")} />
+            <Input className="h-11 bg-card" placeholder="e.g. ADM-2026-001" {...form.register("admissionNo")} />
           </FormField>
           <FormField label="Student Name" required error={errorFor("fullName")}>
-            <Input className="h-11 bg-background" placeholder="Enter full name" {...form.register("fullName")} />
+            <Input className="h-11 bg-card" placeholder="Enter full name" {...form.register("fullName")} />
           </FormField>
           <FormField label="Gender" required error={errorFor("gender")}>
             <GenderSelect

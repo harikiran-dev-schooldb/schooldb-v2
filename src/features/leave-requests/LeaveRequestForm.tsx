@@ -75,13 +75,13 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
 
         <label htmlFor="leave-start-date" className="grid gap-2 text-sm font-semibold">
           {isLeave ? "From" : "Date"}
-          <Input id="leave-start-date" name="startDate" type="date" required className="h-12 rounded-2xl border-border bg-background/70 px-4" />
+          <Input id="leave-start-date" name="startDate" type="date" required className="h-12 rounded-2xl border-border bg-card px-4" />
         </label>
 
         {isLeave ? (
           <label htmlFor="leave-end-date" className="grid gap-2 text-sm font-semibold">
             To
-            <Input id="leave-end-date" name="endDate" type="date" required className="h-12 rounded-2xl border-border bg-background/70 px-4" />
+            <Input id="leave-end-date" name="endDate" type="date" required className="h-12 rounded-2xl border-border bg-card px-4" />
           </label>
         ) : (
           <input type="hidden" name="endDate" value="" />
@@ -91,12 +91,12 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
           <>
             <label htmlFor="leave-start-time" className="grid gap-2 text-sm font-semibold">
               <span className="flex items-center gap-2"><Clock3 className="size-4 text-indigo-500" />{requestType === "EARLY_DEPARTURE" ? "Departure time" : requestType === "LATE_ARRIVAL" ? "Expected arrival time" : "From time"}</span>
-              <Input id="leave-start-time" name="startTime" type="time" required className="h-12 rounded-2xl border-border bg-background/70 px-4" />
+              <Input id="leave-start-time" name="startTime" type="time" required className="h-12 rounded-2xl border-border bg-card px-4" />
             </label>
             {requestType === "PERMISSION" && (
               <label htmlFor="leave-end-time" className="grid gap-2 text-sm font-semibold">
                 To time
-                <Input id="leave-end-time" name="endTime" type="time" required className="h-12 rounded-2xl border-border bg-background/70 px-4" />
+                <Input id="leave-end-time" name="endTime" type="time" required className="h-12 rounded-2xl border-border bg-card px-4" />
               </label>
             )}
           </>

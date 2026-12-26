@@ -279,7 +279,7 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  className="h-11 rounded-2xl border-input bg-background pl-10"
+                  className="h-11 rounded-2xl border-input bg-card pl-10"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search ticket, issue, location or assignee"

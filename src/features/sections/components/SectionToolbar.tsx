@@ -31,14 +31,14 @@ export function SectionToolbar({
         allowAll
         value={syllabusId}
         onChange={onSyllabusChange}
-        triggerClassName="h-10 w-full bg-background sm:w-44"
+        triggerClassName="h-10 w-full bg-card sm:w-44"
       />
       <AcademicBranchSelect
         allowAll
         syllabusId={syllabusId}
         value={branchId}
         onChange={onBranchChange}
-        triggerClassName="h-10 w-full bg-background sm:w-48"
+        triggerClassName="h-10 w-full bg-card sm:w-48"
       />
       {search || syllabusId || branchId ? (
         <ClearFiltersButton

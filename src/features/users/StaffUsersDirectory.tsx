@@ -326,7 +326,7 @@ export function StaffUsersDirectory({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full min-w-40 rounded-xl border-border/70 bg-background/80 px-3 font-medium shadow-sm transition-all hover:border-primary/30 hover:bg-card focus:ring-primary/20 sm:w-44">
+              <SelectTrigger className="h-10 w-full min-w-40 rounded-xl border-border/70 bg-card px-3 font-medium shadow-sm transition-all hover:border-primary/30 hover:bg-card focus:ring-primary/20 sm:w-44">
                 <SelectValue placeholder="Role" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-border/70 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl">
@@ -349,7 +349,7 @@ export function StaffUsersDirectory({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-10 w-full min-w-36 rounded-xl border-border/70 bg-background/80 px-3 font-medium shadow-sm transition-all hover:border-primary/30 hover:bg-card focus:ring-primary/20 sm:w-40">
+              <SelectTrigger className="h-10 w-full min-w-36 rounded-xl border-border/70 bg-card px-3 font-medium shadow-sm transition-all hover:border-primary/30 hover:bg-card focus:ring-primary/20 sm:w-40">
                 <SelectValue placeholder="Access status" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-border/70 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl">

@@ -239,7 +239,7 @@ export function ConfidentialStudentCare({
               <Select value={category} onValueChange={setCategory} disabled={busy}>
                 <SelectTrigger
                   aria-label="Concern category"
-                  className="h-11 rounded-xl bg-background text-sm font-medium normal-case tracking-normal text-foreground sm:h-9"
+                  className="h-11 rounded-xl bg-card text-sm font-medium normal-case tracking-normal text-foreground sm:h-9"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -468,7 +468,7 @@ function ConcernEditor({
             <Select value={status} onValueChange={setStatus} disabled={busy}>
               <SelectTrigger
                 aria-label="Care status"
-                className="h-11 rounded-xl bg-background text-sm font-medium normal-case tracking-normal text-foreground sm:h-9"
+                className="h-11 rounded-xl bg-card text-sm font-medium normal-case tracking-normal text-foreground sm:h-9"
               >
                 <SelectValue />
               </SelectTrigger>

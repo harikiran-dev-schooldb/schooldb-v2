@@ -287,7 +287,7 @@ export function EditStaffAccountButton({
                   id={`edit-staff-user-id-${account.id}`}
                   value={account.userId}
                   readOnly
-                  className="bg-background font-mono text-xs text-muted-foreground"
+                  className="bg-card font-mono text-xs text-muted-foreground"
                 />
               </div>
 
@@ -299,7 +299,7 @@ export function EditStaffAccountButton({
                   id={`edit-staff-clerk-id-${account.id}`}
                   value={account.clerkUserId}
                   readOnly
-                  className="bg-background font-mono text-xs text-muted-foreground"
+                  className="bg-card font-mono text-xs text-muted-foreground"
                 />
               </div>
               <p className="text-xs text-muted-foreground">

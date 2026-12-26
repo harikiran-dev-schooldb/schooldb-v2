@@ -138,7 +138,7 @@ export default async function SchoolSetupPage({ params, searchParams }: Props) {
             <form className="flex flex-wrap items-end gap-2">
               <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
                 Academic year
-                <select name="academicYearId" defaultValue={year?.id ?? ""} required className="h-9 min-w-40 rounded-xl border border-border/70 bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
+                <select name="academicYearId" defaultValue={year?.id ?? ""} required className="h-9 min-w-40 rounded-xl border border-border/70 bg-card px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                   <option value="" disabled>Select academic year</option>
                   {years.map((option) => (
                     <option key={option.id} value={option.id}>{option.name}{option.active ? " (active)" : ""}</option>

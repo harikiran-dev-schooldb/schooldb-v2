@@ -173,7 +173,7 @@ export function PaymentHistoryFilters({
                 onPaymentModeChange(value === "ALL" ? "" : value)
               }
             >
-              <SelectTrigger className="h-10 rounded-xl border-border/70 bg-background pl-10 shadow-none">
+              <SelectTrigger className="h-10 rounded-xl border-border/70 bg-card pl-10 shadow-none">
                 <SelectValue placeholder="Payment Mode" />
               </SelectTrigger>
 
@@ -196,7 +196,7 @@ export function PaymentHistoryFilters({
                 onInstallmentNameChange(value === "ALL" ? "" : value)
               }
             >
-              <SelectTrigger className="h-10 rounded-xl border-border/70 bg-background shadow-none">
+              <SelectTrigger className="h-10 rounded-xl border-border/70 bg-card shadow-none">
                 <SelectValue placeholder="Installment / Term" />
               </SelectTrigger>
               <SelectContent>

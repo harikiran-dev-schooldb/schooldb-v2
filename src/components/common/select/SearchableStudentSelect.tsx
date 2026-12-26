@@ -409,7 +409,7 @@ function AcademicFilter({
         <SelectTrigger
           id={id}
           aria-label={`${label} filter`}
-          className="h-10 w-full bg-background"
+          className="h-10 w-full bg-card"
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
