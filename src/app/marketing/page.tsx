@@ -37,6 +37,7 @@ import {
   ScrollSpyHeader,
 } from "@/components/public-site/BrandShowcase";
 import { InteractiveScopeConfigurator } from "@/components/public-site/BrandUpgrades";
+import { FeeSavingsCalculator } from "@/components/public-site/FeeSavingsCalculator";
 import { DemoEnquiry } from "./MarketingActions";
 
 export const metadata: Metadata = {
@@ -518,6 +519,8 @@ export default function MarketingPage() {
           </div>
         </Reveal>
       </section>
+
+      <FeeSavingsCalculator />
 
       <section
         id="pricing"
