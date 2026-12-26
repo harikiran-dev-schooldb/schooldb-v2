@@ -178,8 +178,10 @@ export function CashfreeReconciliationPanel({ schoolSlug }: { schoolSlug: string
                   <Badge variant={tx.status === "SUCCESS" ? "secondary" : "outline"}>{tx.status}</Badge>
                   {tx.receiptNo ? (
                     <Badge variant="outline">Receipt {tx.receiptNo}</Badge>
-                  ) : (
+                  ) : tx.status === "SUCCESS" || tx.status === "PAID" ? (
                     <Badge variant="destructive">Unmatched</Badge>
+                  ) : (
+                    <Badge variant="outline">No Receipt</Badge>
                   )}
                 </div>
               </div>

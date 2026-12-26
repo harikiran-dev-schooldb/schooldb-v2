@@ -18,7 +18,14 @@ type CashfreeOrder = {
 
 type CashfreePayment = {
   cf_payment_id?: number | string;
+  order_id?: string;
   payment_status?: string;
+  payment_amount?: number;
+  order_amount?: number;
+  payment_group?: string;
+  bank_reference?: string;
+  payment_time?: string;
+  payment_completion_time?: string;
 };
 
 export function isCashfreeConfigured() {
