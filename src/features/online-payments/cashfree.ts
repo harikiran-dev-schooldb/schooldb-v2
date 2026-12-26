@@ -167,6 +167,35 @@ export type CashfreeReconItem = {
   settlement_utr?: string;
   service_charge?: number;
   service_tax?: number;
+  event_details?: {
+    event_id?: string;
+    event_type?: string;
+    event_status?: string;
+    event_amount?: number;
+    event_time?: string;
+  };
+  order_details?: {
+    order_id?: string;
+    order_amount?: number;
+  };
+  payment_details?: {
+    cf_payment_id?: string | number;
+    bank_reference?: string;
+    payment_amount?: number;
+    payment_group?: string;
+    payment_service_charge?: number;
+    payment_service_tax?: number;
+  };
+  settlement_details?: {
+    settlement_utr?: string;
+    service_charge?: number;
+    service_tax?: number;
+  };
+  customer_details?: {
+    customer_name?: string;
+    customer_phone?: string;
+    customer_email?: string;
+  };
 };
 
 export async function fetchCashfreeRecon(params: {

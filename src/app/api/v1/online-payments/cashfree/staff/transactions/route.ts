@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     });
 
     const orderIds = reconItems
-      .map((item) => item.order_id)
+      .map((item) => item.order_details?.order_id ?? item.order_id)
       .filter((id): id is string => Boolean(id));
 
     const localOrders = orderIds.length
@@ -67,20 +67,56 @@ export async function GET(request: Request) {
     const byOrderId = new Map(localOrders.map((o) => [o.providerOrderId, o]));
 
     const transactions = reconItems.map((item) => {
-      const local = item.order_id ? byOrderId.get(item.order_id) : undefined;
+      const orderId = item.order_details?.order_id ?? item.order_id ?? null;
+      const cfPaymentIdRaw =
+        item.payment_details?.cf_payment_id ?? item.cf_payment_id;
+      const local = orderId ? byOrderId.get(orderId) : undefined;
       return {
-        cfPaymentId: item.cf_payment_id ? String(item.cf_payment_id) : null,
-        orderId: item.order_id ?? null,
-        amount: Number(item.payment_amount ?? item.order_amount ?? 0),
-        status: item.payment_status ?? "UNKNOWN",
-        paymentGroup: item.payment_group ?? null,
-        utr: item.payment_utr ?? item.settlement_utr ?? null,
-        paymentTime: item.payment_time ?? null,
-        serviceCharge: Number(item.service_charge ?? 0),
-        serviceTax: Number(item.service_tax ?? 0),
+        cfPaymentId: cfPaymentIdRaw ? String(cfPaymentIdRaw) : null,
+        orderId,
+        amount: Number(
+          item.payment_details?.payment_amount ??
+            item.event_details?.event_amount ??
+            item.order_details?.order_amount ??
+            item.payment_amount ??
+            item.order_amount ??
+            0,
+        ),
+        status:
+          item.event_details?.event_status ??
+          item.payment_status ??
+          item.event_details?.event_type ??
+          "UNKNOWN",
+        paymentGroup:
+          item.payment_details?.payment_group ??
+          item.payment_group ??
+          item.event_details?.event_type ??
+          null,
+        utr:
+          item.payment_details?.bank_reference ??
+          item.settlement_details?.settlement_utr ??
+          item.payment_utr ??
+          item.settlement_utr ??
+          null,
+        paymentTime: item.event_details?.event_time ?? item.payment_time ?? null,
+        serviceCharge: Number(
+          item.payment_details?.payment_service_charge ??
+            item.settlement_details?.service_charge ??
+            item.service_charge ??
+            0,
+        ),
+        serviceTax: Number(
+          item.payment_details?.payment_service_tax ??
+            item.settlement_details?.service_tax ??
+            item.service_tax ??
+            0,
+        ),
         localOrderStatus: local?.status ?? null,
         receiptNo: local?.feePayment?.receiptNo ?? null,
-        studentName: local?.studentEnrollment.student.fullName ?? null,
+        studentName:
+          local?.studentEnrollment.student.fullName ??
+          item.customer_details?.customer_name ??
+          null,
         admissionNo: local?.studentEnrollment.student.admissionNo ?? null,
       };
     });
