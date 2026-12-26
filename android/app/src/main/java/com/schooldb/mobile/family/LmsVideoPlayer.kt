@@ -68,6 +68,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -813,7 +814,10 @@ private fun ExoPlayerVideoCard(
 
     val requiresAuth = remember(streamUrl) {
         val base = BuildConfig.API_BASE_URL.trimEnd('/')
-        streamUrl.startsWith(base, ignoreCase = true)
+        val pathMatches = runCatching {
+            Uri.parse(streamUrl).path?.startsWith("/api/v1/lms/media/videos") == true
+        }.getOrDefault(false)
+        streamUrl.startsWith(base, ignoreCase = true) || pathMatches
     }
     var authHeaders by remember(streamUrl, retryTick) {
         mutableStateOf<Map<String, String>?>(if (requiresAuth) null else emptyMap())
@@ -848,7 +852,11 @@ private fun ExoPlayerVideoCard(
                     addListener(
                         object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
-                                playbackError = error.localizedMessage ?: "Unable to play this video."
+                                val httpError = error.cause as? HttpDataSource.InvalidResponseCodeException
+                                playbackError = when {
+                                    httpError != null -> "Video error (HTTP ${httpError.responseCode})"
+                                    else -> "${error.localizedMessage ?: "Unable to play this video."} (${error.errorCodeName})"
+                                }
                             }
                         },
                     )

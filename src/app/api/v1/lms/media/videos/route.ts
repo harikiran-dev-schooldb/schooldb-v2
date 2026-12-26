@@ -11,7 +11,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { requireRole, requireTenant } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import {
-  getLmsLessonVideoBlobStream,
+  getLmsLessonVideoBlob,
   getLmsLessonVideoLocalPath,
   isBlobStorageKey,
   lmsVideoContentType,
@@ -139,18 +139,86 @@ export async function GET(req: Request) {
   const contentType = lmsVideoContentType(storageKey);
 
   if (isBlobStorageKey(storageKey)) {
+    let blobResult;
     try {
-      const stream = await getLmsLessonVideoBlobStream(storageKey);
-      return new Response(stream as BodyInit, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "private, max-age=3600",
-        },
-      });
+      blobResult = await getLmsLessonVideoBlob(storageKey);
     } catch {
       return new Response("Video not found.", { status: 404 });
     }
+
+    const totalSize = blobResult.blob.size;
+    const rangeHeader = req.headers.get("range");
+    if (rangeHeader && totalSize > 0) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+      if (!match) {
+        return new Response("Invalid Range header.", { status: 416 });
+      }
+      const start = match[1] ? Number.parseInt(match[1], 10) : 0;
+      const end = match[2]
+        ? Math.min(Number.parseInt(match[2], 10), totalSize - 1)
+        : totalSize - 1;
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= totalSize) {
+        return new Response("Range Not Satisfiable", {
+          status: 416,
+          headers: { "Content-Range": `bytes */${totalSize}` },
+        });
+      }
+
+      const reader = blobResult.stream.getReader();
+      let position = 0;
+      const rangedStream = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+              controller.close();
+              return;
+            }
+            const chunkStart = position;
+            const chunkEnd = position + value.byteLength - 1;
+            position += value.byteLength;
+            if (chunkEnd < start) continue;
+            if (chunkStart > end) {
+              await reader.cancel();
+              controller.close();
+              return;
+            }
+            const sliceStart = Math.max(0, start - chunkStart);
+            const sliceEnd = Math.min(value.byteLength, end - chunkStart + 1);
+            controller.enqueue(value.subarray(sliceStart, sliceEnd));
+            if (chunkEnd >= end) {
+              await reader.cancel();
+              controller.close();
+            }
+            return;
+          }
+        },
+        cancel() {
+          void reader.cancel();
+        },
+      });
+
+      return new Response(rangedStream, {
+        status: 206,
+        headers: {
+          "Content-Type": contentType,
+          "Content-Length": String(end - start + 1),
+          "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+          "Accept-Ranges": "bytes",
+          "Cache-Control": "private, max-age=3600",
+        },
+      });
+    }
+
+    return new Response(blobResult.stream as BodyInit, {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        ...(totalSize > 0 ? { "Content-Length": String(totalSize) } : {}),
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "private, max-age=3600",
+      },
+    });
   }
 
   let filePath: string;

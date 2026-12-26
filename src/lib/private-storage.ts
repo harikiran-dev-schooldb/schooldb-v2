@@ -443,10 +443,15 @@ export function getLmsLessonVideoLocalPath(storageKey: string) {
   return storagePath(storageKey, "lms-lesson-videos");
 }
 
-export async function getLmsLessonVideoBlobStream(storageKey: string) {
+export async function getLmsLessonVideoBlob(storageKey: string) {
   const result = await get(storageKey, { access: "private" });
   if (!result || result.statusCode !== 200 || !result.stream) {
     throw new Error("Stored lesson video was not found.");
   }
+  return result;
+}
+
+export async function getLmsLessonVideoBlobStream(storageKey: string) {
+  const result = await getLmsLessonVideoBlob(storageKey);
   return result.stream;
 }
