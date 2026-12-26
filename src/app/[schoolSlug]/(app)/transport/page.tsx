@@ -1,4 +1,5 @@
 import { PageContainer, PageHeader } from "@/components/common/layout";
+import { TransportCheckInPanel } from "@/features/transport/TransportCheckInPanel";
 import { TransportManager, type TransportDashboardData } from "@/features/transport/TransportManager";
 import { getTransportPageData } from "@/features/transport/service";
 import { requireRole } from "@/lib/auth";
@@ -31,6 +32,10 @@ export default async function TransportPage({ params }: { params: Promise<{ scho
         key={`${data.vehicles.length}-${data.routes.length}-${data.assignments.length}`}
         data={data}
         academicYearId={academicYearId}
+        canManage={hasModuleAccess(membership, "TRANSPORT", "MANAGE")}
+      />
+      <TransportCheckInPanel
+        routes={data.routes}
         canManage={hasModuleAccess(membership, "TRANSPORT", "MANAGE")}
       />
     </PageContainer>

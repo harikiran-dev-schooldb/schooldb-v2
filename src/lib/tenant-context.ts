@@ -41,6 +41,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/api\/cron\/compliance$/,
   /^\/api\/cron\/reports$/,
   /^\/api\/cron\/push-delivery$/,
+  /^\/api\/cron\/fee-reminders$/,
   /^\/api\/cron\/admissions-appointments$/,
   /^\/api\/v1\/public\/whatsapp\/webhook$/,
   /^\/api\/v1\/public\/payments\/cashfree\/webhook$/,

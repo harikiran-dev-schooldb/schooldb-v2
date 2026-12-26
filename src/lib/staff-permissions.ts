@@ -191,6 +191,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/timetables", read: ["TIMETABLE", "ATTENDANCE"], write: ["TIMETABLE"] },
   { prefix: "/api/v1/homework", read: ["LEARNING"], write: ["LEARNING"] },
   { prefix: "/api/v1/lms", read: ["LEARNING"], write: ["LEARNING"] },
+  { prefix: "/api/v1/ptm", read: ["ACADEMICS", "COMMUNICATION"], write: ["ACADEMICS", "COMMUNICATION"] },
   { prefix: "/api/v1/exam-", read: ["LEARNING"], write: ["LEARNING"] },
   { prefix: "/api/v1/exams", read: ["LEARNING"], write: ["LEARNING"] },
   { prefix: "/api/v1/student-follow-ups", read: ["LEARNING"], write: ["LEARNING"] },

@@ -142,6 +142,31 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
   const [aiMarks, setAiMarks] = useState("1");
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiSaving, setAiSaving] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsData, setAnalyticsData] = useState<{
+    totalLessons: number;
+    totalAssignments: number;
+    totalQuizzes: number;
+    atRiskCount: number;
+    students: Array<{
+      studentId: string;
+      admissionNo: string;
+      fullName: string;
+      rollNo: number | null;
+      completedLessons: number;
+      lessonPercent: number;
+      submittedAssignments: number;
+      quizAttempts: number;
+      quizzesPassed: number;
+      averageQuizPercent: number | null;
+      atRisk: boolean;
+    }>;
+  } | null>(null);
+  const [syncQuizId, setSyncQuizId] = useState<string | null>(null);
+  const [syncSchedules, setSyncSchedules] = useState<Array<{ id: string; label: string }>>([]);
+  const [selectedScheduleId, setSelectedScheduleId] = useState("");
+  const [syncingGradebook, setSyncingGradebook] = useState(false);
   const [aiPreviewQuestions, setAiPreviewQuestions] = useState<
     Array<{
       prompt: string;
@@ -815,6 +840,28 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
               <FileQuestion className="mr-1.5 size-4" />
               Create exam
             </Button>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                setAnalyticsOpen(true);
+                setAnalyticsLoading(true);
+                try {
+                  const res = await fetch(`/api/v1/lms/courses/${courseId}/analytics`, {
+                    cache: "no-store",
+                  });
+                  const json = await res.json();
+                  if (!res.ok) throw new Error(json.message || "Could not load analytics.");
+                  setAnalyticsData(json.data);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Could not load analytics.");
+                } finally {
+                  setAnalyticsLoading(false);
+                }
+              }}
+            >
+              <Users className="mr-1.5 size-4" />
+              Cohort Analytics
+            </Button>
             <Button variant="outline" onClick={() => setAssignmentDialogOpen(true)}>
               <ClipboardCheck className="mr-1.5 size-4" />
               Add assignment
@@ -1128,6 +1175,29 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                     >
                       <Award className="mr-1.5 size-3.5" />
                       Results ({quiz.attemptCount})
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        setSyncQuizId(quiz.id);
+                        setSelectedScheduleId("");
+                        try {
+                          const res = await fetch(`/api/v1/lms/quizzes/${quiz.id}/sync-gradebook`, {
+                            cache: "no-store",
+                          });
+                          const json = await res.json();
+                          if (!res.ok) throw new Error(json.message || "Could not load exam schedules.");
+                          setSyncSchedules(json.data ?? []);
+                          if (json.data?.[0]?.id) setSelectedScheduleId(json.data[0].id);
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error ? err.message : "Could not load exam schedules.",
+                          );
+                        }
+                      }}
+                    >
+                      Sync Gradebook
                     </Button>
                     <Button
                       size="icon"
@@ -2371,6 +2441,125 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
               {aiSaving
                 ? "Adding..."
                 : `Add ${aiPreviewQuestions.length} Question${aiPreviewQuestions.length === 1 ? "" : "s"} to Exam`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Course Cohort Analytics Dialog */}
+      <Dialog open={analyticsOpen} onOpenChange={setAnalyticsOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Course Cohort Analytics</DialogTitle>
+            <DialogDescription>
+              Track lesson completion, assignment submissions, exam averages, and at-risk students.
+            </DialogDescription>
+          </DialogHeader>
+          {analyticsLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading analytics...</p>
+          ) : !analyticsData || analyticsData.students.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No enrolled students found for this course.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge variant="outline">Students: {analyticsData.students.length}</Badge>
+                <Badge variant="outline">Lessons: {analyticsData.totalLessons}</Badge>
+                <Badge variant="outline">Assignments: {analyticsData.totalAssignments}</Badge>
+                <Badge variant={analyticsData.atRiskCount > 0 ? "destructive" : "secondary"}>
+                  At Risk: {analyticsData.atRiskCount}
+                </Badge>
+              </div>
+              <div className="divide-y rounded-xl border border-border/70">
+                {analyticsData.students.map((st) => (
+                  <div
+                    key={st.studentId}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-foreground">{st.fullName}</p>
+                      <p className="text-muted-foreground">{st.admissionNo}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">Lessons {st.lessonPercent}%</Badge>
+                      <Badge variant="outline">
+                        Assignments {st.submittedAssignments}/{analyticsData.totalAssignments}
+                      </Badge>
+                      <Badge variant="outline">
+                        Avg Quiz {st.averageQuizPercent !== null ? `${st.averageQuizPercent}%` : "—"}
+                      </Badge>
+                      {st.atRisk && <Badge variant="destructive">At Risk</Badge>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Sync Quiz to Gradebook Dialog */}
+      <Dialog
+        open={Boolean(syncQuizId)}
+        onOpenChange={(open) => {
+          if (!open && !syncingGradebook) setSyncQuizId(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sync Exam Marks to Gradebook</DialogTitle>
+            <DialogDescription>
+              Scale each student&apos;s best LMS exam percentage into an official school exam schedule.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label htmlFor="sync-exam-schedule">Exam schedule</Label>
+            <select
+              id="sync-exam-schedule"
+              value={selectedScheduleId}
+              onChange={(e) => setSelectedScheduleId(e.target.value)}
+              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
+            >
+              <option value="">Select exam schedule</option>
+              {syncSchedules.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={syncingGradebook}
+              onClick={() => setSyncQuizId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={!selectedScheduleId || syncingGradebook}
+              onClick={async () => {
+                if (!syncQuizId || !selectedScheduleId) return;
+                setSyncingGradebook(true);
+                try {
+                  const res = await fetch(`/api/v1/lms/quizzes/${syncQuizId}/sync-gradebook`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ examScheduleId: selectedScheduleId }),
+                  });
+                  const json = await res.json();
+                  if (!res.ok) throw new Error(json.message || "Sync failed.");
+                  toast.success(json.message || "Marks synced to gradebook.");
+                  setSyncQuizId(null);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Sync failed.");
+                } finally {
+                  setSyncingGradebook(false);
+                }
+              }}
+            >
+              {syncingGradebook ? "Syncing..." : "Sync Marks"}
             </Button>
           </DialogFooter>
         </DialogContent>

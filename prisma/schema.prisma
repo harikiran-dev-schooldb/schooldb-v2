@@ -160,8 +160,11 @@ model School {
   classTeacherAssignments       ClassTeacherAssignment[]
   timetables                    Timetable[]
   transportRoutes               TransportRoute[]
+  transportCheckIns             TransportCheckIn[]
   transportStops                TransportStop[]
   transportVehicles             TransportVehicle[]
+  ptmSlots                      PtmSlot[]
+  ptmBookings                   PtmBooking[]
   whatsappCampaigns             WhatsappCampaign[]
   whatsappRecipients            WhatsappRecipient[]
   houses                        House[]
@@ -733,6 +736,7 @@ model Student {
   activities                    StudentActivity[]
   documents                     StudentDocument[]
   enrollments                   StudentEnrollment[]
+  ptmBookings                   PtmBooking[]
   whatsappRecipients            WhatsappRecipient[]
   houseAssignments              StudentHouse[]
   supportTickets                SupportTicket[]
@@ -1821,6 +1825,7 @@ model TransportRoute {
   school      School                       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   vehicle     TransportVehicle?            @relation(fields: [vehicleId], references: [id])
   stops       TransportStop[]
+  checkIns    TransportCheckIn[]
 
   @@unique([schoolId, code])
   @@index([schoolId, active])
@@ -2049,6 +2054,7 @@ model Teacher {
   attendanceSessions      AttendanceSession[]
   homeworks               Homework[]
   lmsCourses              LmsCourse[]
+  ptmSlots                PtmSlot[]
   libraryLoans            LibraryLoan[]
   school                  School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   allocations             TeacherAllocation[]
@@ -4482,4 +4488,58 @@ model LmsQuizAttempt {
 
   @@index([schoolId, quizId, submittedAt(sort: Desc)])
   @@index([schoolId, studentId, quizId])
+}
+
+model PtmSlot {
+  id          String       @id @default(cuid())
+  schoolId    String
+  teacherId   String
+  date        DateTime     @db.Date
+  startTime   String       @db.VarChar(8)
+  endTime     String       @db.VarChar(8)
+  location    String?      @db.VarChar(120)
+  meetingLink String?      @db.VarChar(500)
+  capacity    Int          @default(1)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacher     Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  bookings    PtmBooking[]
+
+  @@index([schoolId, date, active])
+  @@index([schoolId, teacherId, date])
+}
+
+model PtmBooking {
+  id           String   @id @default(cuid())
+  schoolId     String
+  slotId       String
+  studentId    String
+  parentUserId String
+  notes        String?  @db.VarChar(500)
+  status       String   @default("BOOKED") @db.VarChar(24)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  slot         PtmSlot  @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, studentId])
+  @@index([schoolId, studentId, status])
+}
+
+model TransportCheckIn {
+  id               String         @id @default(cuid())
+  schoolId         String
+  routeId          String
+  stopName         String         @db.VarChar(160)
+  status           String         @default("ARRIVING") @db.VarChar(24)
+  note             String?        @db.VarChar(300)
+  recordedByUserId String
+  createdAt        DateTime       @default(now())
+  school           School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  route            TransportRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, routeId, createdAt(sort: Desc)])
 }
