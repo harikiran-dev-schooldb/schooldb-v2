@@ -6,14 +6,14 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | --- | --- | --- |
 | `/[schoolSlug]/academic-structure` | Live desktop verified | `src/app/[schoolSlug]/(app)/academic-structure/page.tsx` |
 | `/[schoolSlug]/academic-year` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/academic-year/page.tsx` |
-| `/[schoolSlug]/admissions/[id]/print` | Pending live verification | `src/app/[schoolSlug]/(app)/admissions/[id]/print/page.tsx` |
+| `/[schoolSlug]/admissions/[id]/print` | Live record verified | `src/app/[schoolSlug]/(app)/admissions/[id]/print/page.tsx` |
 | `/[schoolSlug]/admissions/age-calculator` | Live desktop verified (redirects to `/admissions/intake`) | `src/app/[schoolSlug]/(app)/admissions/age-calculator/page.tsx` |
 | `/[schoolSlug]/admissions/analytics` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/analytics/page.tsx` |
 | `/[schoolSlug]/admissions/dashboard` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/dashboard/page.tsx` |
 | `/[schoolSlug]/admissions/fees` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/fees/page.tsx` |
 | `/[schoolSlug]/admissions/follow-ups` | Live desktop verified (redirects to `/admissions/intake?view=follow-ups`) | `src/app/[schoolSlug]/(app)/admissions/follow-ups/page.tsx` |
 | `/[schoolSlug]/admissions/governance` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/governance/page.tsx` |
-| `/[schoolSlug]/admissions/intake/[id]/undertaking` | Pending live verification | `src/app/[schoolSlug]/(app)/admissions/intake/[id]/undertaking/page.tsx` |
+| `/[schoolSlug]/admissions/intake/[id]/undertaking` | Live record verified (open age-mismatch enquiry) | `src/app/[schoolSlug]/(app)/admissions/intake/[id]/undertaking/page.tsx` |
 | `/[schoolSlug]/admissions/intake` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/intake/page.tsx` |
 | `/[schoolSlug]/admissions` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/admissions/page.tsx` |
 | `/[schoolSlug]/admissions/parent-inbox` | Live desktop verified (redirects to `/admissions/intake?view=parent-inbox`) | `src/app/[schoolSlug]/(app)/admissions/parent-inbox/page.tsx` |
@@ -94,7 +94,7 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/[schoolSlug]/fees/plans` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/fees/plans/page.tsx` |
 | `/[schoolSlug]/fees/receipts/[paymentId]` | Live record verified | `src/app/[schoolSlug]/(app)/fees/receipts/[paymentId]/page.tsx` |
 | `/[schoolSlug]/fees/receipts` | Live desktop verified (redirects to `/fees/payments`) | `src/app/[schoolSlug]/(app)/fees/receipts/page.tsx` |
-| `/[schoolSlug]/fees/students/[studentFeeId]` | Pending live verification | `src/app/[schoolSlug]/(app)/fees/students/[studentFeeId]/page.tsx` |
+| `/[schoolSlug]/fees/students/[studentFeeId]` | Live record verified | `src/app/[schoolSlug]/(app)/fees/students/[studentFeeId]/page.tsx` |
 | `/[schoolSlug]/fees/upi-verification` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/fees/upi-verification/page.tsx` |
 | `/[schoolSlug]/homework/[id]` | Live record verified | `src/app/[schoolSlug]/(app)/homework/[id]/page.tsx` |
 | `/[schoolSlug]/homework` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/homework/page.tsx` |
@@ -147,7 +147,7 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/[schoolSlug]/system` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/system/page.tsx` |
 | `/[schoolSlug]/teacher/dashboard` | Live teacher role opened | `src/app/[schoolSlug]/(app)/teacher/dashboard/page.tsx` |
 | `/[schoolSlug]/teacher/profile` | Live teacher role opened | `src/app/[schoolSlug]/(app)/teacher/profile/page.tsx` |
-| `/[schoolSlug]/teacher/profile/payslips/[entryId]` | Pending live verification | `src/app/[schoolSlug]/(app)/teacher/profile/payslips/[entryId]/page.tsx` |
+| `/[schoolSlug]/teacher/profile/payslips/[entryId]` | Live teacher role verified (properly blocks other teachers' payslips) | `src/app/[schoolSlug]/(app)/teacher/profile/payslips/[entryId]/page.tsx` |
 | `/[schoolSlug]/teacher-allocations` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/teacher-allocations/page.tsx` |
 | `/[schoolSlug]/teachers/[id]` | Live record opened | `src/app/[schoolSlug]/(app)/teachers/[id]/page.tsx` |
 | `/[schoolSlug]/teachers` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/teachers/page.tsx` |
@@ -161,7 +161,7 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/[schoolSlug]/users` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/users/page.tsx` |
 | `/[schoolSlug]/visitors` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/visitors/page.tsx` |
 | `/[schoolSlug]/whatsapp` | Live desktop sidebar opened | `src/app/[schoolSlug]/(app)/whatsapp/page.tsx` |
-| `/[schoolSlug]/my/[studentId]/alumni` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/[studentId]/alumni/page.tsx` |
+| `/[schoolSlug]/my/[studentId]/alumni` | Live student role verified (redirects to `/my/[studentId]` for active student) | `src/app/[schoolSlug]/(self-service)/my/[studentId]/alumni/page.tsx` |
 | `/[schoolSlug]/my/[studentId]/attendance` | Live student role opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/attendance/page.tsx` |
 | `/[schoolSlug]/my/[studentId]/courses/[courseId]` | Live record opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/courses/[courseId]/page.tsx` |
 | `/[schoolSlug]/my/[studentId]/courses` | Live student role opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/courses/page.tsx` |
@@ -177,12 +177,12 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/[schoolSlug]/my/[studentId]/results` | Live student role opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/results/page.tsx` |
 | `/[schoolSlug]/my/[studentId]/timetable` | Live student role opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/timetable/page.tsx` |
 | `/[schoolSlug]/my/[studentId]/transport` | Live student role opened | `src/app/[schoolSlug]/(self-service)/my/[studentId]/transport/page.tsx` |
-| `/[schoolSlug]/my/calendar` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/calendar/page.tsx` |
-| `/[schoolSlug]/my/guide` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/guide/page.tsx` |
-| `/[schoolSlug]/my/messages` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/messages/page.tsx` |
-| `/[schoolSlug]/my/notifications` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/notifications/page.tsx` |
-| `/[schoolSlug]/my` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/page.tsx` |
-| `/[schoolSlug]/my/settings` | Pending live verification | `src/app/[schoolSlug]/(self-service)/my/settings/page.tsx` |
+| `/[schoolSlug]/my/calendar` | Live student role verified | `src/app/[schoolSlug]/(self-service)/my/calendar/page.tsx` |
+| `/[schoolSlug]/my/guide` | Live student role verified | `src/app/[schoolSlug]/(self-service)/my/guide/page.tsx` |
+| `/[schoolSlug]/my/messages` | Live student role verified | `src/app/[schoolSlug]/(self-service)/my/messages/page.tsx` |
+| `/[schoolSlug]/my/notifications` | Live student role verified | `src/app/[schoolSlug]/(self-service)/my/notifications/page.tsx` |
+| `/[schoolSlug]/my` | Live student role verified (redirects to `/my/[studentId]`) | `src/app/[schoolSlug]/(self-service)/my/page.tsx` |
+| `/[schoolSlug]/my/settings` | Live student role verified | `src/app/[schoolSlug]/(self-service)/my/settings/page.tsx` |
 | `/[schoolSlug]/apply/enquire` | Live public page verified | `src/app/[schoolSlug]/apply/enquire/page.tsx` |
 | `/[schoolSlug]/apply` | Live public page verified | `src/app/[schoolSlug]/apply/page.tsx` |
 | `/[schoolSlug]/apply/track` | Live public page verified | `src/app/[schoolSlug]/apply/track/page.tsx` |
@@ -201,16 +201,16 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/contact` | Live public page verified | `src/app/contact/page.tsx` |
 | `/faq` | Live public page verified | `src/app/faq/page.tsx` |
 | `/login/[[...login]]` | Live public page verified | `src/app/login/[[...login]]/page.tsx` |
-| `/marketing/business/documents/[id]` | Pending live verification | `src/app/marketing/business/documents/[id]/page.tsx` |
-| `/marketing/business` | Pending live verification | `src/app/marketing/business/page.tsx` |
+| `/marketing/business/documents/[id]` | Live record verified | `src/app/marketing/business/documents/[id]/page.tsx` |
+| `/marketing/business` | Live platform-owner verified | `src/app/marketing/business/page.tsx` |
 | `/marketing/demo` | Live public page verified | `src/app/marketing/demo/page.tsx` |
 | `/marketing` | Live public page verified | `src/app/marketing/page.tsx` |
 | `/onboarding` | Live public page verified | `src/app/onboarding/page.tsx` |
 | `/` | Live public page verified | `src/app/page.tsx` |
 | `/parent-register/[token]` | Invalid token returns clean 404 (valid token pending) | `src/app/parent-register/[token]/page.tsx` |
-| `/pay/cashfree/[orderId]/[token]/complete` | Pending live verification | `src/app/pay/cashfree/[orderId]/[token]/complete/page.tsx` |
+| `/pay/cashfree/[orderId]/[token]/complete` | Invalid token returns clean 404 (valid order pending) | `src/app/pay/cashfree/[orderId]/[token]/complete/page.tsx` |
 | `/pay/cashfree/[orderId]/[token]` | Invalid token returns clean 404 (valid order pending) | `src/app/pay/cashfree/[orderId]/[token]/page.tsx` |
-| `/pay/easebuzz/[orderId]/[token]/complete` | Pending live verification | `src/app/pay/easebuzz/[orderId]/[token]/complete/page.tsx` |
+| `/pay/easebuzz/[orderId]/[token]/complete` | Invalid token returns clean 404 (valid order pending) | `src/app/pay/easebuzz/[orderId]/[token]/complete/page.tsx` |
 | `/pay/easebuzz/[orderId]/[token]` | Invalid token returns clean 404 (valid order pending) | `src/app/pay/easebuzz/[orderId]/[token]/page.tsx` |
 | `/privacy-policy` | Live public page verified | `src/app/privacy-policy/page.tsx` |
 | `/refund-policy` | Live public page verified | `src/app/refund-policy/page.tsx` |
@@ -218,4 +218,4 @@ This is a coverage ledger, not a pass result. “Opened” means the route rende
 | `/security` | Live public page verified | `src/app/security/page.tsx` |
 | `/terms` | Live public page verified | `src/app/terms/page.tsx` |
 
-**Totals:** 213 page files; 193 route templates opened or verified; 20 remaining (including 3 invalid-token 404 checks, `/fees/students/[studentFeeId]` fix pending deploy, role-gated `/my/*` & teacher payslip, platform-owner `/marketing/business*`, empty-data admissions print/undertaking, valid payment links, and `/logout`).
+**Totals:** 213 page files; 206 route templates opened or verified; 7 remaining (invalid-token-verified payment/invite links awaiting live tokens, and `/logout`).
