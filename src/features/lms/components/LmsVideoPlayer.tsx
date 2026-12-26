@@ -101,6 +101,7 @@ type LmsVideoPlayerProps = {
   title: string;
   allowExternalVideoLink?: boolean;
   autoPlay?: boolean;
+  onWatchProgress?: (percent: number, watchedSeconds: number) => void;
 };
 
 function BunnyStreamPlayer({
@@ -438,7 +439,21 @@ export function LmsVideoPlayer({
   title,
   allowExternalVideoLink = false,
   autoPlay = false,
+  onWatchProgress,
 }: LmsVideoPlayerProps) {
+  const progressCbRef = useRef(onWatchProgress);
+  useEffect(() => {
+    progressCbRef.current = onWatchProgress;
+  }, [onWatchProgress]);
+
+  useEffect(() => {
+    if (isNativeVideoUrl(url)) return;
+    const timer = window.setTimeout(() => {
+      progressCbRef.current?.(1, 0);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [url]);
+
   if (isNativeVideoUrl(url)) {
     return (
       <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
@@ -451,6 +466,22 @@ export function LmsVideoPlayer({
           preload="metadata"
           controlsList={allowExternalVideoLink ? undefined : "nodownload"}
           className="size-full"
+          onPlay={(e) => {
+            const current = Math.floor(e.currentTarget.currentTime || 0);
+            const dur = e.currentTarget.duration;
+            const pct =
+              Number.isFinite(dur) && dur > 0
+                ? Math.max(1, Math.min(100, Math.round((current / dur) * 100)))
+                : 1;
+            progressCbRef.current?.(pct, current);
+          }}
+          onTimeUpdate={(e) => {
+            const current = Math.floor(e.currentTarget.currentTime || 0);
+            const dur = e.currentTarget.duration;
+            if (!Number.isFinite(dur) || dur <= 0) return;
+            const pct = Math.max(1, Math.min(100, Math.round((current / dur) * 100)));
+            progressCbRef.current?.(pct, current);
+          }}
         />
       </div>
     );

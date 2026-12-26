@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "LmsLessonProgress" ADD COLUMN "watchPercent" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "watchedSeconds" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "startedAt" TIMESTAMP(3),
+ADD COLUMN "lastWatchedAt" TIMESTAMP(3);

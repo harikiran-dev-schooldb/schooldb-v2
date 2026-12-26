@@ -395,8 +395,33 @@ export const lmsRepository = {
     schoolId: string;
     lessonId: string;
     studentId: string;
-    completed: boolean;
+    completed?: boolean;
+    watchPercent?: number;
+    watchedSeconds?: number;
   }) {
+    const now = new Date();
+    const existing = await prisma.lmsLessonProgress.findUnique({
+      where: {
+        lessonId_studentId: {
+          lessonId: params.lessonId,
+          studentId: params.studentId,
+        },
+      },
+    });
+
+    const nextWatchPercent = Math.max(
+      existing?.watchPercent ?? 0,
+      params.watchPercent ?? (params.completed ? 100 : 0),
+    );
+    const nextWatchedSeconds = Math.max(
+      existing?.watchedSeconds ?? 0,
+      params.watchedSeconds ?? 0,
+    );
+    const nextCompleted =
+      params.completed !== undefined
+        ? params.completed
+        : (existing?.completed ?? false) || nextWatchPercent >= 90;
+
     return prisma.lmsLessonProgress.upsert({
       where: {
         lessonId_studentId: {
@@ -408,12 +433,26 @@ export const lmsRepository = {
         schoolId: params.schoolId,
         lessonId: params.lessonId,
         studentId: params.studentId,
-        completed: params.completed,
-        completedAt: params.completed ? new Date() : null,
+        completed: nextCompleted,
+        watchPercent: nextWatchPercent,
+        watchedSeconds: nextWatchedSeconds,
+        startedAt: now,
+        lastWatchedAt:
+          params.watchPercent !== undefined || params.watchedSeconds !== undefined
+            ? now
+            : null,
+        completedAt: nextCompleted ? now : null,
       },
       update: {
-        completed: params.completed,
-        completedAt: params.completed ? new Date() : null,
+        completed: nextCompleted,
+        watchPercent: nextWatchPercent,
+        watchedSeconds: nextWatchedSeconds,
+        startedAt: existing?.startedAt ?? now,
+        lastWatchedAt:
+          params.watchPercent !== undefined || params.watchedSeconds !== undefined
+            ? now
+            : existing?.lastWatchedAt ?? null,
+        completedAt: nextCompleted ? (existing?.completedAt ?? now) : null,
       },
     });
   },

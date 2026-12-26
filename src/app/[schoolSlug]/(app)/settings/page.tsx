@@ -2,6 +2,7 @@ import { StaffEmailVerification } from "@/features/settings/StaffEmailVerificati
 import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { DirectUpiSettingsCard } from "@/features/online-payments/components/DirectUpiSettingsCard";
+import { VirtualAccountSettingsCard } from "@/features/online-payments/components/VirtualAccountSettingsCard";
 import { AccountSettingsPage } from "@/features/settings/AccountSettingsPage";
 import { PendingProfileImageApprovals } from "@/features/settings/PendingProfileImageApprovals";
 import {
@@ -81,13 +82,22 @@ export default async function SettingsPage({
       ) : null}
       {STAFF_EMAIL_ROLES.some(role=>role===membership.role)&&<StaffEmailVerification schoolSlug={schoolSlug} email={staffEmailDisplay(membership).email} status={staffEmailDisplay(membership).emailStatus}/>}
       {canManagePayments ? (
-        <DirectUpiSettingsCard
-          schoolSlug={schoolSlug}
-          schoolName={membership.school.name}
-          initialEnabled={membership.school.directUpiEnabled}
-          initialUpiId={membership.school.directUpiId ?? ""}
-          initialPayeeName={membership.school.directUpiPayeeName ?? membership.school.name}
-        />
+        <>
+          <DirectUpiSettingsCard
+            schoolSlug={schoolSlug}
+            schoolName={membership.school.name}
+            initialEnabled={membership.school.directUpiEnabled}
+            initialUpiId={membership.school.directUpiId ?? ""}
+            initialPayeeName={membership.school.directUpiPayeeName ?? membership.school.name}
+          />
+          <VirtualAccountSettingsCard
+            initialEnabled={membership.school.virtualAccountEnabled}
+            initialPrefix={membership.school.virtualAccountPrefix ?? ""}
+            initialIfsc={membership.school.virtualAccountIfsc ?? ""}
+            initialBankName={membership.school.virtualAccountBankName ?? ""}
+            initialUpiSuffix={membership.school.virtualUpiSuffix ?? ""}
+          />
+        </>
       ) : null}
       {canApproveImages ? (
         <PendingProfileImageApprovals

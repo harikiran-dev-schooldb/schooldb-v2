@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { isValidUpiId } from "@/features/online-payments/direct-upi";
 import { OnlineFeeCheckout } from "@/features/online-payments/components/OnlineFeeCheckout";
+import { StudentVirtualAccountCard } from "@/features/online-payments/components/StudentVirtualAccountCard";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
 import { getStudentFeesPageData } from "@/features/self-service/service";
 import { WorkspaceFilters } from "@/components/self-service/WorkspaceFilters";
@@ -135,6 +136,8 @@ export default async function StudentFeesPage({
           </CardContent>
         </Card>
       ) : null}
+
+      <StudentVirtualAccountCard studentId={studentId} schoolSlug={schoolSlug} />
 
       {ledgers.length ? (
         ledgers.map((ledger) => (

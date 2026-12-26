@@ -149,6 +149,14 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
     totalAssignments: number;
     totalQuizzes: number;
     atRiskCount: number;
+    lessonEngagement?: Array<{
+      lessonId: string;
+      title: string;
+      type: string;
+      startedCount: number;
+      completedCount: number;
+      avgWatchPercent: number;
+    }>;
     students: Array<{
       studentId: string;
       admissionNo: string;
@@ -2471,6 +2479,28 @@ export function LmsCourseBuilder({ courseId }: { courseId: string }) {
                   At Risk: {analyticsData.atRiskCount}
                 </Badge>
               </div>
+              {analyticsData.lessonEngagement && analyticsData.lessonEngagement.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Lesson Watch &amp; Completion
+                  </p>
+                  <div className="divide-y rounded-xl border border-border/70">
+                    {analyticsData.lessonEngagement.map((le) => (
+                      <div
+                        key={le.lessonId}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
+                      >
+                        <span className="font-medium text-foreground">{le.title}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="outline">Started: {le.startedCount}</Badge>
+                          <Badge variant="outline">Completed: {le.completedCount}</Badge>
+                          <Badge variant="secondary">Avg Watch: {le.avgWatchPercent}%</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="divide-y rounded-xl border border-border/70">
                 {analyticsData.students.map((st) => (
                   <div

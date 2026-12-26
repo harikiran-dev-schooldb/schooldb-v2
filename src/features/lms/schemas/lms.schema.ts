@@ -66,7 +66,9 @@ export const updateLmsLessonSchema = createLmsLessonSchema.partial();
 
 export const toggleLessonProgressSchema = z.object({
   lessonId: z.string().trim().min(1, "Lesson ID is required."),
-  completed: z.boolean(),
+  completed: z.boolean().optional(),
+  watchPercent: z.coerce.number().int().min(0).max(100).optional(),
+  watchedSeconds: z.coerce.number().int().min(0).max(86400).optional(),
 });
 
 export const lmsSubmissionStatusSchema = z.enum(["SUBMITTED", "GRADED", "RETURNED"]);

@@ -84,6 +84,11 @@ model School {
   directUpiEnabled              Boolean                            @default(false)
   directUpiId                   String?                            @db.VarChar(120)
   directUpiPayeeName            String?                            @db.VarChar(160)
+  virtualAccountEnabled         Boolean                            @default(false)
+  virtualAccountPrefix          String?                            @db.VarChar(16)
+  virtualAccountIfsc            String?                            @db.VarChar(20)
+  virtualAccountBankName        String?                            @db.VarChar(80)
+  virtualUpiSuffix              String?                            @db.VarChar(60)
   moduleAccessRestricted        Boolean                            @default(false)
   defaultLandingRoute           String?
   routeAccessRestricted         Boolean                            @default(false)
@@ -165,6 +170,8 @@ model School {
   transportVehicles             TransportVehicle[]
   ptmSlots                      PtmSlot[]
   ptmBookings                   PtmBooking[]
+  studentVirtualAccounts        StudentVirtualAccount[]
+  virtualAccountTransactions    VirtualAccountTransaction[]
   whatsappCampaigns             WhatsappCampaign[]
   whatsappRecipients            WhatsappRecipient[]
   houses                        House[]
@@ -737,6 +744,7 @@ model Student {
   documents                     StudentDocument[]
   enrollments                   StudentEnrollment[]
   ptmBookings                   PtmBooking[]
+  virtualAccount                StudentVirtualAccount?
   whatsappRecipients            WhatsappRecipient[]
   houseAssignments              StudentHouse[]
   supportTickets                SupportTicket[]
@@ -2575,6 +2583,7 @@ model FeePayment {
   cashfreeOrder       CashfreePaymentOrder?
   cashfreeRefunds     CashfreeRefund[]
   directUpiSubmission DirectUpiPaymentSubmission?
+  virtualAccountTx    VirtualAccountTransaction?
   school              School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   studentEnrollment   StudentEnrollment           @relation(fields: [studentEnrollmentId], references: [id])
   allocations         FeePaymentAllocation[]
@@ -4338,14 +4347,18 @@ model LmsLesson {
 }
 
 model LmsLessonProgress {
-  id          String    @id @default(cuid())
-  schoolId    String
-  lessonId    String
-  studentId   String
-  completed   Boolean   @default(false)
-  completedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  schoolId       String
+  lessonId       String
+  studentId      String
+  completed      Boolean   @default(false)
+  watchPercent   Int       @default(0)
+  watchedSeconds Int       @default(0)
+  startedAt      DateTime?
+  lastWatchedAt  DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
   school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   lesson      LmsLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -4542,4 +4555,46 @@ model TransportCheckIn {
   route            TransportRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, routeId, createdAt(sort: Desc)])
+}
+
+model StudentVirtualAccount {
+  id            String                      @id @default(cuid())
+  schoolId      String
+  studentId     String                      @unique
+  accountNumber String                      @db.VarChar(34)
+  ifscCode      String                      @db.VarChar(20)
+  bankName      String                      @db.VarChar(80)
+  virtualUpiId  String?                     @db.VarChar(120)
+  provider      String                      @default("BANK_ECOLLECT") @db.VarChar(32)
+  active        Boolean                     @default(true)
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+  school        School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student       Student                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  transactions  VirtualAccountTransaction[]
+
+  @@unique([schoolId, accountNumber])
+  @@index([schoolId, virtualUpiId])
+}
+
+model VirtualAccountTransaction {
+  id               String                @id @default(cuid())
+  schoolId         String
+  virtualAccountId String
+  utr              String                @db.VarChar(80)
+  amount           Decimal               @db.Decimal(12, 2)
+  paymentMode      String                @default("UPI") @db.VarChar(24)
+  payerName        String?               @db.VarChar(120)
+  payerVpa         String?               @db.VarChar(120)
+  status           String                @default("RECONCILED") @db.VarChar(24)
+  feePaymentId     String?               @unique
+  rawPayload       Json?
+  receivedAt       DateTime              @default(now())
+  createdAt        DateTime              @default(now())
+  school           School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  virtualAccount   StudentVirtualAccount @relation(fields: [virtualAccountId], references: [id], onDelete: Cascade)
+  feePayment       FeePayment?           @relation(fields: [feePaymentId], references: [id])
+
+  @@unique([schoolId, utr])
+  @@index([schoolId, receivedAt(sort: Desc)])
 }

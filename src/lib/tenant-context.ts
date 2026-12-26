@@ -44,6 +44,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/api\/cron\/fee-reminders$/,
   /^\/api\/cron\/admissions-appointments$/,
   /^\/api\/v1\/public\/whatsapp\/webhook$/,
+  /^\/api\/v1\/webhooks\/virtual-account$/,
   /^\/api\/v1\/public\/payments\/cashfree\/webhook$/,
   /^\/api\/v1\/public\/payments\/cashfree\/orders\/[^/]+\/verify$/,
   /^\/api\/v1\/public\/auth\/(?:send-otp|verify-otp)$/,

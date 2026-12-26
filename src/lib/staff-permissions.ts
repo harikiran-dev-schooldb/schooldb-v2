@@ -205,7 +205,9 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/operations", read: ["STAFF", "FRONT_OFFICE", "INVENTORY", "REPORTS"], write: ["STAFF", "FRONT_OFFICE", "INVENTORY"] },
   { prefix: "/api/v1/dashboard", read: ["DASHBOARD"] },
   { prefix: "/api/v1/payment-settings/direct-upi", read: ["FEES"], write: ["FEES"] },
+  { prefix: "/api/v1/payment-settings/virtual-account", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/online-payments/cashfree/staff", read: ["FEES"], write: ["FEES"] },
+  { prefix: "/api/v1/online-payments/virtual-account", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/mobile/admin/dashboard", read: ["DASHBOARD"] },
   { prefix: "/api/v1/mobile/admin/announcements", read: ["COMMUNICATION"], write: ["COMMUNICATION"] },
   { prefix: "/api/v1/mobile/admin/classes", read: ["ACADEMICS"] },
@@ -384,7 +386,7 @@ const ROLE_ONLY_API_PREFIXES = [
 ] as const;
 
 export function classifyApiRequestPath(pathname: string): ApiAccessClassification {
-  if (pathname.startsWith("/api/v1/public/")) return "PUBLIC";
+  if (pathname.startsWith("/api/v1/public/") || pathname.startsWith("/api/v1/webhooks/")) return "PUBLIC";
   if (API_ACCESS_RULES.some(({ prefix }) => matchesApiPrefix(pathname, prefix))) {
     return "DELEGATED";
   }

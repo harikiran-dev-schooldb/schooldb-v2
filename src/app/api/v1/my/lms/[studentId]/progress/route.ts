@@ -30,6 +30,8 @@ export async function POST(req: Request, context: Context) {
       sectionId: enrollment.sectionId,
       lessonId: body.lessonId,
       completed: body.completed,
+      watchPercent: body.watchPercent,
+      watchedSeconds: body.watchedSeconds,
     });
 
     return ApiResponse.success(

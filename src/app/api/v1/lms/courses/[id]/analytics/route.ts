@@ -50,9 +50,13 @@ export async function GET(_req: Request, context: Context) {
               schoolId: tenant.schoolId,
               lessonId: { in: lessonIds },
               studentId: { in: studentIds },
-              completed: true,
             },
-            select: { studentId: true, lessonId: true },
+            select: {
+              studentId: true,
+              lessonId: true,
+              completed: true,
+              watchPercent: true,
+            },
           })
         : Promise.resolve([]),
       assignmentIds.length && studentIds.length
@@ -79,10 +83,39 @@ export async function GET(_req: Request, context: Context) {
     ]);
 
     const lessonsByStudent = new Map<string, Set<string>>();
+    const startedByStudent = new Map<string, Set<string>>();
+    const watchSumByStudent = new Map<string, number>();
+    const lessonStats = new Map<
+      string,
+      { startedCount: number; completedCount: number; watchPercentSum: number }
+    >();
+
     for (const r of progressRows) {
-      const set = lessonsByStudent.get(r.studentId) ?? new Set<string>();
-      set.add(r.lessonId);
-      lessonsByStudent.set(r.studentId, set);
+      if (r.completed) {
+        const set = lessonsByStudent.get(r.studentId) ?? new Set<string>();
+        set.add(r.lessonId);
+        lessonsByStudent.set(r.studentId, set);
+      }
+      if (r.completed || r.watchPercent > 0) {
+        const started = startedByStudent.get(r.studentId) ?? new Set<string>();
+        started.add(r.lessonId);
+        startedByStudent.set(r.studentId, started);
+        watchSumByStudent.set(
+          r.studentId,
+          (watchSumByStudent.get(r.studentId) ?? 0) + r.watchPercent,
+        );
+      }
+      const stat = lessonStats.get(r.lessonId) ?? {
+        startedCount: 0,
+        completedCount: 0,
+        watchPercentSum: 0,
+      };
+      if (r.completed || r.watchPercent > 0) {
+        stat.startedCount += 1;
+        stat.watchPercentSum += r.watchPercent;
+      }
+      if (r.completed) stat.completedCount += 1;
+      lessonStats.set(r.lessonId, stat);
     }
 
     const assignmentsByStudent = new Map<string, Set<string>>();
@@ -144,11 +177,33 @@ export async function GET(_req: Request, context: Context) {
       };
     });
 
+    const lessonEngagement = course.modules.flatMap((m) =>
+      m.lessons.map((l) => {
+        const stat = lessonStats.get(l.id) ?? {
+          startedCount: 0,
+          completedCount: 0,
+          watchPercentSum: 0,
+        };
+        return {
+          lessonId: l.id,
+          title: l.title,
+          type: l.type,
+          startedCount: stat.startedCount,
+          completedCount: stat.completedCount,
+          avgWatchPercent:
+            stat.startedCount > 0
+              ? Math.round(stat.watchPercentSum / stat.startedCount)
+              : 0,
+        };
+      }),
+    );
+
     return ApiResponse.success({
       totalLessons,
       totalAssignments,
       totalQuizzes,
       atRiskCount: students.filter((s) => s.atRisk).length,
+      lessonEngagement,
       students,
     });
   });

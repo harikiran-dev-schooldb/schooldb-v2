@@ -769,7 +769,9 @@ export const lmsService = {
     classId: string;
     sectionId: string;
     lessonId: string;
-    completed: boolean;
+    completed?: boolean;
+    watchPercent?: number;
+    watchedSeconds?: number;
   }) {
     const lesson = await lmsRepository.findLessonById(
       params.schoolId,
@@ -802,6 +804,8 @@ export const lmsService = {
       lessonId: params.lessonId,
       studentId: params.studentId,
       completed: params.completed,
+      watchPercent: params.watchPercent,
+      watchedSeconds: params.watchedSeconds,
     });
 
     return {

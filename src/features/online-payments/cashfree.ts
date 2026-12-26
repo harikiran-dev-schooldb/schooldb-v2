@@ -154,3 +154,35 @@ export function getCashfreeOrderRefunds(orderId: string) {
     cashfreeRefundPath(orderId),
   );
 }
+
+export type CashfreeReconItem = {
+  cf_payment_id?: string | number;
+  order_id?: string;
+  order_amount?: number;
+  payment_amount?: number;
+  payment_status?: string;
+  payment_time?: string;
+  payment_group?: string;
+  payment_utr?: string;
+  settlement_utr?: string;
+  service_charge?: number;
+  service_tax?: number;
+};
+
+export async function fetchCashfreeRecon(params: {
+  startDate: string;
+  endDate: string;
+  limit?: number;
+}) {
+  const response = await cashfreeRequest<{ data?: CashfreeReconItem[] }>("/recon", {
+    method: "POST",
+    body: JSON.stringify({
+      pagination: { limit: params.limit ?? 50 },
+      filters: {
+        start_date: `${params.startDate}T00:00:00+05:30`,
+        end_date: `${params.endDate}T23:59:59+05:30`,
+      },
+    }),
+  });
+  return Array.isArray(response?.data) ? response.data : [];
+}

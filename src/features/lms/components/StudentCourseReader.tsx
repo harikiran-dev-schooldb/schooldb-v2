@@ -258,6 +258,47 @@ export function StudentCourseReader({
     setAttachmentName(item.submission?.attachmentName ?? "");
   }
 
+  const lastWatchSyncRef = useRef<{ lessonId: string; at: number; maxPct: number }>({
+    lessonId: "",
+    at: 0,
+    maxPct: 0,
+  });
+
+  const reportWatchProgress = useCallback(
+    async (lessonId: string, watchPercent: number, watchedSeconds: number) => {
+      const now = Date.now();
+      const prev = lastWatchSyncRef.current;
+      const isNewLesson = prev.lessonId !== lessonId;
+      const isMilestone = watchPercent >= 90 && prev.maxPct < 90;
+      const elapsed = now - prev.at;
+      if (!isNewLesson && !isMilestone && elapsed < 10_000) {
+        return;
+      }
+      lastWatchSyncRef.current = {
+        lessonId,
+        at: now,
+        maxPct: isNewLesson ? watchPercent : Math.max(prev.maxPct, watchPercent),
+      };
+      try {
+        const qs = new URLSearchParams({ schoolSlug });
+        const res = await fetch(
+          `/api/v1/my/lms/${encodeURIComponent(studentId)}/progress?${qs.toString()}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lessonId, watchPercent, watchedSeconds }),
+          },
+        );
+        if (res.ok && watchPercent >= 90) {
+          setCompletedMap((m) => ({ ...m, [lessonId]: true }));
+        }
+      } catch {
+        // ignore background progress sync failure
+      }
+    },
+    [schoolSlug, studentId],
+  );
+
   async function toggleComplete(lessonId: string) {
     const nextCompleted = !completedMap[lessonId];
     setSavingId(lessonId);
@@ -493,6 +534,9 @@ export function StudentCourseReader({
                       allowExternalVideoLink={Boolean(
                         activeLesson.allowExternalVideoLink,
                       )}
+                      onWatchProgress={(pct, secs) =>
+                        void reportWatchProgress(activeLesson.id, pct, secs)
+                      }
                     />
                   )}
 
