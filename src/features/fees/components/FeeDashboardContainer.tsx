@@ -230,6 +230,7 @@ export function FeeDashboardContainer() {
         partialCount={summary.partialCount}
         paidCount={summary.paidCount}
         waivedCount={summary.waivedCount}
+        studentHealth={data.studentHealth}
       />
 
       <RecentPaymentsTable payments={recentPayments} />

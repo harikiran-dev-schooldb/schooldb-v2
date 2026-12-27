@@ -9,7 +9,7 @@ type Props = {
   params: Promise<{
     schoolSlug: string;
   }>;
-  searchParams: Promise<{ academicYearId?: string }>;
+  searchParams: Promise<{ academicYearId?: string; installmentName?: string }>;
 };
 
 export default async function OutstandingFeesPage({
@@ -24,10 +24,12 @@ export default async function OutstandingFeesPage({
   if (membership.role === "TEACHER") {
     await requireTeacherFeatureAccess("FEES", schoolSlug);
   }
+  const paramsResolved = await searchParams;
   const initialAcademicYearId = await resolveOutstandingFeesAcademicYearId({
     schoolId: membership.schoolId,
-    requestedAcademicYearId: (await searchParams).academicYearId,
+    requestedAcademicYearId: paramsResolved.academicYearId,
   });
+  const initialInstallmentName = paramsResolved.installmentName?.trim().slice(0, 120) ?? "";
   const canManageFees = hasModuleAccess(membership, "FEES", "MANAGE");
 
   return (
@@ -53,6 +55,7 @@ export default async function OutstandingFeesPage({
       <OutstandingFeesContainer
         schoolSlug={schoolSlug}
         initialAcademicYearId={initialAcademicYearId}
+        initialInstallmentName={initialInstallmentName}
         canSendReminders={canManageFees}
         canCollect={canManageFees}
       />

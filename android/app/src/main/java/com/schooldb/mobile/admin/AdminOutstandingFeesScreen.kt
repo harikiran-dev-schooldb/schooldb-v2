@@ -107,6 +107,7 @@ private fun formatDueShortDate(iso: String): String = runCatching {
 internal fun AdminOutstandingFeesScreen(
     initialAcademicYearId: String = "",
     initialFilter: String = "",
+    initialInstallmentName: String = "",
     canOpenStudents: Boolean = true,
     onBack: () -> Unit,
     onStudent: (String) -> Unit,
@@ -117,6 +118,9 @@ internal fun AdminOutstandingFeesScreen(
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
 
     var search by rememberSaveable { mutableStateOf("") }
+    var installmentNameFilter by rememberSaveable(initialInstallmentName) {
+        mutableStateOf(initialInstallmentName)
+    }
     var filter by rememberSaveable(initialFilter) {
         mutableStateOf(
             when (initialFilter.uppercase()) {
@@ -155,7 +159,7 @@ internal fun AdminOutstandingFeesScreen(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(filter, viewMode, academicYearId, classId, search, page, refreshKey) {
+    LaunchedEffect(filter, viewMode, academicYearId, classId, installmentNameFilter, search, page, refreshKey) {
         if (search.isNotBlank()) delay(250)
         loading = true
         error = null
@@ -165,6 +169,7 @@ internal fun AdminOutstandingFeesScreen(
                 add("view=$viewMode")
                 if (academicYearId.isNotBlank()) add("academicYearId=${Uri.encode(academicYearId)}")
                 if (classId.isNotBlank()) add("classId=${Uri.encode(classId)}")
+                if (installmentNameFilter.isNotBlank()) add("installmentName=${Uri.encode(installmentNameFilter)}")
                 if (search.isNotBlank()) add("q=${Uri.encode(search.trim())}")
                 add("page=$page")
             }.joinToString("&")
@@ -331,7 +336,21 @@ internal fun AdminOutstandingFeesScreen(
                 }
             }
 
-            // 2. Status filter + Student/Installment view toggle
+            // 2. Active term chip (when drilled down from Fee Health Semi-Gauge)
+            if (installmentNameFilter.isNotBlank()) {
+                item {
+                    InputChip(
+                        selected = true,
+                        onClick = { installmentNameFilter = ""; page = 1 },
+                        label = { Text("Term: $installmentNameFilter") },
+                        trailingIcon = {
+                            Icon(Lucide.X, contentDescription = "Clear term filter", modifier = Modifier.size(15.dp))
+                        },
+                    )
+                }
+            }
+
+            // 3. Status filter + Student/Installment view toggle
             item {
                 Row(
                     Modifier.fillMaxWidth(),

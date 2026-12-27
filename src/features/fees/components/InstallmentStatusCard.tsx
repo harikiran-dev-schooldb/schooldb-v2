@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   CheckCircle2,
   CircleDollarSign,
@@ -7,11 +10,14 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import type { FeeStudentHealthSummary } from "../services/fee-student-health.core";
+
 type Props = {
   pendingCount: number;
   partialCount: number;
   paidCount: number;
   waivedCount: number;
+  studentHealth?: FeeStudentHealthSummary;
 };
 
 export function InstallmentStatusCard({
@@ -19,50 +25,65 @@ export function InstallmentStatusCard({
   partialCount,
   paidCount,
   waivedCount,
+  studentHealth,
 }: Props) {
-  const totalInstallments =
-    pendingCount + partialCount + paidCount + waivedCount;
+  const [selectedTerm, setSelectedTerm] = useState("ALL");
+  const terms = studentHealth?.terms ?? [];
+  const activeBucket =
+    studentHealth && selectedTerm !== "ALL"
+      ? (terms.find((term) => term.key === selectedTerm) ?? studentHealth.all)
+      : (studentHealth?.all ?? null);
 
-  const paidPercentage =
-    totalInstallments > 0
-      ? Math.round((paidCount / totalInstallments) * 100)
+  const effectivePending = activeBucket ? activeBucket.pendingCount : pendingCount;
+  const effectivePartial = activeBucket ? activeBucket.partialCount : partialCount;
+  const effectivePaid = activeBucket ? activeBucket.paidCount : paidCount;
+  const effectiveWaived = activeBucket ? activeBucket.waivedCount : waivedCount;
+  const totalCount =
+    effectivePending + effectivePartial + effectivePaid + effectiveWaived;
+
+  const badgePercentage = activeBucket
+    ? Math.round(activeBucket.collectionEfficiency)
+    : totalCount > 0
+      ? Math.round((effectivePaid / totalCount) * 100)
       : 0;
+
+  const isStudentMode = Boolean(activeBucket);
 
   const items = [
     {
       label: "Pending",
-      value: pendingCount,
-      description: "Awaiting payment",
+      value: effectivePending,
+      description: isStudentMode ? "₹0 paid toward balance" : "Awaiting payment",
       icon: Clock3,
+      iconClass:
+        "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+      valueClass: "text-rose-600 dark:text-rose-400",
+    },
+    {
+      label: "Partial",
+      value: effectivePartial,
+      description: isStudentMode ? "Partial balance remaining" : "Partially paid",
+      icon: CircleDollarSign,
       iconClass:
         "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
       valueClass: "text-amber-600 dark:text-amber-400",
     },
     {
-      label: "Partial",
-      value: partialCount,
-      description: "Partially paid",
-      icon: CircleDollarSign,
-      iconClass:
-        "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
-      valueClass: "text-sky-600 dark:text-sky-400",
-    },
-    {
       label: "Paid",
-      value: paidCount,
-      description: "Fully collected",
+      value: effectivePaid,
+      description: isStudentMode ? "Fully settled" : "Fully collected",
       icon: CheckCircle2,
       iconClass:
-        "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-      valueClass: "text-emerald-600 dark:text-emerald-400",
+        "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
+      valueClass: "text-teal-600 dark:text-teal-400",
     },
     {
       label: "Waived",
-      value: waivedCount,
-      description: "Payment waived",
+      value: effectiveWaived,
+      description: isStudentMode ? "100% waived" : "Payment waived",
       icon: CircleOff,
-      iconClass: "bg-muted text-muted-foreground",
-      valueClass: "text-muted-foreground",
+      iconClass: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+      valueClass: "text-indigo-600 dark:text-indigo-300",
     },
   ];
 
@@ -71,21 +92,41 @@ export function InstallmentStatusCard({
       <CardHeader className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <CardTitle className="text-base font-bold tracking-tight">
-            Installment Status
+            {isStudentMode ? "Student Fee Status" : "Installment Status"}
           </CardTitle>
 
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Breakdown of fee installment statuses (% of installments fully paid).
+            {isStudentMode
+              ? "Each student is counted once by combined fee status for the selected term."
+              : "Breakdown of fee installment statuses (% of installments fully paid)."}
           </p>
         </div>
 
-        <div className="w-fit rounded-xl bg-indigo-500/12 px-3 py-1.5 text-sm ring-1 ring-indigo-500/15 dark:bg-indigo-500/20 dark:ring-indigo-400/20">
-          <span className="font-bold text-indigo-600 tabular-nums dark:text-indigo-300">
-            {paidPercentage}%
-          </span>
-          <span className="ml-1.5 text-xs text-muted-foreground">
-            of installments fully paid
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {terms.length > 0 ? (
+            <select
+              aria-label="Filter student fee status by term"
+              value={activeBucket?.key ?? "ALL"}
+              onChange={(event) => setSelectedTerm(event.target.value)}
+              className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground outline-none transition-colors hover:border-primary/40 focus:border-primary"
+            >
+              <option value="ALL">All terms</option>
+              {terms.map((term) => (
+                <option key={term.key} value={term.key}>
+                  {term.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          <div className="w-fit rounded-xl bg-teal-500/12 px-3 py-1.5 text-sm ring-1 ring-teal-500/15 dark:bg-teal-500/20 dark:ring-teal-400/20">
+            <span className="font-bold text-teal-700 tabular-nums dark:text-teal-300">
+              {badgePercentage}%
+            </span>
+            <span className="ml-1.5 text-xs text-muted-foreground">
+              {isStudentMode ? "value collected" : "of installments fully paid"}
+            </span>
+          </div>
         </div>
       </CardHeader>
 
@@ -134,12 +175,22 @@ export function InstallmentStatusCard({
         <div className="border-t border-border/60 bg-muted/15 px-5 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Total installments
+              {isStudentMode
+                ? `Total students · ${activeBucket?.label ?? "All terms"}`
+                : "Total installments"}
             </p>
 
-            <p className="text-base font-bold tabular-nums">
-              {totalInstallments.toLocaleString("en-IN")}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {activeBucket ? (
+                <p className="text-xs font-medium tabular-nums text-muted-foreground">
+                  ₹{Math.round(activeBucket.totalPaid).toLocaleString("en-IN")} / ₹
+                  {Math.round(activeBucket.totalPayable).toLocaleString("en-IN")}
+                </p>
+              ) : null}
+              <p className="text-base font-bold tabular-nums">
+                {totalCount.toLocaleString("en-IN")}
+              </p>
+            </div>
           </div>
         </div>
       </CardContent>

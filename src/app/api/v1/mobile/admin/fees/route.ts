@@ -53,6 +53,7 @@ export async function GET(request: Request) {
         academicYearName: null,
         academicYears: [],
         summary: null,
+        studentHealth: null,
         collection: null,
         ageing: null,
         paymentModes: [],
@@ -105,6 +106,7 @@ export async function GET(request: Request) {
       academicYearName: selectedYear.name,
       academicYears,
       summary: feeData.summary,
+      studentHealth: feeData.studentHealth,
       collection: feeData.collection,
       ageing: {
         ...feeData.ageing,

@@ -1,6 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { indiaDateRange } from "./fee-date-range";
+import { getFeeStudentHealthByTerm } from "./fee-student-health.service";
 
 function money(value: unknown) {
   return Number(value ?? 0);
@@ -261,6 +262,7 @@ export async function getFeeDashboard(
     paymentModeGroups,
     recentPayments,
     monthExpenses,
+    studentHealth,
   ] = await Promise.all([
     queryPaymentWindowTotals(schoolId, academicYearId, now),
     queryInstallmentSummaryAndAgeing(schoolId, academicYearId, todayStart),
@@ -307,6 +309,7 @@ export async function getFeeDashboard(
       _sum: { amount: true },
       _count: { id: true },
     }),
+    getFeeStudentHealthByTerm(schoolId, academicYearId),
   ]);
 
   const paymentModes = Object.fromEntries(
@@ -319,6 +322,7 @@ export async function getFeeDashboard(
   return {
     academicYearId,
     summary: installmentData.summary,
+    studentHealth,
     collection: {
       today: paymentTotals.today,
       todayPaymentCount: paymentTotals.todayPaymentCount,

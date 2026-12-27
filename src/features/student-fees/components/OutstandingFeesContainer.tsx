@@ -23,6 +23,7 @@ import { OverdueWhatsAppRecoveryButton } from "@/features/fees/components/Overdu
 type Props = {
   schoolSlug: string;
   initialAcademicYearId?: string;
+  initialInstallmentName?: string;
   canSendReminders?: boolean;
   canCollect?: boolean;
 };
@@ -32,6 +33,7 @@ const PAGE_SIZE = 25;
 export function OutstandingFeesContainer({
   schoolSlug,
   initialAcademicYearId = "",
+  initialInstallmentName = "",
   canSendReminders = false,
   canCollect = true,
 }: Props) {
@@ -43,7 +45,7 @@ export function OutstandingFeesContainer({
 
   const [search, setSearch] = useState("");
   const [academicYearId, setAcademicYearId] = useState(initialAcademicYearId);
-  const [installmentName, setInstallmentName] = useState("");
+  const [installmentName, setInstallmentName] = useState(initialInstallmentName);
   const [installmentOptions, setInstallmentOptions] = useState<string[]>([]);
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
@@ -118,6 +120,9 @@ export function OutstandingFeesContainer({
         if (initialAcademicYearId) {
           params.set("academicYearId", initialAcademicYearId);
         }
+        if (initialInstallmentName) {
+          params.set("installmentName", initialInstallmentName);
+        }
 
         const response = await fetch(
           `/api/v1/fees/outstanding?${params.toString()}`,
@@ -153,7 +158,7 @@ export function OutstandingFeesContainer({
     return () => {
       cancelled = true;
     };
-  }, [initialAcademicYearId]);
+  }, [initialAcademicYearId, initialInstallmentName]);
 
   useEffect(() => {
     if (!academicYearId) {

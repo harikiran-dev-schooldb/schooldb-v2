@@ -581,6 +581,7 @@ private fun AdminWorkspaceContent(
     var selectedSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var destinationFilter by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     var destinationAcademicYearId by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
+    var destinationInstallmentName by rememberSaveable(school.schoolSlug) { mutableStateOf("") }
     var selectedTicket by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var recordSection by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
     var recordId by rememberSaveable(school.schoolSlug) { mutableStateOf<String?>(null) }
@@ -592,9 +593,10 @@ private fun AdminWorkspaceContent(
     var showSignOutConfirmation by rememberSaveable(school.schoolSlug) { mutableStateOf(false) }
     var showGlobalSearch by remember(school.schoolSlug) { mutableStateOf(false) }
     var admissionsQuery by remember(school.schoolSlug) { mutableStateOf("") }
-    fun openModule(section: String, filter: String = "", academicYearId: String = "") {
+    fun openModule(section: String, filter: String = "", academicYearId: String = "", installmentName: String = "") {
         destinationFilter = filter
         destinationAcademicYearId = academicYearId
+        destinationInstallmentName = installmentName
         selectedSection = section
     }
     LaunchedEffect(selectedTab) {
@@ -679,6 +681,7 @@ private fun AdminWorkspaceContent(
         AdminOutstandingFeesScreen(
             initialAcademicYearId = destinationAcademicYearId,
             initialFilter = destinationFilter,
+            initialInstallmentName = destinationInstallmentName,
             canOpenStudents = school.role != "ACCOUNTANT" && "STUDENTS" in school.staffManagedModules,
             onBack = { selectedSection = null },
             onStudent = { if (school.role != "ACCOUNTANT") selectedStudent = it },
@@ -928,6 +931,9 @@ private fun AdminWorkspaceContent(
                     Modifier.padding(padding),
                     onPayments = { yearId -> openModule("fees", academicYearId = yearId.orEmpty()) },
                     onOutstanding = { yearId -> openModule("fee-collection", academicYearId = yearId.orEmpty()) },
+                    onOutstandingTerm = { yearId, term ->
+                        openModule("fee-collection", academicYearId = yearId.orEmpty(), installmentName = term.orEmpty())
+                    },
                 )
             } else if (tab == "Attendance" && "ATTENDANCE" in school.staffModules) {
                 AdminSectionScreen(

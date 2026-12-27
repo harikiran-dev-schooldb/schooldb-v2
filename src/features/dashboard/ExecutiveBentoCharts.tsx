@@ -16,6 +16,7 @@ export type DonutSlice = {
   label: string;
   value: number;
   color: string;
+  gradientTo?: string;
   href?: string;
   hint?: string;
 };
@@ -46,15 +47,17 @@ export function InteractiveDonutCard({
   className?: string;
 }) {
   const router = useRouter();
+  const baseId = useId();
   const [activeId, setActiveId] = useState<string | null>(null);
   const validSlices = slices.filter((slice) => slice.value > 0);
   const total = validSlices.reduce((sum, slice) => sum + slice.value, 0);
   const activeSlice = validSlices.find((slice) => slice.id === activeId) ?? null;
 
-  const size = 168;
-  const strokeWidth = 22;
-  const radius = (size - strokeWidth) / 2;
+  const size = 188;
+  const strokeWidth = 17;
+  const radius = (size - strokeWidth) / 2 - 4;
   const circumference = 2 * Math.PI * radius;
+  const gap = validSlices.length > 1 ? 3.5 : 0;
 
   const arcs = validSlices.reduce<
     Array<DonutSlice & { dash: number; offset: number; pct: number }>
@@ -93,14 +96,31 @@ export function InteractiveDonutCard({
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-4">
-        <div className="relative size-[152px] shrink-0">
+      <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-5">
+        <div className="relative size-[176px] shrink-0">
           <svg
             viewBox={`0 0 ${size} ${size}`}
             className="-rotate-90 size-full overflow-visible"
             role="img"
             aria-label={title}
           >
+            <defs>
+              {arcs.map((arc) => (
+                <linearGradient
+                  key={`grad-${arc.id}`}
+                  id={`${baseId}-${arc.id}`}
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
+                  <stop offset="0%" stopColor={arc.color} />
+                  <stop offset="100%" stopColor={arc.gradientTo ?? arc.color} />
+                </linearGradient>
+              ))}
+            </defs>
+
+            {/* Outer soft halo + track */}
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -109,10 +129,21 @@ export function InteractiveDonutCard({
               stroke="var(--muted)"
               strokeWidth={strokeWidth}
             />
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius - strokeWidth / 2 - 7}
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="1"
+              strokeDasharray="2 4"
+              opacity="0.7"
+            />
+
             {arcs.map((arc) => {
               const isSelected = activeId === arc.id;
               const isDimmed = activeId !== null && !isSelected;
-              const dashLength = arcs.length === 1 ? circumference : Math.max(0, arc.dash - 2);
+              const visibleDash = Math.max(0.5, arc.dash - gap);
               return (
                 <circle
                   key={arc.id}
@@ -120,10 +151,10 @@ export function InteractiveDonutCard({
                   cy={size / 2}
                   r={radius}
                   fill="none"
-                  stroke={arc.color}
+                  stroke={`url(#${baseId}-${arc.id})`}
                   strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
-                  strokeDasharray={`${dashLength} ${circumference}`}
-                  strokeDashoffset={arc.offset}
+                  strokeDasharray={`${visibleDash} ${circumference}`}
+                  strokeDashoffset={arc.offset - gap / 2}
                   strokeLinecap="butt"
                   role={arc.href ? "link" : undefined}
                   aria-label={
@@ -131,8 +162,13 @@ export function InteractiveDonutCard({
                       ? `${arc.label}: ${arc.value.toLocaleString("en-IN")} (${arc.pct}%) — open`
                       : `${arc.label}: ${arc.value.toLocaleString("en-IN")} (${arc.pct}%)`
                   }
-                  className="cursor-pointer transition-[stroke-width,opacity] duration-200 focus:outline-none"
-                  style={{ opacity: isDimmed ? 0.3 : 1 }}
+                  className="cursor-pointer transition-[stroke-width,opacity,filter] duration-200 focus:outline-none"
+                  style={{
+                    opacity: isDimmed ? 0.25 : 1,
+                    filter: isSelected
+                      ? `drop-shadow(0 0 8px ${arc.color}66)`
+                      : "none",
+                  }}
                   onMouseEnter={() => setActiveId(arc.id)}
                   onMouseLeave={() => setActiveId(null)}
                   onFocus={() => setActiveId(arc.id)}
@@ -151,11 +187,16 @@ export function InteractiveDonutCard({
               );
             })}
           </svg>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
-            <span className="text-2xl font-black leading-none tracking-[-0.03em] tabular-nums text-foreground">
-              {activeSlice ? `${activeSlice.value.toLocaleString("en-IN")}` : centerValue}
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+            <span
+              className="text-[30px] font-black leading-none tracking-[-0.04em] tabular-nums transition-colors duration-200"
+              style={{ color: activeSlice ? activeSlice.color : undefined }}
+            >
+              {activeSlice
+                ? activeSlice.value.toLocaleString("en-IN")
+                : centerValue}
             </span>
-            <span className="mt-1 text-[11px] font-semibold text-muted-foreground">
+            <span className="mt-1.5 text-[11px] font-semibold leading-tight text-muted-foreground">
               {activeSlice
                 ? `${activeSlice.label} · ${Math.round((activeSlice.value / Math.max(1, total)) * 100)}%`
                 : centerLabel}
@@ -163,27 +204,40 @@ export function InteractiveDonutCard({
           </div>
         </div>
 
-        <ul className="grid w-full min-w-0 grid-cols-2 gap-1.5">
+        <ul className="grid w-full min-w-0 grid-cols-2 gap-2">
           {arcs.length ? (
             arcs.map((arc) => {
               const isSelected = activeId === arc.id;
+              const isDimmed = activeId !== null && !isSelected;
               const sharedClass = cn(
-                "flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isSelected ? "border-border/80 bg-muted/80" : "bg-muted/30 hover:bg-muted/60",
+                "group flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected ? "-translate-y-0.5 shadow-sm" : "hover:-translate-y-0.5",
               );
+              const tileStyle = {
+                backgroundColor: isSelected ? `${arc.color}18` : `${arc.color}0C`,
+                borderColor: isSelected ? `${arc.color}66` : `${arc.color}24`,
+                opacity: isDimmed ? 0.55 : 1,
+              };
               const inner = (
                 <>
-                  <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex min-w-0 items-center gap-2">
                     <span
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: arc.color }}
+                      className="size-2.5 shrink-0 rounded-full ring-2 ring-white/80 dark:ring-slate-900"
+                      style={{
+                        background: `linear-gradient(135deg, ${arc.color}, ${arc.gradientTo ?? arc.color})`,
+                      }}
                       aria-hidden="true"
                     />
-                    <span className="truncate text-xs font-semibold text-foreground">
-                      {arc.label}
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+                        {arc.label}
+                      </span>
+                      <span className="block text-[10px] font-medium tabular-nums text-muted-foreground">
+                        {arc.pct}% share
+                      </span>
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                  <span className="shrink-0 text-xs font-extrabold tabular-nums text-foreground">
                     {arc.value.toLocaleString("en-IN")}
                   </span>
                 </>
@@ -193,6 +247,7 @@ export function InteractiveDonutCard({
                   {arc.href ? (
                     <Link
                       href={arc.href}
+                      style={tileStyle}
                       onMouseEnter={() => setActiveId(arc.id)}
                       onMouseLeave={() => setActiveId(null)}
                       onFocus={() => setActiveId(arc.id)}
@@ -204,9 +259,291 @@ export function InteractiveDonutCard({
                   ) : (
                     <button
                       type="button"
+                      style={tileStyle}
                       onMouseEnter={() => setActiveId(arc.id)}
                       onMouseLeave={() => setActiveId(null)}
                       onFocus={() => setActiveId(arc.id)}
+                      onBlur={() => setActiveId(null)}
+                      className={sharedClass}
+                    >
+                      {inner}
+                    </button>
+                  )}
+                </li>
+              );
+            })
+          ) : (
+            <li className="col-span-2 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-3 text-center">
+              <span className="text-xs font-medium text-muted-foreground">
+                No fee installments generated yet
+              </span>
+              {emptyActionHref && emptyActionLabel ? (
+                <Link
+                  href={emptyActionHref}
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary/[0.08] px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/15"
+                >
+                  {emptyActionLabel}
+                  <ArrowRight className="size-3" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </li>
+          )}
+        </ul>
+      </div>
+
+      {footer ? <div className="mt-4 border-t border-border/70 pt-3">{footer}</div> : null}
+    </section>
+  );
+}
+
+/* ==========================================================================
+   INTERACTIVE SEMI-CIRCLE GAUGE CARD
+   ========================================================================== */
+
+export function InteractiveSemiGaugeCard({
+  eyebrow,
+  title,
+  headerControl,
+  centerValue,
+  centerLabel,
+  slices,
+  href,
+  ctaLabel,
+  emptyActionLabel,
+  emptyActionHref,
+  footer,
+  className,
+}: {
+  eyebrow: string;
+  title: string;
+  headerControl?: ReactNode;
+  centerValue: string;
+  centerLabel: string;
+  slices: DonutSlice[];
+  href?: string;
+  ctaLabel?: string;
+  emptyActionLabel?: string;
+  emptyActionHref?: string;
+  footer?: ReactNode;
+  className?: string;
+}) {
+  const router = useRouter();
+  const baseId = useId();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const validSlices = slices.filter((slice) => slice.value > 0);
+  const total = validSlices.reduce((sum, slice) => sum + slice.value, 0);
+  const activeSlice = validSlices.find((slice) => slice.id === activeId) ?? null;
+
+  const cx = 110;
+  const cy = 104;
+  const r = 82;
+  const strokeWidth = 18;
+  const halfCircumference = Math.PI * r;
+  const gap = validSlices.length > 1 ? 3.5 : 0;
+
+  const segments = validSlices.reduce<
+    Array<DonutSlice & { dash: number; offset: number; pct: number }>
+  >((acc, slice) => {
+    const prevUsed = acc.reduce((sum, item) => sum + item.dash, 0);
+    const pct = total > 0 ? slice.value / total : 0;
+    const dash = pct * halfCircumference;
+    acc.push({ ...slice, dash, offset: -prevUsed, pct: Math.round(pct * 100) });
+    return acc;
+  }, []);
+
+  return (
+    <section
+      className={cn(
+        "premium-card flex min-w-0 flex-col justify-between rounded-2xl p-5",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+            {eyebrow}
+          </p>
+          <h2 className="mt-0.5 truncate text-base font-bold tracking-tight text-foreground">
+            {title}
+          </h2>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {headerControl}
+          {href && ctaLabel ? (
+            <Link
+              href={href}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/[0.08]"
+            >
+              {ctaLabel}
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-1 flex-col items-center justify-center gap-4">
+        <div className="relative h-[126px] w-full max-w-[250px]">
+          <svg
+            viewBox="0 0 220 116"
+            className="size-full overflow-visible"
+            role="img"
+            aria-label={title}
+          >
+            <defs>
+              {segments.map((seg) => (
+                <linearGradient
+                  key={`sg-${seg.id}`}
+                  id={`${baseId}-sg-${seg.id}`}
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <stop offset="0%" stopColor={seg.color} />
+                  <stop offset="100%" stopColor={seg.gradientTo ?? seg.color} />
+                </linearGradient>
+              ))}
+            </defs>
+
+            {/* Track + subtle inner guide arc */}
+            <path
+              d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+              fill="none"
+              stroke="var(--muted)"
+              strokeWidth={strokeWidth}
+              strokeLinecap="butt"
+            />
+            <path
+              d={`M ${cx - (r - strokeWidth / 2 - 7)} ${cy} A ${r - strokeWidth / 2 - 7} ${r - strokeWidth / 2 - 7} 0 0 1 ${cx + (r - strokeWidth / 2 - 7)} ${cy}`}
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="1"
+              strokeDasharray="2 4"
+              opacity="0.7"
+            />
+
+            {segments.map((seg) => {
+              const isSelected = activeId === seg.id;
+              const isDimmed = activeId !== null && !isSelected;
+              const visibleDash = Math.max(0.5, seg.dash - gap);
+              return (
+                <path
+                  key={seg.id}
+                  d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+                  fill="none"
+                  stroke={`url(#${baseId}-sg-${seg.id})`}
+                  strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
+                  strokeDasharray={`${visibleDash} ${halfCircumference * 2}`}
+                  strokeDashoffset={seg.offset - gap / 2}
+                  strokeLinecap="butt"
+                  role={seg.href ? "link" : undefined}
+                  aria-label={
+                    seg.href
+                      ? `${seg.label}: ${seg.value.toLocaleString("en-IN")} (${seg.pct}%) — open`
+                      : `${seg.label}: ${seg.value.toLocaleString("en-IN")} (${seg.pct}%)`
+                  }
+                  tabIndex={0}
+                  className="cursor-pointer transition-[stroke-width,opacity,filter] duration-200 focus:outline-none"
+                  style={{
+                    opacity: isDimmed ? 0.25 : 1,
+                    filter: isSelected
+                      ? `drop-shadow(0 0 8px ${seg.color}66)`
+                      : "none",
+                  }}
+                  onMouseEnter={() => setActiveId(seg.id)}
+                  onMouseLeave={() => setActiveId(null)}
+                  onFocus={() => setActiveId(seg.id)}
+                  onBlur={() => setActiveId(null)}
+                  onClick={() => {
+                    if (seg.href) router.push(seg.href);
+                  }}
+                  onKeyDown={(event) => {
+                    if (seg.href && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      router.push(seg.href);
+                    }
+                  }}
+                />
+              );
+            })}
+          </svg>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-1.5 flex flex-col items-center text-center">
+            <span
+              className="text-[32px] font-black leading-none tracking-[-0.04em] tabular-nums transition-colors duration-200"
+              style={{ color: activeSlice ? activeSlice.color : undefined }}
+            >
+              {activeSlice
+                ? activeSlice.value.toLocaleString("en-IN")
+                : centerValue}
+            </span>
+            <span className="mt-1 text-[11px] font-semibold text-muted-foreground">
+              {activeSlice
+                ? `${activeSlice.label} · ${Math.round((activeSlice.value / Math.max(1, total)) * 100)}% of count`
+                : centerLabel}
+            </span>
+          </div>
+        </div>
+
+        <ul className="grid w-full min-w-0 grid-cols-2 gap-2">
+          {segments.length ? (
+            segments.map((seg) => {
+              const isSelected = activeId === seg.id;
+              const isDimmed = activeId !== null && !isSelected;
+              const sharedClass = cn(
+                "group flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected ? "-translate-y-0.5 shadow-sm" : "hover:-translate-y-0.5",
+              );
+              const tileStyle = {
+                backgroundColor: isSelected ? `${seg.color}18` : `${seg.color}0C`,
+                borderColor: isSelected ? `${seg.color}66` : `${seg.color}26`,
+                opacity: isDimmed ? 0.55 : 1,
+              };
+              const inner = (
+                <>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full ring-2 ring-white/80 dark:ring-slate-900"
+                      style={{
+                        background: `linear-gradient(135deg, ${seg.color}, ${seg.gradientTo ?? seg.color})`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+                        {seg.label}
+                      </span>
+                      <span className="block text-[10px] font-medium tabular-nums text-muted-foreground">
+                        {seg.pct}% share
+                      </span>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-extrabold tabular-nums text-foreground">
+                    {seg.value.toLocaleString("en-IN")}
+                  </span>
+                </>
+              );
+              return (
+                <li key={seg.id} className="min-w-0">
+                  {seg.href ? (
+                    <Link
+                      href={seg.href}
+                      style={tileStyle}
+                      onMouseEnter={() => setActiveId(seg.id)}
+                      onMouseLeave={() => setActiveId(null)}
+                      onFocus={() => setActiveId(seg.id)}
+                      onBlur={() => setActiveId(null)}
+                      className={sharedClass}
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      style={tileStyle}
+                      onMouseEnter={() => setActiveId(seg.id)}
+                      onMouseLeave={() => setActiveId(null)}
+                      onFocus={() => setActiveId(seg.id)}
                       onBlur={() => setActiveId(null)}
                       className={sharedClass}
                     >

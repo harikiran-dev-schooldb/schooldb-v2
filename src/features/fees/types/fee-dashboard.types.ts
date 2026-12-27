@@ -1,5 +1,8 @@
+import type { FeeStudentHealthSummary } from "../services/fee-student-health.core";
+
 export type FeeDashboardData = {
   academicYearId: string;
+  studentHealth?: FeeStudentHealthSummary;
   summary: {
     totalAmount: number;
     totalRteWaiver: number;

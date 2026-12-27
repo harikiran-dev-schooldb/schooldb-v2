@@ -75,6 +75,7 @@ export async function GET(request: Request) {
     const rawView = (searchParams.get("view") ?? "STUDENT").toUpperCase();
     const view = VALID_VIEWS.has(rawView) ? rawView : "STUDENT";
     const classId = (searchParams.get("classId") ?? "").trim();
+    const installmentName = (searchParams.get("installmentName") ?? "").trim().slice(0, 120);
     const query = (searchParams.get("q") ?? "").trim().slice(0, 100);
     const page = Math.max(1, Math.min(1000, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1));
     const skip = (page - 1) * PAGE_SIZE;
@@ -122,6 +123,7 @@ export async function GET(request: Request) {
           AND i."payableAmount" > i."paidAmount"
           ${selectedYear ? Prisma.sql`AND plan."academicYearId" = ${selectedYear.id}` : Prisma.empty}
           ${classId ? Prisma.sql`AND enrollment."classId" = ${classId}` : Prisma.empty}
+          ${installmentName ? Prisma.sql`AND btrim(i."name") = ${installmentName}` : Prisma.empty}
           ${filter === "PARTIAL" ? Prisma.sql`AND i."status"::text = 'PARTIAL'` : Prisma.empty}
           ${filter === "OVERDUE" ? Prisma.sql`AND i."dueDate" < ${today}::date` : Prisma.empty}
           ${query ? Prisma.sql`AND (position(lower(${query}) in lower(i."name")) > 0

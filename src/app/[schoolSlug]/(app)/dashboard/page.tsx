@@ -28,7 +28,7 @@ import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessW
 import {
   InteractiveAreaTrendCard,
   InteractiveBarChartCard,
-  InteractiveDonutCard,
+  InteractiveSemiGaugeCard,
   RadialProgressRing,
   type AreaPoint,
 } from "@/features/dashboard/ExecutiveBentoCharts";
@@ -41,6 +41,7 @@ import {
   type DashboardComplianceSummary,
   type DashboardFeeAgeing,
 } from "@/features/dashboard/dashboard-metrics.core";
+import type { FeeStudentHealthSummary } from "@/features/fees/services/fee-student-health.core";
 import { canReviewStudentConcern } from "@/features/students/confidential-care-policy";
 import { UnifiedOperationsPanel } from "@/features/unified-operations/UnifiedOperationsPanel";
 import { isMemberSchoolPathAllowed } from "@/lib/navigation-access";
@@ -121,6 +122,7 @@ type FeeDashboard = {
     netCashFlow: number;
   };
   ageing?: DashboardFeeAgeing;
+  studentHealth?: FeeStudentHealthSummary;
   recentPayments: Array<{
     id: string;
     receiptNo: string | null;
@@ -395,6 +397,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(!initialDashboard);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedFeeTerm, setSelectedFeeTerm] = useState("ALL");
 
   useEffect(() => {
     let active = true;
@@ -858,34 +861,59 @@ export default function DashboardPage() {
                     )
                   : null;
 
+              const studentHealth = fees?.studentHealth;
+              const feeTermOptions = studentHealth?.terms ?? [];
+              const activeTermBucket =
+                studentHealth && selectedFeeTerm !== "ALL"
+                  ? (feeTermOptions.find((term) => term.key === selectedFeeTerm) ??
+                      studentHealth.all)
+                  : (studentHealth?.all ?? null);
+              const termQuery =
+                activeTermBucket && activeTermBucket.key !== "ALL"
+                  ? `${academicYearId ? "&" : "?"}installmentName=${encodeURIComponent(activeTermBucket.key)}`
+                  : "";
+              const termOutstandingHref = `${outstandingHref}${termQuery}`;
+
               const donutSlices = fees
                 ? [
                     {
                       id: "paid",
                       label: "Paid",
-                      value: fees.summary.paidCount,
-                      color: "#059669",
+                      value: activeTermBucket
+                        ? activeTermBucket.paidCount
+                        : fees.summary.paidCount,
+                      color: "#0D9488",
+                      gradientTo: "#10B981",
                       href: `/${school.slug}/fees/payments`,
                     },
                     {
                       id: "partial",
                       label: "Partial",
-                      value: fees.summary.partialCount,
-                      color: "#D97706",
-                      href: outstandingHref,
+                      value: activeTermBucket
+                        ? activeTermBucket.partialCount
+                        : fees.summary.partialCount,
+                      color: "#F59E0B",
+                      gradientTo: "#FBBF24",
+                      href: termOutstandingHref,
                     },
                     {
                       id: "pending",
                       label: "Pending",
-                      value: fees.summary.pendingCount,
-                      color: "#C81E2B",
-                      href: outstandingHref,
+                      value: activeTermBucket
+                        ? activeTermBucket.pendingCount
+                        : fees.summary.pendingCount,
+                      color: "#E11D48",
+                      gradientTo: "#FB7185",
+                      href: termOutstandingHref,
                     },
                     {
                       id: "waived",
                       label: "Waived",
-                      value: fees.summary.waivedCount,
-                      color: "#64748B",
+                      value: activeTermBucket
+                        ? activeTermBucket.waivedCount
+                        : fees.summary.waivedCount,
+                      color: "#6366F1",
+                      gradientTo: "#94A3B8",
                       href: `/${school.slug}/fees/dashboard`,
                     },
                   ]
@@ -907,7 +935,7 @@ export default function DashboardPage() {
                       label: "This month",
                       value: fees.collection.thisMonth,
                       displayValue: formatCurrency(fees.collection.thisMonth),
-                      color: "#4338CA",
+                      color: "#4F46E5",
                       note:
                         data.analyticsSettings.monthlyCollectionTarget > 0
                           ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of target`
@@ -919,7 +947,7 @@ export default function DashboardPage() {
                       label: "Expenses",
                       value: fees.collection.thisMonthExpenses,
                       displayValue: formatCurrency(fees.collection.thisMonthExpenses),
-                      color: "#D97706",
+                      color: "#F59E0B",
                       note: `${fees.collection.thisMonthExpenseCount.toLocaleString("en-IN")} entries`,
                       href: canOpenExpenses
                         ? `/${school.slug}/expenses`
@@ -930,7 +958,7 @@ export default function DashboardPage() {
                       label: "Today",
                       value: fees.collection.today,
                       displayValue: formatCurrency(fees.collection.today),
-                      color: "#059669",
+                      color: "#0D9488",
                       note: `${fees.collection.todayPaymentCount.toLocaleString("en-IN")} payments`,
                       href: `/${school.slug}/fees/collection`,
                     },
@@ -957,18 +985,41 @@ export default function DashboardPage() {
                 <section aria-label="Executive bento overview" className="space-y-4">
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                     {canReadFees ? (
-                      <InteractiveDonutCard
+                      <InteractiveSemiGaugeCard
                         className="lg:col-span-4"
                         eyebrow="Fee Health"
-                        title="Installment status"
-                        centerValue={
-                          fees
-                            ? `${Math.round(fees.summary.collectionEfficiency)}%`
-                            : "—"
+                        title={activeTermBucket ? "Students by fee status" : "Installment status"}
+                        headerControl={
+                          feeTermOptions.length > 0 ? (
+                            <select
+                              aria-label="Filter fee health by term"
+                              value={activeTermBucket?.key ?? "ALL"}
+                              onChange={(event) => setSelectedFeeTerm(event.target.value)}
+                              className="h-7 max-w-[120px] rounded-lg border border-border/80 bg-background px-2 text-[11px] font-semibold text-foreground outline-none transition-colors hover:border-primary/40 focus:border-primary"
+                            >
+                              <option value="ALL">All terms</option>
+                              {feeTermOptions.map((term) => (
+                                <option key={term.key} value={term.key}>
+                                  {term.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : undefined
                         }
-                        centerLabel="of payable collected"
+                        centerValue={
+                          activeTermBucket
+                            ? `${Math.round(activeTermBucket.collectionEfficiency)}%`
+                            : fees
+                              ? `${Math.round(fees.summary.collectionEfficiency)}%`
+                              : "—"
+                        }
+                        centerLabel={
+                          activeTermBucket
+                            ? `collected · ${activeTermBucket.totalStudents.toLocaleString("en-IN")} students`
+                            : "collected"
+                        }
                         slices={donutSlices}
-                        href={outstandingHref}
+                        href={termOutstandingHref}
                         ctaLabel="Collect"
                         emptyActionLabel="Set up fee plans"
                         emptyActionHref={`/${school.slug}/fees/plans`}
@@ -977,18 +1028,38 @@ export default function DashboardPage() {
                             <div className="space-y-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                 <span className="font-semibold text-muted-foreground">
-                                  Academic year progress
+                                  {activeTermBucket && activeTermBucket.key !== "ALL"
+                                    ? `${activeTermBucket.label} progress`
+                                    : "Academic year progress"}
                                 </span>
                                 <span className="font-bold tabular-nums text-foreground">
-                                  {formatCurrency(fees.summary.totalPaid)} /{" "}
-                                  {formatCurrency(fees.summary.totalPayable)}
+                                  {formatCurrency(
+                                    activeTermBucket
+                                      ? activeTermBucket.totalPaid
+                                      : fees.summary.totalPaid,
+                                  )}{" "}
+                                  /{" "}
+                                  {formatCurrency(
+                                    activeTermBucket
+                                      ? activeTermBucket.totalPayable
+                                      : fees.summary.totalPayable,
+                                  )}
                                 </span>
                               </div>
-                              <div className="h-1.5 overflow-hidden rounded-full bg-border/80">
+                              <div className="h-2 overflow-hidden rounded-full bg-muted">
                                 <div
-                                  className="h-full rounded-full bg-primary transition-all"
+                                  className="h-full rounded-full transition-all"
                                   style={{
-                                    width: `${Math.min(100, Math.max(0, fees.summary.collectionEfficiency))}%`,
+                                    width: `${Math.min(
+                                      100,
+                                      Math.max(
+                                        0,
+                                        activeTermBucket
+                                          ? activeTermBucket.collectionEfficiency
+                                          : fees.summary.collectionEfficiency,
+                                      ),
+                                    )}%`,
+                                    background: "linear-gradient(90deg, #0D9488 0%, #4F46E5 100%)",
                                   }}
                                 />
                               </div>

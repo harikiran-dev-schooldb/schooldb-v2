@@ -2,6 +2,7 @@ package com.schooldb.mobile.admin
 
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,8 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -47,6 +52,25 @@ import kotlin.math.roundToLong
 private data class FeeYearOption(val id: String, val name: String, val active: Boolean)
 
 private data class FeeAgeingBucket(val count: Int, val amount: Double)
+
+private data class FeeStudentHealthBucket(
+    val key: String,
+    val label: String,
+    val totalStudents: Int,
+    val paidCount: Int,
+    val partialCount: Int,
+    val pendingCount: Int,
+    val waivedCount: Int,
+    val totalPayable: Double,
+    val totalPaid: Double,
+    val outstanding: Double,
+    val collectionEfficiency: Double,
+)
+
+private data class FeeStudentHealthSummary(
+    val all: FeeStudentHealthBucket,
+    val terms: List<FeeStudentHealthBucket>,
+)
 
 private data class FeeModeItem(
     val mode: String,
@@ -89,6 +113,7 @@ private data class FeeHubPayload(
     val ageingOver90: FeeAgeingBucket,
     val totalOverdueAmount: Double,
     val totalOverdueCount: Int,
+    val studentHealth: FeeStudentHealthSummary?,
     val paymentModes: List<FeeModeItem>,
     val recentPayments: List<FeeRecentReceipt>,
 )
@@ -135,12 +160,14 @@ internal fun AdminFeesHub(
     modifier: Modifier = Modifier,
     onPayments: (String?) -> Unit,
     onOutstanding: (String?) -> Unit,
+    onOutstandingTerm: ((String?, String?) -> Unit)? = null,
 ) {
     val api = remember { AuthenticatedApiClient() }
     val haptic = LocalHapticFeedback.current
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
 
     var selectedYearId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTermKey by rememberSaveable { mutableStateOf("ALL") }
     var refreshKey by remember { mutableIntStateOf(0) }
     var payload by remember { mutableStateOf<FeeHubPayload?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -198,6 +225,28 @@ internal fun AdminFeesHub(
                     )
                 }
             }
+            fun parseHealthBucket(obj: org.json.JSONObject): FeeStudentHealthBucket =
+                FeeStudentHealthBucket(
+                    key = obj.optString("key"),
+                    label = obj.optString("label"),
+                    totalStudents = obj.optInt("totalStudents"),
+                    paidCount = obj.optInt("paidCount"),
+                    partialCount = obj.optInt("partialCount"),
+                    pendingCount = obj.optInt("pendingCount"),
+                    waivedCount = obj.optInt("waivedCount"),
+                    totalPayable = obj.optDouble("totalPayable"),
+                    totalPaid = obj.optDouble("totalPaid"),
+                    outstanding = obj.optDouble("outstanding"),
+                    collectionEfficiency = obj.optDouble("collectionEfficiency"),
+                )
+            val healthObj = data.optJSONObject("studentHealth")
+            val studentHealth = healthObj?.optJSONObject("all")?.let { allObj ->
+                val termsArr = healthObj.optJSONArray("terms")
+                val termsList = (0 until (termsArr?.length() ?: 0)).mapNotNull { i ->
+                    termsArr?.optJSONObject(i)?.let(::parseHealthBucket)
+                }
+                FeeStudentHealthSummary(all = parseHealthBucket(allObj), terms = termsList)
+            }
             payload = FeeHubPayload(
                 academicYearId = data.optString("academicYearId").takeIf { it.isNotBlank() && it != "null" },
                 academicYearName = data.optString("academicYearName").takeIf { it.isNotBlank() && it != "null" },
@@ -219,6 +268,7 @@ internal fun AdminFeesHub(
                 ageingOver90 = bucket("over90"),
                 totalOverdueAmount = ageing?.optDouble("totalOverdueAmount") ?: 0.0,
                 totalOverdueCount = ageing?.optInt("totalOverdueCount") ?: 0,
+                studentHealth = studentHealth,
                 paymentModes = modes,
                 recentPayments = recents,
             )
@@ -276,6 +326,7 @@ internal fun AdminFeesHub(
                         onSelect = { yearId ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             selectedYearId = yearId
+                            selectedTermKey = "ALL"
                         },
                     )
                 }
@@ -464,7 +515,41 @@ internal fun AdminFeesHub(
             }
         }
 
-        // 3. Overdue Ageing Strip
+        // 3. Student Fee Health Semi-Gauge (with Term dropdown)
+        payload?.studentHealth?.let { health ->
+            item {
+                val activeBucket = if (selectedTermKey == "ALL") {
+                    health.all
+                } else {
+                    health.terms.firstOrNull { it.key == selectedTermKey } ?: health.all
+                }
+                val termParam = activeBucket.key.takeIf { it != "ALL" }
+                StudentFeeHealthSemiGaugeCard(
+                    health = health,
+                    activeBucket = activeBucket,
+                    isLight = isLight,
+                    onSelectTerm = { key ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedTermKey = key
+                    },
+                    onOpenOutstanding = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val yr = payload?.academicYearId ?: selectedYearId
+                        if (onOutstandingTerm != null) {
+                            onOutstandingTerm(yr, termParam)
+                        } else {
+                            onOutstanding(yr)
+                        }
+                    },
+                    onOpenPayments = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onPayments(payload?.academicYearId ?: selectedYearId)
+                    },
+                )
+            }
+        }
+
+        // 4. Overdue Ageing Strip
         payload?.let { fees ->
             if (fees.totalOverdueCount > 0) {
                 item {
@@ -843,5 +928,294 @@ private fun FeeActionRowWithPill(
             )
         }
         Icon(Lucide.ArrowRight, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun StudentFeeHealthSemiGaugeCard(
+    health: FeeStudentHealthSummary,
+    activeBucket: FeeStudentHealthBucket,
+    isLight: Boolean,
+    onSelectTerm: (String) -> Unit,
+    onOpenOutstanding: () -> Unit,
+    onOpenPayments: () -> Unit,
+) {
+    val paidColor = if (isLight) Color(0xFF0D9488) else Color(0xFF2DD4BF)
+    val partialColor = if (isLight) Color(0xFFF59E0B) else Color(0xFFFBBF24)
+    val pendingColor = if (isLight) Color(0xFFE11D48) else Color(0xFFFB7185)
+    val waivedColor = if (isLight) Color(0xFF6366F1) else Color(0xFF818CF8)
+
+    val segments = listOf(
+        Triple("Paid", activeBucket.paidCount, paidColor),
+        Triple("Partial", activeBucket.partialCount, partialColor),
+        Triple("Pending", activeBucket.pendingCount, pendingColor),
+        Triple("Waived", activeBucket.waivedCount, waivedColor),
+    )
+    val totalStudents = activeBucket.totalStudents.coerceAtLeast(0)
+    val nonZeroSegments = segments.filter { it.second > 0 }
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val gapDeg = if (nonZeroSegments.size > 1) 2.5f else 0f
+
+    var menuOpen by remember { mutableStateOf(false) }
+
+    AdminCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "FEE HEALTH",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "Students by fee status",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                if (health.terms.isNotEmpty()) {
+                    Box {
+                        Surface(
+                            onClick = { menuOpen = true },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    activeBucket.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Icon(
+                                    Lucide.ChevronDown,
+                                    contentDescription = "Filter by term",
+                                    modifier = Modifier.size(13.dp),
+                                )
+                            }
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "All terms",
+                                        fontWeight = if (activeBucket.key == "ALL") FontWeight.Bold else FontWeight.Normal,
+                                        color = if (activeBucket.key == "ALL") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    onSelectTerm("ALL")
+                                },
+                            )
+                            health.terms.forEach { term ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            term.label,
+                                            fontWeight = if (activeBucket.key == term.key) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (activeBucket.key == term.key) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        onSelectTerm(term.key)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Semi-gauge visual
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(126.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .size(width = 230.dp, height = 118.dp)
+                        .align(Alignment.TopCenter),
+                ) {
+                    val strokePx = 18.dp.toPx()
+                    val diameter = size.width - strokePx
+                    val topLeft = Offset(strokePx / 2f, strokePx / 2f)
+                    val arcSize = Size(diameter, diameter)
+                    drawArc(
+                        color = trackColor,
+                        startAngle = 180f,
+                        sweepAngle = 180f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Butt),
+                    )
+                    if (totalStudents > 0) {
+                        var startAngle = 180f
+                        nonZeroSegments.forEach { (_, count, color) ->
+                            val rawSweep = (count.toFloat() / totalStudents.toFloat()) * 180f
+                            val drawSweep = (rawSweep - gapDeg).coerceAtLeast(1f)
+                            drawArc(
+                                color = color,
+                                startAngle = startAngle + gapDeg / 2f,
+                                sweepAngle = drawSweep,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokePx, cap = StrokeCap.Butt),
+                            )
+                            startAngle += rawSweep
+                        }
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                ) {
+                    Text(
+                        "${activeBucket.collectionEfficiency.roundToLong()}%",
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-1).sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        "collected · $totalStudents students",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // 2x2 tinted status tiles
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                segments.chunked(2).forEach { pair ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        pair.forEach { (label, count, color) ->
+                            val share = if (totalStudents > 0) {
+                                ((count.toDouble() / totalStudents.toDouble()) * 100.0).roundToLong()
+                            } else 0L
+                            val clickAction = when (label) {
+                                "Paid" -> onOpenPayments
+                                "Partial", "Pending" -> onOpenOutstanding
+                                else -> null
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (clickAction != null) Modifier.clickable(onClick = clickAction) else Modifier,
+                                    ),
+                                shape = RoundedCornerShape(12.dp),
+                                color = color.copy(alpha = if (isLight) 0.08f else 0.16f),
+                                border = BorderStroke(1.dp, color.copy(alpha = 0.28f)),
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(color),
+                                        )
+                                        Column {
+                                            Text(
+                                                label,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                "$share% share",
+                                                fontSize = 10.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        "$count",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Selected term collection bar
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (activeBucket.key == "ALL") "Academic year progress" else "${activeBucket.label} progress",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${formatFeeWhole(activeBucket.totalPaid)} / ${formatFeeWhole(activeBucket.totalPayable)}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                val progress = (activeBucket.collectionEfficiency / 100.0).toFloat().coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(trackColor),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(progress)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(paidColor, Color(0xFF4F46E5)))),
+                    )
+                }
+            }
+        }
     }
 }
