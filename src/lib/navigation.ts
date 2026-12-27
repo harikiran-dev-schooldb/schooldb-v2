@@ -304,6 +304,7 @@ export const navigation: NavigationItem[] = [
     icon: Megaphone,
     roles: STAFF_ROLES,
     children: [
+      { title: "Communication Centre", href: "communications", roles: ADMIN_ROLES },
       { title: "Announcements", href: "notifications", roles: TEACHING_ROLES },
       { title: "My Inbox", href: "notification-inbox", roles: STAFF_ROLES },
       { title: "Parent–Teacher Inbox", href: "messages", roles: [...ADMIN_ROLES, "TEACHER"] },

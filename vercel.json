@@ -38,6 +38,10 @@
     {
       "path": "/api/cron/business-renewals",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/cron/communications",
+      "schedule": "0 5 * * *"
     }
   ]
 }

@@ -114,6 +114,7 @@ const navigationRoutes = [
   "calendar",
   "leave-requests",
   "notifications",
+  "communications",
   "messages",
   "ptm",
   "automations",
@@ -255,7 +256,7 @@ export const SCHOOL_MODULES = [
  {key:"FRONT_OFFICE",label:"Front Office",description:"Visitors, health, pickup and maintenance",routes:["visitors","student-health","student-pickup","maintenance"]},
  {key:"INVENTORY",label:"Inventory",description:"Inventory and assets",routes:["inventory"]},
  {key:"CALENDAR",label:"Calendar & Leave",description:"Calendar, PTM and leave requests",routes:["calendar","ptm","leave-requests"]},
- {key:"COMMUNICATION",label:"Communication",description:"Announcements and WhatsApp",routes:["notifications","whatsapp"]},
+ {key:"COMMUNICATION",label:"Communication",description:"Communication Centre, announcements and WhatsApp",routes:["communications","notifications","whatsapp"]},
  {key:"REPORTS",label:"Reports & Analytics",description:"ERP reports, management analytics and compliance readiness",routes:["reports","management-analytics","compliance"]},
 ] as const;
 export const ADMISSIONS_SUPPORT_DEMO_ROUTES = [...ADMISSIONS_ONLY_ROUTES,"queries","parent-queries"];
@@ -314,7 +315,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  ["/api/v1/attendance",["attendance"]],["/api/v1/fees",["fees/dashboard","fees/collection","fees/outstanding","fees/payments"]],["/api/v1/fee-",["fees/plans","fees/categories"]],["/api/v1/student-fees",["fees/collection"]],["/api/v1/student-fee-",["fees/collection"]],["/api/v1/direct-upi",["fees/upi-verification"]],["/api/v1/payment-settings/direct-upi",["fees/plans"]],["/api/v1/payment-settings/online-gateways",["fees/plans"]],["/api/v1/online-payments/cashfree/staff",["fees/collection"]],["/api/v1/online-payments/easebuzz/staff",["fees/collection"]],
  ["/api/v1/homework",["homework"]],["/api/v1/lms",["lms"]],["/api/v1/exams",["exams"]],["/api/v1/exam-",["exams"]],["/api/v1/student-follow-ups",["student-follow-ups"]],["/api/v1/periods",["periods"]],["/api/v1/timetables",["timetable"]],
  ["/api/v1/library",["library"]],["/api/v1/transport",["transport"]],["/api/v1/dashboard",["dashboard"]],["/api/v1/mobile/admin/dashboard",["dashboard"]],["/api/v1/mobile/admin/classes",["classes","sections"]],["/api/v1/mobile/admin/timetable",["timetable","timetable/daily","timetable/class","timetable/teacher"]],["/api/v1/mobile/admin/fees",["fees/dashboard","fees/collection","fees/outstanding","fees/payments"]],["/api/v1/mobile/admin/payments",["fees/payments","fees/dashboard","fees/collection"]],["/api/v1/mobile/admin/outstanding-fees",["fees/outstanding","fees/dashboard","fees/collection"]],["/api/v1/mobile/admin/students",["students"]],["/api/v1/mobile/admin/homework",["homework"]],["/api/v1/mobile/admin/leave",["leave-requests"]],["/api/v1/mobile/admin/announcements",["notifications"]],["/api/v1/mobile/admin/notifications",["notifications"]],["/api/v1/mobile/admin/reports",["reports"]],["/api/v1/mobile/admin/content-options",["homework"]],["/api/v1/mobile/admin/sections",["sections"]],
- ["/api/v1/report-downloads",["reports"]],["/api/v1/report-exports",["reports"]],["/api/v1/reports",["reports"]],["/api/v1/report",["reports"]],["/api/v1/notifications",["notifications"]],["/api/v1/whatsapp",["whatsapp"]],["/api/v1/calendar",["calendar"]],["/api/v1/ptm",["ptm"]],["/api/v1/leave-requests",["leave-requests"]],
+ ["/api/v1/report-downloads",["reports"]],["/api/v1/report-exports",["reports"]],["/api/v1/reports",["reports"]],["/api/v1/report",["reports"]],["/api/v1/communications",["communications","notifications"]],["/api/v1/notifications",["notifications"]],["/api/v1/whatsapp",["whatsapp"]],["/api/v1/calendar",["calendar"]],["/api/v1/ptm",["ptm"]],["/api/v1/leave-requests",["leave-requests"]],
  ];
  const rule=rules.find(([prefix])=>matches(prefix));
  if(rule)return enabled(...rule[1]);

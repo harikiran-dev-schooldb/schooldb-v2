@@ -224,6 +224,20 @@ model School {
   encryptedStudentData          EncryptedStudentData[]
   encryptedModuleContacts       EncryptedModuleContact[]
   complianceAutomationSetting   SchoolComplianceAutomationSetting?
+  communicationProviders        CommunicationProviderConfig[]
+  communicationSenderIdentities CommunicationSenderIdentity[]
+  communicationTemplates        CommunicationTemplate[]
+  communicationMessages         CommunicationMessage[]
+  communicationRecipients       CommunicationRecipient[]
+  communicationDeliveryAttempts CommunicationDeliveryAttempt[]
+  communicationSuppressions     CommunicationSuppression[]
+  communicationEvents           CommunicationEvent[]
+  communicationConsents         CommunicationConsent[]
+  communicationUsage            CommunicationUsage[]
+  communicationQuota            CommunicationQuota?
+  communicationAuditLogs        CommunicationAuditLog[]
+  emailIntegrations             EmailIntegration[]
+  emailThreads                  EmailThread[]
 }
 
 enum AnnualCalculationMethod {
@@ -4605,4 +4619,428 @@ model VirtualAccountTransaction {
 
   @@unique([schoolId, utr])
   @@index([schoolId, receivedAt(sort: Desc)])
+}
+
+/* ==========================================================================
+   ENTERPRISE UNIFIED COMMUNICATION & AUTOMATION CENTRE
+   ========================================================================== */
+
+enum CommunicationChannel {
+  EMAIL
+  WHATSAPP
+  PUSH
+  IN_APP
+  SMS
+}
+
+enum CommunicationProviderType {
+  RESEND
+  AWS_SES
+  GOOGLE_SMTP_RELAY
+  GOOGLE_GMAIL_API
+  META_WHATSAPP
+  FIREBASE_FCM
+  WEB_PUSH
+  IN_APP
+  SMS_PLACEHOLDER
+}
+
+enum CommunicationMessageStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  QUEUED
+  PROCESSING
+  SENT
+  DELIVERED
+  PARTIAL
+  FAILED
+  DEAD_LETTER
+  CANCELLED
+  SUPPRESSED
+}
+
+enum CommunicationDeliveryStatus {
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  DELIVERED
+  BOUNCED
+  COMPLAINED
+  FAILED
+  DEAD_LETTER
+  SUPPRESSED
+  SKIPPED
+}
+
+enum CommunicationTemplateStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  ARCHIVED
+}
+
+enum CommunicationSuppressionReason {
+  HARD_BOUNCE
+  SOFT_BOUNCE
+  COMPLAINT
+  UNSUBSCRIBED
+  MANUAL_BLOCK
+  PRIVACY_POLICY
+}
+
+enum CommunicationEmailIntegrationType {
+  GMAIL_OAUTH
+  SMTP_RELAY
+  IMAP_SYNC
+}
+
+model CommunicationProviderConfig {
+  id                  String                    @id @default(cuid())
+  schoolId            String?
+  provider            CommunicationProviderType
+  channel             CommunicationChannel
+  displayName         String                    @db.VarChar(120)
+  enabled             Boolean                   @default(false)
+  isPrimary           Boolean                   @default(false)
+  priority            Int                       @default(100)
+  sendingDomain       String?                   @db.VarChar(160)
+  credentialEnvRef    String?                   @db.VarChar(120)
+  rateLimitPerMinute  Int                       @default(60)
+  rateLimitPerDay     Int                       @default(10000)
+  healthStatus        String                    @default("UNCONFIGURED") @db.VarChar(32)
+  lastHealthCheckAt   DateTime?
+  lastError           String?                   @db.VarChar(500)
+  metadata            Json?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  school              School?                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, channel, enabled])
+  @@index([provider, enabled])
+}
+
+model CommunicationSenderIdentity {
+  id           String   @id @default(cuid())
+  schoolId     String?
+  email        String   @db.VarChar(254)
+  displayName  String   @db.VarChar(120)
+  replyTo      String?  @db.VarChar(254)
+  identityKind String   @default("ALIAS") @db.VarChar(32)
+  purpose      String?  @db.VarChar(160)
+  verified     Boolean  @default(false)
+  isDefault    Boolean  @default(false)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  school       School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, email])
+  @@index([schoolId, active])
+}
+
+model CommunicationTemplate {
+  id                 String                       @id @default(cuid())
+  schoolId           String?
+  code               String                       @db.VarChar(80)
+  name               String                       @db.VarChar(160)
+  category           String                       @default("GENERAL") @db.VarChar(48)
+  channel            CommunicationChannel
+  language           String                       @default("en") @db.VarChar(12)
+  status             CommunicationTemplateStatus  @default(DRAFT)
+  activeVersionId    String?
+  variables          String[]                     @default([])
+  requiresApproval   Boolean                      @default(false)
+  approvedByUserId   String?
+  approvedAt         DateTime?
+  createdByUserId    String
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+  school             School?                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  versions           CommunicationTemplateVersion[]
+
+  @@unique([schoolId, code, channel, language])
+  @@index([schoolId, status, category])
+}
+
+model CommunicationTemplateVersion {
+  id              String                @id @default(cuid())
+  templateId      String
+  versionNumber   Int
+  subject         String?               @db.VarChar(240)
+  preheader       String?               @db.VarChar(240)
+  bodyText        String                @db.Text
+  bodyHtml        String?               @db.Text
+  ctaLabel        String?               @db.VarChar(80)
+  ctaUrlTemplate  String?               @db.VarChar(500)
+  accentColor     String?               @db.VarChar(20)
+  headerText      String?               @db.VarChar(240)
+  footerText      String?               @db.VarChar(500)
+  changeSummary   String?               @db.VarChar(300)
+  createdByUserId String
+  createdAt       DateTime              @default(now())
+  template        CommunicationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, versionNumber])
+  @@index([templateId, createdAt(sort: Desc)])
+}
+
+model CommunicationMessage {
+  id                 String                     @id @default(cuid())
+  schoolId           String
+  academicYearId     String?
+  idempotencyKey     String                     @unique @db.VarChar(240)
+  category           String                     @default("GENERAL") @db.VarChar(48)
+  eventType          String?                    @db.VarChar(80)
+  sourceType         String?                    @db.VarChar(60)
+  sourceId           String?                    @db.VarChar(120)
+  templateId         String?
+  subject            String?                    @db.VarChar(240)
+  bodyPreview        String?                    @db.VarChar(500)
+  bodyText           String?                    @db.Text
+  channels           String[]                   @default([])
+  fallbackChannels   String[]                   @default([])
+  senderEmail        String?                    @db.VarChar(254)
+  audienceSummary    String?                    @db.VarChar(240)
+  audienceFilter     Json?
+  privacyModeAtQueue String                     @default("STANDARD") @db.VarChar(32)
+  containsSensitive  Boolean                    @default(false)
+  status             CommunicationMessageStatus @default(DRAFT)
+  scheduledAt        DateTime?
+  requiresApproval   Boolean                    @default(false)
+  approvedByUserId   String?
+  approvedAt         DateTime?
+  recipientCount     Int                        @default(0)
+  acceptedCount      Int                        @default(0)
+  deliveredCount     Int                        @default(0)
+  failedCount        Int                        @default(0)
+  suppressedCount    Int                        @default(0)
+  isTest             Boolean                    @default(false)
+  createdByUserId    String
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  school             School                     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  recipients         CommunicationRecipient[]
+  attempts           CommunicationDeliveryAttempt[]
+
+  @@index([schoolId, status, scheduledAt])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([schoolId, eventType, createdAt(sort: Desc)])
+}
+
+model CommunicationRecipient {
+  id                  String                      @id @default(cuid())
+  schoolId            String
+  messageId           String
+  userId              String?
+  studentId           String?
+  recipientRole       String?                     @db.VarChar(32)
+  displayName         String?                     @db.VarChar(160)
+  destinationMasked   String?                     @db.VarChar(160)
+  destinationHash     String?                     @db.VarChar(128)
+  preferredChannel    CommunicationChannel
+  resolvedChannel     CommunicationChannel
+  language            String                      @default("en") @db.VarChar(12)
+  status              CommunicationDeliveryStatus @default(QUEUED)
+  attempts            Int                         @default(0)
+  maxAttempts         Int                         @default(3)
+  nextAttemptAt       DateTime                    @default(now())
+  ambiguousOutcome    Boolean                     @default(false)
+  requiresManualCheck Boolean                     @default(false)
+  lastError           String?                     @db.VarChar(500)
+  acceptedAt          DateTime?
+  deliveredAt         DateTime?
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  school              School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  message             CommunicationMessage        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  deliveryAttempts    CommunicationDeliveryAttempt[]
+
+  @@index([status, nextAttemptAt])
+  @@index([schoolId, messageId, status])
+  @@index([schoolId, destinationHash])
+}
+
+model CommunicationDeliveryAttempt {
+  id                String                      @id @default(cuid())
+  schoolId          String
+  messageId         String
+  recipientId       String
+  attemptNumber     Int
+  channel           CommunicationChannel
+  provider          CommunicationProviderType
+  providerMessageId String?                     @db.VarChar(200)
+  status            CommunicationDeliveryStatus
+  ambiguousOutcome  Boolean                     @default(false)
+  httpStatus        Int?
+  errorCode         String?                     @db.VarChar(80)
+  errorSummary      String?                     @db.VarChar(500)
+  costMicros        Int                         @default(0)
+  webhookSyncedAt   DateTime?
+  createdAt         DateTime                    @default(now())
+  school            School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  message           CommunicationMessage        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient         CommunicationRecipient      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([provider, providerMessageId])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([recipientId, attemptNumber])
+}
+
+model CommunicationSuppression {
+  id              String                         @id @default(cuid())
+  schoolId        String?
+  channel         CommunicationChannel
+  destinationHash String                         @db.VarChar(128)
+  destinationMask String                         @db.VarChar(160)
+  reason          CommunicationSuppressionReason
+  source          String?                        @db.VarChar(80)
+  notes           String?                        @db.VarChar(500)
+  active          Boolean                        @default(true)
+  expiresAt       DateTime?
+  createdByUserId String?
+  createdAt       DateTime                       @default(now())
+  updatedAt       DateTime                       @updatedAt
+  school          School?                        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, channel, destinationHash])
+  @@index([channel, destinationHash, active])
+}
+
+model CommunicationEvent {
+  id             String   @id @default(cuid())
+  schoolId       String
+  academicYearId String?
+  eventType      String   @db.VarChar(80)
+  sourceType     String   @db.VarChar(60)
+  sourceId       String   @db.VarChar(120)
+  idempotencyKey String   @unique @db.VarChar(240)
+  payload        Json?
+  status         String   @default("PENDING") @db.VarChar(24)
+  error          String?  @db.VarChar(500)
+  processedAt    DateTime?
+  createdAt      DateTime @default(now())
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, status, createdAt])
+  @@index([eventType, createdAt(sort: Desc)])
+}
+
+model CommunicationConsent {
+  id              String               @id @default(cuid())
+  schoolId        String
+  userId          String?
+  studentId       String?
+  channel         CommunicationChannel
+  category        String               @default("ALL") @db.VarChar(48)
+  optedIn         Boolean              @default(true)
+  quietHoursStart Int?
+  quietHoursEnd   Int?
+  language        String               @default("en") @db.VarChar(12)
+  source          String               @default("USER") @db.VarChar(48)
+  updatedByUserId String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  school          School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, userId, channel, category])
+  @@index([schoolId, studentId, channel])
+}
+
+model CommunicationUsage {
+  id             String               @id @default(cuid())
+  schoolId       String
+  periodMonth    String               @db.VarChar(7)
+  channel        CommunicationChannel
+  sentCount      Int                  @default(0)
+  acceptedCount  Int                  @default(0)
+  deliveredCount Int                  @default(0)
+  failedCount    Int                  @default(0)
+  costMicros     BigInt               @default(0)
+  updatedAt      DateTime             @updatedAt
+  school         School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, periodMonth, channel])
+  @@index([periodMonth, channel])
+}
+
+model CommunicationQuota {
+  id                      String   @id @default(cuid())
+  schoolId                String   @unique
+  monthlyEmailLimit       Int      @default(10000)
+  monthlyWhatsappLimit    Int      @default(2000)
+  monthlySmsLimit         Int      @default(0)
+  monthlySpendLimitMicros BigInt   @default(0)
+  advancedAutomation      Boolean  @default(true)
+  customTemplates         Boolean  @default(true)
+  principalDigests        Boolean  @default(true)
+  analyticsEnabled        Boolean  @default(true)
+  customSendingDomain     Boolean  @default(false)
+  warningThresholdPct     Int      @default(80)
+  updatedAt               DateTime @updatedAt
+  school                  School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model CommunicationAuditLog {
+  id          String   @id @default(cuid())
+  schoolId    String
+  actorUserId String?
+  actorRole   String?  @db.VarChar(32)
+  action      String   @db.VarChar(80)
+  entityType  String   @db.VarChar(60)
+  entityId    String?  @db.VarChar(120)
+  summary     String   @db.VarChar(300)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+}
+
+model EmailIntegration {
+  id              String                            @id @default(cuid())
+  schoolId        String?
+  provider        CommunicationProviderType
+  integrationType CommunicationEmailIntegrationType
+  mailboxEmail    String                            @db.VarChar(254)
+  displayName     String                            @db.VarChar(120)
+  oauthSecretRef  String?                           @db.VarChar(120)
+  scopes          String[]                          @default([])
+  aliases         String[]                          @default([])
+  enabled         Boolean                           @default(false)
+  healthStatus    String                            @default("DISCONNECTED") @db.VarChar(32)
+  lastSyncAt      DateTime?
+  lastError       String?                           @db.VarChar(500)
+  createdAt       DateTime                          @default(now())
+  updatedAt       DateTime                          @updatedAt
+  school          School?                           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, mailboxEmail])
+  @@index([provider, enabled])
+}
+
+model EmailThread {
+  id               String                    @id @default(cuid())
+  schoolId         String
+  provider         CommunicationProviderType
+  externalThreadId String                    @db.VarChar(200)
+  lastMessageId    String?                   @db.VarChar(240)
+  subject          String                    @db.VarChar(240)
+  senderEmailHash  String                    @db.VarChar(128)
+  senderEmailMask  String                    @db.VarChar(160)
+  supportTicketId  String?
+  status           String                    @default("OPEN") @db.VarChar(32)
+  spamScore        Int                       @default(0)
+  needsReview      Boolean                   @default(false)
+  messageCount     Int                       @default(1)
+  lastInboundAt    DateTime                  @default(now())
+  lastOutboundAt   DateTime?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  school           School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalThreadId])
+  @@index([schoolId, status, updatedAt(sort: Desc)])
+  @@index([schoolId, supportTicketId])
 }
