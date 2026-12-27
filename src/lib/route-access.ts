@@ -299,6 +299,7 @@ export function isAdmissionsPackageApiAllowed(config:RouteAccessConfig,pathname:
  if(matches("/api/v1/support/admin-accounts"))return role==="SUPER_ADMIN"&&enabled("users");
  if(matches("/api/v1/support"))return enabled("queries");
  if(matches("/api/v1/staff-accounts"))return enabled("users");
+ if(matches("/api/v1/compliance"))return ["SUPER_ADMIN","SCHOOL_ADMIN"].includes(role)&&enabled("compliance");
  if(["/api/v1/account-switch","/api/v1/mobile/context","/api/v1/notification-preferences","/api/v1/pwa","/api/v1/web-push/devices","/api/v1/mobile/push/devices","/api/v1/settings/profile-image"].some(matches))return true;
  // Only the exact inbox endpoint is shared; announcement publishing is a separate module.
  if(pathname==="/api/v1/notifications")return enabled("notification-inbox","notifications");

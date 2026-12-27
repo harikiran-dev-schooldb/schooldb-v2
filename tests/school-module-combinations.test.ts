@@ -16,3 +16,29 @@ test("restricted packages allow only the exact Principal privacy preview route w
  assert.equal(isAdmissionsPackageApiAllowed({...config,allowedRoutes:config.allowedRoutes.filter(route=>route!=="settings")},path,"SCHOOL_ADMIN","GET"),false);
  for(const other of [path+"/extra","/api/v1/vault/students/test/contact","/api/v1/students","/api/v1/teachers","/api/v1/bulk-admin/students"])assert.equal(isAdmissionsPackageApiAllowed(config,other,"SCHOOL_ADMIN","GET"),false,other);
 });
+
+test("strict module packages allow compliance APIs only for admins when compliance route is enabled",()=>{
+ const compliancePaths=[
+  "/api/v1/compliance",
+  "/api/v1/compliance/udise-export",
+  "/api/v1/compliance/udise",
+  "/api/v1/compliance/deadlines",
+  "/api/v1/compliance/deadlines/d1",
+  "/api/v1/compliance/consents",
+  "/api/v1/compliance/apaar/s1",
+  "/api/v1/compliance/cases/c1",
+  "/api/v1/compliance/students/s1",
+ ];
+ const withReports={...config,allowedRoutes:toggleSchoolModule(config.allowedRoutes,"REPORTS",true)};
+ const withReportsOnly={...config,allowedRoutes:[...config.allowedRoutes,"reports","management-analytics"]};
+ for(const path of compliancePaths){
+  assert.equal(isAdmissionsPackageApiAllowed(config,path,"SCHOOL_ADMIN","GET"),false,path);
+  assert.equal(isAdmissionsPackageApiAllowed(withReportsOnly,path,"SCHOOL_ADMIN","GET"),false,path);
+  for(const role of ["SUPER_ADMIN","SCHOOL_ADMIN"])assert.equal(isAdmissionsPackageApiAllowed(withReports,path,role,"GET"),true,`${role} ${path}`);
+  for(const role of ["TEACHER","RECEPTIONIST","ACCOUNTANT","STUDENT","PARENT"])assert.equal(isAdmissionsPackageApiAllowed(withReports,path,role,"GET"),false,`${role} ${path}`);
+ }
+ assert.equal(isAdmissionsPackageApiAllowed(withReports,"/api/v1/compliance-extra","SCHOOL_ADMIN","GET"),false);
+ assert.equal(isAdmissionsPackageApiAllowed(withReports,"/api/v1/compliance/udise","SCHOOL_ADMIN","PUT"),true);
+ assert.equal(isAdmissionsPackageApiAllowed(withReports,"/api/v1/compliance/deadlines/d1","SCHOOL_ADMIN","PATCH"),true);
+ assert.equal(isAdmissionsPackageApiAllowed(withReports,"/api/v1/compliance","SCHOOL_ADMIN","POST"),true);
+});
