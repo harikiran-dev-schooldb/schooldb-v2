@@ -1,237 +1,230 @@
 <p align="center">
   <a href="https://www.schooldb.co.in/">
-    <img src="public/schooldb-brand-logo-horizontal.png" alt="SchoolDB" width="360" />
+    <img src="public/schooldb-brand-logo-horizontal.png" alt="SchoolDB" width="340" />
   </a>
 </p>
 
-<h1 align="center">One platform. Every school. Connected.</h1>
-
 <p align="center">
-  <strong>The connected school operating platform — academics, operations, finance, governance and family engagement.</strong>
+  <img src="public/readme/schooldb-hero-motion.svg" alt="SchoolDB — One platform. Every school. Connected." width="100%" />
 </p>
 
 <p align="center">
-  SchoolDB brings the people, processes and information behind a school together in a
-  multi-school platform with a premium web experience and one unified native Android app.
+  <strong>The connected school operating platform — academics, operations, finance, unified communications, compliance, privacy &amp; family engagement.</strong>
 </p>
 
 <p align="center">
   <a href="https://www.schooldb.co.in/"><strong>Official website</strong></a> &nbsp;·&nbsp;
-  <a href="#product-experience">Explore products</a> &nbsp;·&nbsp;
-  <a href="#platform-modules">Explore modules</a> &nbsp;·&nbsp;
-  <a href="#quick-start">Developer setup</a>
+  <a href="#whats-new-since-72121fe">What&apos;s new</a> &nbsp;·&nbsp;
+  <a href="#product-experience">Screenshots</a> &nbsp;·&nbsp;
+  <a href="#platform-modules">Modules</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a>
 </p>
 
 <p align="center">
-  <img alt="Private proprietary software" src="https://img.shields.io/badge/SchoolDB-Proprietary%20platform-4338CA?style=flat-square" />
-  <img alt="Web and Android" src="https://img.shields.io/badge/Platforms-Web%20%26%20Android-0F766E?style=flat-square" />
+  <img alt="License AGPL-3.0-only" src="https://img.shields.io/badge/License-AGPL--3.0--only-4338CA?style=flat-square" />
+  <img alt="Web and Android" src="https://img.shields.io/badge/Platforms-Web%20%26%20Android-0D9488?style=flat-square" />
   <img alt="Multi-school" src="https://img.shields.io/badge/Architecture-Multi--tenant-334155?style=flat-square" />
+  <img alt="Languages EN TE HI" src="https://img.shields.io/badge/Templates-EN%20%C2%B7%20TE%20%C2%B7%20HI-F59E0B?style=flat-square" />
 </p>
 
 <p align="center">
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs" />
+  <img alt="Next.js 16.5" src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
   <img alt="Prisma 7" src="https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma" />
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Android-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/harikiran-dev-schooldb/schooldb-v2/actions/workflows/ci.yml">Continuous integration</a> &nbsp;·&nbsp;
+  <a href="https://github.com/harikiran-dev-schooldb/schooldb-v2/actions/workflows/ci.yml">CI status</a> &nbsp;·&nbsp;
+  <a href="docs/COMMUNICATION_CENTRE.md">Communication Centre docs</a> &nbsp;·&nbsp;
   <a href="docs/SCHOOL-DEMO-RUNBOOK.md">Demo runbook</a> &nbsp;·&nbsp;
   <a href="docs/user-guides/README.md">User guides</a>
 </p>
 
-> [!IMPORTANT]
-> SchoolDB is private, proprietary software. Access, use, redistribution, and
-> deployment require explicit authorization from the repository owner.
+<p align="center">
+  <img src="public/readme/pulse-divider.svg" alt="" width="100%" />
+</p>
 
----
+## What&apos;s new since `72121fe`
+
+Major upgrades delivered across **130+ commits** covering web, backend, database, payments, LMS, communications, privacy, and Android:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📊 Command Center &amp; Term Fee Health</h3>
+      <ul>
+        <li><strong>Student Fee Health Semi-Gauge</strong> with <strong>Term dropdown</strong> (<em>All terms</em>, <em>Term 1</em>, <em>Term 2</em>, …) counting each student <strong>once</strong> by status across <strong>both Web and Android</strong>.</li>
+        <li><strong>Cash Flow Pulse</strong> with target line, net cash flow, and <strong>Expenses vs budget</strong> bar.</li>
+        <li><strong>Daily Trends (7D / 30D)</strong> powered by IST SQL aggregates with target overlay and keyboard/tap dots.</li>
+        <li><strong>Attendance Watchlist</strong> showing Top 3, Lowest 3, and clickable unmarked registers.</li>
+        <li><strong>Overdue Aging</strong> (<code>1–30</code>, <code>31–60</code>, <code>61–90</code>, <code>90+</code> days) + <strong>Compliance readiness</strong> strip.</li>
+        <li>Redesigned <strong>House strength</strong> with spectrum bar, balance badge, monogram crest tiles, and mini share rings.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>💬 Unified Communication Centre</h3>
+      <ul>
+        <li>New <strong>11-tab single-line workspace</strong> at <code>/{schoolSlug}/communications</code>.</li>
+        <li><strong>Provider-independent email engine</strong> (live <strong>Resend</strong> with <code>Idempotency-Key</code> &amp; ambiguous-outcome safety; Amazon SES &amp; Google SMTP Relay readiness; feature-flagged SMS).</li>
+        <li><strong>12 <code>schooldb.co.in</code> Google Workspace identities</strong> (mailboxes vs aliases/groups) + <code>notify.schooldb.co.in</code> SPF/DKIM/DMARC checklist.</li>
+        <li><strong>EN / TE / HI branded template builder</strong> with XSS escaping and desktop/mobile live preview.</li>
+        <li><strong>Principal Daily Briefing</strong> &amp; <strong>Parent Weekly Digest</strong>, signed HMAC webhook + suppression list, Email-to-Support ticket sync, and 10 granular RBAC permissions.</li>
+        <li><strong>1-click WhatsApp fee recovery</strong> &amp; <strong>1-click PTM briefing</strong>.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💳 Multi-Gateway Payments &amp; LMS</h3>
+      <ul>
+        <li><strong>Cashfree Payments</strong> reconciliation &amp; settlement views.</li>
+        <li><strong>Easebuzz Payments</strong> family checkout &amp; staff tracking.</li>
+        <li><strong>Direct UPI</strong> (₹0 extra gateway fee) + verification queue.</li>
+        <li><strong>Virtual Accounts</strong> webhook reconciliation &amp; per-school payment gateway toggles.</li>
+        <li><strong>LMS &amp; Video Courses</strong> with authenticated byte-range streaming (Bunny playback), assignments, scheduled quizzes, quiz integrity, and <strong>AI MCQ generation</strong>.</li>
+        <li><strong>Board starter templates</strong> in Guided Setup &amp; marketing <strong>fee savings calculator</strong>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ Privacy, Compliance &amp; Android</h3>
+      <ul>
+        <li><strong>Redesigned 6-tab Privacy &amp; Security Center</strong> (Overview, Access &amp; Sign-in, Trusted Devices, Privacy &amp; Migration, Vault &amp; Keys, Retention &amp; Audit) with live <strong>Communication Channel Impact</strong> strip, fixed save-bar state, and CSV audit export.</li>
+        <li><strong>Compliance &amp; Identity</strong> APIs explicitly gated by module &amp; role for strict-package schools.</li>
+        <li><strong>Report Studio</strong> with scheduled exports, sortable tables, attendance unlock approvals, and syllabus/branch filtering.</li>
+        <li><strong>Android (<code>com.schooldb.support</code>)</strong>: Term-filtered Fee Health Semi-Gauge, payment-return deep links, offline section caching, theme options, redesigned sign-in, and automated Google Play Internal &amp; Production releases.</li>
+        <li>Upgraded to <strong>Next.js 16.5.2</strong> with SQL-aggregated dashboards and optimized bulk imports.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="public/readme/pulse-divider.svg" alt="" width="100%" />
+</p>
 
 ## The SchoolDB ecosystem
 
 | Product | Designed for | Experience |
 | :--- | :--- | :--- |
-| **SchoolDB Web** | School leaders, office teams and staff | School operations, administration and academic workflows |
-| **SchoolDB Android — unified app** | Teachers, administrators, office teams, parents and students | Role-specific mobile dashboards and integrated Support workspace · [Android guide](android/README.md) |
-| **SchoolDB Brand Website** | Prospective schools and decision-makers | Discover modules, explore solutions and enquire about a demonstration · [Visit website](https://www.schooldb.co.in/) |
+| **SchoolDB Web** | School leaders, principals, office teams, accountants &amp; teachers | Full multi-tenant command center, academics, fees, communications, compliance &amp; privacy |
+| **SchoolDB Android (unified app)** | Admins, teachers, accountants, receptionists, parents &amp; students | Role-specific native Jetpack Compose workspaces + integrated Support desk · [Android guide](android/README.md) |
+| **SchoolDB Brand Website** | Prospective schools &amp; decision-makers | Interactive configurators, fee savings calculator, live UI previews &amp; demo enquiry · [schooldb.co.in](https://www.schooldb.co.in/) |
 
-## Why SchoolDB
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>01 · Connected operations</strong><br />
-      Students, staff, academics, attendance, fees and communication in one operational workspace.
-    </td>
-    <td width="33%" valign="top">
-      <strong>02 · Purpose-built experiences</strong><br />
-      Dedicated workflows for each role across web and Android, rather than one interface for everyone.
-    </td>
-    <td width="33%" valign="top">
-      <strong>03 · School-scoped access</strong><br />
-      Membership-aware access and server-side permissions designed to keep school workspaces separate.
-    </td>
-  </tr>
-</table>
+> The Google Play application ID **`com.schooldb.support`** is retained. Production builds come from `android/`; `school-support-android/` is retained for legacy testing only.
 
 ## Product experience
 
-### SchoolDB · family and student workspace
-The self-service experience is designed for quick, mobile-first access to the
-information families use most.
+### Administrator &amp; Finance workspace
 
 <table>
   <tr>
-    <td width="33%"><img src="public/product-screenshots/student-overview.png" alt="SchoolDB student overview" /></td>
-    <td width="33%"><img src="public/product-screenshots/student-attendance.png" alt="SchoolDB student attendance" /></td>
-    <td width="33%"><img src="public/product-screenshots/student-homework.png" alt="SchoolDB student homework" /></td>
+    <td width="50%"><img src="public/product-screenshots/admin-command-center.png" alt="SchoolDB admin command center" /></td>
+    <td width="50%"><img src="public/product-screenshots/admin-payments.png" alt="SchoolDB admin fee payments" /></td>
   </tr>
   <tr>
-    <td align="center"><strong>Overview</strong><br /><sub>One glance at the school day</sub></td>
-    <td align="center"><strong>Attendance</strong><br /><sub>Clear status and history</sub></td>
-    <td align="center"><strong>Homework</strong><br /><sub>Assignments organized by subject</sub></td>
+    <td align="center"><strong>Command Center</strong><br /><sub>Live attendance, fee health, trends &amp; action inbox</sub></td>
+    <td align="center"><strong>Payments &amp; Ledger</strong><br /><sub>Direct UPI, Cashfree, Easebuzz, receipts &amp; reconciliation</sub></td>
+  </tr>
+</table>
+
+### Family &amp; Student self-service workspace
+
+<table>
+  <tr>
+    <td width="25%"><img src="public/product-screenshots/student-overview.png" alt="SchoolDB student overview" /></td>
+    <td width="25%"><img src="public/product-screenshots/student-attendance.png" alt="SchoolDB student attendance" /></td>
+    <td width="25%"><img src="public/product-screenshots/student-homework.png" alt="SchoolDB student homework" /></td>
+    <td width="25%"><img src="public/product-screenshots/student-results.png" alt="SchoolDB student results" /></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Overview</strong><br /><sub>Daily snapshot</sub></td>
+    <td align="center"><strong>Attendance</strong><br /><sub>Status &amp; history</sub></td>
+    <td align="center"><strong>Homework</strong><br /><sub>By subject</sub></td>
+    <td align="center"><strong>Results</strong><br /><sub>Marks &amp; progress</sub></td>
   </tr>
 </table>
 
 > [!NOTE]
-> Screenshots use anonymized demo data. Do not commit real student, parent,
-> staff, payment, or contact information.
-
-### SchoolDB · Android daily workspace
-
-- Family and student daily agenda, homework discovery, attendance, fees and notices.
-- Teacher shortcuts, searchable attendance registers, homework and marks.
-- Dedicated administrator, accountant and receptionist workspaces.
-- Offline dashboard caching and queued teacher attendance, homework and marks where supported.
-
-[Explore the main Android app →](android/README.md)
-
-### Integrated Support · unified Android workspace
-
-- Ticket conversations, assignments, priorities, internal notes and activity history.
-- School-shared quick-reply templates and scheduled SLA escalation alerts.
-- Account-bound background reply delivery, failed-reply recovery and per-ticket routine notification mute controls.
-- Parent query QR workflow and school-scoped push notifications.
-
-[Explore the unified Android app →](android/README.md)
-
-> The existing Google Play application ID `com.schooldb.support` is retained. The release is built from `android/`; `school-support-android/` is retained for legacy testing only.
-
-### SchoolDB · brand website
-
-Module-first product discovery, responsive navigation and tailored demonstration enquiries
-help prospective schools understand the platform before onboarding.
-
-[Explore the official website →](https://www.schooldb.co.in/)
+> Screenshots use anonymized demo data. Never commit real student, parent, staff, payment, or contact details.
 
 ## Platform modules
 
-| Area | What it covers |
+| Area | Capabilities |
 | --- | --- |
-| **Admissions & students** | Enquiries, admissions, student records, guardians, documents, promotions, and transfers |
-| **Academics** | Academic years, classes, sections, subjects, timetables, homework, examinations, marks, and report cards |
-| **Attendance** | Daily and subject attendance, staff attendance, leave workflows, and operational reporting |
-| **Fees & finance** | Fee structures, invoices, discounts, collections, receipts, refunds, reminders, and reconciliation |
-| **People & access** | Staff directories, role-based membership, onboarding, invitations, and user lifecycle management |
-| **Communication** | Notices, parent–teacher inbox, rule-based automations, push notifications, Resend email, WhatsApp alerts, approvals, retries, and delivery tracking |
-| **Transport & operations** | Routes, stops, vehicles, drivers, assignments, and operational records |
-| **Support & service desk** | Staff tickets, parent queries, assignment, reply templates, escalation and activity history |
-| **Library & school operations** | Library loans, inventory, visitors, health, authorized pickup and maintenance workflows |
-| **Governance & leadership** | Approval policies, governance requests, audit history, strategic workflows and student follow-ups |
-| **Privacy & student care** | School privacy policies, contact access requests and grants, encrypted contact workflows, vault device authorization, recovery and key rotation, confidential student concerns |
-| **Staff & payroll** | Teacher allocations, staff attendance and leave, salary structures, payroll runs and expenses |
-| **Compliance & alumni** | APAAR workflows, consent, attendance compliance, deadlines, alumni profiles and certificates |
-| **Business & onboarding** | School administration profiles, business leads, subscriptions, business documents and renewal alerts |
-| **Self-service** | Dedicated parent and student experiences for attendance, homework, notices, fees, and receipts |
+| **Admissions &amp; students** | Enquiries, smart pipeline, seat capacity, approval inbox, student records, guardians, ID cards, certificates, promotions &amp; alumni |
+| **Academics &amp; LMS** | Academic years, board starter templates, syllabi/branches, classes, sections, timetables, homework, video LMS (byte-range streaming), scheduled quizzes, AI MCQ generation, exams &amp; report cards |
+| **Attendance** | Daily/period registers, attendance unlock approvals, date-range calendar filters, watchlist (top/lowest/unmarked), low-attendance tracking &amp; rankings |
+| **Fees &amp; finance** | Term-based student fee health, overdue aging, Direct UPI (₹0 fee), Cashfree, Easebuzz, virtual accounts, per-school gateway toggles, receipts, expenses &amp; 1-click WhatsApp fee recovery |
+| **Communication Centre** | 11-tab unified hub, Resend/SES/SMTP abstractions, 12 `@schooldb.co.in` Workspace identities, EN/TE/HI templates, automation rules, digests, signed webhooks, suppressions, Email-to-Ticket sync &amp; analytics |
+| **Support &amp; PTM** | Staff tickets, parent QR queries, reply templates, SLA escalations, PTM slots &amp; 1-click PTM briefing |
+| **School operations** | Staff attendance &amp; payroll, visitors &amp; gate passes, student health, pickup authorization, inventory, library loans, transport routes &amp; maintenance tickets |
+| **Reports &amp; compliance** | Report Studio with scheduled exports, sortable tables, management analytics, UDISE+, APAAR, PEN readiness, low-attendance evidence &amp; CSV exports |
+| **Privacy &amp; student care** | 6-tab Privacy &amp; Security Center, `STANDARD` / `SCHOOL_ENCRYPTED` / `NO_COLLECTION` modes, zero-knowledge Contact Vault, recovery custody, key rotation, retention, audit CSV export &amp; confidential care |
+| **Platform &amp; tenancy** | Per-school module packages (`route-access`), custom landing pages, Bulk Operations Excel import, copy school setup, and organisation command metrics |
 
 ### Role-based journeys
 
 | Role | Primary experience |
 | --- | --- |
-| **Super Admin** | Create and manage schools, platform access, and high-level operations |
-| **School Admin** | Configure the school, academic structure, staff, permissions, and day-to-day workflows |
-| **Teacher** | Manage class attendance, homework, marks, and student-facing academic activity |
-| **Accountant** | Configure fees, collect payments, issue receipts, reconcile transactions, and report balances |
-| **Receptionist** | Handle enquiries, visitor-facing tasks, student lookup, and supported fee collection |
-| **Parent** | View linked children, attendance, homework, notices, fees, and receipts |
-| **Student** | View personal academics, attendance, homework, notices, and fee information |
+| **Super Admin** | Manage schools, module packages, provider config, cross-school health &amp; governance |
+| **School Admin / Principal** | School setup, staff permissions, Command Center, Communication Centre, Compliance &amp; Privacy Vault |
+| **Teacher** | Attendance registers, homework, LMS lessons/quizzes, marks, PTM &amp; class communications |
+| **Accountant** | Fee plans, collection, Direct UPI/Cashfree/Easebuzz reconciliation, expenses &amp; overdue recovery |
+| **Receptionist** | Enquiries, admissions pipeline, visitor passes, student lookup &amp; front-office support |
+| **Parent** | Multi-child overview, attendance, homework, LMS, notices, fee checkout &amp; receipts |
+| **Student** | Daily agenda, attendance, homework, LMS video courses, results &amp; support |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  U[Web users] --> N[Next.js App Router]
-  M[Unified SchoolDB Android] --> N
-  N --> A[Clerk authentication]
-  N --> Z[School and role authorization]
-  Z --> P[Prisma ORM]
+  U[Web Users] --> N[Next.js 16.5 App Router]
+  M[Android · com.schooldb.support] --> N
+  N --> A[Clerk Auth + Re-Auth Guard]
+  N --> Z[Tenant + Role + Module RBAC]
+  Z --> P[Prisma ORM 7]
   P --> D[(Neon / PostgreSQL)]
-  N --> C[Cashfree Payments]
-  N --> W[Meta WhatsApp Cloud API]
-  N --> F[Firebase and Web Push]
-  N --> S[Local or Vercel Blob storage]
+  N --> G[Cashfree · Easebuzz · Direct UPI · VA]
+  N --> C[Unified Communication Engine]
+  C --> E[Resend · SES · Google Workspace]
+  C --> W[Meta WhatsApp Cloud API]
+  C --> F[Firebase FCM & Web Push]
+  N --> S[Local / Vercel Blob / Bunny Video]
 ```
 
-Every school-scoped request follows the same boundary:
+Every school-scoped request enforces the same security boundary:
 
 ```text
-Authenticated identity → school membership → role permission → tenant-scoped data
+Authenticated identity → active school membership → module & role permission → privacy policy → tenant-scoped data
 ```
 
-This rule applies to pages, route handlers, server actions, exports, background
-jobs, payment callbacks, and messaging workflows.
-
-## Technology
-
-| Layer | Technology |
-| --- | --- |
-| Web application | Next.js 16 App Router, React 19, TypeScript |
-| Native mobile | Kotlin, Jetpack Compose, Gradle |
-| Styling | Tailwind CSS 4, Radix UI, Lucide icons |
-| Authentication | Clerk |
-| Data | Neon / PostgreSQL, Prisma ORM 7 |
-| Deployment | Vercel |
-| Forms & tables | React Hook Form, Zod, TanStack Table |
-| Payments | Cashfree Payments |
-| Messaging | Meta WhatsApp Cloud API |
-| Notifications | Firebase Admin, Firebase Cloud Messaging, Web Push |
-| Storage | Local development storage or Vercel Blob |
-| Quality | GitHub Actions, Node.js test runner, Playwright, TypeScript, ESLint, Android lint and unit tests |
-
-## Premium experience & reliability
-
-SchoolDB's design direction is a consistent, responsive workspace across web and Android: shared visual patterns, compact layouts, accessible forms, searchable controls, clear loading and error states, and role-specific navigation. Feature availability depends on school configuration, permissions and platform support.
-
-Production readiness is verified separately from feature development. Consult CI and deployment results before treating any upgrade as released; a successful commit alone does not establish production availability.
+<p align="center">
+  <img src="public/readme/pulse-divider.svg" alt="" width="100%" />
+</p>
 
 ## Quick start
 
 ### Prerequisites
 
-- Node.js 22 (matches the repository CI)
-- npm
-- PostgreSQL
-- A Clerk application
-- Optional integration credentials for Cashfree, Meta WhatsApp, Firebase, and
-  Vercel Blob
+- **Node.js 22** (matches CI) &amp; npm
+- **PostgreSQL** (local or Neon)
+- **Clerk** application
+- Optional credentials for Resend, Meta WhatsApp, Cashfree, Easebuzz, Firebase, Bunny Video, and Vercel Blob
 
-### 1. Install the project
+### 1. Install &amp; configure
 
 ```bash
 git clone https://github.com/harikiran-dev-schooldb/schooldb-v2.git
 cd schooldb-v2
 npm ci
-```
-
-### 2. Create the local environment
-
-```bash
 cp .env.example .env.local
 ```
 
-Configure these minimum values in `.env.local`:
+Minimum `.env.local` values:
 
 ```dotenv
 DATABASE_URL="postgresql://..."
@@ -241,119 +234,66 @@ CLERK_SECRET_KEY="sk_..."
 SCHOOLDB_BOOTSTRAP_SECRET="replace-with-a-long-random-secret"
 ```
 
-Generate a strong bootstrap secret locally with:
+Generate a bootstrap secret:
 
 ```bash
 openssl rand -hex 32
 ```
 
-`SCHOOLDB_BOOTSTRAP_SECRET` is a one-time owner secret—not a Clerk password. It
-protects creation of the first `SUPER_ADMIN` and first school. Keep it private
-and never commit it.
-
-### 3. Prepare the database
+### 2. Migrate &amp; run
 
 ```bash
 npx prisma generate
-npx prisma migrate dev
-```
-
-### 4. Start SchoolDB
-
-```bash
+npm run db:migrate:local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000) and visit `/onboarding` once to create the first `SUPER_ADMIN` and school. Additional schools are created under **Schools → Add School**.
 
-### 5. Complete first-time onboarding
+## Integrations &amp; environment configuration
 
-1. Open `/onboarding`.
-2. Sign in with Clerk, or create a Clerk account if you do not have one.
-3. Enter the school name, URL slug, and the exact value of
-   `SCHOOLDB_BOOTSTRAP_SECRET`.
-4. Create the workspace.
-5. Continue through the school setup checklist.
-
-Onboarding is intentionally available only while no active `SUPER_ADMIN`
-exists. After initial setup, sign in normally and create additional schools from
-**Schools → Add School**; do not reuse the onboarding page.
-
-## Environment configuration
-
-Use `.env.example` as the source of truth. The main groups are:
-
-| Group | Variables |
-| --- | --- |
-| Database | `DATABASE_URL`, `DIRECT_DATABASE_URL` |
-| Authentication | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
-| Bootstrap | `SCHOOLDB_BOOTSTRAP_SECRET` |
-| Payments | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` |
-| WhatsApp | `META_PHONE_NUMBER_ID`, `META_WA_TOKEN`, `META_APP_SECRET`, `META_WABA_ID` |
-| Email OTP | `SCHOOLDB_EMAIL_OTP_ENABLED`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM` |
-| Push | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, VAPID keys |
-| Storage | `SCHOOLDB_PRIVATE_STORAGE_DIR`, `BLOB_READ_WRITE_TOKEN` |
-| End-to-end tests | `E2E_BASE_URL`, `E2E_SCHOOL_SLUG`, `E2E_AUTH_STATE` |
-
-Passkeys use the existing Clerk integration and do not require another environment variable. Enable Passkeys for the Clerk production instance before rollout; Resend email OTP remains the recovery sign-in path.
-
-> [!CAUTION]
-> Never commit `.env.local`, API tokens, service-account JSON, payment secrets,
-> or production database credentials.
-
-## Integrations
+Use `.env.example` as the single source of truth. Never commit secrets.
 
 <details>
-<summary><strong>WhatsApp Cloud API</strong></summary>
+<summary><strong>Unified Communication Centre &amp; Google Workspace</strong></summary>
 
-SchoolDB supports payment confirmations, fee reminders, receipts, admission
-updates, homework alerts, notices, and attendance notifications.
-
-Create and approve the required templates in Meta WhatsApp Manager. The
-repository also includes helpers for selected operational templates:
-
-```bash
-node scripts/create-attendance-correction-whatsapp-template.mjs
-node scripts/create-staff-attendance-whatsapp-template.mjs
-node scripts/create-support-assignment-whatsapp-template.mjs
-```
-
-Template names, language, API version, automation, and webhook verification are
-configured with the `META_WA_*` variables documented in `.env.example`.
+- Full setup, `notify.schooldb.co.in` SPF/DKIM/DMARC records, and rollout guide: [docs/COMMUNICATION_CENTRE.md](docs/COMMUNICATION_CENTRE.md)
+- Env vars: `COMMUNICATION_ENGINE_ENABLED`, `COMMUNICATION_EMAIL_PROVIDER`, `COMMUNICATION_SENDING_DOMAIN`, `COMMUNICATION_EMAIL_FROM`, `COMMUNICATION_EMAIL_WEBHOOK_SECRET`, `COMMUNICATION_SMS_ENABLED`, `COMMUNICATION_GOOGLE_WORKSPACE_ENABLED`, `GOOGLE_SMTP_RELAY_*`, `AWS_SES_*`, `RESEND_API_KEY`, `CRON_SECRET`.
+- Privacy rules (`STANDARD`, `SCHOOL_ENCRYPTED`, `NO_COLLECTION`) always override automation rules and fallback channels.
 
 </details>
 
 <details>
-<summary><strong>Cashfree Payments</strong></summary>
+<summary><strong>Payments (Cashfree · Easebuzz · Direct UPI · Virtual Accounts)</strong></summary>
 
-```dotenv
-CASHFREE_ENV="sandbox"
-CASHFREE_APP_ID="..."
-CASHFREE_SECRET_KEY="..."
-```
-
-- Create orders only from authenticated, authorized server-side flows.
-- Verify payment state server-side before marking an invoice paid.
-- Configure Cashfree callbacks to reach the deployed webhook endpoint.
-- Use HTTPS and rotate secrets before production launch.
+- Cashfree: `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV`
+- Easebuzz: `EASEBUZZ_KEY`, `EASEBUZZ_SALT`, `EASEBUZZ_ENV`
+- Direct UPI: configurable per school in **Settings → Direct UPI** (₹0 extra gateway fee).
+- Virtual Accounts: webhook secured via `VIRTUAL_ACCOUNT_WEBHOOK_SECRET`.
+- Payment success notifications fire strictly after verified payment confirmation and receipt posting.
 
 </details>
 
 <details>
-<summary><strong>Push notifications</strong></summary>
+<summary><strong>WhatsApp Cloud API &amp; Push Notifications</strong></summary>
 
-Firebase Admin powers server-side delivery, while FCM and Web Push support
-client notifications. Configure the Firebase project credentials and VAPID keys
-listed in `.env.example` before enabling notification workflows.
+- Meta WhatsApp: `META_PHONE_NUMBER_ID`, `META_WA_TOKEN`, `META_APP_SECRET`, `META_WABA_ID`, `META_WA_*` templates.
+- Firebase FCM &amp; Web Push: `FIREBASE_*`, `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_WEB_PUSH_VAPID_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT`.
+- Helper scripts:
+  ```bash
+  node scripts/create-attendance-correction-whatsapp-template.mjs
+  node scripts/create-staff-attendance-whatsapp-template.mjs
+  node scripts/create-support-assignment-whatsapp-template.mjs
+  ```
 
 </details>
 
 <details>
-<summary><strong>File storage</strong></summary>
+<summary><strong>Storage, LMS Video &amp; E2E Testing</strong></summary>
 
-Use `SCHOOLDB_PRIVATE_STORAGE_DIR` for local development. When
-`BLOB_READ_WRITE_TOKEN` is configured, SchoolDB uses private Vercel Blob storage
-for supported production document and export workflows.
+- Storage: `SCHOOLDB_PRIVATE_STORAGE_DIR` (local) or `BLOB_READ_WRITE_TOKEN` (Vercel Blob).
+- Authenticated LMS video playback supports byte-range streaming &amp; Bunny Video integration.
+- Playwright E2E: `E2E_BASE_URL`, `E2E_SCHOOL_SLUG`, `E2E_AUTH_STATE`, `E2E_STUDENT_AUTH_STATE`.
 
 </details>
 
@@ -361,178 +301,71 @@ for supported production document and export workflows.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Run the production server |
+| `npm run dev` | Start Next.js development server |
+| `npm run build` | Generate Prisma client &amp; build production bundle |
+| `npm run typecheck` | Run TypeScript (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run TypeScript checks |
-| `npm run test` | Run the Node.js test suite |
-| `npm run test:e2e` | Run the authenticated Playwright suite |
-| `npm run test:e2e:public` | Run public-page Playwright tests |
-| `npm run validate` | Validate the Prisma schema |
-| `npm run load:test` | Run the configured API load test |
-| `npm run load:test:plan` | Print the configured load-test profile without sending requests |
-| `npm run demo:check -- --strict` | Verify all demo content and safety checks |
-| `npm run demo:seed -- --apply` | Idempotently add fictional readiness data to a local demo database |
+| `npm run test` | Run Node.js unit &amp; contract tests |
+| `npm run validate` | Validate `prisma/schema.prisma` |
+| `npm run db:migrate:local` | Safely apply migrations to local PostgreSQL only |
+| `npm run db:migrate:deploy` | Apply production migrations (used by `vercel-build`) |
+| `npm run demo:seed -- --apply` | Idempotently seed fictional demo readiness data |
+| `npm run demo:check -- --strict` | Verify demo content and safety checks |
+| `npm run demo:preflight` | Full pre-demo gate (`typecheck`, `lint`, `test`, `validate`, `build`, `demo:check`) |
+| `npm run test:e2e` / `test:e2e:public` / `test:e2e:student` | Playwright E2E suites |
 | `npm run web-push:keys` | Generate Web Push VAPID keys |
-| `npm run db:migrate:deploy` | Apply production database migrations |
 
-## Quality & release engineering
-
-The [CI workflow](.github/workflows/ci.yml) checks the web application, database migration path, dependency audit, and both Android projects. Public-page end-to-end tests run on main-branch pushes. Refer to [GitHub Actions](https://github.com/harikiran-dev-schooldb/schooldb-v2/actions) for current run results rather than a hard-coded passing-test count.
-
-### Web verification
-
-Run the local quality gate:
+## Quality &amp; verification
 
 ```bash
-npm run lint
-npm run typecheck
-npm run test
-npm run build
+# Web quality gate
+npm run lint && npm run typecheck && npm run test && npm run validate && npm run build
+
+# Android Kotlin & tests (run inside android/)
+./gradlew :app:compileDebugKotlin testDebugUnitTest lintDebug
 ```
 
-For authenticated Playwright tests, create a saved browser state with Playwright
-after signing in to a dedicated non-production account, then configure:
+See [GitHub Actions](https://github.com/harikiran-dev-schooldb/schooldb-v2/actions) for live CI status and signed Google Play release workflows, [android/README.md](android/README.md) for mobile build setup, and [docs/SCHOOL-DEMO-RUNBOOK.md](docs/SCHOOL-DEMO-RUNBOOK.md) for school walkthroughs.
 
-```dotenv
-E2E_BASE_URL="http://localhost:3000"
-E2E_SCHOOL_SLUG="your-test-school"
-E2E_AUTH_STATE="playwright/.auth/admin.json"
-```
+## Security, privacy &amp; tenancy
 
-Then run:
-
-```bash
-npm run test:e2e
-```
-
-Regenerate an expired saved session with an email OTP:
-
-```bash
-E2E_LOGIN_EMAIL="your-test-account@example.com" npm run test:e2e:auth
-```
-
-Use a dedicated non-production test account and rotate it regularly.
-
-For the student web workspace, sign in as an active test student and save a
-separate Playwright state to `playwright/.auth/student.json`. Set
-`E2E_STUDENT_AUTH_STATE=playwright/.auth/student.json` and use the same
-`E2E_BASE_URL` and `E2E_SCHOOL_SLUG` settings. Run
-`npm run test:e2e:student` to check the dashboard, navigation and homework
-filters on desktop Chromium and iPhone WebKit. These projects disable browser
-recordings and screenshots.
-
-The demo seeder refuses remote databases unless `--allow-remote` is explicitly
-provided. It creates fictional records without phone numbers, notification jobs,
-or external payments. Run `npm run demo:check -- --strict` afterward to verify
-that every readiness check passes.
-
-### Android verification
-
-Use the relevant Android project directory with its Gradle wrapper:
-
-```bash
-./gradlew lintDebug lintRelease testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
-```
-
-Signed release APK and AAB files are produced by the Android Release Artifacts workflow
-and are not committed to the repository. Build the unified release from `android/` only. See the [Android guide](android/README.md) for signing and Firebase configuration, and the [legacy guide](school-support-android/README.md) for retained test workflows.
-
-## Security, privacy and tenancy
-
-- Keep all school data queries scoped by `schoolId` or an equivalent tenant key.
-- Verify active membership before allowing access to school-scoped resources.
-- Enforce permissions on the server; client-side visibility is not authorization.
-- Never accept a tenant identifier from the browser without validating access.
-- Keep credentials and personal data out of source control, logs, screenshots,
-  and test fixtures.
-- Validate all payment and webhook events server-side.
-- Treat contact vault access, recovery and key rotation as privileged workflows; never publish recovery codes or decrypted contact records.
-- Use fictional demo data and dedicated test accounts; never run destructive migration or reset commands against production without explicit authorization.
-- Review authentication events, contact access history and governance audit records when investigating sensitive operations.
-
-## Role-based user guides
-
-The in-app guide is available at:
-
-```text
-/{schoolSlug}/user-guide
-/{schoolSlug}/my/guide
-```
-
-Repository documentation:
-
-- [User guide overview](docs/user-guides/README.md)
-- [Super Admin guide](docs/user-guides/super-admin.md)
+- All tenant queries are scoped by `schoolId` with active membership verification.
+- Permissions are enforced server-side across pages, route handlers, server actions, webhooks, exports, and cron jobs.
+- Never commit `.env*`, API keys, recovery codes, or real student/parent PII.
+- Privacy modes (`STANDARD`, `SCHOOL_ENCRYPTED`, `NO_COLLECTION`) override communication automations and channel fallbacks.
+- Contact Vault keys remain under Principal browser control; recovery codes and decrypted contacts are never logged.
 
 ## Project structure
 
 ```text
 schooldb-v2/
-├── android/                    # Main native Android app
-├── school-support-android/     # Legacy support source; testing only
-├── .github/workflows/          # CI and release automation
-├── prisma/                     # Schema and migrations
+├── android/                    # Unified native Android app (com.schooldb.support)
+├── school-support-android/     # Legacy support source (testing only)
+├── .github/workflows/          # CI & Google Play release automation
+├── prisma/                     # Schema & backward-compatible migrations
 ├── public/
-│   └── product-screenshots/    # Anonymized README and guide captures
-├── scripts/                    # Operational and integration utilities
+│   ├── product-screenshots/    # Anonymized web product captures
+│   └── readme/                 # Self-hosted animated SVG README visuals
+├── scripts/                    # Migration, template, demo & load-test utilities
 ├── src/
-│   ├── app/                    # App Router pages and route handlers
-│   ├── components/             # Shared UI components
-│   ├── features/               # Domain-focused feature modules
-│   └── lib/                    # Auth, database, storage, and integrations
-├── tests/                      # Unit and integration tests
+│   ├── app/                    # App Router pages, API routes, webhooks & crons
+│   ├── components/             # Shared design system components
+│   ├── features/               # Domain modules (dashboard, fees, communication, privacy, lms, ...)
+│   └── lib/                    # Auth, RBAC, tenancy, storage & integrations
+├── tests/                      # Unit & contract test suites
 ├── e2e/                        # Playwright end-to-end tests
-└── docs/                       # Product and role documentation
+└── docs/                       # Runbooks, Communication Centre & role guides
 ```
 
-## Deployment & production checklist
+## License &amp; contact
 
-- [ ] Use production Clerk credentials and configure approved redirect URLs.
-- [ ] Validate Neon connectivity and migration status before production deployment; the Vercel production build invokes `npm run db:migrate:deploy`.
-- [ ] Investigate database connectivity errors before retrying; do not bypass failed migrations or expose connection strings.
-- [ ] Verify the deployed application and critical workflows after release.
-- [ ] Use a managed PostgreSQL database with backups and monitored connections.
-- [ ] Rotate the bootstrap secret after initial setup and restrict `/onboarding`.
-- [ ] Configure HTTPS, Cashfree callbacks, and webhook verification.
-- [ ] Use approved WhatsApp templates and monitor delivery failures.
-- [ ] Configure hosted file storage for multi-instance deployments.
-- [ ] Run lint, typecheck, tests, build, and critical end-to-end flows.
-- [ ] Verify tenant isolation and role permissions before launch.
-- [ ] Confirm logs and screenshots contain no personal or secret data.
+Licensed under **AGPL-3.0-only** — see [LICENSE](LICENSE) for full terms.
 
-## School demonstration preflight
+For support, demonstrations, or security enquiries: [support@schooldb.co.in](mailto:support@schooldb.co.in)
 
-Before an in-person demonstration, run the read-only demo audit and the full
-quality gate:
-
-```bash
-npm run demo:preflight
-```
-
-The audit checks the school selected by `DEMO_SCHOOL_SLUG` (default: `demo`),
-reports missing presentation data, and warns if live payment or WhatsApp settings
-could make a demonstration unsafe. It does not create, update, or delete data.
-
-See [the school demo runbook](docs/SCHOOL-DEMO-RUNBOOK.md) for the recommended
-15–20 minute walkthrough, visit checklist, and offline fallback.
-
-## Contributing
-
-1. Create a focused branch.
-2. Keep changes small and tenant-safe.
-3. Add or update tests for changed behavior.
-4. Run the quality gate before opening a pull request.
-5. Document new environment variables, migrations, and operational steps.
-
-## License
-
-Copyright © 2026 SchoolDB. All rights reserved.
-
-This repository is not open source. No permission is granted to use, copy,
-modify, distribute, sublicense, or deploy this software without written
-authorization from the owner.
+<p align="center">
+  <img src="public/readme/pulse-divider.svg" alt="" width="100%" />
+</p>
 
 <p align="center">
   <strong>SchoolDB</strong><br />
