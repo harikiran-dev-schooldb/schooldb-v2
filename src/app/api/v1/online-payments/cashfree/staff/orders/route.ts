@@ -41,6 +41,7 @@ export async function POST(request: Request) {
         idempotencyKey: input.idempotencyKey,
         amount: input.amount,
         allocations: input.allocations,
+        ...(input.remarks ? { remarks: input.remarks } : {}),
         ...(input.customerPhone ? { customerPhone: input.customerPhone } : {}),
       },
       schoolId: membership.schoolId,

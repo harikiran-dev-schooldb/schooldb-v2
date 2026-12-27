@@ -44,6 +44,7 @@ export const cashfreeStaffOrderSchema = cashfreeOrderSchema
       .min(1)
       .max(24)
       .optional(),
+    remarks: z.string().trim().max(500).optional(),
   })
   .refine((input) => input.studentId || input.studentEnrollmentId, {
     message: "A student or enrollment is required.",

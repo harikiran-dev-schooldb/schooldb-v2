@@ -46,6 +46,11 @@ import {
 import { toast } from "sonner";
 import { refreshTable } from "@/lib/table-event";
 import { paymentPayloadIdentity } from "@/features/fee-payments/payment-request-identity";
+import {
+  PARTIAL_PAYMENT_REMARKS_MAX_LENGTH,
+  PARTIAL_PAYMENT_REMARKS_MIN_LENGTH,
+  validatePartialTermPaymentPolicy,
+} from "@/features/fee-payments/partial-payment-policy";
 import { paymentAttemptSlot, getPaymentAttempt, parsePendingPaymentAttempt, clearPaymentAttempt } from "@/features/fee-payments/pending-payment-attempt";
 
 /* -------------------------------------------------------------------------- */
@@ -87,6 +92,7 @@ type Props = {
 
   installments: Installment[];
   initialInstallmentId?: string;
+  allowPartialTermPayments?: boolean;
 
   onSuccess: () => void;
 };
@@ -98,6 +104,7 @@ type PaymentFormProps = {
 
   installments: Installment[];
   initialInstallmentId?: string;
+  allowPartialTermPayments?: boolean;
 
   onOpenChange: (open: boolean) => void;
 
@@ -223,6 +230,7 @@ function PaymentForm({
   studentEnrollmentId,
   installments,
   initialInstallmentId,
+  allowPartialTermPayments = false,
   onOpenChange,
   onSuccess,
 }: PaymentFormProps) {
@@ -346,6 +354,19 @@ function PaymentForm({
     ).size;
   }, [selectedInstallments]);
 
+  const partialInstallments = useMemo(() => {
+    return selectedInstallments.filter((installment) => {
+      const entered = paymentAmounts[installment.id] ?? 0;
+      return entered > 0 && installment.outstanding - entered > 0.005;
+    });
+  }, [paymentAmounts, selectedInstallments]);
+
+  const isPartialPayment = partialInstallments.length > 0;
+  const trimmedRemarks = remarks.trim();
+  const partialRemarksMissing =
+    isPartialPayment &&
+    trimmedRemarks.length < PARTIAL_PAYMENT_REMARKS_MIN_LENGTH;
+
   function getBlockingInstallment(installment: Installment) {
     return getEarlierInstallments(sortedInstallments, installment).find(
       (earlierInstallment) => {
@@ -460,6 +481,9 @@ function PaymentForm({
   /* ------------------------------------------------------------------------ */
 
   function updatePaymentAmount(installment: Installment, value: string) {
+    if (!allowPartialTermPayments) {
+      return;
+    }
     let amount = value === "" ? 0 : Number(value);
 
     if (!Number.isFinite(amount)) {
@@ -723,6 +747,25 @@ function PaymentForm({
       return;
     }
 
+    const partialCheck = validatePartialTermPaymentPolicy({
+      allowPartialTermPayments,
+      remarks: trimmedRemarks,
+      installments: selectedInstallments.map((installment) => ({
+        id: installment.id,
+        name: installment.name,
+        payableAmount: installment.payableAmount,
+        paidAmount: installment.paidAmount,
+      })),
+      allocations: selectedInstallments.map((installment) => ({
+        studentFeeInstallmentId: installment.id,
+        amount: paymentAmounts[installment.id] ?? 0,
+      })),
+    });
+    if (!partialCheck.ok) {
+      toast.error(partialCheck.message);
+      return;
+    }
+
     submitting.current = true;
     try {
       setLoading(true);
@@ -749,6 +792,7 @@ function PaymentForm({
           allocations: selectedInstallments.map(installment => ({
             installmentId: installment.id, amount: paymentAmounts[installment.id] ?? 0,
           })),
+          ...(partialCheck.remarks ? { remarks: partialCheck.remarks } : {}),
           ...(customerPhone ? { customerPhone } : {}),
         };
         const identity = JSON.stringify(orderPayload);
@@ -950,8 +994,9 @@ function PaymentForm({
             <h3 className="text-sm font-semibold">Payment Allocation</h3>
 
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Select installments from one or multiple fee plans and enter the
-              amount to collect.
+              {allowPartialTermPayments
+                ? "Select installments from one or multiple fee plans. Partial term payments require remarks explaining why."
+                : "Full term payment required. Partial term payments are disabled in School Settings."}
             </p>
           </div>
 
@@ -1033,6 +1078,17 @@ function PaymentForm({
                           {blockingInstallment && (
                             <Badge variant="secondary">Locked</Badge>
                           )}
+
+                          {checked &&
+                            enteredAmount > 0 &&
+                            installment.outstanding - enteredAmount > 0.005 && (
+                              <Badge
+                                variant="outline"
+                                className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                              >
+                                Partial · {money(installment.outstanding - enteredAmount)} left
+                              </Badge>
+                            )}
                         </div>
 
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -1079,29 +1135,41 @@ function PaymentForm({
                               min="0"
                               max={installment.outstanding}
                               step="0.01"
-                              value={enteredAmount}
+                              readOnly={!allowPartialTermPayments}
+                              disabled={!allowPartialTermPayments}
+                              value={
+                                allowPartialTermPayments
+                                  ? enteredAmount
+                                  : installment.outstanding
+                              }
                               onChange={(event) =>
                                 updatePaymentAmount(
                                   installment,
                                   event.target.value,
                                 )
                               }
-                              className="h-10 rounded-xl pl-8 font-semibold"
+                              className="h-10 rounded-xl pl-8 font-semibold disabled:cursor-not-allowed disabled:opacity-80"
                             />
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPaymentAmounts((current) => ({
-                                ...current,
-                                [installment.id]: installment.outstanding,
-                              }))
-                            }
-                            className="mt-1.5 text-xs font-medium text-primary hover:underline"
-                          >
-                            Pay full balance
-                          </button>
+                          {allowPartialTermPayments ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPaymentAmounts((current) => ({
+                                  ...current,
+                                  [installment.id]: installment.outstanding,
+                                }))
+                              }
+                              className="mt-1.5 text-xs font-medium text-primary hover:underline"
+                            >
+                              Pay full balance
+                            </button>
+                          ) : (
+                            <p className="mt-1.5 text-[11px] text-muted-foreground">
+                              Full balance required
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1278,29 +1346,66 @@ function PaymentForm({
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Cashfree can collect a full or partial amount. Each amount must stay within its installment balance.
+              {allowPartialTermPayments
+                ? "Partial term payments via Cashfree require remarks explaining why."
+                : "Cashfree will collect the full remaining balance for each selected term."}
             </p>
           </div>
         )}
 
         {/* REMARKS */}
 
-        {paymentMode !== "ONLINE" && <div className="space-y-2">
-          <label className="text-sm font-medium">
-            Remarks
-            <span className="ml-1 font-normal text-muted-foreground">
-              (Optional)
-            </span>
-          </label>
+        {(paymentMode !== "ONLINE" || isPartialPayment) && (
+          <div className="space-y-2">
+            <label
+              htmlFor="record-payment-remarks"
+              className="text-sm font-medium"
+            >
+              Remarks
+              {isPartialPayment ? (
+                <span className="ml-1 font-medium text-amber-700 dark:text-amber-300">
+                  (Required for partial payment)
+                </span>
+              ) : (
+                <span className="ml-1 font-normal text-muted-foreground">
+                  (Optional)
+                </span>
+              )}
+            </label>
 
-          <Textarea
-            placeholder="Add any notes about this payment..."
-            aria-label="Payment remarks"
-            value={remarks}
-            onChange={(event) => setRemarks(event.target.value)}
-            className="min-h-24 resize-none"
-          />
-        </div>}
+            <Textarea
+              id="record-payment-remarks"
+              required={isPartialPayment}
+              maxLength={PARTIAL_PAYMENT_REMARKS_MAX_LENGTH}
+              placeholder={
+                isPartialPayment
+                  ? "Explain why a partial payment is being accepted (e.g. approved by principal, 2-part plan)..."
+                  : "Add any notes about this payment..."
+              }
+              aria-label="Payment remarks"
+              value={remarks}
+              onChange={(event) => setRemarks(event.target.value)}
+              className={`min-h-24 resize-none ${
+                partialRemarksMissing
+                  ? "border-amber-400 focus-visible:ring-amber-400/40"
+                  : ""
+              }`}
+            />
+            {isPartialPayment && (
+              <p
+                className={`text-xs ${
+                  partialRemarksMissing
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {partialRemarksMissing
+                  ? `Enter at least ${PARTIAL_PAYMENT_REMARKS_MIN_LENGTH} characters explaining why ${partialInstallments.map((item) => item.name).join(", ")} is being paid partially.`
+                  : "These remarks will be printed on the receipt and recorded in the audit log."}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* ==================================================================== */}
@@ -1341,7 +1446,8 @@ function PaymentForm({
             !paymentMode ||
             Boolean(cashfreeOrder) ||
             selectedInstallmentIds.length === 0 ||
-            totalPayment <= 0
+            totalPayment <= 0 ||
+            (isPartialPayment && (!allowPartialTermPayments || partialRemarksMissing))
           }
         >
           {loading ? (
@@ -1369,6 +1475,7 @@ export function RecordFeePaymentDialog({
   studentEnrollmentId,
   installments,
   initialInstallmentId,
+  allowPartialTermPayments = false,
   onSuccess,
 }: Props) {
   const formKey = `${studentEnrollmentId}-${open ? "open" : "closed"}-${installments
@@ -1402,6 +1509,7 @@ export function RecordFeePaymentDialog({
             studentEnrollmentId={studentEnrollmentId}
             installments={installments}
             initialInstallmentId={initialInstallmentId}
+            allowPartialTermPayments={allowPartialTermPayments}
             onOpenChange={onOpenChange}
             onSuccess={onSuccess}
           />

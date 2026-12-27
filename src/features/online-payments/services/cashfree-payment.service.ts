@@ -5,6 +5,10 @@ import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { findInstallmentSequenceViolation } from "@/features/fee-payments/installment-sequence";
+import {
+  formatGatewayPaymentRemarks,
+  validatePartialTermPaymentPolicy,
+} from "@/features/fee-payments/partial-payment-policy";
 import { feePaymentService } from "@/features/fee-payments/services/fee-payment.service";
 import { notifyFeePayment } from "@/features/notifications/events";
 import { confirmedCashfreePaymentReference } from "../cashfree-settlement-policy";
@@ -168,6 +172,7 @@ export const cashfreePaymentService = {
     input: CashfreeOrderInput & {
       amount?: number;
       allocations?: Array<{ installmentId: string; amount: number }>;
+      remarks?: string;
     };
     schoolId: string;
     enrollmentId: string;
@@ -401,6 +406,28 @@ export const cashfreePaymentService = {
         );
       }
 
+      const school = await tx.school.findUnique({
+        where: { id: schoolId },
+        select: { allowPartialTermPayments: true },
+      });
+      const partialCheck = validatePartialTermPaymentPolicy({
+        allowPartialTermPayments: Boolean(school?.allowPartialTermPayments),
+        remarks: input.remarks,
+        installments: orderedInstallments.map((installment) => ({
+          id: installment.id,
+          name: installment.name,
+          payableAmount: Number(installment.payableAmount),
+          paidAmount: Number(installment.paidAmount),
+        })),
+        allocations: allocations.map((allocation) => ({
+          studentFeeInstallmentId: allocation.studentFeeInstallmentId,
+          amount: Number(allocation.amount),
+        })),
+      });
+      if (!partialCheck.ok) {
+        throw new ApiError(partialCheck.status, partialCheck.message);
+      }
+
       if (amount.lessThan(1)) {
         throw new ApiError(400, "The online payment total must be at least ₹1.");
       }
@@ -431,6 +458,7 @@ export const cashfreePaymentService = {
           idempotencyKey: input.idempotencyKey,
           publicTokenHash: hashCashfreePublicToken(publicToken),
           amount,
+          remarks: partialCheck.remarks,
           initiatedBy: initiator,
           requestedByUserId,
           allocations: { create: allocations },
@@ -587,7 +615,7 @@ export const cashfreePaymentService = {
           amount: order.amount,
           paymentMode: "ONLINE",
           referenceNo: paymentReference,
-          remarks: `Cashfree order ${order.providerOrderId}`,
+          remarks: formatGatewayPaymentRemarks("Cashfree", order.providerOrderId, order.remarks),
           status: "SUCCESS",
           allocations: {
             create: order.allocations.map((allocation) => ({

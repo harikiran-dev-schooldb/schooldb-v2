@@ -24,6 +24,7 @@ export default async function FeeCollectionPage({ params }: Props) {
     isEasebuzzConfigured() &&
     membership.school.easebuzzEnabled &&
     hasModuleAccess(membership, "FEES", "MANAGE");
+  const allowPartialTermPayments = membership.school.allowPartialTermPayments;
 
   return (
     <div className="w-full space-y-5 pb-8">
@@ -50,6 +51,7 @@ export default async function FeeCollectionPage({ params }: Props) {
           schoolSlug={schoolSlug}
           allowCashfreePayments={allowCashfreePayments}
           allowEasebuzzPayments={allowEasebuzzPayments}
+          allowPartialTermPayments={allowPartialTermPayments}
         />
       </section>
     </div>

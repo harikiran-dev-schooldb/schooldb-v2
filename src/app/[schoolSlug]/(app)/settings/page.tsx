@@ -3,6 +3,7 @@ import { staffEmailDisplay } from "@/features/auth/staff-email-policy";
 import { STAFF_EMAIL_ROLES } from "@/features/auth/staff-email.service";
 import { DirectUpiSettingsCard } from "@/features/online-payments/components/DirectUpiSettingsCard";
 import { OnlinePaymentGatewaysCard } from "@/features/online-payments/components/OnlinePaymentGatewaysCard";
+import { PartialPaymentSettingsCard } from "@/features/online-payments/components/PartialPaymentSettingsCard";
 import { VirtualAccountSettingsCard } from "@/features/online-payments/components/VirtualAccountSettingsCard";
 import { isCashfreeConfigured } from "@/features/online-payments/cashfree";
 import { isEasebuzzConfigured } from "@/features/online-payments/easebuzz";
@@ -95,6 +96,12 @@ export default async function SettingsPage({
       ) : null}
       {canManagePayments ? (
         <>
+          <PartialPaymentSettingsCard
+            schoolSlug={schoolSlug}
+            initialAllowPartialTermPayments={
+              membership.school.allowPartialTermPayments
+            }
+          />
           <DirectUpiSettingsCard
             schoolSlug={schoolSlug}
             schoolName={membership.school.name}

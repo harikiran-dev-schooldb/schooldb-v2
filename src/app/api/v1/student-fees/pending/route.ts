@@ -18,8 +18,8 @@ export async function GET(req: Request) {
     const academicYearId =
       searchParams.get("academicYearId") || undefined;
 
-    const installments =
-      await prisma.studentFeeInstallment.findMany({
+    const [installments, school] = await Promise.all([
+      prisma.studentFeeInstallment.findMany({
         where: {
           status: {
             in: ["PENDING", "PARTIAL"],
@@ -136,7 +136,12 @@ export async function GET(req: Request) {
             },
           },
         },
-      });
+      }),
+      prisma.school.findUnique({
+        where: { id: tenant.schoolId },
+        select: { allowPartialTermPayments: true },
+      }),
+    ]);
 
     const rows = installments.map((installment) => {
       const amount =
@@ -247,6 +252,7 @@ export async function GET(req: Request) {
 
     return ApiResponse.success({
       rows,
+      allowPartialTermPayments: Boolean(school?.allowPartialTermPayments),
 
       summary: {
         installmentCount:

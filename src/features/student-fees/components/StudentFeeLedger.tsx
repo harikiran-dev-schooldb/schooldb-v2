@@ -88,6 +88,7 @@ type Ledger = {
     section: { id: string; name: string };
   };
   academicYear: { id: string; name: string };
+  allowPartialTermPayments?: boolean;
   summary: {
     total: number;
     rteWaiver: number;
@@ -1200,6 +1201,7 @@ export function StudentFeeLedger({ studentFeeIds, hideStudentHeader = false, onR
           open={paymentOpen}
           onOpenChange={setPaymentOpen}
           schoolSlug={params.schoolSlug}
+          allowPartialTermPayments={ledgers.some((ledger) => ledger.allowPartialTermPayments)}
           studentEnrollmentId={selectedPaymentEnrollment}
           installments={paymentRows}
           initialInstallmentId={initialPaymentInstallment}

@@ -31,6 +31,7 @@ export default async function OutstandingFeesPage({
   });
   const initialInstallmentName = paramsResolved.installmentName?.trim().slice(0, 120) ?? "";
   const canManageFees = hasModuleAccess(membership, "FEES", "MANAGE");
+  const allowPartialTermPayments = membership.school.allowPartialTermPayments;
 
   return (
     <div className="space-y-5 pb-8">
@@ -58,6 +59,7 @@ export default async function OutstandingFeesPage({
         initialInstallmentName={initialInstallmentName}
         canSendReminders={canManageFees}
         canCollect={canManageFees}
+        allowPartialTermPayments={allowPartialTermPayments}
       />
     </div>
   );

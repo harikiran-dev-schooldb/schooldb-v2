@@ -13,6 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  PARTIAL_PAYMENT_REMARKS_MAX_LENGTH,
+  PARTIAL_PAYMENT_REMARKS_MIN_LENGTH,
+} from "@/features/fee-payments/partial-payment-policy";
 import { formatCurrency } from "@/lib/self-service-format";
 import { refreshTable } from "@/lib/table-event";
 
@@ -58,6 +63,7 @@ function StaffQrFlow({
   studentName,
   installments,
   initialInstallmentId,
+  allowPartialTermPayments = false,
   onSuccess,
 }: {
   schoolSlug: string;
@@ -65,6 +71,7 @@ function StaffQrFlow({
   studentName: string;
   installments: Installment[];
   initialInstallmentId: string;
+  allowPartialTermPayments?: boolean;
   onSuccess: () => void;
 }) {
   const router = useRouter();
@@ -93,6 +100,10 @@ function StaffQrFlow({
   const selected = installments.filter((item) => selectedIds.includes(item.id));
   const total = selected.reduce((sum, item) => sum + item.outstanding, 0);
   const [paymentAmount, setPaymentAmount] = useState(() => String(total));
+  const [remarks, setRemarks] = useState("");
+  const effectiveAmount = allowPartialTermPayments ? Number(paymentAmount) : total;
+  const isPartial = Number.isFinite(effectiveAmount) && effectiveAmount > 0 && total - effectiveAmount > 0.005;
+  const partialRemarksMissing = isPartial && remarks.trim().length < PARTIAL_PAYMENT_REMARKS_MIN_LENGTH;
 
   function blockingInstallment(installment: Installment) {
     return installments
@@ -144,7 +155,7 @@ function StaffQrFlow({
       toast.error("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    const amount = Number(paymentAmount);
+    const amount = allowPartialTermPayments ? Number(paymentAmount) : total;
     if (!Number.isFinite(amount) || amount < 1) {
       toast.error("Enter an amount of at least ₹1.");
       return;
@@ -157,6 +168,16 @@ function StaffQrFlow({
       toast.error("Enter an amount with no more than two decimal places.");
       return;
     }
+    if (total - amount > 0.005) {
+      if (!allowPartialTermPayments) {
+        toast.error("Partial payment is not enabled for this school. Pay the full selected balance.");
+        return;
+      }
+      if (remarks.trim().length < PARTIAL_PAYMENT_REMARKS_MIN_LENGTH) {
+        toast.error(`Enter remarks (at least ${PARTIAL_PAYMENT_REMARKS_MIN_LENGTH} characters) explaining why a partial payment is being made.`);
+        return;
+      }
+    }
 
     setCreating(true);
     try {
@@ -168,6 +189,7 @@ function StaffQrFlow({
           studentId,
           installmentIds: selectedIds,
           amount,
+          ...(remarks.trim() ? { remarks: remarks.trim() } : {}),
           idempotencyKey: crypto.randomUUID(),
           ...(customerPhone ? { customerPhone } : {}),
         }),
@@ -400,19 +422,42 @@ function StaffQrFlow({
         <label htmlFor="cashfree-payment-amount" className="text-sm font-semibold">Payment amount</label>
         <Input
           id="cashfree-payment-amount"
-          className="mt-2 text-lg font-semibold tabular-nums"
+          className="mt-2 text-lg font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-80"
           type="number"
           inputMode="decimal"
           min="1"
           max={total}
           step="0.01"
-          value={paymentAmount}
+          readOnly={!allowPartialTermPayments}
+          disabled={!allowPartialTermPayments}
+          value={allowPartialTermPayments ? paymentAmount : String(total)}
           onChange={(event) => setPaymentAmount(event.target.value)}
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          Maximum for the selected installments: {formatCurrency(total)}. Partial payments are applied to the earliest selected balance first.
+          {allowPartialTermPayments
+            ? `Maximum for the selected installments: ${formatCurrency(total)}. Partial payments are applied to the earliest selected balance first and require remarks.`
+            : `Full balance required (${formatCurrency(total)}). Partial term payments are disabled in School Settings.`}
         </p>
       </div>
+
+      {isPartial ? (
+        <div>
+          <label htmlFor="cashfree-partial-remarks" className="text-sm font-semibold">
+            Remarks <span className="font-medium text-amber-700 dark:text-amber-300">(Required for partial payment)</span>
+          </label>
+          <Textarea
+            id="cashfree-partial-remarks"
+            className="mt-2 min-h-20 resize-none border-amber-400/70"
+            maxLength={PARTIAL_PAYMENT_REMARKS_MAX_LENGTH}
+            value={remarks}
+            onChange={(event) => setRemarks(event.target.value)}
+            placeholder="Explain why a partial payment is being accepted..."
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Minimum {PARTIAL_PAYMENT_REMARKS_MIN_LENGTH} characters. Saved on the receipt when payment succeeds.
+          </p>
+        </div>
+      ) : null}
 
       <div>
         <label htmlFor="cashfree-customer-phone" className="text-sm font-semibold">Student/parent mobile</label>
@@ -434,10 +479,10 @@ function StaffQrFlow({
         <div>
           <p className="text-xs font-semibold text-muted-foreground">Cashfree payment total</p>
           <p className="mt-1 text-2xl font-bold tracking-tight">
-            {formatCurrency(Number(paymentAmount) || 0)}
+            {formatCurrency(allowPartialTermPayments ? Number(paymentAmount) || 0 : total)}
           </p>
         </div>
-        <Button size="lg" onClick={() => void generateQr()} disabled={creating || !selectedIds.length}>
+        <Button size="lg" onClick={() => void generateQr()} disabled={creating || !selectedIds.length || partialRemarksMissing}>
           {creating ? <LoaderCircle className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
           {creating ? "Preparing…" : "Continue with Cashfree"}
         </Button>
@@ -453,6 +498,7 @@ export function StaffCashfreePaymentDialog({
   student,
   installments,
   initialInstallmentId,
+  allowPartialTermPayments = false,
   onSuccess,
 }: {
   open: boolean;
@@ -461,6 +507,7 @@ export function StaffCashfreePaymentDialog({
   student: { id: string; fullName: string | null; admissionNo: string };
   installments: Installment[];
   initialInstallmentId: string;
+  allowPartialTermPayments?: boolean;
   onSuccess: () => void;
 }) {
   return (
@@ -477,6 +524,7 @@ export function StaffCashfreePaymentDialog({
             studentName={student.fullName || student.admissionNo}
             installments={installments}
             initialInstallmentId={initialInstallmentId}
+            allowPartialTermPayments={allowPartialTermPayments}
             onSuccess={onSuccess}
           />
         ) : null}

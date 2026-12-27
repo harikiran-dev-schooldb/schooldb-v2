@@ -68,11 +68,13 @@ type Summary = {
 type PendingFeesResponse = {
   rows?: PendingFeeRow[];
   summary?: Summary | null;
+  allowPartialTermPayments?: boolean;
 };
 
 export function PendingFeesPage() {
   const [rows, setRows] = useState<PendingFeeRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [allowPartialTermPayments, setAllowPartialTermPayments] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,6 +97,7 @@ export function PendingFeesPage() {
 
       setRows(data.rows ?? []);
       setSummary(data.summary ?? null);
+      setAllowPartialTermPayments(Boolean(data.allowPartialTermPayments));
     } catch (error) {
       setRows([]);
       setSummary(null);
@@ -128,6 +131,7 @@ export function PendingFeesPage() {
 
         setRows(data.rows ?? []);
         setSummary(data.summary ?? null);
+        setAllowPartialTermPayments(Boolean(data.allowPartialTermPayments));
         setError(null);
       } catch (error) {
         if (!cancelled) {
@@ -220,7 +224,11 @@ export function PendingFeesPage() {
         </div>
       )}
 
-      <PendingFeesTable rows={rows} onPaymentSuccess={loadPendingFees} />
+      <PendingFeesTable
+        rows={rows}
+        allowPartialTermPayments={allowPartialTermPayments}
+        onPaymentSuccess={loadPendingFees}
+      />
     </div>
   );
 }

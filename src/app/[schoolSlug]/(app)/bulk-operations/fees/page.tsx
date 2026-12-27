@@ -380,7 +380,9 @@ export default function BulkFeesPage() {
 
               <p className="mt-1 text-xs text-muted-foreground">
                 CSV: admissionNo, installmentName, paymentDate, amount,
-                paymentMode, referenceNo, remarks
+                paymentMode, referenceNo, remarks. Full term balance is required
+                unless partial term payments are enabled in Settings (then{" "}
+                <span className="font-medium">remarks</span> must explain why).
               </p>
             </div>
           </div>

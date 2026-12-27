@@ -48,8 +48,8 @@ export const studentFeeLedgerService = {
      * to this student fee through installment
      * allocations.
      */
-    const payments =
-      await prisma.feePayment.findMany({
+    const [payments, school] = await Promise.all([
+      prisma.feePayment.findMany({
         where: {
           schoolId,
 
@@ -96,7 +96,12 @@ export const studentFeeLedgerService = {
         orderBy: {
           paymentDate: "desc",
         },
-      });
+      }),
+      prisma.school.findUnique({
+        where: { id: schoolId },
+        select: { allowPartialTermPayments: true },
+      }),
+    ]);
 
     let total = 0;
     let rteWaiver = 0;
@@ -266,6 +271,8 @@ installments.sort((a, b) => {
       academicYear:
         studentFee.studentEnrollment
           .academicYear,
+
+      allowPartialTermPayments: Boolean(school?.allowPartialTermPayments),
 
       summary: {
         total,

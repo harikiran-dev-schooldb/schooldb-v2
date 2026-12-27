@@ -171,22 +171,28 @@ export const virtualAccountService = {
       let status: "RECONCILED" | "UNMATCHED" = "UNMATCHED";
 
       if (enrollment && allocations.length > 0 && unallocatedAmount === 0) {
-        const payment = await createFeePaymentInTransaction(tx, account.schoolId, {
-          studentEnrollmentId: enrollment.id,
-          paymentDate: new Intl.DateTimeFormat("en-CA", {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            timeZone: "Asia/Kolkata",
-          }).format(new Date()),
-          paymentMode: input.paymentMode === "UPI" ? "UPI" : "BANK_TRANSFER",
-          referenceNo: cleanUtr,
-          remarks: `Auto-collected via Virtual Account ${account.accountNumber} (${input.paymentMode})`,
-          allocations: allocations.map((a) => ({
-            studentFeeInstallmentId: a.installmentId,
-            amount: a.amount,
-          })),
-        });
+        const payment = await createFeePaymentInTransaction(
+          tx,
+          account.schoolId,
+          {
+            studentEnrollmentId: enrollment.id,
+            paymentDate: new Intl.DateTimeFormat("en-CA", {
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+              timeZone: "Asia/Kolkata",
+            }).format(new Date()),
+            paymentMode: input.paymentMode === "UPI" ? "UPI" : "BANK_TRANSFER",
+            referenceNo: cleanUtr,
+            remarks: `Auto-collected via Virtual Account ${account.accountNumber} (${input.paymentMode})`,
+            allocations: allocations.map((a) => ({
+              studentFeeInstallmentId: a.installmentId,
+              amount: a.amount,
+            })),
+          },
+          // Incoming bank transfers represent funds already received externally.
+          { enforcePartialPolicy: false },
+        );
         feePaymentId = payment.id;
         status = "RECONCILED";
       }

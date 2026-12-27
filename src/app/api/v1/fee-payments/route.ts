@@ -9,6 +9,7 @@ import { validateBody } from "@/lib/validation";
 
 import { feePaymentSchema } from "@/features/fee-payments/schemas/fee-payment.schema";
 import { createIdempotentFeePayment } from "@/features/fee-payments/repositories/fee-payment.repository";
+import { findPartialTermAllocations } from "@/features/fee-payments/partial-payment-policy";
 import { receiptIdentity } from "@/features/fee-payments/receipt-context";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -42,14 +43,37 @@ export async function POST(req: Request) {
       metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
     });
     await notifyFeePayment(payment.id, tenant.schoolId);
+    const partialTerms = findPartialTermAllocations(
+      payment.allocations.map((allocation) => ({
+        id: allocation.studentFeeInstallmentId,
+        name: allocation.studentFeeInstallment.name,
+        payableAmount: Number(allocation.studentFeeInstallment.payableAmount),
+        paidAmount: Number(allocation.studentFeeInstallment.paidAmount),
+      })),
+      payment.allocations.map((allocation) => ({
+        studentFeeInstallmentId: allocation.studentFeeInstallmentId,
+        amount: Number(allocation.amount),
+      })),
+    );
     await recordAuditLog({
       actor: tenant,
       module: "FEES",
       action: "COLLECT",
       entityType: "FEE_PAYMENT",
       entityId: payment.id,
-      summary: `Collected ₹${Number(payment.amount).toLocaleString("en-IN")} for ${payment.studentEnrollment.student.fullName || payment.studentEnrollment.student.admissionNo}; receipt ${payment.receiptNo}.`,
-      metadata: { receiptNo: payment.receiptNo, amount: Number(payment.amount), paymentMode: payment.paymentMode },
+      summary: `Collected ₹${Number(payment.amount).toLocaleString("en-IN")} for ${payment.studentEnrollment.student.fullName || payment.studentEnrollment.student.admissionNo}; receipt ${payment.receiptNo}.${partialTerms.length > 0 ? ` Partial payment (${partialTerms.map((term) => term.name).join(", ")}).` : ""}`,
+      metadata: {
+        receiptNo: payment.receiptNo,
+        amount: Number(payment.amount),
+        paymentMode: payment.paymentMode,
+        partialTermPayment: partialTerms.length > 0,
+        ...(partialTerms.length > 0
+          ? {
+              partialTerms: partialTerms.map((term) => term.name),
+              remarks: payment.remarks,
+            }
+          : {}),
+      },
     });
     return ApiResponse.success(
       safePayment,

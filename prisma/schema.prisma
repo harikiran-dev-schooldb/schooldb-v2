@@ -84,6 +84,7 @@ model School {
   directUpiEnabled              Boolean                            @default(false)
   directUpiId                   String?                            @db.VarChar(120)
   directUpiPayeeName            String?                            @db.VarChar(160)
+  allowPartialTermPayments      Boolean                            @default(false)
   cashfreeEnabled               Boolean                            @default(true)
   easebuzzEnabled               Boolean                            @default(true)
   virtualAccountEnabled         Boolean                            @default(false)
@@ -2637,6 +2638,7 @@ model CashfreePaymentOrder {
   paymentSessionId    String?
   requestedByUserId   String
   feePaymentId        String?                     @unique
+  remarks             String?                     @db.VarChar(500)
   failureReason       String?                     @db.VarChar(500)
   paidAt              DateTime?
   createdAt           DateTime                    @default(now())

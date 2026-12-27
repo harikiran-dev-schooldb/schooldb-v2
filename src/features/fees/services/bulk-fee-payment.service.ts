@@ -1,4 +1,5 @@
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
+import { validatePartialTermPaymentPolicy } from "@/features/fee-payments/partial-payment-policy";
 import { isCalendarDate, isPositiveMoney } from "../custom-schedule-validation";
 
 export type BulkFeePaymentRow = {
@@ -302,6 +303,32 @@ export async function importBulkFeePayments(
                 2,
               )} outstanding, but the CSV payment is ₹${amount.toFixed(2)}.`,
             );
+          }
+
+          const school = await tx.school.findUnique({
+            where: { id: schoolId },
+            select: { allowPartialTermPayments: true },
+          });
+          const partialCheck = validatePartialTermPaymentPolicy({
+            allowPartialTermPayments: Boolean(school?.allowPartialTermPayments),
+            remarks,
+            installments: [
+              {
+                id: installment.id,
+                name: installment.name,
+                payableAmount,
+                paidAmount: currentPaidAmount,
+              },
+            ],
+            allocations: [
+              {
+                studentFeeInstallmentId: installment.id,
+                amount,
+              },
+            ],
+          });
+          if (!partialCheck.ok) {
+            throw new Error(partialCheck.message);
           }
 
           /*

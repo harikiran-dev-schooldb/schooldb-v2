@@ -46,11 +46,16 @@ type PendingFeeRow = {
 
 type Props = {
   rows: PendingFeeRow[];
+  allowPartialTermPayments?: boolean;
 
   onPaymentSuccess: () => void;
 };
 
-export function PendingFeesTable({ rows, onPaymentSuccess }: Props) {
+export function PendingFeesTable({
+  rows,
+  allowPartialTermPayments = false,
+  onPaymentSuccess,
+}: Props) {
   const [selectedRow, setSelectedRow] = useState<PendingFeeRow | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -177,6 +182,7 @@ export function PendingFeesTable({ rows, onPaymentSuccess }: Props) {
         <RecordFeePaymentDialog
           open={paymentOpen}
           onOpenChange={handleOpenChange}
+          allowPartialTermPayments={allowPartialTermPayments}
           studentEnrollmentId={selectedRow.studentEnrollmentId}
           installments={[
             {

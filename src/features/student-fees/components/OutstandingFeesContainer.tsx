@@ -26,6 +26,7 @@ type Props = {
   initialInstallmentName?: string;
   canSendReminders?: boolean;
   canCollect?: boolean;
+  allowPartialTermPayments?: boolean;
 };
 
 const PAGE_SIZE = 25;
@@ -36,6 +37,7 @@ export function OutstandingFeesContainer({
   initialInstallmentName = "",
   canSendReminders = false,
   canCollect = true,
+  allowPartialTermPayments = false,
 }: Props) {
   const [data, setData] = useState<OutstandingFeesData | null>(null);
 
@@ -348,6 +350,7 @@ export function OutstandingFeesContainer({
           onOpenChange={handlePaymentDialogChange}
           schoolSlug={schoolSlug}
           studentEnrollmentId={selectedRow.studentEnrollmentId}
+          allowPartialTermPayments={allowPartialTermPayments}
           installments={[
             {
               id: selectedRow.id,

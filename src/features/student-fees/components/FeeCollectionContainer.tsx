@@ -64,12 +64,14 @@ type Props = {
   schoolSlug: string;
   allowCashfreePayments?: boolean;
   allowEasebuzzPayments?: boolean;
+  allowPartialTermPayments?: boolean;
 };
 
 export function FeeCollectionContainer({
   schoolSlug,
   allowCashfreePayments = false,
   allowEasebuzzPayments = false,
+  allowPartialTermPayments = false,
 }: Props) {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
@@ -283,6 +285,7 @@ export function FeeCollectionContainer({
           schoolSlug={schoolSlug}
           studentEnrollmentId={studentEnrollmentId}
           initialInstallmentId={selectedInstallment.id}
+          allowPartialTermPayments={allowPartialTermPayments}
           installments={installments
             .filter((installment) => installment.outstanding > 0)
             .map((installment) => ({
@@ -314,6 +317,7 @@ export function FeeCollectionContainer({
           }}
           schoolSlug={schoolSlug}
           student={selectedStudent}
+          allowPartialTermPayments={allowPartialTermPayments}
           installments={installments
             .filter((installment) => installment.outstanding > 0)
             .map((installment) => ({

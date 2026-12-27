@@ -211,6 +211,7 @@ export const API_ACCESS_RULES: readonly ApiAccessRule[] = [
   { prefix: "/api/v1/dashboard", read: ["DASHBOARD"] },
   { prefix: "/api/v1/payment-settings/direct-upi", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/payment-settings/online-gateways", read: ["FEES"], write: ["FEES"] },
+  { prefix: "/api/v1/payment-settings/partial-payments", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/payment-settings/virtual-account", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/online-payments/cashfree/staff", read: ["FEES"], write: ["FEES"] },
   { prefix: "/api/v1/online-payments/easebuzz/staff", read: ["FEES"], write: ["FEES"] },

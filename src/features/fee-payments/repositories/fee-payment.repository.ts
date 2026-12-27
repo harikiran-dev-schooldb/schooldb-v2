@@ -5,6 +5,7 @@ import { paymentPayloadIdentity, isPaymentRequestKey } from "../payment-request-
 import { Prisma } from "@/generated/prisma/client";
 import { runSerializableTransaction } from "@/lib/prisma-transaction";
 import { findInstallmentSequenceViolation } from "../installment-sequence";
+import { validatePartialTermPaymentPolicy } from "../partial-payment-policy";
 import type { FeePaymentInput } from "../schemas/fee-payment.schema";
 
 const paymentInclude = {
@@ -35,6 +36,7 @@ export async function createFeePaymentInTransaction(
   tx: Prisma.TransactionClient,
   schoolId: string,
   input: FeePaymentInput,
+  options?: { enforcePartialPolicy?: boolean },
 ) {
   const enrollment = await tx.studentEnrollment.findFirst({
     where: {
@@ -159,6 +161,30 @@ export async function createFeePaymentInTransaction(
     throw new Error("Payment total must be greater than zero and within the supported amount limit.");
   }
 
+  let validatedRemarks: string | null = input.remarks?.trim() || null;
+
+  if (options?.enforcePartialPolicy !== false) {
+    const school = await tx.school.findUnique({
+      where: { id: schoolId },
+      select: { allowPartialTermPayments: true },
+    });
+    const partialCheck = validatePartialTermPaymentPolicy({
+      allowPartialTermPayments: Boolean(school?.allowPartialTermPayments),
+      remarks: input.remarks,
+      installments: installments.map((installment) => ({
+        id: installment.id,
+        name: installment.name,
+        payableAmount: Number(installment.payableAmount),
+        paidAmount: Number(installment.paidAmount),
+      })),
+      allocations: input.allocations,
+    });
+    if (!partialCheck.ok) {
+      throw new ApiError(partialCheck.status, partialCheck.message);
+    }
+    validatedRemarks = partialCheck.remarks;
+  }
+
   const receiptNo = `FEE-${Date.now()}-${randomBytes(6)
     .toString("hex")
     .toUpperCase()}`;
@@ -172,7 +198,7 @@ export async function createFeePaymentInTransaction(
       amount: totalAmount,
       paymentMode: input.paymentMode,
       referenceNo: input.referenceNo || null,
-      remarks: input.remarks || null,
+      remarks: validatedRemarks,
       status: "SUCCESS",
       allocations: {
         create: allocationData,
