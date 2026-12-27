@@ -307,22 +307,6 @@ export function AccountSettingsPage({
         eyebrow="Account & workspace"
         title="Settings"
         description={pageDescription}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/${schoolSlug}/switch-account`}>
-                <Repeat2 className="size-4" />
-                Switch account
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/choose-school">
-                <Building2 className="size-4" />
-                Change school
-              </Link>
-            </Button>
-          </div>
-        }
       />
 
       <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-r from-card via-card to-primary/[0.035] px-4 py-3 shadow-xs sm:px-5 sm:py-3.5">

@@ -9,6 +9,13 @@ import {
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import type { FeeStudentHealthSummary } from "../services/fee-student-health.core";
 
@@ -104,19 +111,25 @@ export function InstallmentStatusCard({
 
         <div className="flex flex-wrap items-center gap-2">
           {terms.length > 0 ? (
-            <select
-              aria-label="Filter student fee status by term"
+            <Select
               value={activeBucket?.key ?? "ALL"}
-              onChange={(event) => setSelectedTerm(event.target.value)}
-              className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground outline-none transition-colors hover:border-primary/40 focus:border-primary"
+              onValueChange={setSelectedTerm}
             >
-              <option value="ALL">All terms</option>
-              {terms.map((term) => (
-                <option key={term.key} value={term.key}>
-                  {term.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="Filter student fee status by term"
+                className="h-9 w-auto min-w-[132px] max-w-[200px] rounded-xl border-border/80 bg-card px-3 text-xs font-semibold shadow-xs sm:h-9 sm:text-xs"
+              >
+                <SelectValue placeholder="All terms" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="ALL">All terms</SelectItem>
+                {terms.map((term) => (
+                  <SelectItem key={term.key} value={term.key}>
+                    {term.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
 
           <div className="w-fit rounded-xl bg-teal-500/12 px-3 py-1.5 text-sm ring-1 ring-teal-500/15 dark:bg-teal-500/20 dark:ring-teal-400/20">

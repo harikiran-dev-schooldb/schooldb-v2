@@ -44,49 +44,62 @@ function getModeStyle(mode: string) {
         icon: Banknote,
         badge:
           "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-        bar: "from-emerald-500 to-teal-500",
+        bar: "bg-gradient-to-r from-emerald-500 to-teal-500",
+        hex: "#059669",
       };
     case "UPI":
       return {
         icon: Smartphone,
         badge: "bg-secondary text-primary",
         bar: "bg-primary",
+        hex: "#2345C8",
       };
     case "CARD":
       return {
         icon: CreditCard,
         badge: "bg-secondary text-primary",
-        bar: "bg-primary/80",
+        bar: "bg-indigo-500",
+        hex: "#4F46E5",
       };
     case "BANK_TRANSFER":
       return {
         icon: Landmark,
         badge: "bg-secondary text-primary",
-        bar: "bg-primary/70",
+        bar: "bg-sky-500",
+        hex: "#0284C7",
       };
     case "CHEQUE":
       return {
         icon: Building2,
         badge: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
         bar: "bg-amber-500",
+        hex: "#D97706",
       };
     case "ONLINE":
       return {
         icon: ReceiptIndianRupee,
         badge: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-        bar: "bg-emerald-600",
+        bar: "bg-teal-600",
+        hex: "#0D9488",
       };
     default:
       return {
         icon: WalletCards,
         badge: "bg-muted text-muted-foreground",
         bar: "bg-primary/60",
+        hex: "#64748B",
       };
   }
 }
 
-export function PaymentModesCard({ paymentModes }: Props) {
-  const modes = Object.entries(paymentModes);
+export function PaymentModesCard({
+  paymentModes,
+  eyebrow,
+  className,
+}: Props & { eyebrow?: string; className?: string }) {
+  const modes = Object.entries(paymentModes).sort(
+    ([, a], [, b]) => Number(b.amount) - Number(a.amount),
+  );
 
   const totalAmount = modes.reduce(
     (sum, [, value]) => sum + Number(value.amount),
@@ -99,16 +112,23 @@ export function PaymentModesCard({ paymentModes }: Props) {
   );
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs">
-      <CardHeader className="border-b border-border/60 bg-muted/20 px-5 py-4">
+    <Card
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs ${className ?? ""}`}
+    >
+      <CardHeader className="border-b border-border/60 bg-card px-5 py-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-base font-bold tracking-tight">
+            {eyebrow ? (
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                {eyebrow}
+              </p>
+            ) : null}
+            <CardTitle className={eyebrow ? "mt-0.5 text-base font-bold tracking-tight" : "text-base font-bold tracking-tight"}>
               Payment Modes
             </CardTitle>
 
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Collection breakdown by payment method.
+              This month&apos;s collection breakdown by payment method.
             </p>
           </div>
 
@@ -118,7 +138,7 @@ export function PaymentModesCard({ paymentModes }: Props) {
         </div>
       </CardHeader>
 
-      <CardContent className="p-5">
+      <CardContent className="flex flex-1 flex-col justify-between p-5">
         {modes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-14 text-center">
             <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
@@ -129,12 +149,37 @@ export function PaymentModesCard({ paymentModes }: Props) {
 
             <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
               Payment method statistics will appear here after fee collections
-              are recorded.
+              are recorded this month.
             </p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {modes.map(([mode, value]) => {
+          <div className="space-y-3">
+            {totalAmount > 0 ? (
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
+                role="img"
+                aria-label="Payment mode share this month"
+              >
+                {modes.map(([mode, value]) => {
+                  const amount = Number(value.amount);
+                  if (amount <= 0) return null;
+                  const pct = (amount / totalAmount) * 100;
+                  return (
+                    <div
+                      key={mode}
+                      title={`${getModeLabel(mode)}: ${money(amount)} (${Math.round(pct)}%)`}
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: getModeStyle(mode).hex,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div className="space-y-2">
+              {modes.map(([mode, value]) => {
               const style = getModeStyle(mode);
               const Icon = style.icon;
               const amount = Number(value.amount);
@@ -185,6 +230,8 @@ export function PaymentModesCard({ paymentModes }: Props) {
                 </div>
               );
             })}
+
+            </div>
 
             {/* Footer summary */}
             <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4">

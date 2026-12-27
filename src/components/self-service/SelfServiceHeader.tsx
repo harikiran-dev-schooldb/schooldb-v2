@@ -54,47 +54,64 @@ export function SelfServiceHeader({
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Badge className="hidden md:inline-flex">
             {parent ? "Parent" : "Student"}
           </Badge>
           {showStudentPicker && (
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="hidden h-10 rounded-full border-border/80 bg-card px-3.5 shadow-xs sm:inline-flex sm:h-10"
+            >
               <Link href={home}>
                 <Users aria-hidden="true" className="size-4" />
                 Switch student
               </Link>
             </Button>
           )}
-          <Button asChild variant="ghost" size="icon-sm" className="hidden sm:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="hidden size-10 rounded-full border border-border/80 bg-card text-foreground/75 shadow-xs hover:border-primary/35 hover:bg-secondary/35 hover:text-foreground sm:inline-flex sm:size-10"
+          >
             <Link href={`${home}/calendar`} aria-label="School calendar">
-              <CalendarDays aria-hidden="true" className="size-4" />
+              <CalendarDays aria-hidden="true" className="size-[18px]" />
             </Link>
           </Button>
-          <ThemeToggle />
-          <NotificationMenu
-            schoolSlug={schoolSlug}
-            notificationsHref={`${home}/notifications`}
-            initialUnreadCount={unreadCount}
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Workspace and account options">
-                <Ellipsis aria-hidden="true" className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {menuLinks.map(({ href, label, icon: Icon, mobileOnly }) => (
-                <DropdownMenuItem key={href} asChild className={mobileOnly ? "sm:hidden" : undefined}>
-                  <Link href={href}><Icon aria-hidden="true" />{label}</Link>
+          <div className="flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 shadow-xs">
+            <ThemeToggle />
+            <NotificationMenu
+              schoolSlug={schoolSlug}
+              notificationsHref={`${home}/notifications`}
+              initialUnreadCount={unreadCount}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Workspace and account options"
+                  className="size-8 rounded-full text-foreground/75 hover:bg-muted/70 hover:text-foreground sm:size-8"
+                >
+                  <Ellipsis aria-hidden="true" className="size-[18px]" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {menuLinks.map(({ href, label, icon: Icon, mobileOnly }) => (
+                  <DropdownMenuItem key={href} asChild className={mobileOnly ? "sm:hidden" : undefined}>
+                    <Link href={href}><Icon aria-hidden="true" />{label}</Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild variant="destructive">
+                  <Link href={`/${schoolSlug}/logout`} prefetch={false}><LogOut aria-hidden="true" />Sign out</Link>
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild variant="destructive">
-                <Link href={`/${schoolSlug}/logout`} prefetch={false}><LogOut aria-hidden="true" />Sign out</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </header>

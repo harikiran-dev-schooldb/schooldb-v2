@@ -23,6 +23,13 @@ import { PersonalDashboardLayout } from "@/components/layout/PersonalDashboardLa
 import { PersonalWorkspaceShortcuts } from "@/components/layout/PersonalWorkspaceShortcuts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useSchool } from "@/contexts/school-context";
 import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessWorkspace";
 import {
@@ -33,6 +40,8 @@ import {
   type AreaPoint,
 } from "@/features/dashboard/ExecutiveBentoCharts";
 import { HouseStrengthCard } from "@/features/dashboard/HouseStrengthCard";
+import { TermCollectionChartCard } from "@/features/dashboard/TermCollectionChartCard";
+import { PaymentModesCard } from "@/features/fees/components/PaymentModesCard";
 import {
   sliceTrendWindow,
   type DailyAttendancePoint,
@@ -122,6 +131,7 @@ type FeeDashboard = {
     netCashFlow: number;
   };
   ageing?: DashboardFeeAgeing;
+  paymentModes?: Record<string, { count: number; amount: number }>;
   studentHealth?: FeeStudentHealthSummary;
   recentPayments: Array<{
     id: string;
@@ -991,19 +1001,25 @@ export default function DashboardPage() {
                         title={activeTermBucket ? "Students by fee status" : "Installment status"}
                         headerControl={
                           feeTermOptions.length > 0 ? (
-                            <select
-                              aria-label="Filter fee health by term"
+                            <Select
                               value={activeTermBucket?.key ?? "ALL"}
-                              onChange={(event) => setSelectedFeeTerm(event.target.value)}
-                              className="h-7 max-w-[120px] rounded-lg border border-border/80 bg-background px-2 text-[11px] font-semibold text-foreground outline-none transition-colors hover:border-primary/40 focus:border-primary"
+                              onValueChange={setSelectedFeeTerm}
                             >
-                              <option value="ALL">All terms</option>
-                              {feeTermOptions.map((term) => (
-                                <option key={term.key} value={term.key}>
-                                  {term.label}
-                                </option>
-                              ))}
-                            </select>
+                              <SelectTrigger
+                                aria-label="Filter fee health by term"
+                                className="h-8 w-auto min-w-[112px] max-w-[160px] rounded-lg border-border/80 bg-card px-2.5 text-xs font-semibold shadow-xs sm:h-8 sm:text-xs"
+                              >
+                                <SelectValue placeholder="All terms" />
+                              </SelectTrigger>
+                              <SelectContent align="end">
+                                <SelectItem value="ALL">All terms</SelectItem>
+                                {feeTermOptions.map((term) => (
+                                  <SelectItem key={term.key} value={term.key}>
+                                    {term.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           ) : undefined
                         }
                         centerValue={
@@ -1019,8 +1035,6 @@ export default function DashboardPage() {
                             : "collected"
                         }
                         slices={donutSlices}
-                        href={termOutstandingHref}
-                        ctaLabel="Collect"
                         emptyActionLabel="Set up fee plans"
                         emptyActionHref={`/${school.slug}/fees/plans`}
                         footer={
@@ -1220,6 +1234,179 @@ export default function DashboardPage() {
                             )}
                           </Link>
                         ) : null}
+
+                        {data.students > 0 &&
+                        ((canReadStaff && data.teachers > 0) ||
+                          data.classes > 0) ? (
+                          <div className="grid grid-cols-2 gap-2">
+                            {canReadStaff && data.teachers > 0 ? (
+                              <div className="rounded-xl border border-border/70 bg-muted/20 px-2.5 py-2">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                                  Ratio
+                                </p>
+                                <p className="mt-0.5 text-sm font-extrabold tabular-nums text-foreground">
+                                  {Math.round(data.students / data.teachers)}:1
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  students / teacher
+                                </p>
+                              </div>
+                            ) : null}
+                            {data.classes > 0 ? (
+                              <div className="rounded-xl border border-border/70 bg-muted/20 px-2.5 py-2">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                                  Avg class
+                                </p>
+                                <p className="mt-0.5 text-sm font-extrabold tabular-nums text-foreground">
+                                  {Math.round(data.students / data.classes)}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  students / class
+                                </p>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {canReadAttendance ? (
+                          (() => {
+                            if (
+                              hasTodayAttendance &&
+                              attendance &&
+                              attendance.summary.totalStudents > 0
+                            ) {
+                              const total = attendance.summary.totalStudents;
+                              const segments = [
+                                {
+                                  label: "Present",
+                                  value: attendance.summary.present,
+                                  color: "bg-emerald-500",
+                                },
+                                {
+                                  label: "Late",
+                                  value: attendance.summary.late,
+                                  color: "bg-amber-500",
+                                },
+                                {
+                                  label: "Leave",
+                                  value: attendance.summary.leave,
+                                  color: "bg-sky-500",
+                                },
+                                {
+                                  label: "Absent",
+                                  value: attendance.summary.absent,
+                                  color: "bg-rose-500",
+                                },
+                              ];
+                              return (
+                                <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                                    <span>Today breakdown</span>
+                                    <span className="tabular-nums text-foreground">
+                                      {total.toLocaleString("en-IN")} marked
+                                    </span>
+                                  </div>
+                                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                                    {segments.map((seg) =>
+                                      seg.value > 0 ? (
+                                        <div
+                                          key={seg.label}
+                                          title={`${seg.label}: ${seg.value}`}
+                                          className={seg.color}
+                                          style={{
+                                            width: `${(seg.value / total) * 100}%`,
+                                          }}
+                                        />
+                                      ) : null,
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] tabular-nums text-muted-foreground">
+                                    {segments.map((seg) => (
+                                      <span
+                                        key={seg.label}
+                                        className="inline-flex items-center gap-1.5"
+                                      >
+                                        <span
+                                          className={`size-1.5 shrink-0 rounded-full ${seg.color}`}
+                                          aria-hidden="true"
+                                        />
+                                        <span className="truncate">{seg.label}</span>
+                                        <strong className="ml-auto text-foreground">
+                                          {seg.value.toLocaleString("en-IN")}
+                                        </strong>
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            if (
+                              latestRecordedAttendance &&
+                              latestRecordedAttendance.total > 0
+                            ) {
+                              const total = latestRecordedAttendance.total;
+                              const attended = latestRecordedAttendance.attended;
+                              const missed = Math.max(0, total - attended);
+                              return (
+                                <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                                    <span>
+                                      {formatDate(latestRecordedAttendance.date)} mix
+                                    </span>
+                                    <span className="tabular-nums text-foreground">
+                                      {total.toLocaleString("en-IN")} marked
+                                    </span>
+                                  </div>
+                                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                                    {attended > 0 ? (
+                                      <div
+                                        title={`Attended: ${attended}`}
+                                        className="bg-emerald-500"
+                                        style={{
+                                          width: `${(attended / total) * 100}%`,
+                                        }}
+                                      />
+                                    ) : null}
+                                    {missed > 0 ? (
+                                      <div
+                                        title={`Not attended: ${missed}`}
+                                        className="bg-rose-500"
+                                        style={{
+                                          width: `${(missed / total) * 100}%`,
+                                        }}
+                                      />
+                                    ) : null}
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums text-muted-foreground">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <span
+                                        className="size-1.5 rounded-full bg-emerald-500"
+                                        aria-hidden="true"
+                                      />
+                                      Attended{" "}
+                                      <strong className="text-foreground">
+                                        {attended.toLocaleString("en-IN")}
+                                      </strong>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <span
+                                        className="size-1.5 rounded-full bg-rose-500"
+                                        aria-hidden="true"
+                                      />
+                                      Not attended{" "}
+                                      <strong className="text-foreground">
+                                        {missed.toLocaleString("en-IN")}
+                                      </strong>
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            return null;
+                          })()
+                        ) : null}
                       </div>
 
                       {canReadAttendance ? (
@@ -1381,6 +1568,49 @@ export default function DashboardPage() {
               );
             })(),
           },
+          ...(canReadFees && (fees?.studentHealth?.terms.length ?? 0) > 0
+            ? [
+                {
+                  id: "term-collection",
+                  title: "Collection by term",
+                  wide: false,
+                  content: (
+                    <TermCollectionChartCard
+                      terms={fees!.studentHealth!.terms}
+                      outstandingHref={outstandingHref}
+                      hasYearQuery={Boolean(academicYearId)}
+                      ledgerHref={`/${school.slug}/fees/dashboard`}
+                    />
+                  ),
+                },
+                {
+                  id: "payment-modes",
+                  title: "Payment modes",
+                  wide: false,
+                  content: (
+                    <PaymentModesCard
+                      eyebrow="Payment Channels"
+                      paymentModes={fees?.paymentModes ?? {}}
+                      className="h-full"
+                    />
+                  ),
+                },
+              ]
+            : canReadFees && fees?.paymentModes
+              ? [
+                  {
+                    id: "payment-modes",
+                    title: "Payment modes",
+                    wide: true,
+                    content: (
+                      <PaymentModesCard
+                        eyebrow="Payment Channels"
+                        paymentModes={fees.paymentModes}
+                      />
+                    ),
+                  },
+                ]
+              : []),
           ...(canReadAttendance
             ? [
                 {
