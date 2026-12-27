@@ -495,14 +495,7 @@ internal fun AdminTimetableScreen(onBack: () -> Unit) {
             }
 
             error?.let { message ->
-                item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { refreshKey++ }) { Text("Try again") }
-                        }
-                    }
-                }
+                item { AdminLoadErrorCard(message = message, onRetry = { refreshKey++ }) }
             }
 
             if (!loading && error == null && entries.isEmpty()) {

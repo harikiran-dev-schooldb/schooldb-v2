@@ -860,12 +860,22 @@ private fun LmsQuizCard(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(quiz.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(
+                    val metaText = if (quiz.questionCount == 0) {
                         listOfNotNull(
-                            "${quiz.questionCount} questions · ${quiz.totalMarks} marks",
+                            "Questions not published yet",
                             quiz.timeLimitMinutes?.let { "$it min" },
                             "Pass ${quiz.passingScorePercent}%",
-                        ).joinToString(" · "),
+                        ).joinToString(" · ")
+                    } else {
+                        val qLabel = if (quiz.questionCount == 1) "1 question" else "${quiz.questionCount} questions"
+                        listOfNotNull(
+                            "$qLabel · ${quiz.totalMarks} marks",
+                            quiz.timeLimitMinutes?.let { "$it min" },
+                            "Pass ${quiz.passingScorePercent}%",
+                        ).joinToString(" · ")
+                    }
+                    Text(
+                        metaText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -919,11 +929,19 @@ private fun LmsQuizCard(
                 )
             }
 
-            Text(
-                "Attempts used: ${quiz.attemptsUsed} / ${quiz.maxAttempts}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (quiz.questionCount == 0) {
+                Text(
+                    "This exam will open once your teacher adds questions.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    "Attempts used: ${quiz.attemptsUsed} / ${quiz.maxAttempts}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (takingQuiz) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
@@ -1228,6 +1246,27 @@ private fun LmsHeaderCard(
     refreshing: Boolean,
     showBack: Boolean = false,
 ) {
+    if (title.equals("Courses & LMS", ignoreCase = true) && !showBack) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                subtitle,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            SchoolDbHeaderAction(onClick = onRefresh, enabled = !refreshing) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh", modifier = Modifier.size(20.dp))
+            }
+        }
+        return
+    }
     WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),

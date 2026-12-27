@@ -395,14 +395,7 @@ internal fun AdminPaymentHistoryScreen(
             }
 
             error?.let { message ->
-                item {
-                    AdminCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(message, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = { refreshKey++ }) { Text("Try again") }
-                        }
-                    }
-                }
+                item { AdminLoadErrorCard(message = message, onRetry = { refreshKey++ }) }
             }
 
             // 5. Empty State with quick switch CTA when Today is empty

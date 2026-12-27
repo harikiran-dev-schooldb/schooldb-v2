@@ -204,7 +204,7 @@ internal fun PrincipalCommandCentre(
                                     Text("Live school overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     val asOf = unified?.optString("asOf").orEmpty()
                                     Text(
-                                        if (asOf.isNotBlank()) "Updated $asOf IST" else "Real-time operational snapshot",
+                                        if (asOf.isNotBlank()) "Updated ${shortDate(asOf)} · IST" else "Real-time operational snapshot",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -360,9 +360,10 @@ internal fun PrincipalCommandCentre(
                             ) {
                                 Text(
                                     text = if (priorityOnly) "Urgent only" else "All (${signals.size})",
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
                                     color = if (priorityOnly) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -456,12 +457,24 @@ internal fun PrincipalCommandCentre(
                     if (threads.isEmpty()) {
                         item {
                             AdminCard(Modifier.fillMaxWidth()) {
-                                Text(
-                                    "No open conversations.",
-                                    modifier = Modifier.padding(14.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    com.schooldb.mobile.ui.PremiumIconBadge(
+                                        icon = Lucide.MessageSquareText,
+                                        accent = MaterialTheme.colorScheme.primary,
+                                        size = 36.dp,
+                                        iconSize = 18.dp,
+                                        cornerRadius = 11.dp,
+                                    )
+                                    Text(
+                                        "No open conversations.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }

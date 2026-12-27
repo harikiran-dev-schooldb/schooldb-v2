@@ -151,6 +151,7 @@ private enum class FamilyTab(val label: String, val icon: ImageVector) {
 private data class StudentNavItem(val tab: FamilyTab, val icon: ImageVector)
 
 private val LocalFamilyTopBarHasBack = compositionLocalOf { false }
+private val LocalFamilyTopBarTitle = compositionLocalOf { "" }
 
 @Composable
 private fun StudentPremiumTopBar(
@@ -402,34 +403,36 @@ fun FamilyDashboardScreen(
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val isMoreSubpage = tab == FamilyTab.MORE && moreScreen != "MENU"
 
+    val topBarTitle = when (tab) {
+        FamilyTab.HOME -> if (dashboard?.role == "STUDENT") "Student Portal" else "My School"
+        FamilyTab.ATTENDANCE -> "Attendance"
+        FamilyTab.HOMEWORK -> "Homework"
+        FamilyTab.RESULTS -> "Results"
+        FamilyTab.FEES -> "Fees"
+        FamilyTab.MORE -> when (moreScreen) {
+            "FEES" -> "Fees"
+            "EXAMS" -> "Exams"
+            "TIMETABLE" -> "Timetable"
+            "CALENDAR" -> "School Calendar"
+            "REPORT_CARD" -> "Report Card"
+            "TRANSPORT" -> "Transport"
+            "LIBRARY" -> "My Library"
+            "DOCUMENTS" -> "Documents"
+            "LEAVE" -> "Leave Requests"
+            "LMS" -> "Courses & LMS"
+            "NOTIFICATIONS" -> "Notifications"
+            else -> "More"
+        }
+    }
+
     CompositionLocalProvider(
         LocalFamilyWorkspaceActions provides FamilyWorkspaceActions(viewModel::selectAttendanceAcademicYear, viewModel::selectWorkspaceFilter, viewModel::selectWorkspacePage),
         LocalFamilyTopBarHasBack provides isMoreSubpage,
+        LocalFamilyTopBarTitle provides topBarTitle,
     ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            val topBarTitle = when (tab) {
-                FamilyTab.HOME -> if (dashboard?.role == "STUDENT") "Student Portal" else "My School"
-                FamilyTab.ATTENDANCE -> "Attendance"
-                FamilyTab.HOMEWORK -> "Homework"
-                FamilyTab.RESULTS -> "Results"
-                FamilyTab.FEES -> "Fees"
-                FamilyTab.MORE -> when (moreScreen) {
-                    "FEES" -> "Fees"
-                    "EXAMS" -> "Exams"
-                    "REPORT_CARD" -> "Report Card"
-                    "TIMETABLE" -> "Timetable"
-                    "LEAVE" -> "Leave Requests"
-                    "CALENDAR" -> "School Calendar"
-                    "TRANSPORT" -> "Transport"
-                    "LIBRARY" -> "My Library"
-                    "DOCUMENTS" -> "Documents"
-                    "LMS" -> "Courses & LMS"
-                    "NOTIFICATIONS" -> "Notifications"
-                    else -> "More"
-                }
-            }
             Column {
                 StudentPremiumTopBar(
                     schoolName = dashboard?.schoolName ?: "SchoolDB",
@@ -1871,8 +1874,8 @@ private fun FeesTab(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                val cashfreeOn = loadedDetails?.fees?.cashfreeAvailable == true
-                val easebuzzOn = loadedDetails?.fees?.easebuzzAvailable == true
+                val cashfreeOn = loadedDetails.fees.cashfreeAvailable
+                val easebuzzOn = loadedDetails.fees.easebuzzAvailable
                 if (easebuzzOn) {
                     Button(
                         onClick = { onStartPayment(stickySelected.map { it.id }, "EASEBUZZ") },
@@ -3285,13 +3288,40 @@ private fun StudentPageHeader(
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val duplicatesTopBar = title.equals(LocalFamilyTopBarTitle.current, ignoreCase = true)
+    val showBack = onBack != null && !LocalFamilyTopBarHasBack.current
+    if (duplicatesTopBar && !showBack) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (action != null) action()
+        }
+        return
+    }
     WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (onBack != null && !LocalFamilyTopBarHasBack.current) {
+            if (showBack) {
                 SchoolDbHeaderAction(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(19.dp))
                 }
@@ -3806,8 +3836,11 @@ private fun ResultCard(
                             }
                             val monogram = subject.subjectName
                                 .trim()
-                                .split(Regex("\\s+"))
-                                .filter(String::isNotBlank)
+                                .split(Regex("[^A-Za-z0-9]+"))
+                                .filter { token -> token.isNotBlank() && token.lowercase() !in setOf("and", "of", "i", "ii", "iii", "lang", "language") }
+                                .ifEmpty {
+                                    subject.subjectName.trim().split(Regex("[^A-Za-z0-9]+")).filter(String::isNotBlank)
+                                }
                                 .take(2)
                                 .joinToString("") { it.first().uppercase() }
                                 .ifBlank { "S" }
@@ -3987,7 +4020,7 @@ private fun FamilyError(message: String, onRefresh: () -> Unit, modifier: Modifi
 }
 
 private fun statusColor(status: String) = when (status.uppercase()) {
-    "PRESENT", "PASS", "PAID", "RETURNED", "APPROVED" -> FamilyGreen
+    "PRESENT", "PASS", "PAID", "RETURNED", "APPROVED", "COMPLETED" -> FamilyGreen
     "ABSENT", "FAIL", "OVERDUE", "REJECTED" -> FamilyRed
     "BORROWED" -> FamilyIndigo
     "CANCELLED" -> Color(0xFF64748B)
@@ -4028,6 +4061,10 @@ internal fun defaultAttendanceMonth(year: FamilyAcademicYear?): YearMonth {
     return current.coerceIn(months.first(), months.last())
 }
 
-private fun number(value: Double) = if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
+private fun number(value: Double) = if (kotlin.math.abs(value - Math.round(value)) < 0.05) {
+    Math.round(value).toString()
+} else {
+    String.format(Locale.US, "%.1f", value)
+}
 private fun currency(value: Double) = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).apply { maximumFractionDigits = 0 }.format(value)
 private fun date(value: String) = runCatching { OffsetDateTime.parse(value).format(DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrDefault(value.take(10))

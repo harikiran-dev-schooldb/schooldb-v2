@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +35,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Shield
 import com.schooldb.mobile.ui.PremiumIconBadge
 import com.schooldb.mobile.ui.SchoolDbNavIcons
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** Scoped to the admin route, including its forms and detail destinations. */
 @Composable
@@ -147,15 +155,36 @@ internal fun AdminHeading(title: String, description: String? = null, modifier: 
 }
 
 @Composable
-internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: Boolean = false) {
+internal fun AdminBadge(
+    label: String,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    isSuccess: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > .5f
+    val successAccent = if (isLight) Color(0xFF047857) else Color(0xFF34D399)
+    val bgColor = when {
+        isError -> colors.errorContainer
+        isSuccess -> if (isLight) Color(0xFFECFDF5) else Color(0xFF064E3B).copy(alpha = 0.55f)
+        else -> colors.primaryContainer
+    }
+    val fgColor = when {
+        isError -> colors.onErrorContainer
+        isSuccess -> successAccent
+        else -> colors.primary
+    }
+    val borderColor = when {
+        isError -> colors.error
+        isSuccess -> successAccent
+        else -> colors.primary
+    }.copy(alpha = if (isLight) 0.16f else 0.30f)
     Surface(
         modifier,
         shape = RoundedCornerShape(8.dp),
-        color = if (isError) colors.errorContainer else colors.primaryContainer,
-        contentColor = if (isError) colors.onErrorContainer else colors.primary,
-        border = BorderStroke(1.dp, (if (isError) colors.error else colors.primary).copy(alpha = if (isLight) 0.16f else 0.30f)),
+        color = bgColor,
+        contentColor = fgColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Text(
             label,
@@ -163,6 +192,111 @@ internal fun AdminBadge(label: String, modifier: Modifier = Modifier, isError: B
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
         )
+    }
+}
+
+/**
+ * Shared error card for admin list screens. Detects school-package feature gates and renders a
+ * calm, informational card without a misleading "Try again" button.
+ */
+@Composable
+internal fun AdminLoadErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val isPackageDisabled = message.contains("not enabled in this school package", ignoreCase = true)
+    AdminCard(modifier.fillMaxWidth()) {
+        if (isPackageDisabled) {
+            Column(
+                Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.primaryContainer,
+                ) {
+                    Icon(
+                        Lucide.Shield,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.padding(10.dp).size(22.dp),
+                    )
+                }
+                Text(
+                    "Feature not included",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                )
+                Text(
+                    "This module is not enabled in your current school package. Contact your SchoolDB administrator to enable it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        } else {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(message, color = colors.error, style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onRetry) { Text("Try again") }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AdminDatePickerField(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onChange: (String) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val display = if (value.isNotBlank()) shortDate(value) else "Select date"
+    Surface(
+        onClick = { open = true },
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Lucide.Calendar, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(
+                    display,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = if (value.isNotBlank()) colors.onSurface else colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (open) {
+        val millis = runCatching { LocalDate.parse(value.take(10)).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
+        val state = rememberDatePickerState(initialSelectedDateMillis = millis)
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(enabled = state.selectedDateMillis != null, onClick = {
+                    state.selectedDateMillis?.let {
+                        onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
+                    }
+                    open = false
+                }) { Text("Select date") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+        ) {
+            DatePicker(state = state)
+        }
     }
 }
 

@@ -80,7 +80,7 @@ private fun JSONObject.records(key: String): List<JSONObject> = optJSONArray(key
 private fun JSONObject.recordName(key: String) = optJSONObject(key)?.recordText("name").orEmpty()
 private fun JSONObject.amount(key: String) = optDouble(key).takeIf(Double::isFinite)?.let(::formatMoney).orEmpty()
 private fun JSONObject.percent(key: String) = optDouble(key).takeIf(Double::isFinite)?.let(::formatPercent).orEmpty()
-private fun recordStatus(status: String) = status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
+internal fun recordStatus(status: String) = status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
 
 @Composable
 internal fun AdminRecordScreen(
@@ -301,15 +301,43 @@ internal fun AdminRecordScreen(
                         val allocations = record.records("allocations")
                         val classTeacher = record.records("classTeacherAssignments")
                         val attendance = record.records("staffAttendances")
+                        val teacherName = record.recordText("fullName")
+                        val isActive = record.optBoolean("active")
                         item {
-                            RecordFields(record.recordText("fullName"), listOf(
-                                "Employee ID" to record.recordText("employeeId"),
-                                "Designation" to record.recordText("designation"),
+                            AdminCard(Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(18.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    com.schooldb.mobile.ui.StudentAvatar(
+                                        name = teacherName,
+                                        imageUrl = record.optString("imageUrl").ifBlank { null },
+                                        size = 56.dp,
+                                        backgroundColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(teacherName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            AdminBadge(if (isActive) "Active" else "Inactive", isSuccess = isActive, isError = !isActive)
+                                            record.recordText("employeeId").takeIf(String::isNotBlank)?.let {
+                                                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                        record.recordText("designation").takeIf(String::isNotBlank)?.let {
+                                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        item {
+                            RecordFields("Profile details", listOf(
                                 "Qualification" to record.recordText("qualification"),
                                 "Joined" to shortDate(record.recordText("joiningDate")),
-                                "Status" to if (record.optBoolean("active")) "Active" else "Inactive",
                                 "Academic year" to record.optJSONObject("academicYear")?.recordText("name").orEmpty(),
-                            ), hero = true)
+                            ))
                         }
                         item {
                             RecordFields("Teaching overview", listOf(
@@ -320,8 +348,11 @@ internal fun AdminRecordScreen(
                             ))
                         }
                         if (classTeacher.isNotEmpty()) item {
-                            RecordFields("Class teacher", classTeacher.map { assignment ->
-                                assignment.recordName("class") to assignment.recordName("section")
+                            RecordFields("Class teacher", classTeacher.mapIndexed { index, assignment ->
+                                val label = if (classTeacher.size == 1) "Assigned class" else "Class ${index + 1}"
+                                val value = listOf(assignment.recordName("class"), assignment.recordName("section"))
+                                    .filter(String::isNotBlank).joinToString(" · ")
+                                label to value
                             })
                         }
                         if (allocations.isNotEmpty()) item {

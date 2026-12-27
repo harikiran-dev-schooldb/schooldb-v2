@@ -65,8 +65,8 @@ internal fun CreateAdminExamDialog(years: List<AdminSectionYear>, selectedYear: 
     ) {
         WorkspaceOptionPicker("Academic year", year, years.map { it.id to it.name }, onSelect = { year = it })
         ExamField("Exam name", name) { name = it.take(100) }
-        ExamField("Start date (YYYY-MM-DD)", start) { start = it.take(10) }
-        ExamField("End date (YYYY-MM-DD)", end) { end = it.take(10) }
+        AdminDatePickerField("Start date", start) { start = it }
+        AdminDatePickerField("End date", end) { end = it }
     }
 }
 

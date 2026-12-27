@@ -522,7 +522,7 @@ private fun AdminComposerScaffold(
         AdminPremiumPageHeader(
             title = title,
             subtitle = if (title.contains("announcement", ignoreCase = true)) {
-                "Compose a clear update and choose exactly who should receive it."
+                "Compose a clear update for your school audience."
             } else {
                 "Publish classwork with a clear audience and due date."
             },
@@ -630,23 +630,7 @@ private fun audienceLabel(
     return "the selected audience"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComposerDateField(label: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
-        Text("$label: $value")
-    }
-    if (open) {
-        val millis = runCatching { LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
-        val state = rememberDatePickerState(initialSelectedDateMillis = millis)
-        DatePickerDialog(onDismissRequest = { open = false }, confirmButton = {
-            TextButton(enabled = state.selectedDateMillis != null, onClick = {
-                state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }
-                open = false
-            }) { Text("Select date") }
-        }, dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } }) {
-            DatePicker(state = state)
-        }
-    }
+    AdminDatePickerField(label = label, value = value, enabled = enabled, onChange = onChange)
 }

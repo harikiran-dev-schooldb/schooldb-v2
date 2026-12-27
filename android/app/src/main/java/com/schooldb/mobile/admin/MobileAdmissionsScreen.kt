@@ -904,9 +904,22 @@ private fun AdmissionActionDialog(
         "followup" -> scheduled != null && member.isNotBlank() && note.isNotBlank()
         else -> true
     }
+    val dialogTitle = when (action) {
+        "new" -> "New enquiry"
+        "application" -> "Create application"
+        "status" -> "Update status"
+        "complete" -> "Complete follow-up"
+        "document" -> "Review document"
+        "close" -> "Close enquiry"
+        "stage" -> "Update stage"
+        "followup" -> "Schedule follow-up"
+        "reopen" -> "Restore enquiry"
+        "accept" -> "Accept enquiry"
+        else -> label(action)
+    }
     SchoolDbPremiumDialog(
         onDismissRequest = onDismiss,
-        title = { Text(label(action)) },
+        title = { Text(dialogTitle) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (action) {

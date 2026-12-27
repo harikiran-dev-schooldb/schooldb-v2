@@ -370,7 +370,6 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
     var attendanceMonth by rememberSaveable(studentId, student.selectedYearId) {
         mutableStateOf(defaultAttendanceMonth(student.attendanceYear).toString())
     }
-    val currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
     val colors = MaterialTheme.colorScheme
     var selectedTab by rememberSaveable(student.admissionNo) {
         mutableStateOf(AdminStudentTab.OVERVIEW)
@@ -510,7 +509,7 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                         "Class & section" to listOf(student.className, student.sectionName).filter(String::isNotBlank).joinToString(" · "),
                         "Roll number" to student.rollNo,
                         "House" to student.house,
-                        "Joined" to student.joinedDate,
+                        "Joined" to if (student.joinedDate.isNotBlank()) shortDate(student.joinedDate) else "",
                     ))
                 }
                 item {
@@ -522,16 +521,16 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                         }
                         if (student.canReadFees) Box(Modifier.weight(1f)) {
                             StudentMetricCard("Fees", Lucide.WalletCards,
-                                main = currency.format(student.feeOutstanding),
-                                detail = "${currency.format(student.feePaid)} paid")
+                                main = formatMoney(student.feeOutstanding),
+                                detail = "${formatMoney(student.feePaid)} paid")
                         }
                     }
                 }
             }
             AdminStudentTab.DETAILS -> item {
                 StudentInfoCard("Personal details", Lucide.Users, listOf(
-                    "Date of birth" to student.dob,
-                    "Gender" to student.gender,
+                    "Date of birth" to if (student.dob.isNotBlank()) shortDate(student.dob) else "",
+                    "Gender" to if (student.gender.isNotBlank()) recordStatus(student.gender) else "",
                     "Blood group" to student.bloodGroup,
                     "Phone" to student.phone,
                     "Email" to student.email,
@@ -579,9 +578,9 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
             }
             AdminStudentTab.FEES -> item {
                 StudentInfoCard("Fee position", Lucide.WalletCards, listOf(
-                    "Payable" to currency.format(student.feePayable),
-                    "Paid" to currency.format(student.feePaid),
-                    "Outstanding" to currency.format(student.feeOutstanding),
+                    "Payable" to formatMoney(student.feePayable),
+                    "Paid" to formatMoney(student.feePaid),
+                    "Outstanding" to formatMoney(student.feeOutstanding),
                     "Pending installments" to student.pendingInstallments.toString(),
                 ))
             }
@@ -638,7 +637,11 @@ private fun StudentProfileContent(student: AdminStudent, studentId: String, onYe
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                        AdminBadge(subject.status.replace('_', ' '))
+                                        AdminBadge(
+                                            subject.status.replace('_', ' '),
+                                            isError = subject.status.equals("FAIL", ignoreCase = true) || subject.status.equals("ABSENT", ignoreCase = true),
+                                            isSuccess = subject.status.equals("PASS", ignoreCase = true),
+                                        )
                                     }
                                     Text(if (subject.assessmentType == "GRADE") "Grade: ${subject.grade ?: "—"}"
                                         else "${subject.obtained?.asMarks() ?: "—"} / ${subject.maximum.asMarks()}",
@@ -663,7 +666,11 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
             AdminHeading("Yearly academic performance", report.academicYear)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (report.grade.isNotBlank()) AdminBadge("Grade ${report.grade}")
-                if (report.status.isNotBlank()) AdminBadge(report.status, isError = report.status == "FAIL")
+                if (report.status.isNotBlank()) AdminBadge(
+                    report.status,
+                    isError = report.status.equals("FAIL", ignoreCase = true),
+                    isSuccess = report.status.equals("PASS", ignoreCase = true),
+                )
             }
             listOf(
                 "Annual average" to (report.percentage?.let { "${it.asMarks()}%" } ?: "—"),
@@ -682,7 +689,11 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
                     Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Text(subject.percentage?.let { "${it.asMarks()}%" } ?: subject.grade,
                         style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
-                    if (subject.status.isNotBlank()) AdminBadge(subject.status, isError = subject.status == "FAIL")
+                    if (subject.status.isNotBlank()) AdminBadge(
+                        subject.status,
+                        isError = subject.status.equals("FAIL", ignoreCase = true),
+                        isSuccess = subject.status.equals("PASS", ignoreCase = true),
+                    )
                 }
             }
             if (report.observation.isNotBlank()) {
@@ -692,7 +703,11 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
     }
 }
 
-private fun Double.asMarks(): String = if (this % 1.0 == 0.0) toInt().toString() else String.format(Locale.US, "%.1f", this)
+private fun Double.asMarks(): String = if (kotlin.math.abs(this - Math.round(this)) < 0.05) {
+    Math.round(this).toString()
+} else {
+    String.format(Locale.US, "%.1f", this)
+}
 
 @Composable
 private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<String, String>>) {
@@ -741,7 +756,23 @@ private fun StudentMetricCard(
 
 @Composable
 private fun EmptyStudentCard(message: String) {
+    val colors = MaterialTheme.colorScheme
     AdminCard(Modifier.fillMaxWidth()) {
-        Text(message, Modifier.fillMaxWidth().padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            Modifier.fillMaxWidth().padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
+                Icon(Lucide.Users, contentDescription = null, tint = colors.primary,
+                    modifier = Modifier.padding(8.dp).size(18.dp))
+            }
+            Text(
+                message,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
     }
 }
