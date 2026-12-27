@@ -354,7 +354,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
             </section>
 
             {portfolio.length > 1 && (
-              <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm print:break-inside-avoid print:shadow-none">
+              <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs print:break-inside-avoid print:shadow-none">
                 <div className="flex flex-col gap-3 border-b bg-muted/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
@@ -371,7 +371,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-left text-sm">
-                    <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    <thead className="bg-muted/45 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                       <tr>
                         <th className="px-5 py-3">School</th>
                         <th className="px-5 py-3 text-right">Students</th>
@@ -381,13 +381,13 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                         <th className="px-5 py-3 text-right">Efficiency</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y">
+                    <tbody className="divide-y divide-border/70">
                       {portfolio.map((item) => (
-                        <tr key={item.id} className={item.slug === schoolSlug ? "bg-indigo-50/35 dark:bg-indigo-500/10" : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"}>
+                        <tr key={item.id} className={item.slug === schoolSlug ? "bg-primary/[0.04]" : "transition-colors hover:bg-muted/30"}>
                           <td className="px-5 py-4">
                             <Link
                               href={`/${item.slug}/management-analytics?from=${encodeURIComponent(report.scope.from)}&to=${encodeURIComponent(report.scope.to)}`}
-                              className="font-bold text-slate-900 hover:text-indigo-700"
+                              className="font-bold text-foreground hover:text-primary"
                             >
                               {item.name}
                             </Link>
@@ -396,7 +396,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                           <td className="px-5 py-4 text-right font-semibold">{item.students.toLocaleString("en-IN")}</td>
                           <td className="px-5 py-4 text-right font-semibold">{item.attendancePercentage}%</td>
                           <td className="px-5 py-4 text-right font-semibold">{currency(item.collected)}</td>
-                          <td className="px-5 py-4 text-right font-semibold text-amber-700">{currency(item.outstanding)}</td>
+                          <td className="px-5 py-4 text-right font-semibold text-amber-700 dark:text-amber-300">{currency(item.outstanding)}</td>
                           <td className="px-5 py-4 text-right font-semibold">{item.collectionEfficiency}%</td>
                         </tr>
                       ))}
@@ -555,9 +555,9 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
               >
                 <AbsenteesChart data={attendanceTrend} />
                 <div className="mt-5 grid grid-cols-3 gap-3">
-                  <MiniMetric label="Latest absentees" value={attendanceTrend.at(-1)?.absent ?? 0} className="text-rose-700" />
+                  <MiniMetric label="Latest absentees" value={attendanceTrend.at(-1)?.absent ?? 0} className="text-rose-700 dark:text-rose-400" />
                   <MiniMetric label="Daily average" value={attendanceTrendAverage} />
-                  <MiniMetric label="Highest absences" value={attendanceTrendHighest} className="text-amber-700" />
+                  <MiniMetric label="Highest absences" value={attendanceTrendHighest} className="text-amber-700 dark:text-amber-400" />
                 </div>
               </ReportCard>
 
@@ -622,10 +622,10 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
               />
             </section>
 
-            <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_35px_rgba(15,23,42,0.045)] print:break-before-page print:shadow-none">
-              <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-white via-slate-50/50 to-amber-50/30 px-5 py-4">
+            <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs print:break-before-page print:shadow-none">
+              <div className="flex items-center justify-between border-b border-border/70 bg-gradient-to-r from-card via-card to-amber-500/[0.06] px-5 py-4">
                 <div>
-                  <h2 className="font-bold">Low attendance attention list</h2>
+                  <h2 className="font-bold text-foreground">Low attendance attention list</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Students below {report.settings.lowAttendanceThreshold}% during the selected reporting period. Showing the 8 lowest records.
                   </p>
@@ -637,7 +637,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
               {report.attendance.low.length ? (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left text-sm">
-                    <thead className="bg-slate-50/80 text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    <thead className="bg-muted/45 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                       <tr>
                         <th className="px-5 py-3">Student</th>
                         <th className="px-5 py-3">Admission no.</th>
@@ -646,9 +646,9 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                         <th className="px-5 py-3 text-right">Attendance</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y">
+                    <tbody className="divide-y divide-border/70">
                       {report.attendance.low.map((student) => (
-                        <tr key={student.studentId} className="transition-colors hover:bg-indigo-50/25 dark:hover:bg-indigo-500/10">
+                        <tr key={student.studentId} className="transition-colors hover:bg-muted/30">
                           <td className="px-5 py-4 font-semibold">{student.fullName}</td>
                           <td className="px-5 py-4 text-muted-foreground">{student.admissionNo}</td>
                           <td className="px-5 py-4 text-muted-foreground">{student.className} - {student.sectionName}</td>
@@ -913,7 +913,7 @@ function BarList({
               {row.suffix}
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-primary"
               style={{
@@ -1031,7 +1031,7 @@ function AbsenteesChart({
               cx={item.x}
               cy={item.y}
               r="5"
-              fill="white"
+              fill="var(--card)"
               stroke="#e11d48"
               strokeWidth="3"
             >

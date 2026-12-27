@@ -61,23 +61,28 @@ export function AnalyticsSettingsPanel({ initial }: { initial: AnalyticsSettings
   }
 
   return (
-    <details className="group print:hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <details
+      open
+      className="group print:hidden overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
+    >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 marker:hidden">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary">
             <SlidersHorizontal className="size-4" />
           </div>
           <div>
-            <h2 className="font-bold">Analytics goals and rules</h2>
+            <h2 className="font-bold text-foreground">
+              Analytics goals and rules
+            </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Configure targets, warning thresholds, and how attendance is calculated.
             </p>
           </div>
         </div>
-        <Settings2 className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+        <Settings2 className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
       </summary>
 
-      <div className="border-t bg-slate-50/40 p-5">
+      <div className="border-t border-border/70 bg-muted/20 p-5">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {fields.map((field) => (
             <div key={field.key} className="space-y-1.5">
@@ -91,7 +96,7 @@ export function AnalyticsSettingsPanel({ initial }: { initial: AnalyticsSettings
                   step={field.suffix === "%" ? "0.1" : "1"}
                   value={setting[field.key]}
                   onChange={(event) => updateNumber(field.key, event.target.value)}
-                  className="pr-20"
+                  className="bg-card pr-20"
                 />
                 <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[10px] font-bold uppercase text-muted-foreground">
                   {field.suffix}
@@ -101,7 +106,7 @@ export function AnalyticsSettingsPanel({ initial }: { initial: AnalyticsSettings
           ))}
         </div>
 
-        <div className="mt-5 flex flex-col gap-4 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Switch
               id="analytics-late-counts-as-present"

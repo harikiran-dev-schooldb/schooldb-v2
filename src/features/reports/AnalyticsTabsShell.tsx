@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   BookOpenCheck,
@@ -9,9 +9,25 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
-type TabId = "overview" | "academics" | "finance" | "operations" | "assistant" | "all";
+type TabId =
+  | "overview"
+  | "academics"
+  | "finance"
+  | "operations"
+  | "assistant"
+  | "all";
+
+const VALID_TABS = new Set<TabId>([
+  "overview",
+  "academics",
+  "finance",
+  "operations",
+  "assistant",
+  "all",
+]);
 
 type Props = {
   hasAssistant: boolean;
@@ -32,6 +48,22 @@ export function AnalyticsTabsShell({
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
 
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (param && VALID_TABS.has(param as TabId)) {
+      const id = window.setTimeout(() => setActiveTab(param as TabId), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, []);
+
+  function selectTab(next: TabId) {
+    setActiveTab(next);
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.toString());
+  }
+
   const tabs: Array<{ id: TabId; label: string; icon: typeof LayoutGrid }> = [
     { id: "overview", label: "Overview & KPIs", icon: LayoutGrid },
     { id: "academics", label: "Academics & Trends", icon: BookOpenCheck },
@@ -49,12 +81,12 @@ export function AnalyticsTabsShell({
     activeTab === "all" || activeTab === id;
 
   return (
-    <div className="mt-4 space-y-5">
-      <div className="sticky top-0 z-20 -mx-1 bg-background/90 px-1 py-2 backdrop-blur-md print:hidden">
+    <div className="space-y-5">
+      <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 print:hidden">
         <div
           role="tablist"
           aria-label="Analytics sections"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border/80 bg-muted/70 p-1 shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)]"
+          className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -65,15 +97,15 @@ export function AnalyticsTabsShell({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => selectTab(tab.id)}
                 className={cn(
-                  "flex h-9 shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-9 shrink-0 items-center gap-2 rounded-xl px-3.5 text-xs font-bold transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-3 focus-visible:ring-primary/20",
                   active
-                    ? "bg-card text-foreground shadow-[0_1px_3px_rgb(15_23_42/0.08),0_1px_1px_rgb(15_23_42/0.04)] ring-1 ring-border/80"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-secondary-foreground",
                 )}
               >
-                <Icon className={cn("size-3.5", active && "text-primary")} />
+                <Icon className="size-3.5 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -81,19 +113,19 @@ export function AnalyticsTabsShell({
         </div>
       </div>
 
-      <div className={cn(!show("overview") && "hidden print:block", "space-y-6")}>
+      <div className={cn(!show("overview") && "hidden print:block", "space-y-5")}>
         {overview}
       </div>
-      <div className={cn(!show("academics") && "hidden print:block", "space-y-6")}>
+      <div className={cn(!show("academics") && "hidden print:block", "space-y-5")}>
         {academics}
       </div>
-      <div className={cn(!show("finance") && "hidden print:block", "space-y-6")}>
+      <div className={cn(!show("finance") && "hidden print:block", "space-y-5")}>
         {finance}
       </div>
-      <div className={cn(!show("operations") && "hidden print:block", "space-y-6")}>
+      <div className={cn(!show("operations") && "hidden print:block", "space-y-5")}>
         {operations}
       </div>
-      <div className={cn(!show("assistant") && "hidden print:block", "space-y-6")}>
+      <div className={cn(!show("assistant") && "hidden print:block", "space-y-5")}>
         {assistant}
       </div>
     </div>
