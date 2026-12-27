@@ -2,6 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AlertCircle, Loader2, Lock, Send } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type Status =
   | "OPEN"
@@ -98,89 +110,100 @@ export function ParentQueryActions({
 
   if (showNotes && status === "CLOSED")
     return (
-      <p className="mt-5 text-sm text-slate-500">
+      <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/25 px-4 py-3 text-sm text-muted-foreground">
         Closed queries cannot receive new messages.
-      </p>
+      </div>
     );
 
   return showNotes ? (
-    <form onSubmit={sendMessage} className="mt-5 space-y-3">
-      <label htmlFor="parentQueryNote" className="block text-sm font-semibold">
-        Add message
-      </label>
-      <textarea
-        id="parentQueryNote"
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        maxLength={5000}
-        rows={3}
-        className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-indigo-600 focus:outline-none"
-      />
-      <div>
-        <label
-          htmlFor="parentMessageVisibility"
-          className="block text-sm font-semibold text-slate-800"
-        >
-          Message visibility
-        </label>
-        <select
-          id="parentMessageVisibility"
+    <form onSubmit={sendMessage} className="mt-5 space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="parentQueryNote">Add message</Label>
+        <Textarea
+          id="parentQueryNote"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={5000}
+          rows={3}
+          placeholder="Write an internal note or parent update…"
+          className="bg-card"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="parentMessageVisibility">Message visibility</Label>
+        <Select
           value={visibility}
           disabled={busy}
-          onChange={(event) =>
-            setVisibility(event.target.value as "PARENT" | "INTERNAL")
+          onValueChange={(value) =>
+            setVisibility(value as "PARENT" | "INTERNAL")
           }
-          className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"
         >
-          <option value="INTERNAL">Internal only — school staff</option>
-          <option value="PARENT">Show to parent</option>
-        </select>
-        <p className="mt-2 text-xs leading-5 text-slate-500">
+          <SelectTrigger id="parentMessageVisibility" className="bg-card">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="INTERNAL">
+              Internal only — school staff
+            </SelectItem>
+            <SelectItem value="PARENT">Show to parent</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs leading-5 text-muted-foreground">
           Choose “Show to parent” only when this message should be sent to the
           parent. Internal notes remain inside School Support.
         </p>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
-      <button
-        disabled={busy || !note.trim()}
-        className="rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-      >
+      <Button type="submit" disabled={busy || !note.trim()}>
+        {busy ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : visibility === "INTERNAL" ? (
+          <Lock className="size-4" />
+        ) : (
+          <Send className="size-4" />
+        )}
         {busy
           ? "Saving…"
           : visibility === "PARENT"
             ? "Send to parent"
             : "Save internal note"}
-      </button>
+      </Button>
     </form>
   ) : (
-    <div className="mt-4">
-      <label
-        htmlFor="parentQueryStatus"
-        className="block text-sm text-slate-600"
-      >
-        Update query status
-      </label>
-      <select
-        id="parentQueryStatus"
+    <div className="mt-4 space-y-2">
+      <Label htmlFor="parentQueryStatus">Update query status</Label>
+      <Select
         value={selectedStatus}
         disabled={busy}
-        onChange={(event) => void updateStatus(event.target.value as Status)}
-        className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"
+        onValueChange={(value) => void updateStatus(value as Status)}
       >
-        {statuses.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id="parentQueryStatus" className="bg-card">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {statuses.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
     </div>
   );

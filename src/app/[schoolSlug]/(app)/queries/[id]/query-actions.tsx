@@ -2,6 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AlertCircle, Loader2, Lock, Send } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type Status =
   | "OPEN"
@@ -101,75 +113,78 @@ export function QueryActions({
 
   return (
     <div className="space-y-5">
-      <div>
-        <label
-          htmlFor="queryStatus"
-          className="block text-sm font-semibold text-slate-800"
-        >
-          Status
-        </label>
-        <select
-          id="queryStatus"
+      <div className="space-y-2">
+        <Label htmlFor="queryStatus">Status</Label>
+        <Select
           value={selectedStatus}
           disabled={busy}
-          onChange={(event) => void updateStatus(event.target.value as Status)}
-          className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"
+          onValueChange={(value) => void updateStatus(value as Status)}
         >
-          {statuses.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger id="queryStatus" className="bg-card">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {statuses.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {status !== "CLOSED" ? (
-        <form onSubmit={sendReply} className="space-y-3">
-          <label
-            htmlFor="queryReply"
-            className="block text-sm font-semibold text-slate-800"
-          >
-            Reply
-          </label>
-          <textarea
-            id="queryReply"
-            value={reply}
-            onChange={(event) => setReply(event.target.value)}
-            maxLength={5000}
-            rows={4}
-            placeholder="Write a reply..."
-            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-indigo-600 focus:outline-none"
-          />
+        <form onSubmit={sendReply} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="queryReply">Reply</Label>
+            <Textarea
+              id="queryReply"
+              value={reply}
+              onChange={(event) => setReply(event.target.value)}
+              maxLength={5000}
+              rows={4}
+              placeholder="Write a clear, helpful reply…"
+              className="bg-card"
+            />
+          </div>
           {isParentQuery && (
-            <div>
-              <label
-                htmlFor="queryReplyVisibility"
-                className="block text-sm font-semibold text-slate-800"
-              >
-                Message visibility
-              </label>
-              <select
-                id="queryReplyVisibility"
+            <div className="space-y-2">
+              <Label htmlFor="queryReplyVisibility">Message visibility</Label>
+              <Select
                 value={visibility}
                 disabled={busy}
-                onChange={(event) =>
-                  setVisibility(event.target.value as "PARENT" | "INTERNAL")
+                onValueChange={(value) =>
+                  setVisibility(value as "PARENT" | "INTERNAL")
                 }
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:outline-none"
               >
-                <option value="PARENT">Show to parent</option>
-                <option value="INTERNAL">Internal only — school staff</option>
-              </select>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
+                <SelectTrigger id="queryReplyVisibility" className="bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PARENT">Show to parent</SelectItem>
+                  <SelectItem value="INTERNAL">
+                    Internal only — school staff
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs leading-5 text-muted-foreground">
                 Parent-visible messages are sent through the parent support
                 channel. Internal messages stay inside School Support.
               </p>
             </div>
           )}
-          <button
+          <Button
+            type="submit"
             disabled={busy || !reply.trim()}
-            className="w-full rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+            className="w-full"
           >
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : isParentQuery && visibility === "INTERNAL" ? (
+              <Lock className="size-4" />
+            ) : (
+              <Send className="size-4" />
+            )}
             {busy
               ? "Sending…"
               : isParentQuery && visibility === "INTERNAL"
@@ -177,18 +192,22 @@ export function QueryActions({
                 : isParentQuery
                   ? "Send to parent"
                   : "Send reply"}
-          </button>
+          </Button>
         </form>
       ) : (
-        <p className="text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-border bg-muted/25 px-4 py-3 text-sm text-muted-foreground">
           Closed queries cannot receive replies.
-        </p>
+        </div>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
     </div>
   );

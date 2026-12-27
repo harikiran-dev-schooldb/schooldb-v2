@@ -20,7 +20,10 @@ export default function LogoutPage() {
       // Disable the authenticated server-side device record before Clerk ends
       // the session, then remove the local browser subscription as a fallback.
       try {
-        await fetch(`/${schoolSlug}/logout/audit`, { method: "POST", signal: AbortSignal.timeout(2500) }).catch(() => undefined);
+        await fetch(`/${schoolSlug}/logout/audit`, {
+          method: "POST",
+          signal: AbortSignal.timeout(2500),
+        }).catch(() => undefined);
         await disableBrowserPush(schoolSlug);
       } finally {
         await signOut({
@@ -33,42 +36,51 @@ export default function LogoutPage() {
   }, [schoolSlug, signOut]);
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4">
-      {/* Background */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-100 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-violet-100 blur-3xl" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10 text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-28 -top-28 size-96 rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -bottom-28 -right-28 size-96 rounded-full bg-primary/5 blur-3xl" />
       </div>
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl shadow-slate-200/60">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-600/20">
-            <GraduationCap className="h-7 w-7 text-white" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="premium-card rounded-3xl border border-border/80 bg-card p-8 text-center shadow-lg"
+        >
+          <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
+            <GraduationCap className="size-7" aria-hidden="true" />
           </div>
 
-          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
-            <LogOut className="h-5 w-5 text-blue-600" />
+          <div className="mx-auto mb-5 flex size-11 items-center justify-center rounded-full border border-border/80 bg-muted/40">
+            <LogOut className="size-5 text-primary" aria-hidden="true" />
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
             Signing you out
           </h1>
 
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            Please wait while we securely end your SchoolDB session.
+          <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+            Please wait while we clear device alerts and securely end your SchoolDB session.
           </p>
 
-          <div className="mx-auto mt-7 h-1.5 w-32 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-600" />
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-7 h-1.5 w-36 overflow-hidden rounded-full bg-muted"
+          >
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-primary" />
           </div>
 
-          <div className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
-            <ShieldCheck className="h-4 w-4" />
-            Securely signing you out
+          <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-border/70 bg-muted/30 px-3 py-1 text-xs font-medium text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            Securely ending session
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} SchoolDB. All rights reserved.
         </p>
       </div>
