@@ -272,7 +272,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         size="icon"
         aria-label="Search SchoolDB"
         title="Search SchoolDB (⌘K)"
-        className="rounded-full text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-xs lg:h-9 lg:w-60 lg:justify-between lg:border lg:border-border/75 lg:bg-muted/45 lg:px-3.5"
+        className="size-10 rounded-full border border-border/80 bg-card text-foreground/75 shadow-xs transition-all hover:border-primary/35 hover:bg-secondary/35 hover:text-foreground lg:h-10 lg:w-60 lg:justify-between lg:px-3.5"
         onClick={() => {
           loadPreferences();
           setOpen(true);
@@ -280,11 +280,11 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       >
         <span className="flex items-center gap-2 truncate">
           <Search className="size-3.5 shrink-0" />
-          <span className="hidden truncate text-xs font-medium text-muted-foreground lg:inline">
+          <span className="hidden truncate text-xs font-medium text-foreground/75 lg:inline">
             Search or jump to…
           </span>
         </span>
-        <kbd className="hidden shrink-0 rounded-full border border-border/80 bg-card px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground lg:inline">
+        <kbd className="hidden shrink-0 rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground/70 lg:inline">
           ⌘K
         </kbd>
       </Button>

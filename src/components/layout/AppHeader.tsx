@@ -180,7 +180,7 @@ export function AppHeader({ onMenuClick }: Props) {
                     </span>
                   ) : null}
                 </p>
-                <span className="hidden items-center rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground xl:inline-flex">
+                <span className="hidden items-center rounded-full border border-border/80 bg-card px-2 py-0.5 text-[10px] font-semibold text-foreground/80 shadow-xs xl:inline-flex">
                   {formatRole(role)}
                 </span>
               </div>
@@ -195,7 +195,7 @@ export function AppHeader({ onMenuClick }: Props) {
             schoolSlug={schoolSlug}
           />
 
-          <div className="flex items-center gap-0.5 rounded-full border border-border/70 bg-background/75 p-0.5 shadow-xs">
+          <div className="flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 shadow-xs">
             <ThemeToggle />
             {isRouteAllowed(school, "notification-inbox") && (
               <NotificationMenu schoolSlug={schoolSlug} />
@@ -209,7 +209,7 @@ export function AppHeader({ onMenuClick }: Props) {
                 type="button"
                 variant="ghost"
                 aria-label={`Account menu for ${[user.firstName, user.lastName].filter(Boolean).join(" ") || "current user"}`}
-                className="h-10 gap-2 rounded-full border border-border/70 bg-background/85 pl-1 pr-2 shadow-xs transition-all hover:border-primary/30 hover:bg-muted/50 hover:shadow-sm sm:gap-2.5 sm:pl-1.5 sm:pr-3"
+                className="h-10 gap-2 rounded-full border border-border/80 bg-card pl-1 pr-2 shadow-xs transition-all hover:border-primary/35 hover:bg-secondary/35 sm:gap-2.5 sm:pl-1.5 sm:pr-3"
               >
                 <Avatar className="size-7.5 ring-2 ring-primary/15">
                   <AvatarImage

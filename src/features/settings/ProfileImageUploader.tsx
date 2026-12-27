@@ -20,6 +20,8 @@ export function ProfileImageUploader({
   name,
   approvalRequired = false,
   hasPendingRequest = false,
+  onImageChange,
+  onPendingChange,
 }: {
   schoolSlug: string;
   initialImageUrl: string | null;
@@ -27,6 +29,8 @@ export function ProfileImageUploader({
   name: string;
   approvalRequired?: boolean;
   hasPendingRequest?: boolean;
+  onImageChange?: (imageUrl: string | null) => void;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,9 +63,11 @@ export function ProfileImageUploader({
       }
       if (result.data.pendingApproval) {
         setPendingApproval(true);
+        onPendingChange?.(true);
         toast.success("Image submitted for administrator approval.");
       } else {
         setPreview(result.data.imageUrl);
+        onImageChange?.(result.data.imageUrl);
         toast.success("Profile image updated.");
       }
       router.refresh();
@@ -90,9 +96,11 @@ export function ProfileImageUploader({
       }
       if (approvalRequired) {
         setPendingApproval(false);
+        onPendingChange?.(false);
         toast.success("Pending image request cancelled.");
       } else {
         setPreview(result.data.imageUrl);
+        onImageChange?.(result.data.imageUrl);
         toast.success("Profile image removed.");
       }
       router.refresh();

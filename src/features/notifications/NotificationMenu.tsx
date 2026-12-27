@@ -181,11 +181,11 @@ export function NotificationMenu({
               ? `Notifications, ${feed.unreadCount} unread`
               : "Notifications"
           }
-          className="relative rounded-xl text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-sm"
+          className="relative size-8 rounded-full text-foreground/75 transition-colors hover:bg-muted/70 hover:text-foreground sm:size-8"
         >
           <Bell className="size-[18px]" />
           {feed.unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full border-2 border-background bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">
+            <span className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full border-2 border-card bg-primary px-1 text-[10px] font-bold leading-3.5 text-primary-foreground">
               {feed.unreadCount > 99 ? "99+" : feed.unreadCount}
             </span>
           )}

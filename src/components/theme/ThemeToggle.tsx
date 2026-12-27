@@ -29,7 +29,7 @@ export function ThemeToggle() {
           type="button"
           variant="ghost"
           size="icon"
-          className="size-9 rounded-xl text-muted-foreground hover:bg-background hover:text-foreground"
+          className="size-8 rounded-full text-foreground/75 hover:bg-muted/70 hover:text-foreground sm:size-8"
           aria-label="Change color theme"
           title="Change color theme"
         >
