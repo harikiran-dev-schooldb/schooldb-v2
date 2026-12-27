@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ export type DonutSlice = {
   label: string;
   value: number;
   color: string;
+  href?: string;
   hint?: string;
 };
 
@@ -28,6 +30,7 @@ export function InteractiveDonutCard({
   ctaLabel,
   emptyActionLabel,
   emptyActionHref,
+  footer,
   className,
 }: {
   eyebrow: string;
@@ -39,8 +42,10 @@ export function InteractiveDonutCard({
   ctaLabel?: string;
   emptyActionLabel?: string;
   emptyActionHref?: string;
+  footer?: ReactNode;
   className?: string;
 }) {
+  const router = useRouter();
   const [activeId, setActiveId] = useState<string | null>(null);
   const validSlices = slices.filter((slice) => slice.value > 0);
   const total = validSlices.reduce((sum, slice) => sum + slice.value, 0);
@@ -107,6 +112,7 @@ export function InteractiveDonutCard({
             {arcs.map((arc) => {
               const isSelected = activeId === arc.id;
               const isDimmed = activeId !== null && !isSelected;
+              const dashLength = arcs.length === 1 ? circumference : Math.max(0, arc.dash - 2);
               return (
                 <circle
                   key={arc.id}
@@ -116,15 +122,30 @@ export function InteractiveDonutCard({
                   fill="none"
                   stroke={arc.color}
                   strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
-                  strokeDasharray={`${Math.max(0, arc.dash - 2)} ${circumference}`}
+                  strokeDasharray={`${dashLength} ${circumference}`}
                   strokeDashoffset={arc.offset}
                   strokeLinecap="butt"
-                  className="cursor-pointer transition-[stroke-width,opacity] duration-200"
+                  role={arc.href ? "link" : undefined}
+                  aria-label={
+                    arc.href
+                      ? `${arc.label}: ${arc.value.toLocaleString("en-IN")} (${arc.pct}%) — open`
+                      : `${arc.label}: ${arc.value.toLocaleString("en-IN")} (${arc.pct}%)`
+                  }
+                  className="cursor-pointer transition-[stroke-width,opacity] duration-200 focus:outline-none"
                   style={{ opacity: isDimmed ? 0.3 : 1 }}
                   onMouseEnter={() => setActiveId(arc.id)}
                   onMouseLeave={() => setActiveId(null)}
                   onFocus={() => setActiveId(arc.id)}
                   onBlur={() => setActiveId(null)}
+                  onClick={() => {
+                    if (arc.href) router.push(arc.href);
+                  }}
+                  onKeyDown={(event) => {
+                    if (arc.href && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      router.push(arc.href);
+                    }
+                  }}
                   tabIndex={0}
                 />
               );
@@ -146,39 +167,60 @@ export function InteractiveDonutCard({
           {arcs.length ? (
             arcs.map((arc) => {
               const isSelected = activeId === arc.id;
+              const sharedClass = cn(
+                "flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected ? "border-border/80 bg-muted/80" : "bg-muted/30 hover:bg-muted/60",
+              );
+              const inner = (
+                <>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: arc.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {arc.label}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                    {arc.value.toLocaleString("en-IN")}
+                  </span>
+                </>
+              );
               return (
                 <li key={arc.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onMouseEnter={() => setActiveId(arc.id)}
-                    onMouseLeave={() => setActiveId(null)}
-                    onFocus={() => setActiveId(arc.id)}
-                    onBlur={() => setActiveId(null)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors",
-                      isSelected ? "border-border/80 bg-muted/80" : "bg-muted/30 hover:bg-muted/60",
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: arc.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-semibold text-foreground">
-                        {arc.label}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
-                      {arc.value.toLocaleString("en-IN")}
-                    </span>
-                  </button>
+                  {arc.href ? (
+                    <Link
+                      href={arc.href}
+                      onMouseEnter={() => setActiveId(arc.id)}
+                      onMouseLeave={() => setActiveId(null)}
+                      onFocus={() => setActiveId(arc.id)}
+                      onBlur={() => setActiveId(null)}
+                      className={sharedClass}
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveId(arc.id)}
+                      onMouseLeave={() => setActiveId(null)}
+                      onFocus={() => setActiveId(arc.id)}
+                      onBlur={() => setActiveId(null)}
+                      className={sharedClass}
+                    >
+                      {inner}
+                    </button>
+                  )}
                 </li>
               );
             })
           ) : (
             <li className="col-span-2 flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/80 bg-muted/20 px-3 py-3 text-center">
-              <span className="text-xs font-medium text-muted-foreground">No fee installments generated yet</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                No fee installments generated yet
+              </span>
               {emptyActionHref && emptyActionLabel ? (
                 <Link
                   href={emptyActionHref}
@@ -192,6 +234,8 @@ export function InteractiveDonutCard({
           )}
         </ul>
       </div>
+
+      {footer ? <div className="mt-4 border-t border-border/70 pt-3">{footer}</div> : null}
     </section>
   );
 }
@@ -207,6 +251,7 @@ export type BarDatum = {
   displayValue: string;
   color: string;
   note?: string;
+  href?: string;
 };
 
 export function InteractiveBarChartCard({
@@ -215,8 +260,10 @@ export function InteractiveBarChartCard({
   deltaText,
   deltaDirection = "flat",
   bars,
+  target,
   href,
   ctaLabel,
+  footer,
   className,
 }: {
   eyebrow: string;
@@ -224,12 +271,19 @@ export function InteractiveBarChartCard({
   deltaText?: string;
   deltaDirection?: "up" | "down" | "flat";
   bars: BarDatum[];
+  target?: { value: number; label: string };
   href?: string;
   ctaLabel?: string;
+  footer?: ReactNode;
   className?: string;
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const max = Math.max(...bars.map((bar) => Math.max(0, bar.value)), 1);
+  const targetVal = target && target.value > 0 ? target.value : 0;
+  const max = Math.max(
+    ...bars.map((bar) => Math.max(0, bar.value)),
+    targetVal,
+    1,
+  );
   const hovered = bars.find((bar) => bar.id === hoveredId) ?? bars[0] ?? null;
 
   const DeltaIcon =
@@ -238,6 +292,8 @@ export function InteractiveBarChartCard({
       : deltaDirection === "down"
         ? ArrowDownRight
         : Minus;
+
+  const targetBottomPct = targetVal > 0 ? Math.min(96, Math.round((targetVal / max) * 100)) : 0;
 
   return (
     <section
@@ -310,21 +366,30 @@ export function InteractiveBarChartCard({
       ) : null}
 
       {/* Bars */}
-      <div className="mt-4 flex h-[142px] items-end gap-3 border-b border-border/70 px-1 pb-0 sm:gap-5">
+      <div className="relative mt-4 flex h-[142px] items-end gap-3 border-b border-border/70 px-1 pb-0 sm:gap-5">
+        {targetVal > 0 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-emerald-600/70"
+            style={{ bottom: `${targetBottomPct}%` }}
+          >
+            <span className="absolute right-0 -top-4 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300">
+              {target?.label}
+            </span>
+          </div>
+        ) : null}
+
         {bars.map((bar) => {
-          const pct = Math.max(bar.value > 0 ? 8 : 3, Math.round((Math.max(0, bar.value) / max) * 100));
+          const pct = Math.max(
+            bar.value > 0 ? 8 : 3,
+            Math.round((Math.max(0, bar.value) / max) * 100),
+          );
           const active = hoveredId === bar.id;
           const dimmed = hoveredId !== null && !active;
-          return (
-            <button
-              key={bar.id}
-              type="button"
-              onMouseEnter={() => setHoveredId(bar.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              onFocus={() => setHoveredId(bar.id)}
-              onBlur={() => setHoveredId(null)}
-              className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
-            >
+          const sharedClass =
+            "group relative z-0 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring";
+          const content = (
+            <>
               <span
                 className={cn(
                   "truncate text-[11px] font-bold tabular-nums transition-opacity",
@@ -342,6 +407,33 @@ export function InteractiveBarChartCard({
                   transform: active ? "translateY(-2px)" : "none",
                 }}
               />
+            </>
+          );
+
+          return bar.href ? (
+            <Link
+              key={bar.id}
+              href={bar.href}
+              aria-label={`${bar.label}: ${bar.displayValue}${bar.note ? ` (${bar.note})` : ""}`}
+              onMouseEnter={() => setHoveredId(bar.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              onFocus={() => setHoveredId(bar.id)}
+              onBlur={() => setHoveredId(null)}
+              className={sharedClass}
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={bar.id}
+              type="button"
+              onMouseEnter={() => setHoveredId(bar.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              onFocus={() => setHoveredId(bar.id)}
+              onBlur={() => setHoveredId(null)}
+              className={sharedClass}
+            >
+              {content}
             </button>
           );
         })}
@@ -356,6 +448,8 @@ export function InteractiveBarChartCard({
           </p>
         ))}
       </div>
+
+      {footer ? <div className="mt-3.5 border-t border-border/70 pt-3">{footer}</div> : null}
     </section>
   );
 }
@@ -372,35 +466,52 @@ export type AreaPoint = {
   displayValue: string;
 };
 
+export type TrendTab = {
+  id: string;
+  label: string;
+  color: string;
+  points: AreaPoint[];
+  pointsByRange?: Record<string, AreaPoint[]>;
+  targetValue?: number;
+  targetLabel?: string;
+  emptyText: string;
+  emptyActionLabel?: string;
+  emptyActionHref?: string;
+  unitSuffix?: string;
+};
+
 export function InteractiveAreaTrendCard({
   eyebrow,
   title,
   tabs,
+  rangeOptions,
+  defaultRangeId,
   className,
 }: {
   eyebrow: string;
   title: string;
-  tabs: Array<{
-    id: string;
-    label: string;
-    color: string;
-    points: AreaPoint[];
-    emptyText: string;
-    emptyActionLabel?: string;
-    emptyActionHref?: string;
-    unitSuffix?: string;
-  }>;
+  tabs: TrendTab[];
+  rangeOptions?: Array<{ id: string; label: string }>;
+  defaultRangeId?: string;
   className?: string;
 }) {
   const [activeTabId, setActiveTabId] = useState(tabs[0]?.id ?? "");
+  const [activeRangeId, setActiveRangeId] = useState(
+    defaultRangeId ?? rangeOptions?.[0]?.id ?? "",
+  );
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const gradientId = useId();
 
   const tab = tabs.find((item) => item.id === activeTabId) ?? tabs[0];
-  const points = tab?.points ?? [];
-  const activeIndex = hoveredIndex !== null && hoveredIndex < points.length
-    ? hoveredIndex
-    : points.length - 1;
+  const points =
+    tab?.pointsByRange && activeRangeId
+      ? (tab.pointsByRange[activeRangeId] ?? tab.points)
+      : (tab?.points ?? []);
+
+  const activeIndex =
+    hoveredIndex !== null && hoveredIndex < points.length
+      ? hoveredIndex
+      : points.length - 1;
   const activePoint = activeIndex >= 0 ? points[activeIndex] : null;
 
   const width = 560;
@@ -410,22 +521,39 @@ export function InteractiveAreaTrendCard({
   const padTop = 18;
   const padBottom = 10;
 
+  const targetValue =
+    tab?.targetValue !== undefined && tab.targetValue > 0 ? tab.targetValue : null;
   const values = points.map((pt) => pt.value);
-  const rawMin = values.length ? Math.min(...values) : 0;
-  const rawMax = values.length ? Math.max(...values) : 100;
-  const padRange = Math.max((rawMax - rawMin) * 0.18, rawMax === 0 ? 10 : rawMax * 0.08);
+  const rawMin = values.length
+    ? Math.min(...values, ...(targetValue !== null ? [targetValue] : []))
+    : 0;
+  const rawMax = values.length
+    ? Math.max(...values, ...(targetValue !== null ? [targetValue] : []))
+    : 100;
+  const padRange = Math.max(
+    (rawMax - rawMin) * 0.18,
+    rawMax === 0 ? 10 : rawMax * 0.08,
+  );
   const min = Math.max(0, rawMin - padRange);
   const max = rawMax + padRange;
   const span = max - min || 1;
-  const stepX = points.length > 1 ? (width - padLeft - padRight) / (points.length - 1) : 0;
+  const stepX =
+    points.length > 1 ? (width - padLeft - padRight) / (points.length - 1) : 0;
 
   const coords = points.map((pt, index) => {
     const x = points.length === 1 ? width / 2 : padLeft + index * stepX;
-    const y = height - padBottom - ((pt.value - min) / span) * (height - padTop - padBottom);
+    const y =
+      height - padBottom - ((pt.value - min) / span) * (height - padTop - padBottom);
     return { x, y, pt };
   });
 
-  // Smooth cubic bezier curve
+  const targetY =
+    targetValue !== null
+      ? height -
+        padBottom -
+        ((targetValue - min) / span) * (height - padTop - padBottom)
+      : null;
+
   const buildSmoothPath = (list: typeof coords) => {
     if (list.length === 0) return "";
     if (list.length === 1) return `M ${list[0].x} ${list[0].y}`;
@@ -440,15 +568,33 @@ export function InteractiveAreaTrendCard({
   };
 
   const linePath = buildSmoothPath(coords);
-  const areaPath = coords.length >= 2
-    ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${height - padBottom} L ${coords[0].x.toFixed(1)} ${height - padBottom} Z`
-    : "";
+  const areaPath =
+    coords.length >= 2
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${height - padBottom} L ${coords[0].x.toFixed(1)} ${height - padBottom} Z`
+      : "";
 
   const activeCoord = activeIndex >= 0 ? coords[activeIndex] : null;
 
+  const tickIndices = new Set<number>();
+  if (points.length > 0) {
+    tickIndices.add(0);
+    tickIndices.add(points.length - 1);
+    if (points.length >= 4) {
+      tickIndices.add(Math.floor((points.length - 1) / 3));
+      tickIndices.add(Math.floor(((points.length - 1) * 2) / 3));
+    } else if (points.length === 3) {
+      tickIndices.add(1);
+    }
+  }
+  const tickPoints = [...tickIndices]
+    .sort((a, b) => a - b)
+    .map((index) => points[index]);
+
   return (
-    <section className={cn("premium-card flex min-w-0 flex-col rounded-2xl p-5", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section
+      className={cn("premium-card flex min-w-0 flex-col rounded-2xl p-5", className)}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
             {eyebrow}
@@ -458,62 +604,104 @@ export function InteractiveAreaTrendCard({
           </h2>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Trend view"
-          className="inline-flex rounded-xl border border-border/80 bg-muted/70 p-0.5"
-        >
-          {tabs.map((item) => {
-            const selected = item.id === tab?.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setActiveTabId(item.id);
-                  setHoveredIndex(null);
-                }}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
-                  selected
-                    ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          {rangeOptions && rangeOptions.length > 1 ? (
+            <div
+              role="group"
+              aria-label="Trend time range"
+              className="inline-flex rounded-xl border border-border/80 bg-muted/70 p-0.5"
+            >
+              {rangeOptions.map((option) => {
+                const selected = option.id === activeRangeId;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setActiveRangeId(option.id);
+                      setHoveredIndex(null);
+                    }}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all",
+                      selected
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <div
+            role="tablist"
+            aria-label="Trend view"
+            className="inline-flex rounded-xl border border-border/80 bg-muted/70 p-0.5"
+          >
+            {tabs.map((item) => {
+              const selected = item.id === tab?.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setActiveTabId(item.id);
+                    setHoveredIndex(null);
+                  }}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                    selected
+                      ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {points.length >= 2 && tab ? (
         <>
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2.5">
+            <div className="flex flex-wrap items-baseline gap-2.5">
               <span className="text-2xl font-black tracking-[-0.03em] tabular-nums text-foreground">
                 {activePoint?.displayValue ?? "—"}
               </span>
               {activePoint ? (
                 <span className="text-xs font-medium text-muted-foreground">
-                  {activePoint.label}
+                  {activePoint.axisLabel ?? activePoint.label}
                   {activePoint.sublabel ? ` · ${activePoint.sublabel}` : ""}
                 </span>
               ) : null}
             </div>
-            <span className="text-[11px] font-medium text-muted-foreground">
-              Hover chart to inspect values
-            </span>
+            {tab.targetLabel ? (
+              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-300">
+                {tab.targetLabel}
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Hover, tap, or focus points
+              </span>
+            )}
           </div>
 
-          <div className="relative mt-2 w-full">
+          <div
+            className="relative mt-2 w-full"
+            onMouseLeave={() => setHoveredIndex(null)}
+          >
             <svg
               viewBox={`0 0 ${width} ${height}`}
               preserveAspectRatio="none"
               className="h-[175px] w-full overflow-visible"
-              onMouseLeave={() => setHoveredIndex(null)}
+              aria-hidden="true"
             >
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -522,7 +710,6 @@ export function InteractiveAreaTrendCard({
                 </linearGradient>
               </defs>
 
-              {/* Subtle gridlines */}
               {[0.25, 0.5, 0.75, 1].map((ratio) => {
                 const y = padTop + (height - padTop - padBottom) * ratio;
                 return (
@@ -539,6 +726,20 @@ export function InteractiveAreaTrendCard({
                 );
               })}
 
+              {targetY !== null ? (
+                <line
+                  x1={padLeft}
+                  x2={width - padRight}
+                  y1={targetY}
+                  y2={targetY}
+                  stroke="#059669"
+                  strokeDasharray="5 4"
+                  strokeWidth="1.5"
+                  opacity="0.8"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+
               <path d={areaPath} fill={`url(#${gradientId})`} />
               <path
                 d={linePath}
@@ -550,7 +751,6 @@ export function InteractiveAreaTrendCard({
                 vectorEffect="non-scaling-stroke"
               />
 
-              {/* Crosshair */}
               {activeCoord ? (
                 <line
                   x1={activeCoord.x}
@@ -564,47 +764,45 @@ export function InteractiveAreaTrendCard({
                   vectorEffect="non-scaling-stroke"
                 />
               ) : null}
-
-              {/* Hit targets */}
-              {coords.map(({ x, pt }, index) => (
-                <rect
-                  key={`${pt.label}-${index}`}
-                  x={x - Math.max(stepX / 2, 18)}
-                  y={0}
-                  width={Math.max(stepX, 36)}
-                  height={height}
-                  fill="transparent"
-                  className="cursor-pointer"
-                  onMouseEnter={() => setHoveredIndex(index)}
-                />
-              ))}
             </svg>
-            {/* Perfect circular dots overlaid in HTML so preserveAspectRatio="none" never distorts them */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[175px]" aria-hidden="true">
+
+            {/* Accessible interactive dot buttons overlaid in HTML so circles never distort */}
+            <div className="absolute inset-x-0 top-0 h-[175px]">
               {coords.map(({ x, y, pt }, index) => {
                 const isActive = index === activeIndex;
                 return (
-                  <span
-                    key={`dot-${pt.label}-${index}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-all duration-150"
+                  <button
+                    key={`pt-${pt.label}-${index}`}
+                    type="button"
+                    aria-label={`${pt.axisLabel ?? pt.label}: ${pt.displayValue}${pt.sublabel ? ` (${pt.sublabel})` : ""}`}
+                    onMouseEnter={() => setHoveredIndex(index)}
+                    onFocus={() => setHoveredIndex(index)}
+                    onClick={() => setHoveredIndex(index)}
+                    className="group absolute -translate-x-1/2 -translate-y-1/2 flex size-7 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     style={{
                       left: `${(x / width) * 100}%`,
                       top: `${(y / height) * 100}%`,
-                      width: isActive ? 11 : 6,
-                      height: isActive ? 11 : 6,
-                      borderColor: tab.color,
-                      backgroundColor: isActive ? tab.color : "var(--card)",
-                      boxShadow: isActive ? `0 0 0 4px ${tab.color}26` : "none",
                     }}
-                  />
+                  >
+                    <span
+                      className="block rounded-full border-2 transition-all duration-150"
+                      style={{
+                        width: isActive ? 11 : 6,
+                        height: isActive ? 11 : 6,
+                        borderColor: tab.color,
+                        backgroundColor: isActive ? tab.color : "var(--card)",
+                        boxShadow: isActive ? `0 0 0 4px ${tab.color}26` : "none",
+                      }}
+                    />
+                  </button>
                 );
               })}
             </div>
 
             <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
-              {points.filter((_, i) => i === 0 || i === Math.floor(points.length / 2) || i === points.length - 1).map((pt, i) => (
-                <span key={`${pt.label}-${i}`} className="truncate" title={pt.axisLabel ?? pt.label}>
-                  {pt.axisLabel ?? pt.label}
+              {tickPoints.map((pt, index) => (
+                <span key={`${pt.label}-${index}`} className="shrink-0 tabular-nums">
+                  {pt.label}
                 </span>
               ))}
             </div>
@@ -613,7 +811,9 @@ export function InteractiveAreaTrendCard({
       ) : (
         <div className="mt-4 flex h-[200px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/80 bg-muted/20 p-5 text-center">
           <p className="max-w-sm text-sm font-medium text-muted-foreground">
-            {tab?.emptyText ?? "Not enough data points yet."}
+            {points.length === 1 && activePoint
+              ? `Only 1 day recorded so far (${activePoint.label}: ${activePoint.displayValue}). Record another day to see the trend.`
+              : (tab?.emptyText ?? "Not enough data points yet.")}
           </p>
           {tab?.emptyActionHref && tab?.emptyActionLabel ? (
             <Link
