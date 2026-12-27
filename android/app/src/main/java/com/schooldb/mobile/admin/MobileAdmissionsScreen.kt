@@ -777,7 +777,7 @@ internal fun MobileAdmissionsScreen(
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             OutlinedButton(enabled = page > 1 && !busy, onClick = { page-- }, shape = RoundedCornerShape(12.dp)) { Text("Previous") }
-                            Text("Page $page", style = MaterialTheme.typography.labelMedium, color = AdminWebSlate)
+                            Text("Page $page", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             OutlinedButton(enabled = page * 20 < (data?.optInt("total") ?: 0) && !busy, onClick = { page++ }, shape = RoundedCornerShape(12.dp)) { Text("Next") }
                         }
                     }

@@ -703,11 +703,7 @@ private fun AdminYearlyPerformanceCard(report: AdminYearlyPerformance) {
     }
 }
 
-private fun Double.asMarks(): String = if (kotlin.math.abs(this - Math.round(this)) < 0.05) {
-    Math.round(this).toString()
-} else {
-    String.format(Locale.US, "%.1f", this)
-}
+private fun Double.asMarks(): String = com.schooldb.mobile.ui.formatMarks(this)
 
 @Composable
 private fun StudentInfoCard(title: String, icon: ImageVector, values: List<Pair<String, String>>) {
@@ -756,23 +752,8 @@ private fun StudentMetricCard(
 
 @Composable
 private fun EmptyStudentCard(message: String) {
-    val colors = MaterialTheme.colorScheme
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
-                Icon(Lucide.Users, contentDescription = null, tint = colors.primary,
-                    modifier = Modifier.padding(8.dp).size(18.dp))
-            }
-            Text(
-                message,
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
-    }
+    com.schooldb.mobile.ui.WorkspaceEmptyStateCard(
+        title = message,
+        icon = Lucide.Users,
+    )
 }

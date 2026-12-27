@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -13,7 +14,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun WorkspaceTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
-    val colors = if (base.background.luminance() < .5f) base else base.copy(
+    val isDark = base.background.luminance() < .5f
+    val colors = if (isDark) base else base.copy(
         primary = Color(0xFF2345C8), onPrimary = Color.White,
         background = Color(0xFFE5EAF2),
         surface = Color.White, surfaceContainerLow = Color(0xFFF6F8FC),
@@ -24,20 +26,23 @@ fun WorkspaceTheme(content: @Composable () -> Unit) {
         tertiary = Color(0xFF0F766E), tertiaryContainer = Color(0xFFCCFBF1),
         onTertiaryContainer = Color(0xFF0F766E), error = Color(0xFFB91C1C),
     )
+    val semantics = if (isDark) DarkSemanticColors else LightSemanticColors
     val type = MaterialTheme.typography
-    MaterialTheme(
-        colorScheme = colors,
-        shapes = Shapes(
-            extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(9.dp),
-            medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp),
-            extraLarge = RoundedCornerShape(24.dp),
-        ),
-        typography = type.copy(
-            headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.5).sp),
-            titleLarge = type.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp),
-            titleMedium = type.titleMedium.copy(fontSize = 16.sp, lineHeight = 23.sp),
-            bodyMedium = type.bodyMedium.copy(lineHeight = 21.sp),
-        ),
-        content = content,
-    )
+    CompositionLocalProvider(LocalSemanticColors provides semantics) {
+        MaterialTheme(
+            colorScheme = colors,
+            shapes = Shapes(
+                extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(9.dp),
+                medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp),
+                extraLarge = RoundedCornerShape(24.dp),
+            ),
+            typography = type.copy(
+                headlineSmall = type.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.5).sp),
+                titleLarge = type.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp),
+                titleMedium = type.titleMedium.copy(fontSize = 16.sp, lineHeight = 23.sp),
+                bodyMedium = type.bodyMedium.copy(lineHeight = 21.sp),
+            ),
+            content = content,
+        )
+    }
 }

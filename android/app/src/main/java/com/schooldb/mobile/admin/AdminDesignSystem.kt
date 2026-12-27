@@ -40,6 +40,11 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Shield
 import com.schooldb.mobile.ui.PremiumIconBadge
 import com.schooldb.mobile.ui.SchoolDbNavIcons
+import com.schooldb.mobile.ui.WorkspaceLoadErrorCard
+import com.schooldb.mobile.ui.WorkspaceStatusBadge
+import com.schooldb.mobile.ui.formatShortDate
+import com.schooldb.mobile.ui.theme.semanticColors
+import com.schooldb.mobile.ui.theme.toneForStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -161,38 +166,13 @@ internal fun AdminBadge(
     isError: Boolean = false,
     isSuccess: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val isLight = colors.surface.luminance() > .5f
-    val successAccent = if (isLight) Color(0xFF047857) else Color(0xFF34D399)
-    val bgColor = when {
-        isError -> colors.errorContainer
-        isSuccess -> if (isLight) Color(0xFFECFDF5) else Color(0xFF064E3B).copy(alpha = 0.55f)
-        else -> colors.primaryContainer
+    val semantics = MaterialTheme.semanticColors
+    val tone = when {
+        isError -> semantics.danger
+        isSuccess -> semantics.success
+        else -> semantics.toneForStatus(label)
     }
-    val fgColor = when {
-        isError -> colors.onErrorContainer
-        isSuccess -> successAccent
-        else -> colors.primary
-    }
-    val borderColor = when {
-        isError -> colors.error
-        isSuccess -> successAccent
-        else -> colors.primary
-    }.copy(alpha = if (isLight) 0.16f else 0.30f)
-    Surface(
-        modifier,
-        shape = RoundedCornerShape(8.dp),
-        color = bgColor,
-        contentColor = fgColor,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Text(
-            label,
-            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    WorkspaceStatusBadge(label = label, modifier = modifier, tone = tone)
 }
 
 /**
@@ -201,46 +181,13 @@ internal fun AdminBadge(
  */
 @Composable
 internal fun AdminLoadErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val isPackageDisabled = message.contains("not enabled in this school package", ignoreCase = true)
-    AdminCard(modifier.fillMaxWidth()) {
-        if (isPackageDisabled) {
-            Column(
-                Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.primaryContainer,
-                ) {
-                    Icon(
-                        Lucide.Shield,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.padding(10.dp).size(22.dp),
-                    )
-                }
-                Text(
-                    "Feature not included",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                )
-                Text(
-                    "This module is not enabled in your current school package. Contact your SchoolDB administrator to enable it.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-        } else {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(message, color = colors.error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onRetry) { Text("Try again") }
-            }
-        }
-    }
+    WorkspaceLoadErrorCard(
+        message = message,
+        onRetry = onRetry,
+        modifier = modifier,
+        featureDisabledTitle = "Feature not included",
+        featureDisabledDescription = "This module is not enabled in your current school package. Contact your SchoolDB administrator to enable it.",
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -254,7 +201,7 @@ internal fun AdminDatePickerField(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val display = if (value.isNotBlank()) shortDate(value) else "Select date"
+    val display = if (value.isNotBlank()) formatShortDate(value) else "Select date"
     Surface(
         onClick = { open = true },
         enabled = enabled,

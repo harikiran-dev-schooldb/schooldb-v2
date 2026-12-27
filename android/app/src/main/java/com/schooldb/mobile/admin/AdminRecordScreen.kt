@@ -80,7 +80,7 @@ private fun JSONObject.records(key: String): List<JSONObject> = optJSONArray(key
 private fun JSONObject.recordName(key: String) = optJSONObject(key)?.recordText("name").orEmpty()
 private fun JSONObject.amount(key: String) = optDouble(key).takeIf(Double::isFinite)?.let(::formatMoney).orEmpty()
 private fun JSONObject.percent(key: String) = optDouble(key).takeIf(Double::isFinite)?.let(::formatPercent).orEmpty()
-internal fun recordStatus(status: String) = status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
+internal fun recordStatus(status: String) = com.schooldb.mobile.ui.formatEnumLabel(status)
 
 @Composable
 internal fun AdminRecordScreen(

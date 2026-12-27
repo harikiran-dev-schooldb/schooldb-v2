@@ -3342,43 +3342,17 @@ private fun ErrorPage(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (message.contains("not enabled in this school package", ignoreCase = true)) {
+    if (com.schooldb.mobile.ui.isPackageDisabledMessage(message)) {
         Box(
             modifier = modifier.fillMaxSize().padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            WorkspaceCard(Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Icon(
-                            Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(12.dp).size(24.dp),
-                        )
-                    }
-                    Text(
-                        "Teacher portal not enabled",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        "This module is not enabled in your current school package. Contact your school administrator to turn it on.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            com.schooldb.mobile.ui.WorkspaceLoadErrorCard(
+                message = message,
+                onRetry = onRetry,
+                featureDisabledTitle = "Teacher portal not enabled",
+                featureDisabledDescription = "This module is not enabled in your current school package. Contact your school administrator to turn it on.",
+            )
         }
         return
     }

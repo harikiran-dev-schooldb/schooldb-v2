@@ -2803,32 +2803,78 @@ private fun CalendarTab(
 
 @Composable
 private fun CalendarEventCard(event: FamilyCalendarEvent) {
-    val color = calendarColor(event.category)
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.22f)),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-    ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(12.dp), color = color.copy(alpha = 0.13f)) {
-                Column(Modifier.width(52.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(event.startDate.take(10).let(::calendarDate)?.format(DateTimeFormatter.ofPattern("MMM"))?.uppercase() ?: "DATE", color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(event.startDate.take(10).let(::calendarDate)?.dayOfMonth?.toString() ?: "—", color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
+    val tone = when (event.category) {
+        "HOLIDAY" -> semantics.success
+        "EXAM" -> semantics.info
+        "FEE_DEADLINE" -> semantics.warning
+        "PARENT_MEETING" -> semantics.danger
+        else -> semantics.info
+    }
+    val color = tone.accent
+    val startLocal = event.startDate.take(10).let(::calendarDate)
+    val endLocal = event.endDate.take(10).let(::calendarDate)
+    val categoryLabel = com.schooldb.mobile.ui.formatEnumLabel(event.category)
+    val dateLine = if (startLocal != null && (endLocal == null || startLocal == endLocal)) {
+        com.schooldb.mobile.ui.formatShortDateWithWeekday(event.startDate)
+    } else if (event.startDate.take(10) == event.endDate.take(10)) {
+        date(event.startDate)
+    } else {
+        "${date(event.startDate)} – ${date(event.endDate)}"
+    }
+    WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = tone.container,
+                border = BorderStroke(1.dp, tone.border),
+            ) {
+                Column(
+                    Modifier.width(54.dp).padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        startLocal?.format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH))?.uppercase(Locale.ENGLISH) ?: "DATE",
+                        color = tone.onContainer,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp,
+                    )
+                    Text(
+                        startLocal?.dayOfMonth?.toString() ?: "—",
+                        color = color,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
                 }
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(event.category.replace('_', ' '), color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
-                Text(event.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.schooldb.mobile.ui.WorkspaceStatusBadge(label = categoryLabel, tone = tone)
                 Text(
-                    if (event.startDate.take(10) == event.endDate.take(10)) date(event.startDate)
-                    else "${date(event.startDate)} – ${date(event.endDate)}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                    event.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                event.description?.let { Text(it, Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                Text(
+                    dateLine,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                )
+                event.description?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -3304,7 +3350,7 @@ private fun StudentPageHeader(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3834,16 +3880,7 @@ private fun ResultCard(
                                 pct != null -> FamilyAmber
                                 else -> FamilyIndigo
                             }
-                            val monogram = subject.subjectName
-                                .trim()
-                                .split(Regex("[^A-Za-z0-9]+"))
-                                .filter { token -> token.isNotBlank() && token.lowercase() !in setOf("and", "of", "i", "ii", "iii", "lang", "language") }
-                                .ifEmpty {
-                                    subject.subjectName.trim().split(Regex("[^A-Za-z0-9]+")).filter(String::isNotBlank)
-                                }
-                                .take(2)
-                                .joinToString("") { it.first().uppercase() }
-                                .ifBlank { "S" }
+                            val monogram = com.schooldb.mobile.ui.subjectMonogram(subject.subjectName)
                             val subtitleText = listOfNotNull(
                                 pct?.let { "${number(it)}%" },
                                 subject.status.takeIf(String::isNotBlank)?.let(::familyReadable),
@@ -3947,7 +3984,12 @@ private fun ColumnCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun StatusText(status: String) = Text(status.lowercase().replaceFirstChar(Char::uppercase), color = statusColor(status), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+private fun StatusText(status: String) = Text(
+    com.schooldb.mobile.ui.formatEnumLabel(status),
+    color = statusColor(status),
+    fontWeight = FontWeight.Bold,
+    fontSize = 12.sp,
+)
 
 @Composable
 private fun SectionHeader(title: String, onRefresh: () -> Unit) {
@@ -4019,12 +4061,16 @@ private fun FamilyError(message: String, onRefresh: () -> Unit, modifier: Modifi
     ConnectionStateScreen(message = message, onRetry = onRefresh, modifier = modifier)
 }
 
-private fun statusColor(status: String) = when (status.uppercase()) {
-    "PRESENT", "PASS", "PAID", "RETURNED", "APPROVED", "COMPLETED" -> FamilyGreen
-    "ABSENT", "FAIL", "OVERDUE", "REJECTED" -> FamilyRed
-    "BORROWED" -> FamilyIndigo
-    "CANCELLED" -> Color(0xFF64748B)
-    else -> FamilyAmber
+@Composable
+private fun statusColor(status: String): Color {
+    val semantics = com.schooldb.mobile.ui.theme.LocalSemanticColors.current
+    return when (status.trim().uppercase(Locale.ENGLISH)) {
+        "PRESENT", "PASS", "PAID", "RETURNED", "APPROVED", "COMPLETED" -> semantics.success.accent
+        "ABSENT", "FAIL", "OVERDUE", "REJECTED" -> semantics.danger.accent
+        "BORROWED" -> semantics.info.accent
+        "CANCELLED" -> semantics.neutral.accent
+        else -> semantics.warning.accent
+    }
 }
 
 private fun calendarColor(category: String) = when (category) {
@@ -4061,10 +4107,6 @@ internal fun defaultAttendanceMonth(year: FamilyAcademicYear?): YearMonth {
     return current.coerceIn(months.first(), months.last())
 }
 
-private fun number(value: Double) = if (kotlin.math.abs(value - Math.round(value)) < 0.05) {
-    Math.round(value).toString()
-} else {
-    String.format(Locale.US, "%.1f", value)
-}
-private fun currency(value: Double) = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).apply { maximumFractionDigits = 0 }.format(value)
-private fun date(value: String) = runCatching { OffsetDateTime.parse(value).format(DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrDefault(value.take(10))
+private fun number(value: Double) = com.schooldb.mobile.ui.formatMarks(value)
+private fun currency(value: Double) = com.schooldb.mobile.ui.formatRupee(value)
+private fun date(value: String) = com.schooldb.mobile.ui.formatShortDate(value)

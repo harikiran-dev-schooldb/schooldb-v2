@@ -1,0 +1,40 @@
+appId: com.schooldb.mobile
+---
+# Smoke & screenshot regression flow for an already signed-in SchoolDB session.
+# Run with: maestro test android/maestro/smoke_all_roles.yaml
+- launchApp
+- waitForAnimationToEnd
+- takeScreenshot: home_top
+
+# Optional tabs (executed when visible on the active role)
+- runFlow:
+    when:
+      visible: "Attendance"
+    commands:
+      - tapOn: "Attendance"
+      - waitForAnimationToEnd
+      - takeScreenshot: attendance_tab
+
+- runFlow:
+    when:
+      visible: "More"
+    commands:
+      - tapOn: "More"
+      - waitForAnimationToEnd
+      - takeScreenshot: more_tab
+
+- runFlow:
+    when:
+      visible: "School calendar"
+    commands:
+      - tapOn: "School calendar"
+      - waitForAnimationToEnd
+      - takeScreenshot: school_calendar
+      - back
+
+- runFlow:
+    when:
+      visible: "Home"
+    commands:
+      - tapOn: "Home"
+      - waitForAnimationToEnd

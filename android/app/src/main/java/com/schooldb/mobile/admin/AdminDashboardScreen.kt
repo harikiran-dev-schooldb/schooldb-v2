@@ -852,18 +852,20 @@ private fun AdminWorkspaceContent(
                             }
                             if (unread > 0) {
                                 Surface(
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp),
+                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp),
                                     shape = CircleShape,
                                     color = Color(0xFFDC2626),
-                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
                                 ) {
                                     Text(
                                         text = if (unread > 99) "99+" else unread.toString(),
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                         fontSize = 9.sp,
+                                        lineHeight = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -1112,9 +1114,7 @@ private fun EmptyHomeCard(title: String, message: String) {
     }
 }
 
-internal fun shortDate(value: String): String = runCatching {
-    java.time.LocalDate.parse(value.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy"))
-}.getOrDefault(value)
+internal fun shortDate(value: String): String = com.schooldb.mobile.ui.formatShortDate(value)
 
 @Composable
 private fun SectionHeading(title: String) {
@@ -2240,7 +2240,6 @@ private fun ProgressBar(fraction: Double) {
 private fun formatNumber(value: Double) = if (value % 1.0 == 0.0) value.toInt().toString()
     else String.format(Locale.US, "%.1f", value)
 
-internal fun formatPercent(value: Double) = "${formatNumber(value)}%"
+internal fun formatPercent(value: Double) = com.schooldb.mobile.ui.formatPercent(value)
 
-internal fun formatMoney(value: Double): String = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
-    .apply { maximumFractionDigits = 0 }.format(value)
+internal fun formatMoney(value: Double): String = com.schooldb.mobile.ui.formatRupee(value)

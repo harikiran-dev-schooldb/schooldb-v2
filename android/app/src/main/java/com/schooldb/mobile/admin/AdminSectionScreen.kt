@@ -40,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -231,6 +232,7 @@ internal data class AdminSectionState(
     val page: Int = 1,
     val pageSize: Int = 20,
     val loading: Boolean = true,
+    val loadedSection: String? = null,
     val error: String? = null,
     val savingId: String? = null,
     val actionMessage: String? = null,
@@ -241,6 +243,7 @@ internal data class AdminSectionState(
 
 internal class AdminSectionViewModel : ViewModel() {
     private val api = AuthenticatedApiClient()
+    private val snapshotCache = AdminSectionSnapshotCache(maxEntries = 32)
     private val mutableState = MutableStateFlow(AdminSectionState())
     val state = mutableState.asStateFlow()
     private var loadJob: Job? = null
@@ -262,6 +265,35 @@ internal class AdminSectionViewModel : ViewModel() {
         forceRefresh: Boolean = false,
     ) {
         loadJob?.cancel()
+        val cacheKey = AdminSectionSnapshotCache.buildKey(
+            section = section,
+            page = page,
+            query = query,
+            period = period,
+            classId = classId,
+            sectionId = sectionId,
+            gender = gender,
+            isRte = isRte,
+            status = status,
+            academicYearId = academicYearId,
+            fromDate = fromDate,
+            toDate = toDate,
+            calendarMonth = calendarMonth,
+        )
+        if (forceRefresh) {
+            snapshotCache.clearSection(section)
+        } else {
+            snapshotCache.get(cacheKey)?.let { cached ->
+                mutableState.value = cached.copy(
+                    loading = false,
+                    loadedSection = section,
+                    error = null,
+                    savingId = mutableState.value.savingId,
+                    actionMessage = null,
+                )
+                return
+            }
+        }
         mutableState.update { current -> current.copy(loading = true, error = null) }
         loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -302,7 +334,9 @@ internal class AdminSectionViewModel : ViewModel() {
                         },
                     )
                 }
-                mutableState.update { current -> current.copy(
+                var updatedSnapshot: AdminSectionState? = null
+                mutableState.update { current ->
+                    current.copy(
                     rows = (0 until items.length()).map { index ->
                         val item = items.getJSONObject(index)
                         AdminListRow(
@@ -332,6 +366,7 @@ internal class AdminSectionViewModel : ViewModel() {
                     page = data.optInt("page", page),
                     pageSize = data.optInt("pageSize", 20),
                     loading = false,
+                    loadedSection = section,
                     error = null,
                     studentClasses = if (classes == null) mutableState.value.studentClasses else
                         (0 until classes.length()).map { index ->
@@ -348,7 +383,9 @@ internal class AdminSectionViewModel : ViewModel() {
                             )
                         },
                     attendanceCalendar = parsedCalendar ?: current.attendanceCalendar,
-                ) }
+                    ).also { updatedSnapshot = it }
+                }
+                updatedSnapshot?.let { snapshotCache.put(cacheKey, it) }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
@@ -394,6 +431,7 @@ internal class AdminSectionViewModel : ViewModel() {
                         "Leave request rejected. A parent and student notification was created."
                     },
                 ) }
+                snapshotCache.clearSection("leave")
                 reload()
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -429,6 +467,7 @@ internal class AdminSectionViewModel : ViewModel() {
                     savingId = null,
                     actionMessage = "Attendance unlocked for correction.",
                 ) }
+                snapshotCache.clearSection("attendance")
                 reload()
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -717,14 +756,19 @@ internal fun AdminSectionScreen(
         }
         }
     }) { padding ->
+        val isInitialLoad = state.loadedSection != section
+        var manualRefreshing by rememberSaveable(section) { mutableStateOf(false) }
+        LaunchedEffect(state.loading) {
+            if (!state.loading) manualRefreshing = false
+        }
         PullToRefreshBox(
-            isRefreshing = state.loading && state.rows.isNotEmpty(),
-            onRefresh = { load(true) },
+            isRefreshing = manualRefreshing && state.loading,
+            onRefresh = { manualRefreshing = true; load(true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-        if (state.loading && state.rows.isEmpty()) {
+        if (state.loading && isInitialLoad) {
             AdminSectionSkeleton()
-        } else if (state.error != null && state.rows.isEmpty()) {
+        } else if (state.error != null && isInitialLoad) {
             Column(Modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(state.error ?: "Could not load", color = MaterialTheme.colorScheme.error)
@@ -881,7 +925,7 @@ internal fun AdminSectionScreen(
                     val options = state.years.map { it.id to (it.name + if (it.active) " · Active" else "") }
                     val allOptions = if (defaultsToCurrent) options else listOf("" to "All academic years") + options
                     val selectedId = if (yearManuallySelected) academicYearId else academicYearId.ifBlank { state.selectedYearId }
-                    if (section == "leave" || section == "exams") {
+                    if (section == "leave" || section == "exams" || section == "attendance") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -892,6 +936,14 @@ internal fun AdminSectionScreen(
                                 selected = selectedId,
                                 onSelect = { yearManuallySelected = true; academicYearId = it; requestedPage = 1 },
                             )
+                            if (section == "attendance" && dashboard != null) {
+                                Text(
+                                    "${dashboard.attendanceSessionsToday} ${if (dashboard.attendanceSessionsToday == 1) "session" else "sessions"} today",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                                )
+                            }
                             if (section == "exams" && canManageExams) {
                                 Button(
                                     onClick = {
@@ -927,9 +979,10 @@ internal fun AdminSectionScreen(
                         }
                     }
                 }
-                if (section == "attendance" && dashboard != null) item {
+                if (section == "attendance" && dashboard != null && state.years.isEmpty()) item {
                     Text("${dashboard.attendanceSessionsToday} sessions recorded today",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
                 }
                 item {
                     Row(
@@ -942,13 +995,13 @@ internal fun AdminSectionScreen(
                             else "${state.total} ${if (state.total == 1) "record" else "records"}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         if (state.total > 0 && visibleRows.isNotEmpty()) {
                             Text(
                                 "Page ${state.page} · ${visibleRows.size} shown",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = AdminWebSlate,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
                         }
                     }
@@ -972,7 +1025,23 @@ internal fun AdminSectionScreen(
                         }
                     }
                 }
-                if (visibleRows.isEmpty()) item {
+                if (state.loading && !isInitialLoad) {
+                    item {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                            color = AdminWebIndigo,
+                        )
+                    }
+                }
+                if (state.error != null && !isInitialLoad) {
+                    item {
+                        AdminLoadErrorCard(
+                            message = state.error ?: "Could not load",
+                            onRetry = { load(true) },
+                        )
+                    }
+                }
+                if (!state.loading && state.error == null && visibleRows.isEmpty()) item {
                     AdminCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1278,7 +1347,7 @@ internal fun AdminSectionScreen(
                                             )
                                             if (row.status.isNotBlank()) {
                                                 SectionTagPill(
-                                                    text = row.status.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                                                    text = com.schooldb.mobile.ui.formatExamStatus(row.status),
                                                     accent = statusColor,
                                                     isLight = isLightSurface,
                                                 )
@@ -1676,444 +1745,6 @@ private fun StudentFilterDropdown(
         label = label, value = selected, options = options, modifier = modifier,
         onSelect = onSelect, placeholder = options.firstOrNull()?.second ?: "Not available",
     )
-}
-
-@Composable
-private fun AttendanceDateRangeBar(
-    fromDate: String,
-    toDate: String,
-    todayIso: String,
-    onPickFrom: () -> Unit,
-    onPickTo: () -> Unit,
-    onResetToday: () -> Unit,
-) {
-    val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
-    fun display(iso: String): String = runCatching { LocalDate.parse(iso).format(formatter) }.getOrDefault(iso)
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Date range",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (fromDate != todayIso || toDate != todayIso) {
-                    TextButton(
-                        onClick = onResetToday,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    ) {
-                        Text("Reset to Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AttendanceDateField(
-                    label = "From",
-                    value = display(fromDate),
-                    onClick = onPickFrom,
-                    modifier = Modifier.weight(1f),
-                )
-                AttendanceDateField(
-                    label = "To",
-                    value = display(toDate),
-                    onClick = onPickTo,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AttendanceDateField(
-    label: String,
-    value: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.background,
-        border = BorderStroke(1.dp, AdminWebBorder),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(16.dp), tint = AdminWebIndigo)
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate)
-                Text(
-                    value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminAttendanceCalendarCard(
-    calendar: AdminAttendanceCalendar?,
-    monthIso: String,
-    fromDate: String,
-    toDate: String,
-    todayIso: String,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onSelectDate: (String) -> Unit,
-) {
-    val yearMonth = runCatching { YearMonth.parse(monthIso) }.getOrElse { YearMonth.now() }
-    val monthTitle = "${yearMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${yearMonth.year}"
-    val daysByDate = calendar?.days?.associateBy { it.date }.orEmpty()
-    val firstDay = yearMonth.atDay(1)
-    val leadingBlanks = firstDay.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
-    val totalDays = yearMonth.lengthOfMonth()
-    val totalCells = ((leadingBlanks + totalDays + 6) / 7) * 7
-    val selectedSingle = fromDate == toDate
-    val selectedDayInfo = if (selectedSingle) daysByDate[fromDate] else null
-    val effectiveToday = calendar?.today?.takeIf { it.isNotBlank() } ?: todayIso
-
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        monthTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "Tap a day to check marked, unmarked or holiday status",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AdminWebSlate,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
-                        Icon(Lucide.ChevronLeft, contentDescription = "Previous month", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = onNextMonth, modifier = Modifier.size(34.dp)) {
-                        Icon(Lucide.ChevronRight, contentDescription = "Next month", modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { idx, label ->
-                    Text(
-                        label,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (idx == 0) Color(0xFFDC2626) else AdminWebSlate,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                for (rowStart in 0 until totalCells step 7) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (offset in 0 until 7) {
-                            val cellIndex = rowStart + offset
-                            val dayNumber = cellIndex - leadingBlanks + 1
-                            if (dayNumber < 1 || dayNumber > totalDays) {
-                                Spacer(Modifier.weight(1f).height(42.dp))
-                            } else {
-                                val dateIso = yearMonth.atDay(dayNumber).toString()
-                                val info = daysByDate[dateIso]
-                                val status = info?.status ?: if (offset == 0) "WEEKEND" else if (dateIso > effectiveToday) "UPCOMING" else ""
-                                val inRange = dateIso >= fromDate && dateIso <= toDate
-                                val isEndpoint = dateIso == fromDate || dateIso == toDate
-                                val isToday = dateIso == effectiveToday
-                                val (bgColor, textColor, dotColor) = when (status) {
-                                    "MARKED" -> Triple(Color(0xFFECFDF5), Color(0xFF047857), Color(0xFF10B981))
-                                    "PARTIAL" -> Triple(Color(0xFFFFFBEB), Color(0xFFB45309), Color(0xFFF59E0B))
-                                    "UNMARKED" -> Triple(Color(0xFFFEF2F2), Color(0xFFB91C1C), Color(0xFFEF4444))
-                                    "HOLIDAY" -> Triple(Color(0xFFEEF2FF), Color(0xFF4338CA), Color(0xFF6366F1))
-                                    "WEEKEND" -> Triple(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color.Transparent)
-                                    else -> Triple(Color(0xFFF8FAFC), Color(0xFF64748B), Color.Transparent)
-                                }
-                                Surface(
-                                    onClick = { onSelectDate(dateIso) },
-                                    modifier = Modifier.weight(1f).height(42.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isEndpoint) AdminWebIndigo.copy(alpha = 0.14f) else if (inRange) AdminWebIndigo.copy(alpha = 0.08f) else bgColor,
-                                    border = when {
-                                        isEndpoint -> BorderStroke(1.5.dp, AdminWebIndigo)
-                                        isToday -> BorderStroke(1.dp, AdminWebIndigo.copy(alpha = 0.45f))
-                                        else -> BorderStroke(0.5.dp, AdminWebBorder.copy(alpha = 0.55f))
-                                    },
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize(),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            dayNumber.toString(),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = if (isEndpoint || isToday) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isEndpoint) AdminWebIndigo else textColor,
-                                        )
-                                        if (dotColor != Color.Transparent) {
-                                            Box(
-                                                Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(dotColor),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CalendarLegendDot("Marked", Color(0xFF10B981))
-                CalendarLegendDot("Partial", Color(0xFFF59E0B))
-                CalendarLegendDot("Unmarked", Color(0xFFEF4444))
-                CalendarLegendDot("Holiday", Color(0xFF6366F1))
-            }
-
-            val summaryText = if (!selectedSingle) {
-                "Showing attendance from ${shortDate(fromDate)} to ${shortDate(toDate)}"
-            } else if (selectedDayInfo != null) {
-                val totalSec = calendar?.totalSections ?: 0
-                when (selectedDayInfo.status) {
-                    "HOLIDAY" -> "${shortDate(fromDate)} · Holiday${selectedDayInfo.holidayTitle?.let { " — $it" } ?: ""}"
-                    "MARKED" -> "${shortDate(fromDate)} · Attendance marked (${selectedDayInfo.markedSections}/${totalSec.coerceAtLeast(selectedDayInfo.markedSections)} sections)"
-                    "PARTIAL" -> "${shortDate(fromDate)} · Partially marked (${selectedDayInfo.markedSections}/$totalSec sections)"
-                    "UNMARKED" -> "${shortDate(fromDate)} · Not marked yet"
-                    "WEEKEND" -> "${shortDate(fromDate)} · Sunday (Weekly off)"
-                    "UPCOMING" -> "${shortDate(fromDate)} · Upcoming date"
-                    else -> shortDate(fromDate)
-                }
-            } else {
-                "Selected: ${shortDate(fromDate)}"
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, AdminWebBorder),
-            ) {
-                Text(
-                    summaryText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminSchoolCalendarCard(
-    calendar: AdminAttendanceCalendar?,
-    monthIso: String,
-    selectedDate: String?,
-    todayIso: String,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onSelectDate: (String) -> Unit,
-    onClearSelection: () -> Unit,
-) {
-    val yearMonth = runCatching { YearMonth.parse(monthIso) }.getOrElse { YearMonth.now() }
-    val monthTitle = "${yearMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${yearMonth.year}"
-    val daysByDate = calendar?.days?.associateBy { it.date }.orEmpty()
-    val firstDay = yearMonth.atDay(1)
-    val leadingBlanks = firstDay.dayOfWeek.value % 7 // Sun = 0 .. Sat = 6
-    val totalDays = yearMonth.lengthOfMonth()
-    val totalCells = ((leadingBlanks + totalDays + 6) / 7) * 7
-    val effectiveToday = calendar?.today?.takeIf { it.isNotBlank() } ?: todayIso
-    val activeDate = selectedDate ?: effectiveToday
-    val selectedDayInfo = daysByDate[activeDate]
-
-    AdminCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        monthTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        "Tap a day to view holidays, exams or events",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AdminWebSlate,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
-                        Icon(Lucide.ChevronLeft, contentDescription = "Previous month", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = onNextMonth, modifier = Modifier.size(34.dp)) {
-                        Icon(Lucide.ChevronRight, contentDescription = "Next month", modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { idx, label ->
-                    Text(
-                        label,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (idx == 0) Color(0xFFDC2626) else AdminWebSlate,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                for (rowStart in 0 until totalCells step 7) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (offset in 0 until 7) {
-                            val cellIndex = rowStart + offset
-                            val dayNumber = cellIndex - leadingBlanks + 1
-                            if (dayNumber < 1 || dayNumber > totalDays) {
-                                Spacer(Modifier.weight(1f).height(42.dp))
-                            } else {
-                                val dateIso = yearMonth.atDay(dayNumber).toString()
-                                val info = daysByDate[dateIso]
-                                val status = info?.status ?: if (offset == 0) "WEEKEND" else ""
-                                val isSelected = selectedDate == dateIso
-                                val isToday = dateIso == effectiveToday
-                                val (bgColor, textColor, dotColor) = when (status) {
-                                    "HOLIDAY" -> Triple(Color(0xFFEEF2FF), Color(0xFF4338CA), Color(0xFF6366F1))
-                                    "EXAM" -> Triple(Color(0xFFFFFBEB), Color(0xFFB45309), Color(0xFFF59E0B))
-                                    "EVENT" -> Triple(Color(0xFFECFDF5), Color(0xFF047857), Color(0xFF10B981))
-                                    "WEEKEND" -> Triple(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color.Transparent)
-                                    else -> Triple(Color(0xFFF8FAFC), Color(0xFF475569), Color.Transparent)
-                                }
-                                Surface(
-                                    onClick = { onSelectDate(dateIso) },
-                                    modifier = Modifier.weight(1f).height(42.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) AdminWebIndigo.copy(alpha = 0.14f) else bgColor,
-                                    border = when {
-                                        isSelected -> BorderStroke(1.5.dp, AdminWebIndigo)
-                                        isToday -> BorderStroke(1.dp, AdminWebIndigo.copy(alpha = 0.5f))
-                                        else -> BorderStroke(0.5.dp, AdminWebBorder.copy(alpha = 0.55f))
-                                    },
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize(),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            dayNumber.toString(),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) AdminWebIndigo else textColor,
-                                        )
-                                        if (dotColor != Color.Transparent) {
-                                            Box(
-                                                Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(dotColor),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CalendarLegendDot("Holiday", Color(0xFF6366F1))
-                CalendarLegendDot("Event", Color(0xFF10B981))
-                CalendarLegendDot("Exam", Color(0xFFF59E0B))
-                CalendarLegendDot("Sunday", Color(0xFF94A3B8))
-            }
-
-            val summaryText = when {
-                selectedDayInfo?.status == "HOLIDAY" ->
-                    "${shortDate(activeDate)} · Holiday${selectedDayInfo.holidayTitle?.let { " — $it" } ?: ""}"
-                selectedDayInfo?.status == "EXAM" ->
-                    "${shortDate(activeDate)} · Exam${selectedDayInfo.eventTitle?.let { " — $it" } ?: ""}"
-                selectedDayInfo?.status == "EVENT" ->
-                    "${shortDate(activeDate)} · ${selectedDayInfo.eventTitle ?: "School event"}"
-                selectedDayInfo?.status == "WEEKEND" ->
-                    "${shortDate(activeDate)} · Sunday (Weekly off)"
-                selectedDate != null ->
-                    "${shortDate(activeDate)} · No school events scheduled"
-                else ->
-                    "Today · ${shortDate(effectiveToday)}"
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, AdminWebBorder),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        summaryText,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (selectedDate != null) {
-                        Text(
-                            "Clear",
-                            modifier = Modifier.clickable(onClick = onClearSelection),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AdminWebIndigo,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalendarLegendDot(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = AdminWebSlate)
-    }
 }
 
 private val SectionAvatarPalette = listOf(

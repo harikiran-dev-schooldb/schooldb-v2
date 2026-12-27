@@ -268,13 +268,13 @@ internal fun AdminHomeworkListScreen(onBack: () -> Unit, onCreate: () -> Unit, r
                             "$shownCount ${if (shownCount == 1) "assignment" else "assignments"} · $range",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         if (rows.isNotEmpty()) {
                             Text(
                                 "${rows.size} loaded",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AdminWebSlate,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
                         }
                     }

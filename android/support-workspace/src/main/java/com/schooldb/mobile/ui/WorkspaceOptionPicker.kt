@@ -54,7 +54,7 @@ fun WorkspaceOptionPicker(
             label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = colors.onSurfaceVariant,
+            color = colors.onSurface,
         )
         Surface(
             modifier = Modifier

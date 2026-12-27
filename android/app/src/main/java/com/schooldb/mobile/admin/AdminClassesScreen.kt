@@ -275,7 +275,8 @@ internal fun AdminClassesScreen(
                             "${filteredClasses.size} shown · $shownSections sections · $shownStudents students",
                         modifier = Modifier.padding(horizontal = 2.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
