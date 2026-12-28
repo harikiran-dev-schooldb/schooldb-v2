@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CalendarDays, Calculator, GraduationCap, IndianRupee, RotateCcw } from "lucide-react";
 import { calculateExactAge, eligibleClassIds, assessAge, type AdmissionAgePolicy } from "./age-policy";
-import type { AdmissionPlanning } from "./planning-policy";
+import { firstYearTotal, otherFeesTotal, type AdmissionPlanning } from "./planning-policy";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,59 @@ export function AgeFeePreview({dob,year,classes,classId}:{dob:string;year:Admiss
   <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><Calculator className="size-4 text-primary"/><p className="font-bold">Age &amp; admission eligibility</p></div><Badge variant="outline">Cutoff: {policy?.ageAsOfDate??"Not configured"}</Badge></div>
   {!policy?<p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Ask an administrator to configure the academic-year age policy.</p>:!dob?<p className="rounded-xl border border-dashed bg-card p-4 text-sm text-muted-foreground">Enter the date of birth to calculate age and eligible classes.</p>:!age?<p className="text-sm text-destructive">Enter a valid date of birth on or before the cutoff.</p>:<><div className="grid grid-cols-3 gap-2 sm:gap-3">{[[age.years,"Years"],[age.months,"Months"],[age.days,"Days"]].map(([n,label])=><div key={label} className="premium-card rounded-xl p-3 text-center sm:p-4"><p className="text-2xl font-bold tabular-nums tracking-tight text-primary sm:text-3xl">{n}</p><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p></div>)}</div><p className="text-xs font-medium text-muted-foreground">{age.totalMonths} completed months</p><div className="flex flex-wrap items-center gap-2"><GraduationCap className="size-4 text-primary"/><span className="text-sm font-semibold">Eligible classes</span>{matches.length?matches.map(c=><Badge key={c.id} variant="default">{c.name}</Badge>):<Badge variant="outline">No matching configured rule</Badge>}</div></>}
   {status&&<div className="flex items-center justify-between gap-2 text-sm"><span className="text-muted-foreground">Selected class</span><Badge variant={status==="ELIGIBLE"?"success":status==="INELIGIBLE"||status==="INVALID_DATE"?"destructive":"outline"} className={status==="ELIGIBLE"?"dark:text-emerald-300":undefined}>{status.replaceAll("_"," ")}</Badge></div>}
-  {classId&&<div className="grid grid-cols-2 gap-2"><div className="premium-card rounded-xl p-3"><IndianRupee className="mb-2 size-4 text-primary"/><p className="text-xs text-muted-foreground">Term fee</p><p className="break-words font-bold tabular-nums">{rupees(fee?.termFee)}</p></div><div className="premium-card rounded-xl p-3"><IndianRupee className="mb-2 size-4 text-primary"/><p className="text-xs text-muted-foreground">Annual fee · {fee?.termCount ?? 3} terms</p><p className="break-words font-bold tabular-nums">{rupees(fee?.annualFees)}</p></div></div>}
+  {classId&&(()=>{
+    const extraTotal = otherFeesTotal(fee?.otherFees);
+    const hasExtras = fee?.admissionFee !== undefined || Boolean(fee?.otherFees?.length);
+    const yearOneTotal = firstYearTotal(fee);
+    return (
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="premium-card rounded-xl p-3">
+            <IndianRupee className="mb-1.5 size-4 text-primary"/>
+            <p className="text-xs text-muted-foreground">Term fee</p>
+            <p className="break-words font-bold tabular-nums">{rupees(fee?.termFee)}</p>
+          </div>
+          <div className="premium-card rounded-xl p-3">
+            <IndianRupee className="mb-1.5 size-4 text-primary"/>
+            <p className="text-xs text-muted-foreground">Tuition · {fee?.termCount ?? 3} terms</p>
+            <p className="break-words font-bold tabular-nums">{rupees(fee?.annualFees)}</p>
+          </div>
+          {fee?.admissionFee !== undefined && (
+            <div className="premium-card rounded-xl p-3">
+              <IndianRupee className="mb-1.5 size-4 text-primary"/>
+              <p className="text-xs text-muted-foreground">Admission fee (one-time)</p>
+              <p className="break-words font-bold tabular-nums">{rupees(fee.admissionFee)}</p>
+            </div>
+          )}
+          {Boolean(fee?.otherFees?.length) && (
+            <div className="premium-card rounded-xl p-3">
+              <IndianRupee className="mb-1.5 size-4 text-primary"/>
+              <p className="text-xs text-muted-foreground">Other fees</p>
+              <p className="break-words font-bold tabular-nums">{rupees(extraTotal)}</p>
+            </div>
+          )}
+        </div>
+        {Boolean(fee?.otherFees?.length) && (
+          <div className="rounded-xl border border-border/70 bg-card px-3 py-2 text-xs">
+            <ul className="space-y-1">
+              {fee!.otherFees!.map((item, idx) => (
+                <li key={`${item.label}-${idx}`} className="flex items-center justify-between gap-2 text-muted-foreground">
+                  <span>{item.label}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{rupees(item.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {hasExtras && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/[0.05] px-3.5 py-2.5 text-sm">
+            <span className="font-semibold text-foreground">Estimated Year 1 total</span>
+            <span className="font-black tabular-nums text-primary">{rupees(yearOneTotal)}</span>
+          </div>
+        )}
+      </div>
+    );
+  })()}
   <p className="text-xs text-muted-foreground">Fees are admission quotes, not a student bill or payment request.</p>
  </div>;
 }
