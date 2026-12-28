@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultStudioColumns, nextStudioRun, organizeStudioRows, parseReportRequest, safeStudioCsvCell, scheduledStudioConfig, schoolDate, studioConfigSchema, studioTotals, type StudioConfig } from "../src/features/reports/studio-core.ts";
+import { defaultStudioColumns, matchesRequestedClass, nextStudioRun, organizeStudioRows, parseReportRequest, safeStudioCsvCell, scheduledStudioConfig, schoolDate, studioConfigSchema, studioTotals, type StudioConfig } from "../src/features/reports/studio-core.ts";
 import { canUseStudio } from "../src/features/reports/studio-policy.ts";
 
 function config(patch: Partial<StudioConfig> = {}): StudioConfig {
@@ -52,6 +52,18 @@ test("CSV neutralizes spreadsheet formula injection and quotes delimiters", () =
   assert.equal(safeStudioCsvCell('A, "B"\nC'), '"A, ""B""\nC"');
   assert.equal(safeStudioCsvCell(-20), '"-20"');
   assert.equal(safeStudioCsvCell(null), '""');
+});
+test("plain language class matching handles Arabic, Roman numerals and ordinals without false matches", () => {
+  assert.equal(matchesRequestedClass("VIII", "8"), true);
+  assert.equal(matchesRequestedClass("Class VIII", "8"), true);
+  assert.equal(matchesRequestedClass("8", "viii"), true);
+  assert.equal(matchesRequestedClass("Grade 8", "VIII"), true);
+  assert.equal(matchesRequestedClass("XII", "12th"), true);
+  assert.equal(matchesRequestedClass("PRE KG", "pre-kg"), true);
+  assert.equal(matchesRequestedClass("8A", "8"), false);
+  assert.equal(matchesRequestedClass("10", "1"), false);
+  assert.equal(matchesRequestedClass("VIII", "7"), false);
+  assert.equal(matchesRequestedClass("Nursery", "LKG"), false);
 });
 test("plain language prepares an attendance request with class, section, threshold and period", () => {
   assert.deepEqual(parseReportRequest("Show Class 8 section A students with attendance below 75% this month"), { kind: "attendance", className: "8", sectionName: "a", threshold: 75, period: "MONTH", from: undefined, to: undefined });

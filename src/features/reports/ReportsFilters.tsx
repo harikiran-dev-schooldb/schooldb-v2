@@ -61,28 +61,36 @@ export function ReportsFilters({
   }
 
   return (
-    <section className="print:hidden rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Filter className="size-4 text-primary" />
+    <section className="premium-card rounded-2xl bg-card p-4 shadow-xs print:hidden sm:px-5 sm:py-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Filter className="size-4" />
+          </span>
           <div>
-            <h2 className="font-bold">Report filters</h2>
-            <p className="text-xs text-muted-foreground">
-              Every download below follows this scope.
+            <h2 className="text-sm font-bold tracking-tight">Report scope</h2>
+            <p className="text-[11px] text-muted-foreground">
+              Every standard export below follows this academic scope and date range.
             </p>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={resetFilters}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 rounded-xl px-3 text-xs font-semibold"
+          onClick={resetFilters}
+        >
           <RotateCcw className="size-3.5" />
           Reset
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="grid gap-1.5 text-sm font-medium">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           Academic year
           <AcademicYearSelect
             value={academicYearId}
+            triggerClassName="h-10 rounded-xl bg-card text-xs sm:h-9"
             onChange={(value) => {
               setAcademicYearId(value);
               setSyllabusId("");
@@ -96,12 +104,12 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           Syllabus
           <SyllabusSelect
             value={syllabusId}
             allowAll
-            triggerClassName="h-10"
+            triggerClassName="h-10 rounded-xl bg-card text-xs sm:h-9"
             onChange={(value) => {
               setSyllabusId(value);
               setBranchId("");
@@ -110,13 +118,13 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           Branch
           <AcademicBranchSelect
             syllabusId={syllabusId}
             value={branchId}
             allowAll
-            triggerClassName="h-10"
+            triggerClassName="h-10 rounded-xl bg-card text-xs sm:h-9"
             onChange={(value) => {
               setBranchId(value);
               setClassId("");
@@ -124,14 +132,14 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           Class
           <ClassSelect
             syllabusId={syllabusId}
             branchId={branchId}
             value={classId}
             allowAll
-            triggerClassName="h-10"
+            triggerClassName="h-10 rounded-xl bg-card text-xs sm:h-9"
             placeholder="All Classes"
             onChange={(value) => {
               setClassId(value);
@@ -139,36 +147,38 @@ export function ReportsFilters({
             }}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           Section
           <SectionSelect
             classId={classId}
             value={sectionId}
             allowAll
-            triggerClassName="h-10"
+            triggerClassName="h-10 rounded-xl bg-card text-xs sm:h-9"
             placeholder="All Sections"
             onChange={setSectionId}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           From
           <Input
             type="date"
+            className="h-10 rounded-xl bg-card px-2.5 text-xs sm:h-9"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
           To
           <Input
             type="date"
+            className="h-10 rounded-xl bg-card px-2.5 text-xs sm:h-9"
             value={to}
             onChange={(event) => setTo(event.target.value)}
           />
         </label>
         <div className="flex items-end">
           <Button
-            className="h-10 w-full xl:w-auto"
+            className="h-10 w-full rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-5 text-xs font-semibold text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C] sm:h-9 xl:w-auto"
             onClick={applyFilters}
             disabled={!academicYearId || !from || !to || invalidDateRange}
           >

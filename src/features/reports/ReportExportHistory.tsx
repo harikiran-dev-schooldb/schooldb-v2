@@ -33,6 +33,23 @@ function formatRole(role: string | null) {
   return role ? role.toLowerCase().split("_").map((part) => part[0]?.toUpperCase() + part.slice(1)).join(" ") : null;
 }
 
+function statusBadgeVariant(status: ExportJob["status"]) {
+  switch (status) {
+    case "READY":
+    case "DOWNLOADED":
+      return "success" as const;
+    case "FAILED":
+      return "destructive" as const;
+    case "PROCESSING":
+    case "QUEUED":
+      return "info" as const;
+    case "EXPIRED":
+      return "warning" as const;
+    default:
+      return "outline" as const;
+  }
+}
+
 export function ReportExportHistory() {
   const [jobs, setJobs] = useState<ExportJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,7 +118,7 @@ export function ReportExportHistory() {
     <Card id="report-export-history" className="premium-card mt-5 overflow-hidden rounded-2xl print:hidden">
       <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 px-4 py-3.5 sm:px-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
             Audit Log
           </p>
           <CardTitle className="mt-0.5 text-base font-bold">School export history</CardTitle>
@@ -153,14 +170,20 @@ export function ReportExportHistory() {
             </Button>
           </div>
         ) : null}
-        {jobs.length ? (
+        {loading && !jobs.length ? (
+          <div className="space-y-2.5" role="status" aria-label="Loading export history">
+            {[1, 2, 3].map((row) => (
+              <div key={row} className="h-16 animate-pulse rounded-xl border border-border/60 bg-muted/40" />
+            ))}
+          </div>
+        ) : jobs.length ? (
           filteredJobs.length ? (
             <>
               <div className="divide-y divide-border/60 rounded-xl border border-border/80">
                 {pagedJobs.map((job) => (
                   <div key={job.id} className="flex flex-col gap-2 px-3.5 py-3 transition-colors hover:bg-muted/35 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
+                      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15">
                         <FileSpreadsheet className="size-4" />
                       </div>
                       <div className="min-w-0">
@@ -177,7 +200,7 @@ export function ReportExportHistory() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <Badge variant={job.status === "READY" || job.status === "DOWNLOADED" ? "success" : job.status === "FAILED" ? "destructive" : "outline"}>{job.status}</Badge>
+                      <Badge variant={statusBadgeVariant(job.status)}>{job.status}</Badge>
                       {job.status === "READY" && !job.direct ? (
                         <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
                           <a href={`/api/v1/report-exports/${job.id}/download`}><Download className="size-3.5" />Download</a>

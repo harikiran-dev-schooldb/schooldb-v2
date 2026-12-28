@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   GraduationCap,
   IndianRupee,
+  Printer,
   Search,
   School,
   ShieldCheck,
@@ -94,12 +95,25 @@ const reports: ReportDefinition[] = [
 
 function FormatBadge({ format }: { format: ReportDefinition["format"] }) {
   const Icon = format === "JSON" ? FileJson : FileSpreadsheet;
+  const tone =
+    format === "XLSX"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+      : format === "CSV"
+        ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300"
+        : "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
   return (
-    <Badge variant="outline" className="gap-1 rounded-lg bg-card text-[11px] font-semibold tracking-wide text-muted-foreground">
+    <Badge variant="outline" className={cn("gap-1 rounded-lg text-[10px] font-bold tracking-wide", tone)}>
       <Icon className="size-3" />{format}
     </Badge>
   );
 }
+
+const categoryIconMap = {
+  PEOPLE: GraduationCap,
+  ATTENDANCE: CalendarCheck2,
+  FINANCE: IndianRupee,
+  OPERATIONS: School,
+} as const;
 
 export function ReportExportCenter({ schoolSlug, filters, labels, exams }: Props) {
   const [category, setCategory] = useState<Category>("PEOPLE");
@@ -262,7 +276,7 @@ export function ReportExportCenter({ schoolSlug, filters, labels, exams }: Props
         <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />Private and audited exports</div>
       </div>
 
-      <Card className="overflow-hidden rounded-[24px] border-border/80 shadow-[0_18px_55px_-38px_rgba(15,23,42,0.35)] dark:shadow-none">
+      <Card className="premium-card overflow-hidden rounded-2xl border-border/80">
         <CardContent className="p-0">
           <div className="border-b border-border bg-muted/35 p-4 sm:p-5">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -286,12 +300,13 @@ export function ReportExportCenter({ schoolSlug, filters, labels, exams }: Props
                 <div className="grid gap-3 md:grid-cols-2">
                   {visibleReports.map((report) => {
                     const selected = report.id === selectedReport?.id;
+                    const CategoryIcon = categoryIconMap[report.category];
                     return (
-                      <button key={report.id} type="button" onClick={() => setSelectedReportId(report.id)} className={cn("group flex min-h-28 items-start gap-3 rounded-2xl border p-4 text-left transition-all", selected ? "border-primary/40 bg-primary/[0.06] shadow-sm ring-2 ring-primary/10" : "border-border/80 bg-card hover:border-primary/30 hover:shadow-sm") }>
-                        <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}>{selected ? <Check className="size-4" /> : <FileSpreadsheet className="size-4" />}</span>
+                      <button key={report.id} type="button" onClick={() => setSelectedReportId(report.id)} className={cn("group flex min-h-24 items-start gap-3 rounded-2xl border p-4 text-left transition-all", selected ? "border-primary/45 bg-primary/[0.05] shadow-sm ring-1 ring-primary/20" : "border-border/80 bg-card hover:border-primary/30 hover:shadow-sm") }>
+                        <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}>{selected ? <Check className="size-4" /> : <CategoryIcon className="size-4" />}</span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-start justify-between gap-2"><span className="font-bold text-foreground">{report.title}</span><FormatBadge format={report.format} /></span>
-                          <span className="mt-1.5 block text-xs leading-5 text-muted-foreground">{report.description}</span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{report.description}</span>
                         </span>
                         <ChevronRight className={cn("mt-2 size-4 shrink-0", selected ? "text-primary" : "text-muted-foreground/40")} />
                       </button>
@@ -411,7 +426,7 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
         </Button>
       )}
       {report.id === "fee-term" && <FeeTermHistory key={`${schoolSlug}:${filters.academicYearId}:${installmentName}`} schoolSlug={schoolSlug} academicYearId={filters.academicYearId} termName={termOptions.includes(installmentName) ? installmentName : ""} />}
-      {report.id === "fee-term" && ready && <Button asChild variant="outline" className="mt-2 w-full"><a href={href + (href.includes("?") ? "&" : "?") + "format=print"} target="_blank" rel="noopener noreferrer">Print / Save as PDF</a></Button>}
+      {report.id === "fee-term" && ready && <Button asChild variant="outline" className="mt-2 h-10 w-full rounded-xl"><a href={href + (href.includes("?") ? "&" : "?") + "format=print"} target="_blank" rel="noopener noreferrer"><Printer className="size-4" />Print / Save as PDF</a></Button>}
       <p className="mt-3 text-center text-[11px] leading-4 text-muted-foreground">Private, permission-checked and audit-logged.</p>
     </div>
   );

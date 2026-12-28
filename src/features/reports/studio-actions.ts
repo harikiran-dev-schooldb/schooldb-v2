@@ -11,7 +11,7 @@ import { ApiError } from "@/lib/errors";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertStudioAccess, assertStudioReviewAccess, canUseStudio, requireStudioActor } from "./studio-access";
-import { STUDIO_CATALOG, defaultStudioColumns, nextStudioRun, parseReportRequest, safeStudioCsvCell, schoolDate, studioConfigSchema, type StudioConfig, type StudioKind } from "./studio-core";
+import { STUDIO_CATALOG, defaultStudioColumns, matchesRequestedClass, nextStudioRun, parseReportRequest, safeStudioCsvCell, schoolDate, studioConfigSchema, type StudioConfig, type StudioKind } from "./studio-core";
 import { generateStudioReport } from "./studio.service";
 import { processReportExportJob } from "./report-export.service";
 import { requireStudioSchema } from "./studio-readiness";
@@ -133,17 +133,53 @@ export async function auditStudioPrint(slug: string, raw: unknown) {
   });
 }
 
-export async function interpretStudioRequest(slug: string, question: string, current: unknown) {
+export async function interpretStudioRequest(
+  slug: string,
+  question: string,
+  current: unknown,
+  scope?: unknown,
+) {
   return result(async () => {
     const base = studioConfigSchema.parse(current);
+    const parsedScope = z
+      .strictObject({
+        syllabusId: z.string().trim().max(100).optional(),
+        branchId: z.string().trim().max(100).optional(),
+      })
+      .optional()
+      .parse(scope);
     const request = parseReportRequest(z.string().trim().max(300).parse(question));
     if (!request) throw new ApiError(400, "Try a supported report, class, attendance threshold and period. For other criteria, choose the filters below.");
     const actor = await requireStudioActor(slug, request.kind);
     const proposal: StudioConfig = { ...base, kind: request.kind, columns: defaultStudioColumns(request.kind), groupBy: "", sortBy: "", term: "" };
     if (request.className) {
-      const classes = await prisma.class.findMany({ where: { schoolId: actor.schoolId }, select: { id: true, name: true } });
-      const matches = classes.filter(c => c.name.toLowerCase().replace(/^class\s+/i, "") === request.className);
-      if (matches.length !== 1) throw new ApiError(400, "Choose the class using the class filter; the class name could not be matched uniquely.");
+      const hasScope = Boolean(parsedScope?.branchId || parsedScope?.syllabusId);
+      const classWhere: Prisma.ClassWhereInput = {
+        schoolId: actor.schoolId,
+        ...(parsedScope?.branchId
+          ? { branchId: parsedScope.branchId }
+          : parsedScope?.syllabusId
+            ? { branch: { syllabusId: parsedScope.syllabusId } }
+            : {}),
+      };
+      const classes = await prisma.class.findMany({ where: classWhere, select: { id: true, name: true } });
+      const matches = classes.filter(c => matchesRequestedClass(c.name, request.className!));
+      if (matches.length === 0) {
+        throw new ApiError(
+          400,
+          hasScope
+            ? "No matching class was found in the selected syllabus or branch. Clear those filters or pick the class directly."
+            : "Class not found. Choose the class using the class filter.",
+        );
+      }
+      if (matches.length > 1) {
+        throw new ApiError(
+          400,
+          hasScope
+            ? "Choose the class using the class filter; more than one class matched in this scope."
+            : "More than one class matches that name. Narrow by syllabus or branch, or choose the class filter.",
+        );
+      }
       proposal.classId = matches[0].id; proposal.sectionId = "";
       if (request.sectionName) {
         const section = await prisma.section.findFirst({ where: { classId: proposal.classId, name: { equals: request.sectionName, mode: "insensitive" } }, select: { id: true } });

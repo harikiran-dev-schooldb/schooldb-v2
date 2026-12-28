@@ -1544,9 +1544,43 @@
   .student-overall-report-print *,
   .fee-receipt-print,
   .fee-receipt-print *,
+  .studio-print-sheet,
+  .studio-print-sheet *,
   .parent-query-qr-print,
   .parent-query-qr-print * {
     visibility: visible !important;
+  }
+
+  body.schooldb-studio-print > :not(.studio-print-sheet) {
+    display: none !important;
+  }
+
+  body.schooldb-studio-print .studio-print-sheet {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    padding: 12mm !important;
+    background: #ffffff !important;
+    color: #0b1220 !important;
+  }
+
+  body.schooldb-studio-print .studio-print-sheet table {
+    width: 100% !important;
+    font-size: 10px !important;
+    border-collapse: collapse !important;
+  }
+
+  body.schooldb-studio-print .studio-print-sheet tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.schooldb-studio-print .studio-print-sheet .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  body.schooldb-studio-print .studio-print-sheet th {
+    white-space: normal !important;
   }
 
   body:has(> .student-overall-report-print) > :not(.student-overall-report-print) {

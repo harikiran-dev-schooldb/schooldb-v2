@@ -1,4 +1,4 @@
-import { sortRoster, compareAcademicClasses } from "../../lib/roster-order.ts";
+import { academicClassRank, sortRoster, compareAcademicClasses } from "../../lib/roster-order.ts";
 import { z } from "zod";
 
 export const STUDIO_CATALOG = {
@@ -83,6 +83,21 @@ export function safeStudioCsvCell(value: string | number | null) {
   let text = value == null ? "" : String(value);
   if (typeof value === "string" && /^[\s\uFEFF]*[=+@-]/.test(text)) text = "'" + text;
   return `"${text.replaceAll('"', '""')}"`;
+}
+
+const GRADE_TOKEN = /^(?:[1-9]|1[0-2])(?:st|nd|rd|th)?$|^(?:i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)$/;
+
+function normalizeClassToken(value: string) {
+  return value.toLowerCase().replace(/\b(?:class|grade|standard|std)\b/g, "").replace(/[^a-z0-9]/g, "");
+}
+
+/** Matches natural-language class names against school class labels (including Arabic ↔ Roman numerals 1–12). */
+export function matchesRequestedClass(className: string, requested: string) {
+  const actual = normalizeClassToken(className);
+  const target = normalizeClassToken(requested);
+  if (!actual || !target) return false;
+  if (actual === target) return true;
+  return GRADE_TOKEN.test(actual) && GRADE_TOKEN.test(target) && academicClassRank(actual) === academicClassRank(target);
 }
 
 export type ReportRequest = { kind: StudioKind; className?: string; sectionName?: string; threshold?: number; period?: "MONTH" | "LAST_MONTH" | "TODAY" | "YEAR"; from?: string; to?: string };
