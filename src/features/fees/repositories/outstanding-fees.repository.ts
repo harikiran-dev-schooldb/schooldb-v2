@@ -6,6 +6,8 @@ import { outstandingSortColumns } from "../fee-table-sort";
 type OutstandingFeesFilters = {
   schoolId: string;
   search?: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
   academicYearId?: string;
@@ -22,6 +24,8 @@ type OutstandingFeesFilters = {
 const whereClause = ({
   schoolId,
   search,
+  syllabusId,
+  branchId,
   classId,
   sectionId,
   academicYearId,
@@ -80,6 +84,14 @@ const whereClause = ({
               })),
             }
             : { id: { in: [] } }
+          : {}),
+        ...(branchId || syllabusId
+          ? {
+              class: {
+                ...(branchId ? { branchId } : {}),
+                ...(syllabusId ? { branch: { syllabusId } } : {}),
+              },
+            }
           : {}),
         ...(classId
           ? {

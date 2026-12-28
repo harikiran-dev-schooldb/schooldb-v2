@@ -74,6 +74,8 @@ export async function getCertificateRegisterPageData(params: {
   q: string;
   status?: "ISSUED" | "CANCELLED";
   type?: "BONAFIDE" | "STUDY" | "TRANSFER";
+  syllabusId?: string;
+  branchId?: string;
   classId: string;
   sectionId: string;
   requestedPage: number;
@@ -83,11 +85,17 @@ export async function getCertificateRegisterPageData(params: {
     schoolId: params.schoolId,
     ...(params.status ? { status: params.status } : {}),
     ...(params.type ? { type: params.type } : {}),
-    ...((params.classId || params.sectionId) && {
+    ...((params.syllabusId || params.branchId || params.classId || params.sectionId) && {
       student: {
         enrollments: {
           some: {
             active: true,
+            ...((params.syllabusId || params.branchId) && {
+              class: {
+                ...(params.branchId ? { branchId: params.branchId } : {}),
+                ...(params.syllabusId ? { branch: { syllabusId: params.syllabusId } } : {}),
+              },
+            }),
             ...(params.classId && { classId: params.classId }),
             ...(params.sectionId && { sectionId: params.sectionId }),
           },

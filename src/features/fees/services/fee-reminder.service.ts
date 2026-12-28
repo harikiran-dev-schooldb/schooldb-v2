@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 
 export type FeeReminderFilters = {
   search?: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
   academicYearId?: string;
@@ -49,6 +51,16 @@ async function resolveFeeReminderAudience(
             ? { feePlan: { academicYearId: filters.academicYearId } }
             : {}),
           studentEnrollment: {
+            ...(filters.branchId || filters.syllabusId
+              ? {
+                  class: {
+                    ...(filters.branchId ? { branchId: filters.branchId } : {}),
+                    ...(filters.syllabusId
+                      ? { branch: { syllabusId: filters.syllabusId } }
+                      : {}),
+                  },
+                }
+              : {}),
             ...(filters.classId ? { classId: filters.classId } : {}),
             ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
             student: {

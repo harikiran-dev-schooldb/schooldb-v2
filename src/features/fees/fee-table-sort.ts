@@ -3,6 +3,7 @@ import type { ColumnSort, SortColumns } from "../../lib/column-sort.ts";
 
 export const PAYMENT_SORT_COLUMNS = ["receiptNo", "paymentDate", "student", "class", "paymentMode", "allocationCount", "amount", "status"];
 export const OUTSTANDING_SORT_COLUMNS = ["student", "class", "category", "installmentName", "dueDate", "payableAmount", "paidAmount", "outstanding", "status"];
+export const OUTSTANDING_TERM_SORT_COLUMNS = ["student", "class", "termName", "dueDate", "payableAmount", "paidAmount", "outstanding", "status"];
 export function parseFeeColumnSort(params: URLSearchParams, allowed: readonly string[]): ColumnSort {
   const column = params.get("sortBy");
   if (!column) return null;

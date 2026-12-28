@@ -95,10 +95,13 @@ export function InstallmentStatusCard({
   ];
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs">
-      <CardHeader className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+      <CardHeader className="flex flex-col gap-3 border-b border-border/80 bg-card px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <CardTitle className="text-base font-bold tracking-tight">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+            Student Health
+          </p>
+          <CardTitle className="mt-0.5 text-base font-bold tracking-tight">
             {isStudentMode ? "Student Fee Status" : "Installment Status"}
           </CardTitle>
 
@@ -144,6 +147,45 @@ export function InstallmentStatusCard({
       </CardHeader>
 
       <CardContent className="p-0">
+        {totalCount > 0 ? (
+          <div className="border-b border-border/60 bg-muted/15 px-5 py-3 sm:px-6">
+            <div
+              className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
+              role="img"
+              aria-label={`Student fee status distribution: ${effectivePaid} paid, ${effectivePartial} partial, ${effectivePending} pending, ${effectiveWaived} waived`}
+            >
+              {effectivePaid > 0 ? (
+                <div
+                  className="bg-teal-500 transition-all duration-300"
+                  style={{ width: `${(effectivePaid / totalCount) * 100}%` }}
+                  title={`Paid: ${effectivePaid}`}
+                />
+              ) : null}
+              {effectivePartial > 0 ? (
+                <div
+                  className="bg-amber-500 transition-all duration-300"
+                  style={{ width: `${(effectivePartial / totalCount) * 100}%` }}
+                  title={`Partial: ${effectivePartial}`}
+                />
+              ) : null}
+              {effectivePending > 0 ? (
+                <div
+                  className="bg-rose-500 transition-all duration-300"
+                  style={{ width: `${(effectivePending / totalCount) * 100}%` }}
+                  title={`Pending: ${effectivePending}`}
+                />
+              ) : null}
+              {effectiveWaived > 0 ? (
+                <div
+                  className="bg-indigo-500 transition-all duration-300"
+                  style={{ width: `${(effectiveWaived / totalCount) * 100}%` }}
+                  title={`Waived: ${effectiveWaived}`}
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         <div className="grid sm:grid-cols-2 xl:grid-cols-4">
           {items.map((item, index) => {
             const Icon = item.icon;

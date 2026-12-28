@@ -381,6 +381,8 @@ async listSessions(
     page: number;
     pageSize: number;
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     date?: string;
@@ -398,6 +400,12 @@ async listSessions(
   const options = {
     academicYearId:
       query.academicYearId || undefined,
+
+    syllabusId:
+      query.syllabusId || undefined,
+
+    branchId:
+      query.branchId || undefined,
 
     classId:
       query.classId || undefined,
@@ -815,6 +823,8 @@ async lowAttendanceReport(
   toDate?: string,
   threshold = 75,
   summaryOnly = false,
+  syllabusId?: string,
+  branchId?: string,
 ) {
   const academicYear =
     await academicYearRepository.findById(
@@ -843,6 +853,9 @@ async lowAttendanceReport(
         toDate
           ? new Date(`${toDate}T23:59:59.999`)
           : undefined,
+        true,
+        syllabusId,
+        branchId,
       );
 
     return {
@@ -853,7 +866,7 @@ async lowAttendanceReport(
 
   /*
    * Get all active/enrolled students matching
-   * the optional class and section filters.
+   * the optional syllabus, branch, class and section filters.
    */
   const enrollments =
     await attendanceRepository.lowAttendanceReport(
@@ -861,6 +874,8 @@ async lowAttendanceReport(
       academicYearId,
       classId,
       sectionId,
+      syllabusId,
+      branchId,
     );
 
   if (enrollments.length === 0) {

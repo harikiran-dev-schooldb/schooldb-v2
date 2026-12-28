@@ -11,8 +11,9 @@ import { OutstandingFeesTable } from "@/features/student-fees/components/Outstan
 import { RecordFeePaymentDialog } from "@/features/student-fees/components/RecordFeePaymentDialog";
 
 import type {
-  OutstandingFeesData,
-  OutstandingRow,
+  OutstandingStatusFilter,
+  OutstandingTermFeesData,
+  OutstandingTermRow,
 } from "@/features/student-fees/types/outstanding-fees";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +25,7 @@ type Props = {
   schoolSlug: string;
   initialAcademicYearId?: string;
   initialInstallmentName?: string;
+  initialStatus?: OutstandingStatusFilter;
   canSendReminders?: boolean;
   canCollect?: boolean;
   allowPartialTermPayments?: boolean;
@@ -35,63 +37,68 @@ export function OutstandingFeesContainer({
   schoolSlug,
   initialAcademicYearId = "",
   initialInstallmentName = "",
+  initialStatus = "ALL",
   canSendReminders = false,
   canCollect = true,
   allowPartialTermPayments = false,
 }: Props) {
-  const [data, setData] = useState<OutstandingFeesData | null>(null);
-
+  const [data, setData] = useState<OutstandingTermFeesData | null>(null);
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [academicYearId, setAcademicYearId] = useState(initialAcademicYearId);
   const [installmentName, setInstallmentName] = useState(initialInstallmentName);
   const [installmentOptions, setInstallmentOptions] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<OutstandingStatusFilter>(initialStatus);
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
 
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<ColumnSort>(null);
 
-  const [selectedRow, setSelectedRow] = useState<OutstandingRow | null>(null);
-
+  const [selectedRow, setSelectedRow] = useState<OutstandingTermRow | null>(null);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   async function loadOutstanding(
-    searchValue = "",
+    searchValue = search,
     pageValue = 1,
     academicYearValue = academicYearId,
     installmentValue = installmentName,
     classValue = classId,
     sectionValue = sectionId,
     sortValue: ColumnSort = sort,
+    statusValue: OutstandingStatusFilter = statusFilter,
+    syllabusValue = syllabusId,
+    branchValue = branchId,
   ) {
     try {
       setLoading(true);
       setError(null);
 
       const params = new URLSearchParams();
-
-      if (searchValue.trim()) {
-        params.set("search", searchValue.trim());
-      }
+      params.set("view", "term");
+      if (searchValue.trim()) params.set("search", searchValue.trim());
       if (academicYearValue) params.set("academicYearId", academicYearValue);
       if (installmentValue) params.set("installmentName", installmentValue);
+      if (syllabusValue) params.set("syllabusId", syllabusValue);
+      if (branchValue) params.set("branchId", branchValue);
       if (classValue) params.set("classId", classValue);
       if (sectionValue) params.set("sectionId", sectionValue);
+      if (statusValue && statusValue !== "ALL") params.set("status", statusValue);
 
       params.set("page", String(pageValue));
-
       params.set("pageSize", String(PAGE_SIZE));
-      if (sortValue) { params.set("sortBy", sortValue.column); params.set("sortOrder", sortValue.direction); }
+      if (sortValue) {
+        params.set("sortBy", sortValue.column);
+        params.set("sortOrder", sortValue.direction);
+      }
 
       const response = await fetch(
         `/api/v1/fees/outstanding?${params.toString()}`,
-        {
-          cache: "no-store",
-        },
+        { cache: "no-store" },
       );
 
       const result = await response.json();
@@ -116,25 +123,19 @@ export function OutstandingFeesContainer({
     async function initialLoad() {
       try {
         const params = new URLSearchParams();
-
+        params.set("view", "term");
         params.set("page", "1");
         params.set("pageSize", String(PAGE_SIZE));
-        if (initialAcademicYearId) {
-          params.set("academicYearId", initialAcademicYearId);
-        }
-        if (initialInstallmentName) {
-          params.set("installmentName", initialInstallmentName);
-        }
+        if (initialAcademicYearId) params.set("academicYearId", initialAcademicYearId);
+        if (initialInstallmentName) params.set("installmentName", initialInstallmentName);
+        if (initialStatus && initialStatus !== "ALL") params.set("status", initialStatus);
 
         const response = await fetch(
           `/api/v1/fees/outstanding?${params.toString()}`,
-          {
-            cache: "no-store",
-          },
+          { cache: "no-store" },
         );
 
         const result = await response.json();
-
         if (cancelled) return;
 
         if (!response.ok || !result.success) {
@@ -156,20 +157,17 @@ export function OutstandingFeesContainer({
     }
 
     void initialLoad();
-
     return () => {
       cancelled = true;
     };
-  }, [initialAcademicYearId, initialInstallmentName]);
+  }, [initialAcademicYearId, initialInstallmentName, initialStatus]);
 
   useEffect(() => {
-    if (!academicYearId) {
-      return;
-    }
+    if (!academicYearId) return;
 
     const controller = new AbortController();
 
-    async function loadInstallmentOptions() {
+    async function loadTermOptions() {
       try {
         const params = new URLSearchParams({ academicYearId });
         const response = await fetch(
@@ -188,33 +186,38 @@ export function OutstandingFeesContainer({
       }
     }
 
-    void loadInstallmentOptions();
+    void loadTermOptions();
     return () => controller.abort();
   }, [academicYearId]);
 
-  function handleSearch() {
-    void loadOutstanding(search, 1);
+  function handleSearch(overrideSearch?: string) {
+    const query = overrideSearch !== undefined ? overrideSearch : search;
+    void loadOutstanding(query, 1);
   }
 
-  function handleCollect(row: OutstandingRow) {
+  function handleClearFilters() {
+    setSearch("");
+    setInstallmentName("");
+    setStatusFilter("ALL");
+    setSyllabusId("");
+    setBranchId("");
+    setClassId("");
+    setSectionId("");
+    void loadOutstanding("", 1, academicYearId, "", "", "", sort, "ALL", "", "");
+  }
+
+  function handleCollect(row: OutstandingTermRow) {
     setSelectedRow(row);
     setPaymentDialogOpen(true);
   }
 
   function handlePaymentDialogChange(open: boolean) {
     setPaymentDialogOpen(open);
-
-    if (!open) {
-      setSelectedRow(null);
-    }
+    if (!open) setSelectedRow(null);
   }
 
   function handlePaymentSuccess() {
     setSelectedRow(null);
-
-    /*
-     * Reload the current page after payment.
-     */
     void loadOutstanding(search, page);
   }
 
@@ -226,7 +229,7 @@ export function OutstandingFeesContainer({
         </div>
         <h2 className="mt-5 font-semibold">Loading outstanding fees</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Retrieving pending student fee installments...
+          Retrieving pending student fee terms...
         </p>
       </div>
     );
@@ -250,11 +253,7 @@ export function OutstandingFeesContainer({
     );
   }
 
-  if (!data) {
-    return null;
-  }
-
-
+  if (!data) return null;
 
   return (
     <div className="space-y-6">
@@ -267,19 +266,54 @@ export function OutstandingFeesContainer({
         academicYearId={academicYearId}
         installmentName={installmentName}
         installmentOptions={installmentOptions}
+        statusFilter={statusFilter}
+        syllabusId={syllabusId}
+        branchId={branchId}
         classId={classId}
         sectionId={sectionId}
         onAcademicYearChange={(value) => {
           setAcademicYearId(value);
           setInstallmentName("");
           setInstallmentOptions([]);
+          setSyllabusId("");
+          setBranchId("");
+          setClassId("");
+          setSectionId("");
+          void loadOutstanding(search, 1, value, "", "", "", sort, statusFilter, "", "");
         }}
-        onInstallmentChange={setInstallmentName}
+        onInstallmentChange={(value, autoApply) => {
+          setInstallmentName(value);
+          if (autoApply) {
+            void loadOutstanding(search, 1, academicYearId, value, classId, sectionId, sort, statusFilter);
+          }
+        }}
+        onStatusFilterChange={(next) => {
+          setStatusFilter(next);
+          void loadOutstanding(search, 1, academicYearId, installmentName, classId, sectionId, sort, next);
+        }}
+        onSyllabusChange={(value) => {
+          setSyllabusId(value);
+          setBranchId("");
+          setClassId("");
+          setSectionId("");
+          void loadOutstanding(search, 1, academicYearId, installmentName, "", "", sort, statusFilter, value, "");
+        }}
+        onBranchChange={(value) => {
+          setBranchId(value);
+          setClassId("");
+          setSectionId("");
+          void loadOutstanding(search, 1, academicYearId, installmentName, "", "", sort, statusFilter, syllabusId, value);
+        }}
         onClassChange={(value) => {
           setClassId(value);
           setSectionId("");
+          void loadOutstanding(search, 1, academicYearId, installmentName, value, "", sort, statusFilter);
         }}
-        onSectionChange={setSectionId}
+        onSectionChange={(value) => {
+          setSectionId(value);
+          void loadOutstanding(search, 1, academicYearId, installmentName, classId, value, sort, statusFilter);
+        }}
+        onClearFilters={handleClearFilters}
         onSearch={handleSearch}
       />
 
@@ -291,7 +325,7 @@ export function OutstandingFeesContainer({
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Send in-app push reminders or open pre-filled WhatsApp recovery
-              messages (₹0 fee, no Meta template cost).
+              messages for overdue terms (₹0 fee, no Meta template cost).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -301,6 +335,8 @@ export function OutstandingFeesContainer({
                 search: search.trim() || undefined,
                 academicYearId: academicYearId || undefined,
                 installmentName: installmentName || undefined,
+                syllabusId: syllabusId || undefined,
+                branchId: branchId || undefined,
                 classId: classId || undefined,
                 sectionId: sectionId || undefined,
               }}
@@ -311,6 +347,8 @@ export function OutstandingFeesContainer({
                 search: search.trim() || undefined,
                 academicYearId: academicYearId || undefined,
                 installmentName: installmentName || undefined,
+                syllabusId: syllabusId || undefined,
+                branchId: branchId || undefined,
                 classId: classId || undefined,
                 sectionId: sectionId || undefined,
               }}
@@ -326,7 +364,13 @@ export function OutstandingFeesContainer({
               <AlertCircle className="size-5 shrink-0 text-destructive" />
               <p className="text-sm text-destructive">{error}</p>
             </div>
-            <Button variant="outline" size="sm" className="rounded-lg" onClick={() => void loadOutstanding(search, page)} disabled={loading}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={() => void loadOutstanding(search, page)}
+              disabled={loading}
+            >
               <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />
               Retry
             </Button>
@@ -335,13 +379,30 @@ export function OutstandingFeesContainer({
       )}
 
       <OutstandingFeesTable
+        schoolSlug={schoolSlug}
         rows={data.rows}
         onCollect={handleCollect}
         canCollect={canCollect}
         sort={sort}
-        onSortChange={next => { setSort(next); void loadOutstanding(search, 1, academicYearId, installmentName, classId, sectionId, next); }}
-        serverPagination={data.pagination ? { page: data.pagination.page, pageSize: data.pagination.pageSize, totalItems: data.pagination.total } : undefined}
-        onPageChange={next => void loadOutstanding(search, next)}
+        onSortChange={(next) => {
+          setSort(next);
+          void loadOutstanding(
+            search,
+            1,
+            academicYearId,
+            installmentName,
+            classId,
+            sectionId,
+            next,
+            statusFilter,
+          );
+        }}
+        serverPagination={{
+          page: data.pagination.page,
+          pageSize: data.pagination.pageSize,
+          totalItems: data.pagination.total,
+        }}
+        onPageChange={(next) => void loadOutstanding(search, next)}
       />
 
       {canCollect && selectedRow && (
@@ -351,15 +412,20 @@ export function OutstandingFeesContainer({
           schoolSlug={schoolSlug}
           studentEnrollmentId={selectedRow.studentEnrollmentId}
           allowPartialTermPayments={allowPartialTermPayments}
-          installments={[
-            {
-              id: selectedRow.id,
-              name: selectedRow.installmentName,
-              payableAmount: selectedRow.payableAmount,
-              paidAmount: selectedRow.paidAmount,
-              outstanding: selectedRow.outstanding,
-            },
-          ]}
+          preselectAll
+          installments={selectedRow.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            sequence: item.sequence,
+            dueDate: item.dueDate,
+            payableAmount: item.payableAmount,
+            paidAmount: item.paidAmount,
+            outstanding: item.outstanding,
+            feePlanId: item.feePlanId,
+            feePlanName: item.feePlanName,
+            feeCategoryName: item.feeCategoryName,
+            status: item.status,
+          }))}
           onSuccess={handlePaymentSuccess}
         />
       )}

@@ -26,6 +26,10 @@ export function StudentEnrollmentTable() {
 
     search,
     setSearch,
+    syllabusId,
+    setSyllabusId,
+    branchId,
+    setBranchId,
     classId,
     setClassId,
     sectionId,
@@ -77,6 +81,10 @@ export function StudentEnrollmentTable() {
           <StudentEnrollmentToolbar
             search={search}
             onSearch={setSearch}
+            syllabusId={syllabusId}
+            onSyllabusChange={setSyllabusId}
+            branchId={branchId}
+            onBranchChange={setBranchId}
             classId={classId}
             onClassChange={setClassId}
             sectionId={sectionId}

@@ -92,6 +92,7 @@ type Props = {
 
   installments: Installment[];
   initialInstallmentId?: string;
+  preselectAll?: boolean;
   allowPartialTermPayments?: boolean;
 
   onSuccess: () => void;
@@ -104,6 +105,7 @@ type PaymentFormProps = {
 
   installments: Installment[];
   initialInstallmentId?: string;
+  preselectAll?: boolean;
   allowPartialTermPayments?: boolean;
 
   onOpenChange: (open: boolean) => void;
@@ -230,6 +232,7 @@ function PaymentForm({
   studentEnrollmentId,
   installments,
   initialInstallmentId,
+  preselectAll = false,
   allowPartialTermPayments = false,
   onOpenChange,
   onSuccess,
@@ -272,15 +275,29 @@ function PaymentForm({
 
   const [selectedInstallmentIds, setSelectedInstallmentIds] = useState<
     string[]
-  >(() => (firstInstallment ? [firstInstallment.id] : []));
+  >(() =>
+    preselectAll
+      ? sortedInstallments
+          .filter((item) => item.outstanding > 0.005)
+          .map((item) => item.id)
+      : firstInstallment
+        ? [firstInstallment.id]
+        : [],
+  );
 
   const [paymentAmounts, setPaymentAmounts] = useState<Record<string, number>>(
     () =>
-      firstInstallment
-        ? {
-            [firstInstallment.id]: firstInstallment.outstanding,
-          }
-        : {},
+      preselectAll
+        ? Object.fromEntries(
+            sortedInstallments
+              .filter((item) => item.outstanding > 0.005)
+              .map((item) => [item.id, item.outstanding]),
+          )
+        : firstInstallment
+          ? {
+              [firstInstallment.id]: firstInstallment.outstanding,
+            }
+          : {},
   );
 
   const [paymentMode, setPaymentMode] = useState("");
@@ -1475,6 +1492,7 @@ export function RecordFeePaymentDialog({
   studentEnrollmentId,
   installments,
   initialInstallmentId,
+  preselectAll = false,
   allowPartialTermPayments = false,
   onSuccess,
 }: Props) {
@@ -1509,6 +1527,7 @@ export function RecordFeePaymentDialog({
             studentEnrollmentId={studentEnrollmentId}
             installments={installments}
             initialInstallmentId={initialInstallmentId}
+            preselectAll={preselectAll}
             allowPartialTermPayments={allowPartialTermPayments}
             onOpenChange={onOpenChange}
             onSuccess={onSuccess}

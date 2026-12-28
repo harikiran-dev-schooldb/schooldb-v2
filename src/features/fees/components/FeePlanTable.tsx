@@ -19,6 +19,10 @@ export function FeePlanTable() {
     academicYearId,
     setAcademicYearId,
     academicYearOptions,
+    syllabusId,
+    setSyllabusId,
+    branchId,
+    setBranchId,
     classId,
     setClassId,
     classOptions,
@@ -44,6 +48,10 @@ export function FeePlanTable() {
           academicYearId={academicYearId}
           onAcademicYearChange={setAcademicYearId}
           academicYearOptions={academicYearOptions}
+          syllabusId={syllabusId}
+          onSyllabusChange={setSyllabusId}
+          branchId={branchId}
+          onBranchChange={setBranchId}
           classId={classId}
           onClassChange={setClassId}
           classOptions={classOptions}

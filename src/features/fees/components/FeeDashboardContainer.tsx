@@ -1,11 +1,13 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { AlertCircle, BarChart3, RefreshCw, WalletCards } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/PageHeader";
+import { TermCollectionChartCard } from "@/features/dashboard/TermCollectionChartCard";
 
 import { useFeeDashboard } from "../hooks/useFeeDashboard";
 
@@ -18,85 +20,49 @@ import { RecentPaymentsTable } from "./RecentPaymentsTable";
 import { FeeAgingCard } from "./FeeAgingCard";
 
 export function FeeDashboardContainer() {
+  const { schoolSlug } = useParams<{ schoolSlug: string }>();
   const [academicYearId, setAcademicYearId] = useState("");
 
   const { data, loading, error, reload } = useFeeDashboard(academicYearId);
 
-  /* ---------------------------------------------------------------------- */
-  /* Loading                                                                */
-  /* ---------------------------------------------------------------------- */
-
   if (loading) {
     return (
-      <div className="schooldb-page-enter space-y-6 pb-10">
+      <div className="schooldb-page-enter space-y-5 pb-10">
         <PageHeader
-          eyebrow="Fees"
+          eyebrow="Fees & Accounts"
           title="Fee Dashboard"
-          description="Monitor fee collections, payments, and outstanding balances."
-          action={<div aria-hidden="true" className="h-10 w-full animate-pulse rounded-xl bg-muted sm:w-[220px]" />}
+          description="Monitor collections, term-wise health, ageing dues, and recent receipts."
+          action={<div aria-hidden="true" className="h-9 w-full animate-pulse rounded-xl bg-muted sm:w-[360px]" />}
         />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((item) => (
-            <Card
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((item) => (
+            <div
               key={item}
-              className="overflow-hidden rounded-2xl border-border/60 shadow-sm"
+              className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xs"
             >
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-3">
-                    <div className="h-4 w-28 animate-pulse rounded bg-muted" />
-
-                    <div className="h-8 w-36 animate-pulse rounded bg-muted" />
-                  </div>
-
-                  <div className="size-11 animate-pulse rounded-xl bg-muted" />
-                </div>
-
-                <div className="mt-5 h-3 w-40 animate-pulse rounded bg-muted" />
-              </CardContent>
-            </Card>
+              <div className="size-9 shrink-0 animate-pulse rounded-xl bg-muted" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-2.5 w-24 animate-pulse rounded bg-muted" />
+                <div className="h-5 w-28 animate-pulse rounded bg-muted" />
+                <div className="h-2.5 w-36 max-w-full animate-pulse rounded bg-muted" />
+              </div>
+            </div>
           ))}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {[1, 2].map((item) => (
-            <Card
-              key={item}
-              className="overflow-hidden rounded-2xl border-border/60 shadow-sm"
-            >
-              <CardContent className="space-y-5 p-5">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <div className="h-5 w-32 animate-pulse rounded bg-muted" />
-
-                    <div className="h-3 w-48 animate-pulse rounded bg-muted" />
-                  </div>
-
-                  <div className="size-11 animate-pulse rounded-xl bg-muted" />
-                </div>
-
-                {[1, 2, 3, 4].map((row) => (
-                  <div key={row} className="flex items-center justify-between">
-                    <div className="h-10 w-36 animate-pulse rounded-xl bg-muted" />
-
-                    <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          ))}
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="h-80 animate-pulse rounded-2xl border border-border/70 bg-card lg:col-span-7" />
+          <div className="h-80 animate-pulse rounded-2xl border border-border/70 bg-card lg:col-span-5" />
         </div>
 
-        <Card className="rounded-2xl border-border/60 shadow-sm">
-          <CardContent className="flex min-h-48 flex-col items-center justify-center text-center">
-            <div className="flex size-12 animate-pulse items-center justify-center rounded-2xl bg-primary/10">
+        <Card className="rounded-2xl border-border/70 shadow-xs">
+          <CardContent className="flex min-h-40 flex-col items-center justify-center text-center">
+            <div className="flex size-11 animate-pulse items-center justify-center rounded-2xl bg-primary/10">
               <WalletCards className="size-5 text-primary" />
             </div>
-
-            <p className="mt-4 text-sm font-medium">Loading fee dashboard...</p>
-
+            <p className="mt-3 text-sm font-medium">Loading fee dashboard…</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Preparing your collection and payment insights.
+              Preparing collections, term progress, and payment insights.
             </p>
           </CardContent>
         </Card>
@@ -104,13 +70,9 @@ export function FeeDashboardContainer() {
     );
   }
 
-  /* ---------------------------------------------------------------------- */
-  /* Error                                                                  */
-  /* ---------------------------------------------------------------------- */
-
   if (error) {
     return (
-      <div className="schooldb-page-enter space-y-6 pb-10">
+      <div className="schooldb-page-enter space-y-5 pb-10">
         <FeeDashboardHeader
           academicYearId={academicYearId}
           onAcademicYearChange={setAcademicYearId}
@@ -140,13 +102,9 @@ export function FeeDashboardContainer() {
     );
   }
 
-  /* ---------------------------------------------------------------------- */
-  /* Empty                                                                  */
-  /* ---------------------------------------------------------------------- */
-
   if (!data) {
     return (
-      <div className="schooldb-page-enter space-y-6 pb-10">
+      <div className="schooldb-page-enter space-y-5 pb-10">
         <FeeDashboardHeader
           academicYearId={academicYearId}
           onAcademicYearChange={setAcademicYearId}
@@ -181,16 +139,22 @@ export function FeeDashboardContainer() {
     );
   }
 
-  /* ---------------------------------------------------------------------- */
-  /* Dashboard                                                              */
-  /* ---------------------------------------------------------------------- */
-
   const { summary, collection, paymentModes, recentPayments } = data;
+  const effectiveYearId = academicYearId || data.academicYearId;
+  const hasYearQuery = Boolean(effectiveYearId);
+  const outstandingHref = schoolSlug
+    ? `/${schoolSlug}/fees/outstanding${hasYearQuery ? `?academicYearId=${encodeURIComponent(effectiveYearId)}` : ""}`
+    : "/fees/outstanding";
+  const overdueHref = `${outstandingHref}${hasYearQuery ? "&" : "?"}status=OVERDUE`;
+  const ledgerHref = schoolSlug
+    ? `/${schoolSlug}/fees/payments`
+    : "/fees/payments";
+  const terms = data.studentHealth?.terms ?? [];
 
   return (
-    <div className="schooldb-page-enter space-y-6 pb-10">
+    <div className="schooldb-page-enter space-y-5 pb-10">
       <FeeDashboardHeader
-        academicYearId={academicYearId || data.academicYearId}
+        academicYearId={effectiveYearId}
         onAcademicYearChange={setAcademicYearId}
       />
 
@@ -207,7 +171,29 @@ export function FeeDashboardContainer() {
         outstanding={summary.outstanding}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Term Collection Progress + Academic Year Waterfall */}
+      {terms.length > 0 ? (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <TermCollectionChartCard
+              terms={terms}
+              outstandingHref={outstandingHref}
+              hasYearQuery={hasYearQuery}
+              ledgerHref={ledgerHref}
+            />
+          </div>
+          <div className="lg:col-span-5">
+            <FeeSummaryCard
+              totalAmount={summary.totalAmount}
+              totalRteWaiver={summary.totalRteWaiver}
+              totalConcession={summary.totalConcession}
+              totalPayable={summary.totalPayable}
+              totalPaid={summary.totalPaid}
+              outstanding={summary.outstanding}
+            />
+          </div>
+        </div>
+      ) : (
         <FeeSummaryCard
           totalAmount={summary.totalAmount}
           totalRteWaiver={summary.totalRteWaiver}
@@ -216,15 +202,20 @@ export function FeeDashboardContainer() {
           totalPaid={summary.totalPaid}
           outstanding={summary.outstanding}
         />
+      )}
 
-        <PaymentModesCard paymentModes={paymentModes} />
+      {/* Payment Modes + Overdue Fee Ageing */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <PaymentModesCard paymentModes={paymentModes} eyebrow="Collections" />
+
+        <FeeAgingCard
+          ageing={data.ageing}
+          collectionEfficiency={summary.collectionEfficiency}
+          overdueHref={overdueHref}
+        />
       </div>
 
-      <FeeAgingCard
-        ageing={data.ageing}
-        collectionEfficiency={summary.collectionEfficiency}
-      />
-
+      {/* Term-based Student Fee Status with Stacked Distribution Bar */}
       <InstallmentStatusCard
         pendingCount={summary.pendingCount}
         partialCount={summary.partialCount}
@@ -233,6 +224,7 @@ export function FeeDashboardContainer() {
         studentHealth={data.studentHealth}
       />
 
+      {/* Recent Payments */}
       <RecentPaymentsTable payments={recentPayments} />
     </div>
   );

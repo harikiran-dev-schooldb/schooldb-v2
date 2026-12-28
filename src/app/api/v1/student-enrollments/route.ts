@@ -22,6 +22,8 @@ export async function GET(request: Request) {
     );
 
     const search = searchParams.get("search") || undefined;
+    const syllabusId = searchParams.get("syllabusId") || undefined;
+    const branchId = searchParams.get("branchId") || undefined;
     const classId = searchParams.get("classId") || undefined;
     const sectionId = searchParams.get("sectionId") || undefined;
 
@@ -29,6 +31,8 @@ export async function GET(request: Request) {
       page,
       pageSize,
       search,
+      syllabusId,
+      branchId,
       classId,
       sectionId,
     });

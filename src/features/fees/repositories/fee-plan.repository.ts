@@ -17,7 +17,16 @@ export const feePlanRepository = {
 
         classes: {
           include: {
-            class: true,
+            class: {
+              include: {
+                branch: {
+                  select: {
+                    id: true,
+                    syllabusId: true,
+                  },
+                },
+              },
+            },
           },
         },
 
@@ -55,7 +64,16 @@ export const feePlanRepository = {
 
         classes: {
           include: {
-            class: true,
+            class: {
+              include: {
+                branch: {
+                  select: {
+                    id: true,
+                    syllabusId: true,
+                  },
+                },
+              },
+            },
           },
         },
 
@@ -383,7 +401,16 @@ export const feePlanRepository = {
 
         classes: {
           include: {
-            class: true,
+            class: {
+              include: {
+                branch: {
+                  select: {
+                    id: true,
+                    syllabusId: true,
+                  },
+                },
+              },
+            },
           },
         },
 

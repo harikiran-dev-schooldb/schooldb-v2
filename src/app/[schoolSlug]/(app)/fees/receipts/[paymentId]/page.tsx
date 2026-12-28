@@ -8,7 +8,7 @@ type Props = {
 };
 
 export default async function FeeReceiptPage({ params }: Props) {
-  const { paymentId } = await params;
+  const { schoolSlug, paymentId } = await params;
 
-  return <FeeReceipt paymentId={paymentId} />;
+  return <FeeReceipt schoolSlug={schoolSlug} paymentId={paymentId} />;
 }

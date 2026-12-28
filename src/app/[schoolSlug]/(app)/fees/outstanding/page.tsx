@@ -2,6 +2,7 @@ import { CircleDollarSign } from "lucide-react";
 
 import { OutstandingFeesContainer } from "@/features/student-fees/components/OutstandingFeesContainer";
 import { resolveOutstandingFeesAcademicYearId } from "@/features/student-fees/service";
+import type { OutstandingStatusFilter } from "@/features/student-fees/types/outstanding-fees";
 import { requireRole, requireTeacherFeatureAccess } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 
@@ -9,8 +10,20 @@ type Props = {
   params: Promise<{
     schoolSlug: string;
   }>;
-  searchParams: Promise<{ academicYearId?: string; installmentName?: string }>;
+  searchParams: Promise<{
+    academicYearId?: string;
+    installmentName?: string;
+    termName?: string;
+    status?: string;
+  }>;
 };
+
+const VALID_STATUS = new Set<OutstandingStatusFilter>([
+  "ALL",
+  "OVERDUE",
+  "PARTIAL",
+  "PENDING",
+]);
 
 export default async function OutstandingFeesPage({
   params,
@@ -29,7 +42,17 @@ export default async function OutstandingFeesPage({
     schoolId: membership.schoolId,
     requestedAcademicYearId: paramsResolved.academicYearId,
   });
-  const initialInstallmentName = paramsResolved.installmentName?.trim().slice(0, 120) ?? "";
+  const initialTermName = (
+    paramsResolved.termName ??
+    paramsResolved.installmentName ??
+    ""
+  )
+    .trim()
+    .slice(0, 120);
+  const requestedStatus = (paramsResolved.status ?? "ALL").toUpperCase() as OutstandingStatusFilter;
+  const initialStatus: OutstandingStatusFilter = VALID_STATUS.has(requestedStatus)
+    ? requestedStatus
+    : "ALL";
   const canManageFees = hasModuleAccess(membership, "FEES", "MANAGE");
   const allowPartialTermPayments = membership.school.allowPartialTermPayments;
 
@@ -46,8 +69,8 @@ export default async function OutstandingFeesPage({
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {canManageFees
-                ? "Review pending installments, collect payments, and follow up on dues."
-                : "Review pending installments for your assigned classes and sections."}
+                ? "Track pending student terms, collect full or partial term payments, and follow up on overdue balances."
+                : "Review pending student terms for your assigned classes and sections."}
             </p>
           </div>
         </div>
@@ -56,7 +79,8 @@ export default async function OutstandingFeesPage({
       <OutstandingFeesContainer
         schoolSlug={schoolSlug}
         initialAcademicYearId={initialAcademicYearId}
-        initialInstallmentName={initialInstallmentName}
+        initialInstallmentName={initialTermName}
+        initialStatus={initialStatus}
         canSendReminders={canManageFees}
         canCollect={canManageFees}
         allowPartialTermPayments={allowPartialTermPayments}

@@ -1507,10 +1507,17 @@
     margin: 7mm 7mm 11mm;
   }
 
+  @page fee-receipt {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
   html,
   body {
     width: 100% !important;
     min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -1535,9 +1542,39 @@
   .id-card-print *,
   .student-overall-report-print,
   .student-overall-report-print *,
+  .fee-receipt-print,
+  .fee-receipt-print *,
   .parent-query-qr-print,
   .parent-query-qr-print * {
     visibility: visible !important;
+  }
+
+  body:has(> .student-overall-report-print) > :not(.student-overall-report-print) {
+    display: none !important;
+  }
+
+  body:has(> .fee-receipt-print) > :not(.fee-receipt-print) {
+    display: none !important;
+  }
+
+  .fee-receipt-print {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0b1220 !important;
+    page: fee-receipt;
+    overflow: visible !important;
+  }
+
+  .fee-receipt-print section,
+  .fee-receipt-print table,
+  .fee-receipt-print tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .yearly-performance-print tr {
@@ -1545,26 +1582,29 @@
   }
 
   .student-overall-report-print {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
+    display: block !important;
+    position: static !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
     page: student-report;
-    color: #172033 !important;
+    color: #0b1220 !important;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+    overflow: visible !important;
   }
 
   .student-overall-report-print .student-report-cover {
     position: relative;
     min-height: 184mm;
     overflow: hidden;
-    border: 1px solid #dbe3f0;
+    border: 1px solid #c9d3e2;
     border-radius: 5mm;
-    background: linear-gradient(145deg, #ffffff 0%, #f8faff 62%, #eef2ff 100%) !important;
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafe 62%, #edf2ff 100%) !important;
     padding: 9mm;
+    break-after: page;
+    page-break-after: always;
   }
 
   .student-overall-report-print .student-report-cover::after {
@@ -1572,7 +1612,7 @@
     position: absolute;
     right: -4mm;
     bottom: 20mm;
-    color: rgba(79, 70, 229, 0.035) !important;
+    color: rgba(35, 69, 200, 0.04) !important;
     font-size: 29mm;
     font-weight: 900;
     letter-spacing: -2mm;
@@ -1583,7 +1623,7 @@
     position: absolute;
     inset: 0 0 auto;
     height: 2.2mm;
-    background: linear-gradient(90deg, #4f46e5, #7c3aed, #db2777) !important;
+    background: linear-gradient(90deg, #0b1220, #1e3bb5, #2345c8, #0f766e) !important;
   }
 
   .student-overall-report-print .student-report-cover-header {
@@ -1591,10 +1631,10 @@
     z-index: 1;
     overflow: hidden;
     border-radius: 4mm;
-    background: linear-gradient(120deg, #172033 0%, #312e81 62%, #4f46e5 100%) !important;
+    background: linear-gradient(120deg, #0b1220 0%, #172b7a 62%, #2345c8 100%) !important;
     padding: 8mm;
     color: #ffffff !important;
-    box-shadow: 0 5mm 12mm -8mm rgba(49, 46, 129, 0.75);
+    box-shadow: 0 5mm 12mm -8mm rgba(23, 43, 122, 0.65);
   }
 
   .student-overall-report-print .student-report-brand-row {
@@ -1723,16 +1763,22 @@
     break-inside: auto !important;
     page-break-before: always;
     page-break-inside: auto !important;
-    overflow: hidden;
-    border: 1px solid #dbe3f0 !important;
-    border-radius: 4mm !important;
+    overflow: visible;
+    border: 1px solid #c9d3e2 !important;
+    border-radius: 3mm !important;
     background: #ffffff !important;
+  }
+
+  .student-overall-report-print .student-report-section:first-child {
+    break-before: auto;
+    page-break-before: auto;
   }
 
   .student-overall-report-print .student-report-section-heading {
     border-bottom: 0 !important;
-    background: linear-gradient(110deg, #172033 0%, #312e81 100%) !important;
-    padding: 5mm 6mm !important;
+    border-radius: 3mm 3mm 0 0;
+    background: linear-gradient(110deg, #0b1220 0%, #1e3bb5 100%) !important;
+    padding: 4.5mm 5.5mm !important;
     color: #ffffff !important;
   }
 
@@ -1742,11 +1788,12 @@
   }
 
   .student-overall-report-print .student-report-section-kicker {
-    color: #a5b4fc !important;
+    color: #bfdbfe !important;
   }
 
   .student-overall-report-print table {
     width: 100% !important;
+    table-layout: fixed;
   }
 
   .student-overall-report-print thead {
@@ -1754,25 +1801,27 @@
   }
 
   .student-overall-report-print .student-report-table-head {
-    background: #eef2ff !important;
-    color: #312e81 !important;
+    background: #dce6ff !important;
+    color: #172b7a !important;
   }
 
   .student-overall-report-print .student-report-table-head th {
-    border-color: #c7d2fe !important;
-    color: #312e81 !important;
+    border-color: #c9d3e2 !important;
+    color: #172b7a !important;
     font-weight: 800 !important;
     text-transform: uppercase;
-    letter-spacing: 0.08mm;
+    letter-spacing: 0.06mm;
+    overflow-wrap: anywhere;
   }
 
   .student-overall-report-print tbody tr:nth-child(even) {
-    background: #f8faff !important;
+    background: #f8fafe !important;
   }
 
   .student-overall-report-print td {
     border-color: #e2e8f0 !important;
-    color: #334155 !important;
+    color: #1e293b !important;
+    overflow-wrap: anywhere;
   }
 
   .student-overall-report-print tr {
@@ -1783,15 +1832,16 @@
   .student-overall-report-print .student-report-footer {
     position: fixed;
     right: 0;
-    bottom: -7mm;
+    bottom: 0;
     left: 0;
     display: flex;
     justify-content: space-between;
-    border-top: 1px solid #dbe3f0;
+    border-top: 1px solid #c9d3e2;
     padding-top: 1.5mm;
-    color: #64748b !important;
+    color: #475569 !important;
     font-size: 2.2mm;
     font-weight: 600;
+    background: #ffffff !important;
   }
 
   .parent-query-qr-print {

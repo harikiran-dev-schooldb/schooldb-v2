@@ -17,6 +17,14 @@ export async function GET(req: Request) {
         "academicYearId"
       ) ?? "";
 
+    const syllabusId =
+      searchParams.get("syllabusId") ??
+      undefined;
+
+    const branchId =
+      searchParams.get("branchId") ??
+      undefined;
+
     const classId =
       searchParams.get("classId") ??
       undefined;
@@ -68,6 +76,8 @@ export async function GET(req: Request) {
         toDate,
         threshold,
         summaryOnly,
+        syllabusId,
+        branchId,
       );
 
     return ApiResponse.success(result);

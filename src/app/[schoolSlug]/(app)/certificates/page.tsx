@@ -23,6 +23,8 @@ type Props = {
     q?: string;
     status?: string;
     type?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     page?: string;
@@ -46,6 +48,8 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
   const type = ["BONAFIDE", "STUDY", "TRANSFER"].includes(filters.type || "")
     ? (filters.type as "BONAFIDE" | "STUDY" | "TRANSFER")
     : undefined;
+  const syllabusId = filters.syllabusId || "";
+  const branchId = filters.branchId || "";
   const classId = filters.classId || "";
   const sectionId = filters.sectionId || "";
   const requestedPage = Math.max(1, Number.parseInt(filters.page || "1", 10) || 1);
@@ -58,6 +62,8 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
       q,
       status,
       type,
+      syllabusId,
+      branchId,
       classId,
       sectionId,
       requestedPage,
@@ -69,6 +75,8 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
     if (q) query.set("q", q);
     if (status) query.set("status", status);
     if (type) query.set("type", type);
+    if (syllabusId) query.set("syllabusId", syllabusId);
+    if (branchId) query.set("branchId", branchId);
     if (classId) query.set("classId", classId);
     if (sectionId) query.set("sectionId", sectionId);
     if (nextPage > 1) query.set("page", String(nextPage));
@@ -111,6 +119,8 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
           initialQuery={q}
           initialType={type || ""}
           initialStatus={status || ""}
+          initialSyllabusId={syllabusId}
+          initialBranchId={branchId}
           initialClassId={classId}
           initialSectionId={sectionId}
         />

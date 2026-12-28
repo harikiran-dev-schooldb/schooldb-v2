@@ -22,6 +22,11 @@ type FeePlan = {
     class?: {
       id: string;
       name: string;
+      branchId?: string;
+      branch?: {
+        id: string;
+        syllabusId: string;
+      } | null;
     };
   }[];
 
@@ -48,6 +53,10 @@ export function useFeePlanTable() {
   const [years,setYears]=useState<AcademicYearOption[]>([]);
   const currentYear=years.find(year=>year.active)?.id??"";
   const academicYearId=selectedYear??currentYear;
+
+  const [syllabusId, setSyllabusId] = useState("");
+
+  const [branchId, setBranchId] = useState("");
 
   const [classId, setClassId] = useState("");
 
@@ -132,6 +141,18 @@ export function useFeePlanTable() {
       const matchesAcademicYear =
         !academicYearId || plan.academicYear?.id === academicYearId;
 
+      const matchesSyllabus =
+        !syllabusId ||
+        plan.appliesToAllClasses ||
+        plan.classes?.some((item) => item.class?.branch?.syllabusId === syllabusId);
+
+      const matchesBranch =
+        !branchId ||
+        plan.appliesToAllClasses ||
+        plan.classes?.some(
+          (item) => (item.class?.branch?.id ?? item.class?.branchId) === branchId,
+        );
+
       const matchesClass =
         !classId ||
         plan.appliesToAllClasses ||
@@ -146,15 +167,19 @@ export function useFeePlanTable() {
       return (
         matchesSearch &&
         matchesAcademicYear &&
+        matchesSyllabus &&
+        matchesBranch &&
         matchesClass &&
         matchesFrequency &&
         matchesStatus
       );
     });
-  }, [academicYearId, classId, feePlans, frequency, search, status]);
+  }, [academicYearId, branchId, classId, feePlans, frequency, search, status, syllabusId]);
 
   const clearFilters = () => {
     setAcademicYearId(null);
+    setSyllabusId("");
+    setBranchId("");
     setClassId("");
     setFrequency("");
     setStatus("");
@@ -168,6 +193,17 @@ export function useFeePlanTable() {
     academicYearId,
     setAcademicYearId,
     academicYearOptions,
+    syllabusId,
+    setSyllabusId: (value: string) => {
+      setSyllabusId(value);
+      setBranchId("");
+      setClassId("");
+    },
+    branchId,
+    setBranchId: (value: string) => {
+      setBranchId(value);
+      setClassId("");
+    },
     classId,
     setClassId,
     classOptions,
@@ -176,7 +212,9 @@ export function useFeePlanTable() {
     status,
     setStatus,
     clearFilters,
-    hasActiveFilters: Boolean(academicYearId || classId || frequency || status),
+    hasActiveFilters: Boolean(
+      academicYearId || syllabusId || branchId || classId || frequency || status,
+    ),
     reload: fetchFeePlans,
   };
 }

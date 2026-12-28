@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   Award,
   CalendarCheck,
@@ -13,6 +14,21 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+
+const emptySubscribe = () => () => {};
+function useIsClient() {
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
+
+function formatInr(value: ReportValue) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "₹0";
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  }).format(num);
+}
 
 type ReportValue = string | number | boolean | null;
 type ReportSection = {
@@ -140,7 +156,12 @@ function PremiumExportPanel({
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <Button asChild size="sm" className="h-8 rounded-lg px-3 text-xs">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="h-11 rounded-lg border-emerald-600/25 bg-emerald-50/70 px-3.5 text-xs font-semibold text-emerald-800 hover:border-emerald-600/40 hover:bg-emerald-100/70 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:h-8 sm:px-3"
+        >
           <a href={`/api/v1/students/${studentId}/comprehensive-report?format=xlsx`}>
             <FileSpreadsheet className="size-3.5" />
             Excel
@@ -150,7 +171,7 @@ function PremiumExportPanel({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 rounded-lg px-3 text-xs"
+          className="h-11 rounded-lg px-3.5 text-xs font-semibold sm:h-8 sm:px-3"
           disabled={!pdfReady}
           title={status ?? "Save complete student report as PDF"}
           onClick={() => window.print()}
@@ -218,6 +239,7 @@ export function StudentOverallReport({ studentId, compact = false }: { studentId
     };
   }, [studentId]);
 
+  const isClient = useIsClient();
   const summary = useMemo(() => {
     const overview = report?.sections.find(
       (section) => section.key === "overview",
@@ -226,9 +248,9 @@ export function StudentOverallReport({ studentId, compact = false }: { studentId
       enrollment: displayValue(metric(overview, "Current enrollment")),
       attendance: displayValue(metric(overview, "Attendance")),
       attendanceRecords: displayValue(metric(overview, "Attendance records")),
-      payable: displayValue(metric(overview, "Fees payable")),
-      paid: displayValue(metric(overview, "Fees paid")),
-      outstanding: displayValue(metric(overview, "Fees outstanding")),
+      payable: formatInr(metric(overview, "Fees payable")),
+      paid: formatInr(metric(overview, "Fees paid")),
+      outstanding: formatInr(metric(overview, "Fees outstanding")),
       performance: displayValue(metric(overview, "Academic performance")),
     };
   }, [report]);
@@ -236,10 +258,8 @@ export function StudentOverallReport({ studentId, compact = false }: { studentId
   if (loading) return <PremiumExportPanel studentId={studentId} pdfReady={false} compact={compact} status="Preparing the PDF report…" />;
   if (error || !report) return <PremiumExportPanel studentId={studentId} pdfReady={false} compact={compact} status={error || "PDF report is unavailable."} />;
 
-  return (
-    <>
-      <PremiumExportPanel studentId={studentId} pdfReady compact={compact} />
-      <section className="student-overall-report-print hidden space-y-5 print:block print:space-y-4">
+  const printPortal = (
+    <section className="student-overall-report-print theme-force-light hidden space-y-5 print:block print:space-y-4">
       <div className="student-report-cover">
         <div className="student-report-cover-accent" />
         <header className="student-report-cover-header">
@@ -255,37 +275,37 @@ export function StudentOverallReport({ studentId, compact = false }: { studentId
           </div>
         </header>
 
-      <div className="student-report-metrics grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4">
-        <MetricCard
-          icon={GraduationCap}
-          label="Enrollment"
-          value={summary.enrollment}
-          detail="Current class, section and academic year"
-          tone="bg-indigo-50 text-indigo-600"
-        />
-        <MetricCard
-          icon={CalendarCheck}
-          label="Attendance"
-          value={summary.attendance}
-          detail={`${summary.attendanceRecords} attendance records`}
-          tone="bg-emerald-50 text-emerald-600"
-        />
-        <MetricCard
-          icon={CreditCard}
-          label="Fee outstanding"
-          value={`₹${summary.outstanding}`}
-          detail={`₹${summary.paid} paid of ₹${summary.payable}`}
-          tone="bg-amber-50 text-amber-700"
-        />
-        <MetricCard
-          icon={Award}
-          label="Performance"
-          value={summary.performance}
-          detail="Across all recorded examination marks"
-          tone="bg-violet-50 text-violet-600"
-        />
-      </div>
-      <div className="student-report-cover-note"><span>Complete profile</span><span>9 structured sections</span><span>Securely generated by SchoolDB</span></div>
+        <div className="student-report-metrics grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4">
+          <MetricCard
+            icon={GraduationCap}
+            label="Enrollment"
+            value={summary.enrollment}
+            detail="Current class, section and academic year"
+            tone="bg-blue-50 text-blue-700"
+          />
+          <MetricCard
+            icon={CalendarCheck}
+            label="Attendance"
+            value={summary.attendance}
+            detail={`${summary.attendanceRecords} attendance records`}
+            tone="bg-emerald-50 text-emerald-700"
+          />
+          <MetricCard
+            icon={CreditCard}
+            label="Fee outstanding"
+            value={summary.outstanding}
+            detail={`${summary.paid} paid of ${summary.payable}`}
+            tone="bg-amber-50 text-amber-700"
+          />
+          <MetricCard
+            icon={Award}
+            label="Performance"
+            value={summary.performance}
+            detail="Across all recorded examination marks"
+            tone="bg-indigo-50 text-indigo-700"
+          />
+        </div>
+        <div className="student-report-cover-note"><span>Complete profile</span><span>{report.sections.length} structured sections</span><span>Securely generated by SchoolDB</span></div>
       </div>
 
       <div className="space-y-5 print:space-y-4">
@@ -294,7 +314,13 @@ export function StudentOverallReport({ studentId, compact = false }: { studentId
         ))}
       </div>
       <footer className="student-report-footer"><span>{report.schoolName}</span><span>{report.studentName} · {report.admissionNo}</span><span>Generated by SchoolDB</span></footer>
-      </section>
+    </section>
+  );
+
+  return (
+    <>
+      <PremiumExportPanel studentId={studentId} pdfReady compact={compact} />
+      {isClient ? createPortal(printPortal, document.body) : null}
     </>
   );
 }

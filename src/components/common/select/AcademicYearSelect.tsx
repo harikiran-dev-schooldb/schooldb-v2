@@ -16,6 +16,7 @@ type Props = {
   onChange: (value: string) => void;
   disabled?: boolean;
   autoSelectActive?: boolean;
+  triggerClassName?: string;
 };
 
 export function AcademicYearSelect({
@@ -23,6 +24,7 @@ export function AcademicYearSelect({
   onChange,
   disabled,
   autoSelectActive = true,
+  triggerClassName,
 }: Props) {
   useEffect(() => {
     if (!autoSelectActive || value) return;
@@ -66,6 +68,7 @@ export function AcademicYearSelect({
       disabled={disabled}
       placeholder="Academic Year"
       ariaLabel="Academic year"
+      triggerClassName={triggerClassName}
     />
   );
 }

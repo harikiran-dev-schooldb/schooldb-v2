@@ -29,6 +29,8 @@ export function useStudentEnrollmentTable() {
   const [pageSize] = useState(25);
 
   const [search, setSearch] = useState("");
+  const [syllabusId, setSyllabusId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
 
@@ -46,6 +48,21 @@ export function useStudentEnrollmentTable() {
   const reload = useCallback(() => {
     setReloadVersion((v) => v + 1);
   }, []);
+
+  const handleSyllabusChange = (value: string) => {
+    setSyllabusId(value);
+    setBranchId("");
+    setClassId("");
+    setSectionId("");
+    setPage(1);
+  };
+
+  const handleBranchChange = (value: string) => {
+    setBranchId(value);
+    setClassId("");
+    setSectionId("");
+    setPage(1);
+  };
 
   const handleClassChange = (value: string) => {
     setClassId(value);
@@ -70,6 +87,8 @@ export function useStudentEnrollmentTable() {
           pageSize: String(pageSize),
           search: debouncedSearch,
         });
+        if (syllabusId) params.set("syllabusId", syllabusId);
+        if (branchId) params.set("branchId", branchId);
         if (classId) params.set("classId", classId);
         if (sectionId) params.set("sectionId", sectionId);
 
@@ -98,7 +117,7 @@ export function useStudentEnrollmentTable() {
     return () => {
       active = false;
     };
-  }, [page, pageSize, debouncedSearch, classId, sectionId, reloadVersion]);
+  }, [page, pageSize, debouncedSearch, syllabusId, branchId, classId, sectionId, reloadVersion]);
 
   useEffect(() => {
     return subscribeTableRefresh("enrollments", reload);
@@ -117,6 +136,10 @@ export function useStudentEnrollmentTable() {
     search,
     setSearch,
 
+    syllabusId,
+    setSyllabusId: handleSyllabusChange,
+    branchId,
+    setBranchId: handleBranchChange,
     classId,
     setClassId: handleClassChange,
     sectionId,

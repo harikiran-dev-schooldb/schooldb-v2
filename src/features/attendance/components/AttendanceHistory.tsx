@@ -59,6 +59,8 @@ export function AttendanceHistory({ schoolSlug }: Props) {
 
   const { data, loading } = useAttendanceHistory({
     academicYearId,
+    syllabusId,
+    branchId,
     classId,
     sectionId,
     date,

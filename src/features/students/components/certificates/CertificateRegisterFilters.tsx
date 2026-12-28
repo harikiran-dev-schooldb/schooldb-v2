@@ -21,6 +21,8 @@ type Props = {
   initialQuery: string;
   initialType: string;
   initialStatus: string;
+  initialSyllabusId?: string;
+  initialBranchId?: string;
   initialClassId: string;
   initialSectionId: string;
 };
@@ -29,6 +31,8 @@ export function CertificateRegisterFilters({
   initialQuery,
   initialType,
   initialStatus,
+  initialSyllabusId = "",
+  initialBranchId = "",
   initialClassId,
   initialSectionId,
 }: Props) {
@@ -37,8 +41,8 @@ export function CertificateRegisterFilters({
   const [query, setQuery] = useState(initialQuery);
   const [type, setType] = useState(initialType);
   const [status, setStatus] = useState(initialStatus);
-  const [syllabusId, setSyllabusId] = useState("");
-  const [branchId, setBranchId] = useState("");
+  const [syllabusId, setSyllabusId] = useState(initialSyllabusId);
+  const [branchId, setBranchId] = useState(initialBranchId);
   const [classId, setClassId] = useState(initialClassId);
   const [sectionId, setSectionId] = useState(initialSectionId);
 
@@ -48,6 +52,8 @@ export function CertificateRegisterFilters({
     if (query.trim()) params.set("q", query.trim());
     if (type) params.set("type", type);
     if (status) params.set("status", status);
+    if (syllabusId) params.set("syllabusId", syllabusId);
+    if (branchId) params.set("branchId", branchId);
     if (classId) params.set("classId", classId);
     if (sectionId) params.set("sectionId", sectionId);
     router.push(params.size ? `${pathname}?${params.toString()}` : pathname);

@@ -408,8 +408,9 @@ export async function getStudentComprehensiveReport(
         "Record Type",
         "Academic Year",
         "Plan / Receipt",
+        "Term",
         "Category / Mode",
-        "Item",
+        "Details",
         "Due / Payment Date",
         "Payable",
         "Paid",
@@ -421,11 +422,12 @@ export async function getStudentComprehensiveReport(
         ...studentFees.flatMap((fee) =>
           fee.items.flatMap((item) =>
             item.installments.map((installment) => ({
-              "Record Type": "Installment",
+              "Record Type": "Fee Term",
               "Academic Year": fee.studentEnrollment.academicYear.name,
               "Plan / Receipt": fee.feePlan.name,
+              Term: installment.name,
               "Category / Mode": item.feeCategory.name,
-              Item: `${item.feePlanItem.frequency} - ${installment.name}`,
+              Details: item.feePlanItem.frequency,
               "Due / Payment Date": date(installment.dueDate),
               Payable: Number(installment.payableAmount),
               Paid: Number(installment.paidAmount),
@@ -443,8 +445,9 @@ export async function getStudentComprehensiveReport(
           "Record Type": "Payment",
           "Academic Year": payment.studentEnrollment.academicYear.name,
           "Plan / Receipt": payment.receiptNo,
+          Term: null,
           "Category / Mode": payment.paymentMode,
-          Item: payment.remarks || "Fee payment",
+          Details: payment.remarks || "Fee payment",
           "Due / Payment Date": date(payment.paymentDate),
           Payable: null,
           Paid: Number(payment.amount),
@@ -466,27 +469,36 @@ export async function getStudentComprehensiveReport(
         "Marks Obtained",
         "Maximum Marks",
         "Pass Marks",
+        "Percentage",
         "Grade",
         "Status",
         "Remarks",
       ],
-      rows: marks.map((mark) => ({
-        "Academic Year": mark.studentEnrollment.academicYear.name,
-        Exam: mark.examSchedule.exam.name,
-        "Exam Status": mark.examSchedule.exam.status,
-        "Exam Date": date(mark.examSchedule.examDate),
-        Subject: mark.examSchedule.subject.name,
-        "Marks Obtained":
-          mark.marksObtained === null ? null : Number(mark.marksObtained),
-        "Maximum Marks": Number(mark.examSchedule.maxMarks),
-        "Pass Marks":
-          mark.examSchedule.passMarks === null
-            ? null
-            : Number(mark.examSchedule.passMarks),
-        Grade: mark.grade,
-        Status: mark.status,
-        Remarks: mark.remarks,
-      })),
+      rows: marks.map((mark) => {
+        const obtained =
+          mark.marksObtained === null ? null : Number(mark.marksObtained);
+        const maxMarks = Number(mark.examSchedule.maxMarks);
+        return {
+          "Academic Year": mark.studentEnrollment.academicYear.name,
+          Exam: mark.examSchedule.exam.name,
+          "Exam Status": mark.examSchedule.exam.status,
+          "Exam Date": date(mark.examSchedule.examDate),
+          Subject: mark.examSchedule.subject.name,
+          "Marks Obtained": obtained,
+          "Maximum Marks": maxMarks,
+          "Pass Marks":
+            mark.examSchedule.passMarks === null
+              ? null
+              : Number(mark.examSchedule.passMarks),
+          Percentage:
+            obtained !== null && maxMarks > 0
+              ? `${(Math.round((obtained / maxMarks) * 1000) / 10).toFixed(1)}%`
+              : null,
+          Grade: mark.grade,
+          Status: mark.status,
+          Remarks: mark.remarks,
+        };
+      }),
     },
     {
       key: "documents",

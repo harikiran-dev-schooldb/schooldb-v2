@@ -16,6 +16,8 @@ const MAX_RECOVERY_FAMILIES = 100;
 
 const filtersSchema = z.object({
   search: z.string().trim().max(120).optional(),
+  syllabusId: z.string().trim().max(100).optional(),
+  branchId: z.string().trim().max(100).optional(),
   classId: z.string().trim().max(100).optional(),
   sectionId: z.string().trim().max(100).optional(),
   academicYearId: z.string().trim().max(100).optional(),
@@ -74,6 +76,16 @@ export async function loadOverdueWhatsAppRecoveryAction(
               ? { feePlan: { academicYearId: f.academicYearId } }
               : {}),
             studentEnrollment: {
+              ...(f.branchId || f.syllabusId
+                ? {
+                    class: {
+                      ...(f.branchId ? { branchId: f.branchId } : {}),
+                      ...(f.syllabusId
+                        ? { branch: { syllabusId: f.syllabusId } }
+                        : {}),
+                    },
+                  }
+                : {}),
               ...(f.classId ? { classId: f.classId } : {}),
               ...(f.sectionId ? { sectionId: f.sectionId } : {}),
               student: {

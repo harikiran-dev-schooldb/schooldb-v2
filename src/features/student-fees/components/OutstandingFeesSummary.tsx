@@ -1,132 +1,156 @@
 "use client";
 
 import {
+  AlertTriangle,
   CircleDollarSign,
   CreditCard,
-  ReceiptText,
+  Users,
   WalletCards,
 } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import type { OutstandingTermSummary } from "@/features/student-fees/types/outstanding-fees";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  summary: {
-    installmentCount: number;
-    totalPayable: number;
-    totalConcession: number;
-    totalPaid: number;
-    outstanding: number;
-  };
+  summary: OutstandingTermSummary;
 };
 
 function money(value: number) {
-  return `₹${value.toLocaleString("en-IN", {
-    maximumFractionDigits: 0,
-  })}`;
+  return `₹${Math.round(value).toLocaleString("en-IN")}`;
 }
 
-const metrics = [
-  {
-    key: "installments",
-    label: "Installments",
-    icon: ReceiptText,
-    getValue: (summary: Props["summary"]) =>
-      summary.installmentCount.toLocaleString("en-IN"),
-    description: "Total fee installments",
-    iconClass: "bg-violet-500/10 text-violet-600",
-    accentClass: "bg-violet-500",
-  },
-  {
-    key: "payable",
-    label: "Total Payable",
-    icon: WalletCards,
-    getValue: (summary: Props["summary"]) => money(summary.totalPayable),
-    description: "Total amount assigned",
-    iconClass: "bg-blue-500/10 text-blue-600",
-    accentClass: "bg-blue-500",
-  },
-  {
-    key: "paid",
-    label: "Paid",
-    icon: CreditCard,
-    getValue: (summary: Props["summary"]) => money(summary.totalPaid),
-    description: "Amount collected",
-    iconClass: "bg-emerald-500/10 text-emerald-600",
-    accentClass: "bg-emerald-500",
-  },
-  {
-    key: "outstanding",
-    label: "Outstanding",
-    icon: CircleDollarSign,
-    getValue: (summary: Props["summary"]) => money(summary.outstanding),
-    description: "Amount remaining",
-    iconClass: "bg-amber-500/10 text-amber-600",
-    accentClass: "bg-amber-500",
-  },
-] as const;
-
 export function OutstandingFeesSummary({ summary }: Props) {
+  const collectionPct =
+    summary.totalPayable > 0
+      ? Math.round((summary.totalPaid / summary.totalPayable) * 100)
+      : 0;
+
+  const metrics = [
+    {
+      key: "students",
+      label: "Students Due",
+      icon: Users,
+      value: summary.studentCount.toLocaleString("en-IN"),
+      description: `${summary.termCount.toLocaleString("en-IN")} pending term${summary.termCount === 1 ? "" : "s"}`,
+      badge:
+        summary.overdueTermCount > 0
+          ? `${summary.overdueTermCount.toLocaleString("en-IN")} overdue`
+          : null,
+      badgeClass:
+        "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300",
+      iconClass:
+        "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+      ringClass: "ring-indigo-500/12 dark:ring-indigo-400/15",
+      valueClass: "text-foreground",
+    },
+    {
+      key: "payable",
+      label: "Total Payable",
+      icon: WalletCards,
+      value: money(summary.totalPayable),
+      description: "Assigned across pending terms",
+      badge: null,
+      badgeClass: "",
+      iconClass:
+        "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary",
+      ringClass: "ring-primary/12 dark:ring-primary/20",
+      valueClass: "text-foreground",
+    },
+    {
+      key: "paid",
+      label: "Collected",
+      icon: CreditCard,
+      value: money(summary.totalPaid),
+      description: "Paid on pending terms",
+      badge: summary.totalPayable > 0 ? `${collectionPct}%` : null,
+      badgeClass:
+        "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+      iconClass:
+        "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+      ringClass: "ring-emerald-500/15 dark:ring-emerald-400/20",
+      valueClass: "text-emerald-700 dark:text-emerald-400",
+    },
+    {
+      key: "outstanding",
+      label: "Outstanding",
+      icon: summary.overdueAmount > 0 ? AlertTriangle : CircleDollarSign,
+      value: money(summary.outstanding),
+      description:
+        summary.overdueAmount > 0
+          ? `${money(summary.overdueAmount)} overdue · ${summary.overdueStudentCount.toLocaleString("en-IN")} students`
+          : "No overdue balances",
+      badge: null,
+      badgeClass: "",
+      iconClass:
+        summary.overdueAmount > 0
+          ? "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300"
+          : "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+      ringClass:
+        summary.overdueAmount > 0
+          ? "ring-amber-500/20 dark:ring-amber-400/20"
+          : "ring-emerald-500/15 dark:ring-emerald-400/20",
+      valueClass:
+        summary.overdueAmount > 0
+          ? "text-amber-700 dark:text-amber-400"
+          : "text-emerald-700 dark:text-emerald-400",
+    },
+  ] as const;
+
   return (
-    <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {metrics.map((metric) => {
         const Icon = metric.icon;
 
         return (
-          <Card
+          <div
             key={metric.key}
             className={cn(
-              "group relative overflow-hidden rounded-2xl",
-              "border-border/60 bg-card",
-              "shadow-[0_8px_30px_rgba(15,23,42,0.045)]",
-              "transition-all duration-200",
-              "hover:-translate-y-0.5",
-              "hover:shadow-[0_16px_40px_rgba(15,23,42,0.08)]",
+              "flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card px-3.5 py-2.5 shadow-xs ring-1 transition-colors hover:border-primary/25 sm:px-4 sm:py-3",
+              metric.ringClass,
             )}
           >
-            {/* Accent line */}
             <div
               className={cn(
-                "absolute inset-x-0 top-0 h-0.5 opacity-70",
-                metric.accentClass,
+                "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                metric.iconClass,
               )}
-            />
+            >
+              <Icon className="size-4" strokeWidth={2} />
+            </div>
 
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-4">
-                {/* Icon */}
-                <div
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center",
-                    "rounded-xl",
-                    "transition-transform duration-200",
-                    "group-hover:scale-105",
-                    metric.iconClass,
-                  )}
-                >
-                  <Icon className="size-4.5" strokeWidth={2} />
-                </div>
-
-                {/* Label */}
-                <p className="pt-1 text-right text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                   {metric.label}
                 </p>
+                {metric.badge ? (
+                  <span
+                    className={cn(
+                      "hidden shrink-0 rounded-full border px-1.5 py-0.5 text-[9.5px] font-bold leading-none tabular-nums sm:inline-flex",
+                      metric.badgeClass,
+                    )}
+                  >
+                    {metric.badge}
+                  </span>
+                ) : null}
               </div>
 
-              {/* Value */}
-              <div className="mt-5">
-                <p className="truncate text-2xl font-bold tracking-tight text-foreground">
-                  {metric.getValue(summary)}
-                </p>
+              <p
+                className={cn(
+                  "mt-0.5 truncate text-lg leading-tight font-bold tracking-tight tabular-nums sm:text-xl",
+                  metric.valueClass,
+                )}
+              >
+                {metric.value}
+              </p>
 
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {metric.description}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+              <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                {metric.description}
+              </p>
+            </div>
+          </div>
         );
       })}
-    </div>
+    </section>
   );
 }

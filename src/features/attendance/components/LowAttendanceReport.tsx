@@ -103,13 +103,15 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
       academicYearId,
       threshold: String(parsedThreshold),
     });
+    if (syllabusId) params.set("syllabusId", syllabusId);
+    if (branchId) params.set("branchId", branchId);
     if (classId) params.set("classId", classId);
     if (sectionId) params.set("sectionId", sectionId);
     if (fromDate) params.set("fromDate", fromDate);
     if (toDate) params.set("toDate", toDate);
 
     return { url: `/api/v1/attendance/reports/low?${params}`, attempt };
-  }, [academicYearId, classId, sectionId, fromDate, toDate, threshold, attempt]);
+  }, [academicYearId, syllabusId, branchId, classId, sectionId, fromDate, toDate, threshold, attempt]);
 
   useEffect(() => {
     if (!request) return;

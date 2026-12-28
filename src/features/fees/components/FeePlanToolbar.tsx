@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Filter, X } from "lucide-react";
 
 import { CrudToolbar } from "@/components/common/crud";
@@ -27,6 +26,10 @@ type Props = {
   academicYearId: string;
   onAcademicYearChange: (value: string) => void;
   academicYearOptions: Option[];
+  syllabusId: string;
+  onSyllabusChange: (value: string) => void;
+  branchId: string;
+  onBranchChange: (value: string) => void;
   classId: string;
   onClassChange: (value: string) => void;
   classOptions: Option[];
@@ -57,6 +60,10 @@ export function FeePlanToolbar({
   academicYearId,
   onAcademicYearChange,
   academicYearOptions,
+  syllabusId,
+  onSyllabusChange,
+  branchId,
+  onBranchChange,
   classId,
   onClassChange,
   frequency,
@@ -66,8 +73,6 @@ export function FeePlanToolbar({
   onClearFilters,
   hasActiveFilters,
 }: Props) {
-  const [syllabusId, setSyllabusId] = useState("");
-  const [branchId, setBranchId] = useState("");
   const triggerClassName =
     "h-10 w-full min-w-36 rounded-xl border-border/70 bg-card sm:w-40";
 
@@ -102,11 +107,7 @@ export function FeePlanToolbar({
       <SyllabusSelect
         value={syllabusId}
         allowAll
-        onChange={(value) => {
-          setSyllabusId(value);
-          setBranchId("");
-          onClassChange("");
-        }}
+        onChange={onSyllabusChange}
         triggerClassName={triggerClassName}
       />
 
@@ -114,10 +115,7 @@ export function FeePlanToolbar({
         syllabusId={syllabusId}
         value={branchId}
         allowAll
-        onChange={(value) => {
-          setBranchId(value);
-          onClassChange("");
-        }}
+        onChange={onBranchChange}
         triggerClassName={triggerClassName}
       />
 
@@ -162,17 +160,13 @@ export function FeePlanToolbar({
         </SelectContent>
       </Select>
 
-      {(hasActiveFilters || syllabusId || branchId) && (
+      {hasActiveFilters && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
           className="h-10 w-full rounded-xl px-3 sm:w-auto"
-          onClick={() => {
-            setSyllabusId("");
-            setBranchId("");
-            onClearFilters();
-          }}
+          onClick={onClearFilters}
         >
           <X className="size-4" />
           Clear

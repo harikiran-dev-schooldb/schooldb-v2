@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowRight,
   Banknote,
   CreditCard,
   ExternalLink,
   Landmark,
   ReceiptIndianRupee,
   Smartphone,
-  UserRound,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -59,26 +59,27 @@ function getPaymentModeIcon(mode: string) {
   }
 }
 
+function getInitials(name: string | null | undefined) {
+  if (!name?.trim()) return "S";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
 function getPaymentModeClass(mode: string) {
   switch (mode) {
     case "CASH":
-      return "border-primary/20 bg-primary/10 text-primary";
-
+      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300";
     case "UPI":
-      return "border-primary/20 bg-primary/10 text-primary";
-
+      return "border-primary/25 bg-primary/10 text-primary";
     case "CARD":
-      return "border-border bg-muted text-muted-foreground";
-
+      return "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300";
     case "BANK_TRANSFER":
-      return "border-orange-500/20 bg-orange-500/10 text-orange-600";
-
+      return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300";
     case "CHEQUE":
-      return "border-orange-500/20 bg-orange-500/10 text-orange-600";
-
+      return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";
     case "ONLINE":
-      return "border-primary/20 bg-primary/10 text-primary";
-
+      return "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300";
     default:
       return "border-border bg-muted text-muted-foreground";
   }
@@ -108,23 +109,31 @@ export function RecentPaymentsTable({ payments }: Props) {
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between border-b bg-muted/20 px-5 py-5 sm:px-6">
+    <Card className="premium-card overflow-hidden rounded-2xl bg-card">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-card px-5 py-3.5 sm:px-6">
         <div>
-          <CardTitle className="text-base font-semibold">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+            Receipts
+          </p>
+          <CardTitle className="mt-0.5 text-base font-bold tracking-tight">
             Recent Payments
           </CardTitle>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Latest fee collections recorded in the system.
-          </p>
         </div>
 
-        {payments.length > 0 && (
-          <Badge variant="secondary" className="shrink-0 rounded-lg px-3 py-1">
-            {payments.length} recent
-          </Badge>
-        )}
+        <div className="flex items-center gap-2.5">
+          {payments.length > 0 && (
+            <Badge variant="secondary" className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] tabular-nums">
+              {payments.length} recent
+            </Badge>
+          )}
+          <Link
+            href={`/${schoolSlug}/fees/payments`}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/[0.08]"
+          >
+            All payments
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </CardHeader>
 
       <CardContent className="p-0">
@@ -202,31 +211,25 @@ export function RecentPaymentsTable({ payments }: Props) {
                         key={payment.id}
                         className="border-b transition-colors last:border-b-0 hover:bg-muted/20"
                       >
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-2">
-                            <div className="flex size-8 items-center justify-center rounded-lg bg-muted">
-                              <ReceiptIndianRupee className="size-4 text-muted-foreground" />
-                            </div>
-
-                            <span className="font-semibold">
-                              {payment.receiptNo}
-                            </span>
-                          </div>
+                        <td className="px-5 py-3.5">
+                          <span className="font-mono text-xs font-semibold text-foreground">
+                            {payment.receiptNo}
+                          </span>
                         </td>
 
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                              <UserRound className="size-4 text-primary" />
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-bold text-primary">
+                              {getInitials(student.fullName)}
                             </div>
 
                             <div className="min-w-0">
-                              <p className="truncate font-medium">
+                              <p className="truncate font-semibold text-foreground">
                                 {student.fullName || "—"}
                               </p>
 
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                Adm. No: {student.admissionNo}
+                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                {student.admissionNo}
                               </p>
                             </div>
                           </div>
@@ -259,8 +262,8 @@ export function RecentPaymentsTable({ payments }: Props) {
                           </Badge>
                         </td>
 
-                        <td className="px-5 py-4 text-right">
-                          <span className="text-base font-bold text-primary">
+                        <td className="px-5 py-3.5 text-right">
+                          <span className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                             {money(payment.amount)}
                           </span>
                         </td>
@@ -300,8 +303,8 @@ export function RecentPaymentsTable({ payments }: Props) {
                   <div key={payment.id} className="space-y-4 p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                          <UserRound className="size-5 text-primary" />
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-bold text-primary">
+                          {getInitials(student.fullName)}
                         </div>
 
                         <div className="min-w-0">
@@ -309,8 +312,8 @@ export function RecentPaymentsTable({ payments }: Props) {
                             {student.fullName || "—"}
                           </p>
 
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Adm. No: {student.admissionNo}
+                          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                            {student.admissionNo}
                           </p>
                         </div>
                       </div>

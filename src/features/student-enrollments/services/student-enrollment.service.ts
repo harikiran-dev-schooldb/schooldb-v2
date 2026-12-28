@@ -779,6 +779,12 @@ export const studentEnrollmentService = {
       academicYearId: currentAcademicYear.id,
       student: { status: "ACTIVE" },
 
+      ...((query.syllabusId || query.branchId) && {
+        class: {
+          ...(query.branchId ? { branchId: query.branchId } : {}),
+          ...(query.syllabusId ? { branch: { syllabusId: query.syllabusId } } : {}),
+        },
+      }),
       ...(query.classId && { classId: query.classId }),
       ...(query.sectionId && { sectionId: query.sectionId }),
 

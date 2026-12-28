@@ -56,6 +56,8 @@ type ResponseData = {
 export function useAttendanceHistory(
   filters: {
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     date?: string;
@@ -84,6 +86,14 @@ export function useAttendanceHistory(
             "academicYearId",
             filters.academicYearId
           );
+        }
+
+        if (filters.syllabusId) {
+          params.set("syllabusId", filters.syllabusId);
+        }
+
+        if (filters.branchId) {
+          params.set("branchId", filters.branchId);
         }
 
         if (filters.classId) {
@@ -134,6 +144,8 @@ export function useAttendanceHistory(
     },
     [
       filters.academicYearId,
+      filters.syllabusId,
+      filters.branchId,
       filters.classId,
       filters.sectionId,
       filters.date,

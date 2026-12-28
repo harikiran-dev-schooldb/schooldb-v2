@@ -48,6 +48,8 @@ type Props = OptionSource & {
 
   emptyMessage?: string;
 
+  triggerClassName?: string;
+
   onChange: (value: string) => void;
 };
 
@@ -67,6 +69,7 @@ function RemoteComboboxContent({
   ariaInvalid,
   searchPlaceholder = "Search...",
   emptyMessage = "No records found.",
+  triggerClassName,
   onChange,
 }: Props) {
   const field = useFieldAccessibility();
@@ -120,7 +123,7 @@ function RemoteComboboxContent({
           aria-controls={open && !failed ? listboxId : undefined}
           aria-haspopup="listbox"
           disabled={disabled}
-          className={cn(selectTriggerClasses, "cursor-pointer text-left")}
+          className={cn(selectTriggerClasses, "cursor-pointer text-left", triggerClassName)}
         >
           <span className={cn("truncate", !selected && "text-muted-foreground/70")}>
             {selected?.label ?? placeholder}
@@ -137,7 +140,7 @@ function RemoteComboboxContent({
 
       <PopoverContent
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl p-1"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[220px] max-w-[calc(100vw-2rem)] rounded-xl p-1"
       >
         {failed ? (
           <div role="alert" className="p-3 text-sm text-muted-foreground">Could not load options. <button type="button" className="ml-1 min-h-11 font-semibold text-primary underline underline-offset-2" onClick={() => setAttempt(value => value + 1)}>Retry</button></div>
@@ -159,7 +162,7 @@ function RemoteComboboxContent({
                       key={option.id}
                       value={option.id}
                       keywords={[option.label]}
-                      className="min-h-11 sm:min-h-9"
+                      className="min-h-11 gap-2 px-2.5 sm:min-h-9 [&>svg:last-child]:hidden"
                       onSelect={() => {
                         onChange(option.id);
 
@@ -168,12 +171,12 @@ function RemoteComboboxContent({
                     >
                       <Check
                         className={cn(
-                          "mr-2 h-4 w-4 shrink-0",
+                          "size-4 shrink-0 text-primary",
                           value === option.id ? "opacity-100" : "opacity-0",
                         )}
                       />
 
-                      <span className="min-w-0 break-words">{option.label}</span>
+                      <span className="min-w-0 flex-1 break-words">{option.label}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>

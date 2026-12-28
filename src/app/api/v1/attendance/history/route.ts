@@ -41,6 +41,14 @@ export async function GET(req: Request) {
       searchParams.get("academicYearId"),
     );
 
+    const syllabusId =
+      searchParams.get("syllabusId") ??
+      undefined;
+
+    const branchId =
+      searchParams.get("branchId") ??
+      undefined;
+
     const classId =
       searchParams.get("classId") ??
       undefined;
@@ -74,6 +82,8 @@ export async function GET(req: Request) {
           page,
           pageSize,
           academicYearId,
+          syllabusId,
+          branchId,
           classId,
           sectionId,
           date,

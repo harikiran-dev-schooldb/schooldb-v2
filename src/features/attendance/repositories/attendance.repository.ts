@@ -385,6 +385,8 @@ listSessions(
     skip?: number;
     take?: number;
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     date?: Date;
@@ -399,6 +401,13 @@ listSessions(
 
       ...(options?.academicYearId && {
         academicYearId: options.academicYearId,
+      }),
+
+      ...((options?.syllabusId || options?.branchId) && {
+        class: {
+          ...(options.branchId ? { branchId: options.branchId } : {}),
+          ...(options.syllabusId ? { branch: { syllabusId: options.syllabusId } } : {}),
+        },
       }),
 
       ...(options?.classId && {
@@ -451,6 +460,8 @@ countSessions(
   schoolId: string,
   options?: {
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     date?: Date;
@@ -465,6 +476,13 @@ countSessions(
 
       ...(options?.academicYearId && {
         academicYearId: options.academicYearId,
+      }),
+
+      ...((options?.syllabusId || options?.branchId) && {
+        class: {
+          ...(options.branchId ? { branchId: options.branchId } : {}),
+          ...(options.syllabusId ? { branch: { syllabusId: options.syllabusId } } : {}),
+        },
       }),
 
       ...(options?.classId && {
@@ -673,7 +691,19 @@ async lowAttendanceSummary(
   fromDate?: Date,
   toDate?: Date,
   lateCountsAsPresent = true,
+  syllabusId?: string,
+  branchId?: string,
 ) {
+  const branchJoin =
+    syllabusId || branchId
+      ? Prisma.sql`JOIN "Class" cl ON cl."id" = e."classId" JOIN "AcademicBranch" ab ON ab."id" = cl."branchId"`
+      : Prisma.empty;
+  const syllabusFilter = syllabusId
+    ? Prisma.sql`AND ab."syllabusId" = ${syllabusId}`
+    : Prisma.empty;
+  const branchFilter = branchId
+    ? Prisma.sql`AND cl."branchId" = ${branchId}`
+    : Prisma.empty;
   const classFilter = classId
     ? Prisma.sql`AND e."classId" = ${classId}`
     : Prisma.empty;
@@ -714,9 +744,12 @@ async lowAttendanceSummary(
     WITH active_students AS (
       SELECT e."studentId"
       FROM "StudentEnrollment" e
+      ${branchJoin}
       WHERE e."schoolId" = ${schoolId}
         AND e."academicYearId" = ${academicYearId}
         AND e."active" = true
+        ${syllabusFilter}
+        ${branchFilter}
         ${classFilter}
         ${sectionFilter}
     ),
@@ -772,6 +805,8 @@ lowAttendanceReport(
   academicYearId: string,
   classId?: string,
   sectionId?: string,
+  syllabusId?: string,
+  branchId?: string,
 ) {
   return prisma.studentEnrollment.findMany({
     where: {
@@ -779,6 +814,13 @@ lowAttendanceReport(
       academicYearId,
       active: true,
       student: { status: "ACTIVE" },
+
+      ...((syllabusId || branchId) && {
+        class: {
+          ...(branchId ? { branchId } : {}),
+          ...(syllabusId ? { branch: { syllabusId } } : {}),
+        },
+      }),
 
       ...(classId && {
         classId,

@@ -113,12 +113,12 @@ export function ManualFeeReminderButton({ schoolSlug, filters }: Props) {
                 <div className="space-y-3 text-sm">
                   <p>
                     The current class, section and student filters will be
-                    applied. Only overdue installments are included.
+                    applied. Only overdue fee terms are included.
                   </p>
                   {preview && (
                     <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-background/80 p-3 text-foreground">
                       <span>{preview.recipientCount} app recipients</span>
-                      <span>{preview.installmentCount} overdue installments</span>
+                      <span>{preview.installmentCount} overdue fee items</span>
                       <span>{currency.format(preview.outstandingAmount)} outstanding</span>
                       <span>{preview.recentlyRemindedCount} recently skipped</span>
                     </div>

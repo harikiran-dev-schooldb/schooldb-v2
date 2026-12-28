@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { DataGridSearch } from "@/components/datagrid/DataGridSearch";
 import { ClassSelect, SectionSelect } from "@/components/common/select";
 import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
@@ -10,6 +9,10 @@ import { ClearFiltersButton } from "@/components/common/crud";
 type Props = {
   search: string;
   onSearch: (value: string) => void;
+  syllabusId: string;
+  onSyllabusChange: (value: string) => void;
+  branchId: string;
+  onBranchChange: (value: string) => void;
   classId: string;
   onClassChange: (value: string) => void;
   sectionId: string;
@@ -19,14 +22,15 @@ type Props = {
 export function StudentEnrollmentToolbar({
   search,
   onSearch,
+  syllabusId,
+  onSyllabusChange,
+  branchId,
+  onBranchChange,
   classId,
   onClassChange,
   sectionId,
   onSectionChange,
 }: Props) {
-  const [syllabusId, setSyllabusId] = useState("");
-  const [branchId, setBranchId] = useState("");
-
   return (
     <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
       <DataGridSearch
@@ -39,23 +43,14 @@ export function StudentEnrollmentToolbar({
         <SyllabusSelect
           value={syllabusId}
           allowAll
-          onChange={(value) => {
-            setSyllabusId(value);
-            setBranchId("");
-            onClassChange("");
-            onSectionChange("");
-          }}
+          onChange={onSyllabusChange}
           triggerClassName="h-10 w-full rounded-xl bg-card sm:w-36"
         />
         <AcademicBranchSelect
           syllabusId={syllabusId}
           value={branchId}
           allowAll
-          onChange={(value) => {
-            setBranchId(value);
-            onClassChange("");
-            onSectionChange("");
-          }}
+          onChange={onBranchChange}
           triggerClassName="h-10 w-full rounded-xl bg-card sm:w-40"
         />
         <ClassSelect
@@ -77,11 +72,8 @@ export function StudentEnrollmentToolbar({
         {search || syllabusId || branchId || classId || sectionId ? (
           <ClearFiltersButton
             onClick={() => {
-              setSyllabusId("");
-              setBranchId("");
               onSearch("");
-              onClassChange("");
-              onSectionChange("");
+              onSyllabusChange("");
             }}
           />
         ) : null}

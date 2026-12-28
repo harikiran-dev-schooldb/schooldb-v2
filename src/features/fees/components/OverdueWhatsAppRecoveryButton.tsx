@@ -236,7 +236,7 @@ export function OverdueWhatsAppRecoveryButton({
                         )}
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {item.installmentCount} overdue installment
+                        {item.installmentCount} overdue fee item
                         {item.installmentCount === 1 ? "" : "s"} · oldest due{" "}
                         {item.oldestDueDate} ({item.daysOverdue}d overdue)
                         {item.phone ? ` · ${item.phone}` : " · No phone on file"}
