@@ -29,7 +29,7 @@ import { AdmissionReviewActions } from "@/features/admissions/AdmissionReviewAct
 import { AdmissionDetails, AdmissionSelect } from "@/features/admissions/AdmissionWorkspaceUI";
 import { StageEditor, ContactTaskForm } from "@/features/admissions/AdmissionIntakeControls";
 import { requireRole } from "@/lib/auth";
-import { formatSchoolDateTime } from "@/lib/date-time";
+import { formatSchoolDateMedium, formatSchoolDateTime, formatSchoolDateTimeMedium } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { admissionReviewWhere } from "./review-queue";
@@ -216,22 +216,22 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
       {reviewMode && <div className="flex flex-wrap gap-2" aria-label="Review queues">
         {[["","All review cases"],["entrance-today","Entrance today"],["interview-today","Interviews today"],["documents","Documents pending"],["stalled","Stalled"],["approved","Approved, not enrolled"],["waitlisted","Waitlist"]].map(([value,title])=><Button key={value} asChild size="sm" variant={(attention??"")===value?"default":"outline"}><Link href={registerHref+"?"+new URLSearchParams({year:yearId,...(!reviewRoute?{review:"1"}:{}),...(value?{attention:value}:{}),...(query.classId?{classId:query.classId}:{})}).toString()}>{title}</Link></Button>)}
       </div>}
-      <form action={registerHref} className="premium-card grid gap-3 rounded-2xl p-4 md:grid-cols-2 xl:grid-cols-[minmax(160px,1fr)_repeat(3,minmax(130px,180px))_auto]">
+      <form action={registerHref} className="premium-card flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-card p-3 shadow-xs">
         {!reviewRoute && reviewMode && <input type="hidden" name="review" value="1"/>}
         {attention && <input type="hidden" name="attention" value={attention}/>}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             name="search"
             defaultValue={query.search}
             placeholder="Search name, number or mobile"
-            className="h-11 rounded-xl pl-9"
+            className="h-9 rounded-xl bg-card pl-8 text-xs"
           />
         </div>
-        <AdmissionSelect key={yearId||"no-year"} name="year" label="Academic year" defaultValue={yearId} options={years}/>
-        <AdmissionSelect key={query.status||"all-statuses"} name="status" label="Status" defaultValue={query.status||""} options={[{id:"",name:"All statuses"},...statuses.map(item=>({id:item,name:label(item)}))]}/>
-        <AdmissionSelect key={query.classId||"all-classes"} name="classId" label="Class" defaultValue={query.classId||""} options={[{id:"",name:"All classes"},...classes]}/>
-        <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 rounded-xl">Apply filters</Button><Button asChild variant="outline" className="h-11"><Link href={resetHref}>Reset</Link></Button></div>
+        <AdmissionSelect key={yearId||"no-year"} name="year" label="Academic year" defaultValue={yearId} options={years} className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto"/>
+        <AdmissionSelect key={query.status||"all-statuses"} name="status" label="Status" defaultValue={query.status||""} options={[{id:"",name:"All statuses"},...statuses.map(item=>({id:item,name:label(item)}))]} className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto"/>
+        <AdmissionSelect key={query.classId||"all-classes"} name="classId" label="Class" defaultValue={query.classId||""} options={[{id:"",name:"All classes"},...classes]} className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto"/>
+        <div className="flex shrink-0 gap-2"><Button type="submit" size="sm" className="h-9 rounded-xl px-4 text-xs font-semibold">Apply</Button><Button asChild variant="outline" size="sm" className="h-9 rounded-xl bg-card px-3 text-xs"><Link href={resetHref}>Reset</Link></Button></div>
       </form>
       {reviewMode && attention==="waitlisted" && <AdmissionMeritPanel schoolId={actor.schoolId} schoolSlug={schoolSlug} yearId={yearId} classId={classes.find(c=>c.id===query.classId)?.id} />}
       <section className="space-y-4">
@@ -247,15 +247,15 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
         {applications.map((item) => (
           <article
             key={item.id}
-            className="premium-card overflow-hidden rounded-3xl"
+            className="premium-card overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
           >
-            <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-start">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-black text-primary">
+            <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-start">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary ring-1 ring-primary/15">
                 {item.studentName.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-black">{item.studentName}</h2>
+                  <h2 className="text-base font-extrabold tracking-tight text-foreground">{item.studentName}</h2>
                   {item.ageUndertaking&&<Badge variant="warning" className="dark:text-foreground">Age undertaking</Badge>}
                   <Badge variant={badgeVariant(item.status)}>
                     {label(item.status)}
@@ -264,7 +264,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                     asChild
                     variant="outline"
                     size="sm"
-                    className="ml-auto"
+                    className="ml-auto h-8 rounded-lg bg-card text-xs"
                   >
                     <Link
                       href={`/${schoolSlug}/admissions/${item.id}/print`}
@@ -274,19 +274,19 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                       Print / PDF
                     </Link>
                   </Button>
-                  {(item.status==="APPROVED"||item.status==="CONVERTED")&&<Button asChild variant="outline" size="sm"><Link href={`/${schoolSlug}/admissions/${item.id}/print?offer=1`} target="_blank">Admission letter</Link></Button>}
+                  {(item.status==="APPROVED"||item.status==="CONVERTED")&&<Button asChild variant="outline" size="sm" className="h-8 rounded-lg bg-card text-xs"><Link href={`/${schoolSlug}/admissions/${item.id}/print?offer=1`} target="_blank">Admission letter</Link></Button>}
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {item.applicationNo} · {item.academicYear.name} · Applying for{" "}
                   {item.applyingClass.name}
                   {item.preferredSection
                     ? ` / ${item.preferredSection.name}`
                     : ""}
                 </p>
-                <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-3.5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                   <Info
                     label="Date of birth"
-                    value={item.dob.toLocaleDateString("en-IN")}
+                    value={formatSchoolDateMedium(item.dob)}
                   />
                   <Info
                     label="Parent / guardian"
@@ -308,7 +308,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                   />
                   <Info
                     label="Submitted"
-                    value={formatSchoolDateTime(item.submittedAt)}
+                    value={formatSchoolDateTimeMedium(item.submittedAt)}
                   />
                 </div>
                 {item.address && (
@@ -349,8 +349,17 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
                 )}
               </div>
             </div>
-            <div className="border-t border-border/60 bg-muted/20 p-4 sm:p-5">
-              <div className="mb-3 grid gap-2 text-sm sm:grid-cols-2"><p>Entrance: <strong>{label(item.entranceStage)}</strong>{item.entranceScore!==null&&item.entranceMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.entranceScore}/{item.entranceMaxScore} ({scorePercent(item.entranceScore,item.entranceMaxScore)}%)</span>}</p><p>Interview: <strong>{label(item.interviewStage)}</strong>{item.interviewScore!==null&&item.interviewMaxScore!==null&&<span className="ml-2 text-muted-foreground">· {item.interviewScore}/{item.interviewMaxScore} ({scorePercent(item.interviewScore,item.interviewMaxScore)}%)</span>}</p></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 bg-muted/15 px-4 py-3 sm:px-5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2.5 py-1 text-muted-foreground">
+                  Entrance: <strong className="text-foreground">{label(item.entranceStage)}</strong>
+                  {item.entranceScore!==null&&item.entranceMaxScore!==null&&<span className="tabular-nums">· {item.entranceScore}/{item.entranceMaxScore} ({scorePercent(item.entranceScore,item.entranceMaxScore)}%)</span>}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2.5 py-1 text-muted-foreground">
+                  Interview: <strong className="text-foreground">{label(item.interviewStage)}</strong>
+                  {item.interviewScore!==null&&item.interviewMaxScore!==null&&<span className="tabular-nums">· {item.interviewScore}/{item.interviewMaxScore} ({scorePercent(item.interviewScore,item.interviewMaxScore)}%)</span>}
+                </span>
+              </div>
               <AdmissionDetails title={item.studentName} description={item.applicationNo+" · Review stages and application actions"} label={canManageAdmissions?"Manage application":"View details"}>
               {(()=>{const u=readUndertaking(item.ageUndertaking);return u?<section className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><h3 className="font-bold">Recorded parent undertaking</h3><p>Applied: {u.appliedClassName} · Eligible: {u.eligibleClasses.join(", ")||"No matching rule"}</p><p>Signed by {u.signedBy} on {u.signedDate} · Reference: {u.reference}</p><p>Authorized by {u.approvedByName} · {u.reason}</p><p className="text-xs text-muted-foreground">Age rule snapshot: {u.completedMonths} completed months; allowed {u.minMonths}–{u.maxMonths} months as on {u.cutoff}.</p></section>:null;})()}
               <DocumentVerification key={item.id+":"+item.updatedAt.toISOString()} id={item.id} required={item.documentReviewRequired} documents={item.documents} editable={admin&&["DRAFT","SUBMITTED","UNDER_REVIEW","WAITLISTED"].includes(item.status)}/>

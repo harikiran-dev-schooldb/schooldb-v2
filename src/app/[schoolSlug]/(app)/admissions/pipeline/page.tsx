@@ -11,9 +11,9 @@ import { getAdmissionsPipelineData } from "@/features/admissions/admission.servi
 import { admissionWorkspaceOptions } from "@/features/admissions/workspace.service";
 import { seatSummary } from "@/features/admissions/pipeline-policy";
 import { requireRole } from "@/lib/auth";
-import { formatSchoolDateTime } from "@/lib/date-time";
+import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 import { AdmissionMetric } from "@/features/admissions/AdmissionSurface";
-import { CircleCheckBig, ClockAlert, FileStack, Inbox } from "lucide-react";
+import { ArrowRight, CircleCheckBig, ClockAlert, FileStack, Inbox } from "lucide-react";
 export default async function PipelinePage({
   params,
   searchParams,
@@ -76,7 +76,7 @@ export default async function PipelinePage({
                 label="Academic year"
                 defaultValue={year?.id ?? ""}
                 options={years}
-                className="h-9 w-36"
+                className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto"
               />
               <AdmissionSelect
                 key={classId ?? "all"}
@@ -84,13 +84,13 @@ export default async function PipelinePage({
                 label="Class"
                 defaultValue={classId ?? ""}
                 options={[{ id: "", name: "All classes" }, ...classes]}
-                className="h-9 w-36"
+                className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto"
               />
-              <Button type="submit" size="sm">
+              <Button type="submit" size="sm" className="h-9 rounded-xl px-4 text-xs font-semibold">
                 Apply
               </Button>
             </form>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="h-9 rounded-xl bg-card text-xs">
               <Link href={href("")}>Application register</Link>
             </Button>
           </>
@@ -155,24 +155,27 @@ export default async function PipelinePage({
               </Button>
             }
           >
-            <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline">
-                <Link href={href("/intake", { state: "OPEN" })}>
-                  Open enquiries
-                  {openEnquiries !== null ? " · " + openEnquiries : ""}
-                </Link>
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button asChild size="sm" variant="outline" className="h-8 rounded-xl bg-card text-xs">
+                  <Link href={href("/intake", { state: "OPEN" })}>
+                    Open enquiries
+                    {openEnquiries !== null ? " · " + openEnquiries : ""}
+                  </Link>
+                </Button>
+                {dueTasks.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No overdue follow-ups in this preview.
+                  </p>
+                )}
+              </div>
             </div>
-            {dueTasks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No overdue follow-ups in this preview.
-              </p>
-            ) : (
+            {dueTasks.length > 0 && (
               <div className="divide-y">
                 {dueTasks.map((t) => (
                   <div
                     key={t.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                   >
                     <div>
                       <strong>
@@ -181,10 +184,10 @@ export default async function PipelinePage({
                           "Follow-up"}
                       </strong>
                       <p className="text-xs text-muted-foreground">
-                        {t.assignedName} · {formatSchoolDateTime(t.dueAt)}
+                        {t.assignedName} · {formatSchoolDateTimeMedium(t.dueAt)}
                       </p>
                     </div>
-                    <Button asChild size="sm" variant="outline">
+                    <Button asChild size="sm" variant="outline" className="h-8 rounded-lg bg-card text-xs">
                       <Link
                         href={
                           t.application
@@ -205,66 +208,72 @@ export default async function PipelinePage({
           </AdmissionPanel>
           <section
             aria-label="Application pipeline"
-            className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
           >
             {columns.map((col, index) => (
               <section
                 key={col.status}
-                className="premium-card min-w-0 overflow-hidden rounded-2xl"
+                className="premium-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
               >
-                <header className="flex items-center justify-between gap-2 border-b border-border/60 bg-gradient-to-r from-primary/[0.07] to-transparent p-4">
+                <header className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/15 px-3.5 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-xs font-black text-primary">
+                    <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-[11px] font-black text-primary ring-1 ring-primary/15">
                       {index + 1}
                     </span>
-                    <h2 className="font-bold">{col.label}</h2>
+                    <h2 className="text-sm font-bold text-foreground">{col.label}</h2>
                   </div>
                   {col.count !== null && (
-                    <Badge variant="outline" className="bg-background/70">
+                    <Badge variant={col.count > 0 ? "default" : "secondary"} className="rounded-full text-[10px] tabular-nums">
                       {col.count}
                     </Badge>
                   )}
                 </header>
-                <div className="p-3">
-                  {col.items.length === 0 && (
-                    <div className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-                      No applications
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    {col.items.map((item) => (
-                      <Link
-                        key={item.id}
-                        href={href("", {
-                          status: col.status,
-                          search: item.applicationNo,
-                        })}
-                        className="group block rounded-xl border border-border/60 bg-background/70 p-3 transition motion-safe:hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
-                      >
-                        <p className="break-words text-sm font-semibold group-hover:text-primary">
-                          {item.studentName}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.applicationNo} · {item.applyingClass.name}
-                        </p>
-                        <p className="mt-2 text-xs">
-                          Entrance: {item.entranceStage.replaceAll("_", " ")} ·
-                          Interview: {item.interviewStage.replaceAll("_", " ")}
-                        </p>
-                        {item.contactTasks[0] && (
-                          <p className="mt-1 rounded-lg bg-amber-500/10 p-2 text-xs text-muted-foreground">
-                            Follow-up: {item.contactTasks[0].assignedName} ·{" "}
-                            {formatSchoolDateTime(item.contactTasks[0].dueAt)}
+                <div className="flex flex-1 flex-col justify-between p-3">
+                  <div>
+                    {col.items.length === 0 && (
+                      <div className="rounded-xl border border-dashed border-border/70 bg-muted/10 px-4 py-5 text-center text-xs text-muted-foreground">
+                        No applications
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      {col.items.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={href("", {
+                            status: col.status,
+                            search: item.applicationNo,
+                          })}
+                          className="group block rounded-xl border border-l-2 border-border/80 border-l-primary bg-card p-3 shadow-xs transition hover:border-primary/40 hover:shadow-sm"
+                        >
+                          <p className="break-words text-sm font-bold text-foreground group-hover:text-primary">
+                            {item.studentName}
                           </p>
-                        )}
-                      </Link>
-                    ))}
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {item.applicationNo} · {item.applyingClass.name}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            <span className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              Entrance: {item.entranceStage.replaceAll("_", " ")}
+                            </span>
+                            <span className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              Interview: {item.interviewStage.replaceAll("_", " ")}
+                            </span>
+                          </div>
+                          {item.contactTasks[0] && (
+                            <p className="mt-1.5 rounded-lg bg-amber-500/10 px-2 py-1 text-[11px] text-muted-foreground">
+                              Follow-up: {item.contactTasks[0].assignedName} ·{" "}
+                              {formatSchoolDateTimeMedium(item.contactTasks[0].dueAt)}
+                            </p>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                   <Button
                     asChild
                     variant="ghost"
                     size="sm"
-                    className="mt-2 w-full"
+                    className="mt-2.5 h-8 w-full rounded-lg text-xs font-semibold text-muted-foreground hover:text-primary"
                   >
                     <Link href={href("", { status: col.status })}>
                       View all {col.label.toLowerCase()}
@@ -276,6 +285,40 @@ export default async function PipelinePage({
                 </div>
               </section>
             ))}
+            {columns.length === 7 && (
+              <section className="flex min-w-0 flex-col justify-between rounded-2xl border border-dashed border-primary/25 bg-primary/[0.03] p-4">
+                <div>
+                  <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15">
+                    <CircleCheckBig className="size-4" />
+                  </span>
+                  <h2 className="mt-3 text-sm font-bold text-foreground">Pipeline shortcuts</h2>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Jump directly to seat targets, analytics, or pending enquiries.
+                  </p>
+                </div>
+                <div className="mt-4 flex flex-col gap-1.5">
+                  {admin ? (
+                    <>
+                      <Button asChild size="sm" variant="outline" className="h-8 justify-between rounded-lg bg-card text-xs">
+                        <Link href={href("/planning")}>Seat capacity <ArrowRight className="size-3.5" /></Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline" className="h-8 justify-between rounded-lg bg-card text-xs">
+                        <Link href={href("/analytics")}>Admissions analytics <ArrowRight className="size-3.5" /></Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild size="sm" variant="outline" className="h-8 justify-between rounded-lg bg-card text-xs">
+                        <Link href={href("/intake")}>Enquiries &amp; follow-ups <ArrowRight className="size-3.5" /></Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline" className="h-8 justify-between rounded-lg bg-card text-xs">
+                        <Link href={href("/reviews")}>Entrance &amp; interviews <ArrowRight className="size-3.5" /></Link>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
           </section>
           {admin && (
             <AdmissionPanel

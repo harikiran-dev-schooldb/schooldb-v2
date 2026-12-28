@@ -174,34 +174,36 @@ export default async function GovernancePage({
       {admin && (
         <form
           action={save}
-          className="premium-card mt-6 space-y-5 rounded-3xl border border-border/60 p-5 sm:p-6"
+          className="premium-card space-y-4 rounded-2xl border border-border/80 bg-card p-4 shadow-xs sm:p-5"
         >
-          <div className="flex items-start gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-              <Settings2 className="size-5" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                <Settings2 className="size-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-foreground">School approval policy</h2>
+                <p className="text-xs text-muted-foreground">
+                  Set the checker and response window for admission approvals.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-bold">School approval policy</h2>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Set the checker and response window for admission approvals.
-              </p>
-            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border/70 bg-muted/15 px-3 py-1.5 text-xs font-semibold text-foreground">
+              <Checkbox
+                name="enabled"
+                defaultChecked={policy?.enabled ?? false}
+              />
+              Require independent approval
+            </label>
           </div>
-          <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
-            <Checkbox
-              name="enabled"
-              defaultChecked={policy?.enabled ?? false}
-            />{" "}
-            Require independent approval
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-medium">
-              Checker
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full space-y-1 sm:w-auto sm:min-w-[260px]">
+              <span className="block text-[11px] font-semibold text-muted-foreground">Checker</span>
               <FormSelect
                 name="checkerUserId"
                 ariaLabel="Checker"
                 defaultValue={policy?.checkerUserId ?? ""}
-                triggerClassName="h-10 text-sm sm:h-10"
+                triggerClassName="h-9 w-full bg-card text-xs sm:h-9 sm:w-auto sm:min-w-[260px]"
                 options={[
                   { value: "", label: "Any different school administrator" },
                   ...checkers.map((item) => ({
@@ -213,9 +215,9 @@ export default async function GovernancePage({
                     : []),
                 ]}
               />
-            </label>
-            <label className="space-y-1 text-sm font-medium">
-              Escalate after (hours)
+            </div>
+            <label className="w-full space-y-1 sm:w-36">
+              <span className="block text-[11px] font-semibold text-muted-foreground">Escalate after (hours)</span>
               <Input
                 name="dueHours"
                 type="number"
@@ -223,21 +225,20 @@ export default async function GovernancePage({
                 max={168}
                 required
                 defaultValue={policy?.dueHours ?? 24}
+                className="h-9 rounded-xl bg-card text-xs tabular-nums"
               />
             </label>
+            <Button type="submit" size="sm" className="h-9 rounded-xl px-4 text-xs font-semibold">
+              Save policy
+              <ArrowRight className="size-3.5" />
+            </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            The maker cannot approve their own request. Resolve pending requests
-            before changing policy. Choose a second active account to avoid
-            blocked approvals.
+          <p className="text-[11px] text-muted-foreground">
+            The maker cannot approve their own request. Resolve pending requests before changing policy. Choose a second active account to avoid blocked approvals.
           </p>
-          <Button type="submit">
-            Save policy
-            <ArrowRight className="size-4" />
-          </Button>
         </form>
       )}
-      <section className="premium-card mt-6 rounded-3xl border border-border/60 p-5 sm:p-6">
+      <section className="premium-card rounded-2xl border border-border/80 bg-card p-4 shadow-xs sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -289,7 +290,7 @@ export default async function GovernancePage({
             return (
               <article
                 key={item.id}
-                className="space-y-4 rounded-2xl border border-border/70 bg-background/70 p-4 shadow-sm sm:p-5"
+                className="space-y-3 rounded-xl border border-border/80 bg-card p-4 shadow-xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

@@ -41,22 +41,26 @@ function StatCard({
 }) {
   const iconTone =
     tone === "success"
-      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      ? "bg-emerald-500/12 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400"
       : tone === "warning"
-        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-        : "bg-primary/10 text-primary";
+        ? "bg-amber-500/12 text-amber-600 ring-amber-500/20 dark:text-amber-400"
+        : "bg-primary/10 text-primary ring-primary/15";
   return (
-    <article className="premium-card rounded-2xl p-4 sm:p-5">
-      <div className={`grid size-10 place-items-center rounded-xl ${iconTone}`}>
-        <Icon className="size-5" />
+    <article className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
+      <div className={`grid size-9 shrink-0 place-items-center rounded-xl ring-1 ${iconTone}`}>
+        <Icon className="size-4" />
       </div>
-      <p className="mt-4 text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-3xl font-black tracking-tight tabular-nums">
-        {value}
-      </p>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</p>
+      <div className="min-w-0">
+        <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">
+          {value}
+        </p>
+        <p
+          className="truncate text-[11px] font-medium text-muted-foreground"
+          title={`${label} — ${helper}`}
+        >
+          {label}
+        </p>
+      </div>
     </article>
   );
 }
@@ -108,17 +112,16 @@ export default async function Page({
         title="Admissions Analytics"
         description={`${actor.school.name} · ${year.name} admission funnel, class conversion, and enquiry sources`}
         actions={
-          <form className="flex flex-wrap items-end gap-2">
-            <div className="min-w-44">
-              <AdmissionSelect
-                key={year.id}
-                name="year"
-                label="Academic year"
-                defaultValue={year.id}
-                options={years}
-              />
-            </div>
-            <Button type="submit" size="sm" className="h-10 rounded-xl">
+          <form className="flex flex-wrap items-center gap-2">
+            <AdmissionSelect
+              key={year.id}
+              name="year"
+              label="Academic year"
+              defaultValue={year.id}
+              options={years}
+              className="h-9 w-full rounded-xl bg-card text-xs sm:w-auto sm:min-w-28"
+            />
+            <Button type="submit" size="sm" className="h-9 rounded-xl px-4 text-xs font-semibold">
               Apply
             </Button>
           </form>
@@ -161,7 +164,7 @@ export default async function Page({
           tone={total === 0 ? "primary" : conversion >= 60 ? "success" : "warning"}
         />
       </section>
-      <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+      <div className="grid items-start gap-4 xl:grid-cols-[1.35fr_0.65fr]">
         <AdmissionPanel
           title="Class-wise conversion"
           description="Converted students compared with all applications"
@@ -176,7 +179,7 @@ export default async function Page({
               </p>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-2.5">
               {classes.map((item) => {
                 const rows = applications.filter(
                   (row) => row.applyingClassId === item.id,
@@ -187,21 +190,24 @@ export default async function Page({
                   .reduce((sum, row) => sum + row._count._all, 0);
                 const rate = count ? Math.round((done / count) * 100) : 0;
                 return (
-                  <div key={item.id}>
-                    <div className="mb-2 flex items-end justify-between gap-3">
-                      <div>
-                        <p className="font-semibold">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {done} converted from {count} applications
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border px-3.5 py-2.5 ${count > 0 ? "border-border/80 bg-card" : "border-border/50 bg-muted/15 opacity-80"}`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <p className="text-sm font-bold text-foreground">{item.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {done} of {count} converted
                         </p>
                       </div>
-                      <span className="text-sm font-black tabular-nums">
+                      <span className={`shrink-0 text-xs font-black tabular-nums ${rate > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
                         {rate}%
                       </span>
                     </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-primary transition-[width]"
+                        className="h-full rounded-full bg-gradient-to-r from-[#2E54E4] to-emerald-500 transition-[width]"
                         style={{ width: `${rate}%` }}
                       />
                     </div>
@@ -215,7 +221,7 @@ export default async function Page({
           title="Enquiry sources"
           description="Where parent interest begins"
         >
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {sources.length ? (
               sources
                 .sort((a, b) => b._count._all - a._count._all)
@@ -226,27 +232,33 @@ export default async function Page({
                   return (
                     <div
                       key={item.source}
-                      className="rounded-2xl border border-border/60 bg-muted/15 p-3"
+                      className="rounded-xl border border-border/70 bg-muted/15 p-3"
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold">
+                        <span className="text-sm font-semibold text-foreground">
                           {sourceNames[item.source] ??
                             item.source.replaceAll("_", " ")}
                         </span>
-                        <span className="font-black tabular-nums">
+                        <span className="text-sm font-black tabular-nums text-foreground">
                           {item._count._all}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${share}%` }}
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                         {share}% of all enquiries
                       </p>
                     </div>
                   );
                 })
             ) : (
-              <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+              <div className="rounded-xl border border-dashed border-border p-8 text-center">
                 <Sparkles className="mx-auto size-5 text-muted-foreground" />
-                <p className="mt-2 text-sm text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   Source insights appear after enquiries arrive.
                 </p>
               </div>
