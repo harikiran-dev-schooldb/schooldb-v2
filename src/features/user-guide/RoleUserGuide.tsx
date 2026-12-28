@@ -4,8 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  ArrowRight,
   ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   BookOpenCheck,
   Check,
   CheckCircle2,
@@ -14,11 +15,14 @@ import {
   CloudOff,
   ExternalLink,
   KeyRound,
+  LayoutGrid,
   Lightbulb,
+  ListChecks,
   LockKeyhole,
   RotateCcw,
   Search,
   ShieldCheck,
+  X,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -521,7 +525,10 @@ export function RoleUserGuide({
 }) {
   const initialRole = isGuideRole(currentRole) ? currentRole : "STUDENT";
   const [selectedRole, setSelectedRole] = useState<GuideRole>(initialRole);
+  const [activeTab, setActiveTab] = useState<"start" | "links" | "workflows" | "security">("start");
   const [search, setSearch] = useState("");
+  const [selectedLinkGroup, setSelectedLinkGroup] = useState("ALL");
+  const [linkSearch, setLinkSearch] = useState("");
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
   const moduleGuide = useMemo<Guide | null>(() => {
     if (!workspacePages) return null;
@@ -535,18 +542,87 @@ export function RoleUserGuide({
       ...guides[initialRole],
       summary: "A workspace guide tailored to the pages enabled for your school and account.",
       start: ["Confirm the school and role shown in the header.", "Open an enabled module from the sidebar.", "Use the notification inbox to review new updates."],
-      sections: [...groups].map(([title, steps]) => ({title, description: "Available workspace pages", steps})),
+      sections: [...groups].map(([title, steps]) => ({ title, description: "Available workspace pages", steps })),
       checks: ["Review outstanding work in your enabled modules.", "Check notifications and sign out on shared devices."],
     };
   }, [workspacePages, initialRole]);
   const guide = moduleGuide ?? guides[selectedRole];
-  const access = moduleGuide ? ["Sign in using your school account.", "Confirm the active school and your role.", "Use the enabled workspace pages shown below."] : accessSteps[selectedRole];
-  const availableLinks = workspacePages ? workspacePages.map(page => ({label: page.title, description: page.group, href: page.href})) : quickLinks[selectedRole];
+  const access = moduleGuide
+    ? ["Sign in using your school account.", "Confirm the active school and your role.", "Use the enabled workspace pages shown below."]
+    : accessSteps[selectedRole];
+  const availableLinks = useMemo(
+    () =>
+      workspacePages
+        ? workspacePages.map((page) => ({ label: page.title, description: page.group, href: page.href }))
+        : quickLinks[selectedRole],
+    [workspacePages, selectedRole],
+  );
+  const linkGroups = useMemo(() => {
+    if (!moduleGuide) return [];
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const link of availableLinks) {
+      if (!seen.has(link.description)) {
+        seen.add(link.description);
+        list.push(link.description);
+      }
+    }
+    return list;
+  }, [moduleGuide, availableLinks]);
+  const filteredLinks = useMemo(() => {
+    const query = linkSearch.trim().toLowerCase();
+    return availableLinks.filter((item) => {
+      if (moduleGuide && selectedLinkGroup !== "ALL" && item.description !== selectedLinkGroup) return false;
+      if (!query) return true;
+      return item.label.toLowerCase().includes(query) || item.description.toLowerCase().includes(query);
+    });
+  }, [availableLinks, moduleGuide, selectedLinkGroup, linkSearch]);
   const currentLabel = isGuideRole(currentRole) ? guides[currentRole].label : currentRole;
   const isCurrentRoleGuide = selectedRole === currentRole;
   const totalSteps = access.length + guide.start.length + guide.sections.reduce((total, section) => total + section.steps.length, 0);
   const completedCount = Object.values(completedSteps).filter(Boolean).length;
   const progress = totalSteps ? Math.round((completedCount / totalSteps) * 100) : 0;
+  const accessDoneCount = access.filter((_, index) => completedSteps[`access-${index}`]).length;
+  const startDoneCount = guide.start.filter((_, index) => completedSteps[`start-${index}`]).length;
+  const workflowTotalCount = guide.sections.reduce((total, section) => total + section.steps.length, 0);
+  const workflowDoneCount = guide.sections.reduce(
+    (total, section, sectionIndex) =>
+      total + section.steps.filter((_, stepIndex) => completedSteps[`section-${sectionIndex}-${stepIndex}`]).length,
+    0,
+  );
+  const guideTabs: {
+    id: "start" | "links" | "workflows" | "security";
+    label: string;
+    icon: typeof KeyRound;
+    badge?: string;
+    badgeDone?: boolean;
+  }[] = [
+    {
+      id: "start",
+      label: "Getting started",
+      icon: KeyRound,
+      badge: `${accessDoneCount + startDoneCount}/${access.length + guide.start.length}`,
+      badgeDone: accessDoneCount + startDoneCount === access.length + guide.start.length,
+    },
+    {
+      id: "links",
+      label: "Quick actions",
+      icon: LayoutGrid,
+      badge: String(availableLinks.length),
+    },
+    {
+      id: "workflows",
+      label: "Workflows",
+      icon: ListChecks,
+      badge: `${workflowDoneCount}/${workflowTotalCount}`,
+      badgeDone: workflowTotalCount > 0 && workflowDoneCount === workflowTotalCount,
+    },
+    {
+      id: "security",
+      label: "Security & help",
+      icon: ShieldCheck,
+    },
+  ];
   const screenshots = !moduleGuide && (selectedRole === "PARENT" || selectedRole === "STUDENT")
     ? studentSpaceScreenshots
     : [];
@@ -562,6 +638,8 @@ export function RoleUserGuide({
   function chooseRole(role: GuideRole) {
     setSelectedRole(role);
     setSearch("");
+    setSelectedLinkGroup("ALL");
+    setLinkSearch("");
     setCompletedSteps({});
   }
 
@@ -570,318 +648,658 @@ export function RoleUserGuide({
   }
 
   return (
-    <div className="space-y-5 pb-10">
-      <div className="flex items-center justify-between gap-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={backHref}><ArrowLeft className="size-4" /> Back</Link>
-        </Button>
-        <Badge variant="secondary">Signed in as {currentLabel}</Badge>
-      </div>
+    <div className="space-y-4 pb-10 sm:space-y-5">
+      <section className="premium-card overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/15 px-4 py-2.5 sm:px-6">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 h-8 gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground">
+            <Link href={backHref}><ArrowLeft className="size-3.5" /> Back to workspace</Link>
+          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {moduleGuide && (
+              <Badge variant="outline" className="rounded-full bg-card text-[10px] font-semibold">
+                Tailored to enabled modules
+              </Badge>
+            )}
+            <Badge variant="secondary" className="rounded-full text-[11px] font-semibold">
+              Signed in as {currentLabel}
+            </Badge>
+          </div>
+        </div>
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white/95 p-5 text-slate-950 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-50 sm:p-6">
-        <div className="grid gap-5 lg:grid-cols-[1fr_270px] lg:items-center">
+        <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_290px] lg:items-center">
           <div className="max-w-3xl">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400"><BookOpenCheck className="size-3.5" /> SchoolDB guided help center</p>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">{guide.label} user guide</h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">{guide.summary}</p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <Button asChild size="sm" className="rounded-xl">
-                <a href="#first-steps">Start from the beginning <ArrowRight className="size-4" /></a>
+            <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+              <BookOpenCheck className="size-3.5" /> SchoolDB guided help center
+            </p>
+            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
+              {guide.label} user guide
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              {guide.summary}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setActiveTab("start")}
+                className="h-9 rounded-xl px-4 text-xs font-semibold"
+              >
+                Start from the beginning <ArrowRight className="size-3.5" />
               </Button>
-              <Button asChild size="sm" variant="outline" className="rounded-xl">
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-xl bg-card px-4 text-xs font-semibold">
                 <Link href={backHref}>Open my workspace</Link>
               </Button>
             </div>
           </div>
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Guide progress</p>
-                <p className="mt-1 text-2xl font-black tracking-tight text-indigo-600 dark:text-indigo-400">{progress}%</p>
-              </div>
-              <p className="text-xs font-semibold text-slate-500">{completedCount} of {totalSteps} steps</p>
+
+          <div className="rounded-2xl border border-border/80 bg-muted/20 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Guide progress</p>
+              <Badge variant={progress === 100 ? "success" : "secondary"} className="rounded-full text-[10px] tabular-nums">
+                {completedCount} of {totalSteps} steps
+              </Badge>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
-              <div className="h-full rounded-full bg-indigo-600 transition-all duration-300" style={{ width: `${progress}%` }} />
+            <div className="mt-2 flex items-baseline justify-between gap-3">
+              <p className={cn("text-3xl font-black tracking-tight tabular-nums", progress === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-primary")}>
+                {progress}%
+              </p>
+              <button
+                type="button"
+                disabled={completedCount === 0}
+                onClick={() => setCompletedSteps({})}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-muted-foreground transition hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45"
+              >
+                <RotateCcw className="size-3" /> Reset
+              </button>
             </div>
-            <button type="button" onClick={() => setCompletedSteps({})} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-indigo-600">
-              <RotateCcw className="size-3.5" /> Reset progress
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="role-guide-heading">
-        <div className="mb-3 flex items-center gap-2">
-          <CircleHelp className="size-4 text-primary" />
-          <h2 id="role-guide-heading" className="text-sm font-bold">Choose a role guide</h2>
-        </div>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 py-2" role="tablist" aria-label="Role guides">
-          {(moduleGuide ? [initialRole] : guideRoles).map((role) => (
-            <button
-              key={role}
-              type="button"
-              role="tab"
-              aria-selected={selectedRole === role}
-              onClick={() => chooseRole(role)}
-              className={cn(
-                "shrink-0 rounded-2xl border px-4 py-3 text-sm font-semibold transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2",
-                selectedRole === role
-                  ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/15 hover:shadow-xl hover:shadow-primary/20"
-                  : "border-border/70 bg-card hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-md hover:shadow-primary/10",
-              )}
-            >
-              {guides[role].shortLabel}
-              {role === currentRole ? " · You" : ""}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-[30px] border border-sky-200/70 bg-gradient-to-br from-sky-50 via-white to-indigo-50 shadow-sm dark:border-sky-900/50 dark:from-sky-950/20 dark:via-background dark:to-indigo-950/20">
-        <div className="grid lg:grid-cols-[280px_1fr]">
-          <div className="border-b border-sky-200/60 p-6 lg:border-b-0 lg:border-r lg:p-8 dark:border-sky-900/50">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg shadow-sky-600/20"><KeyRound className="size-5" /></span>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-300">Begin here</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight">Account to workspace</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">The complete first-access path for a {guide.label}.</p>
-          </div>
-          <ol className="grid gap-px bg-sky-200/60 sm:grid-cols-2 dark:bg-sky-900/50">
-            {access.map((step, index) => {
-              const id = `access-${index}`;
-              const done = Boolean(completedSteps[id]);
-              return (
-                <li key={step} className="bg-background/90 p-5 sm:p-6">
-                  <button type="button" onClick={() => toggleStep(id)} className="flex w-full gap-4 text-left">
-                    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-black transition", done ? "bg-emerald-600 text-white" : "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300")}>
-                      {done ? <Check className="size-4" /> : index + 1}
-                    </span>
-                    <span>
-                      <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Step {index + 1}</span>
-                      <span className={cn("mt-1 block text-sm leading-6", done && "text-muted-foreground line-through decoration-emerald-500/50")}>{step}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Go directly to the work</p>
-            <h2 className="mt-1 text-2xl font-black tracking-tight">Quick actions</h2>
-          </div>
-          <p className="hidden text-xs text-muted-foreground sm:block">
-            {isCurrentRoleGuide ? "Links open inside the current school" : "Sign in with this role to open its workspace links"}
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {availableLinks.map((item, index) => {
-            const content = (
-              <>
-              <div className="flex items-center justify-between">
-                <span className="flex size-9 items-center justify-center rounded-2xl bg-indigo-500/10 text-sm font-black text-indigo-600">{index + 1}</span>
-                {isCurrentRoleGuide ? <ExternalLink className="size-4 text-muted-foreground transition group-hover:text-indigo-600" /> : <LockKeyhole className="size-4 text-muted-foreground" />}
-              </div>
-              <h3 className="mt-5 font-bold">{item.label}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
-              </>
-            );
-
-            return isCurrentRoleGuide ? (
-              <Link key={item.href} href={`/${schoolSlug}/${item.href}`} className="group rounded-3xl border border-border/60 bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10">
-                {content}
-              </Link>
-            ) : (
-              <div key={item.href} className="rounded-3xl border border-border/60 bg-muted/20 p-5 opacity-80">
-                {content}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <div id="first-steps" className="grid scroll-mt-24 gap-6 xl:grid-cols-[0.78fr_1.22fr]">
-        <div className="space-y-5">
-          <Card className="rounded-[28px] border-amber-200/70 bg-gradient-to-br from-amber-50 to-white shadow-sm dark:border-amber-900/50 dark:from-amber-950/20 dark:to-background">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><Lightbulb className="size-5 text-amber-500" /> First login checklist</CardTitle>
-              <p className="text-sm leading-6 text-muted-foreground">Complete these steps before beginning daily work.</p>
-            </CardHeader>
-            <CardContent>
-              <ol className="space-y-3">
-                {guide.start.map((step, index) => {
-                  const id = `start-${index}`;
-                  const done = Boolean(completedSteps[id]);
-                  return (
-                    <li key={step}>
-                      <button type="button" onClick={() => toggleStep(id)} className={cn("flex w-full gap-3 rounded-2xl border px-4 py-3 text-left text-sm leading-6 transition", done ? "border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100" : "border-border/60 bg-background/80 hover:border-primary/30")}>
-                        <span className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold", done ? "bg-emerald-600 text-white" : "bg-primary/10 text-primary")}>
-                          {done ? <Check className="size-3.5" /> : index + 1}
-                        </span>
-                        <span className={cn(done && "line-through decoration-emerald-500/50")}>{step}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-[28px] border-emerald-200/70 bg-emerald-50/50 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><CheckCircle2 className="size-5 text-emerald-600" /> End-of-day check</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              {guide.checks.map((item) => (
-                <div key={item} className="flex items-center gap-3 rounded-2xl bg-background/80 px-4 py-3 text-sm font-medium">
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600" /> {item}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-5" aria-live="polite">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search the ${guide.shortLabel} guide`} className="h-12 w-full rounded-2xl border border-border/70 bg-card pl-11 pr-4 text-sm shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10" />
-          </div>
-
-          {filteredSections.map((section) => {
-            const sectionIndex = guide.sections.indexOf(section);
-            return (
-              <Card key={section.title} className="overflow-hidden rounded-[28px] border-border/60 shadow-sm">
-                <CardHeader className="border-b border-border/50 bg-muted/20">
-                  <div className="flex items-start gap-4">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-sm font-black text-primary-foreground shadow-lg shadow-primary/15">{sectionIndex + 1}</span>
-                    <div>
-                      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"><Clock3 className="size-3.5" /> Guided workflow</p>
-                      <CardTitle className="mt-1 text-xl">{section.title}</CardTitle>
-                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{section.description}</p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-5 sm:p-6">
-                  <ol className="space-y-3">
-                    {section.steps.map((step, stepIndex) => {
-                      const id = `section-${sectionIndex}-${stepIndex}`;
-                      const done = Boolean(completedSteps[id]);
-                      return (
-                        <li key={step}>
-                          <button type="button" onClick={() => toggleStep(id)} className={cn("group flex w-full gap-3 rounded-2xl border px-4 py-3 text-left text-sm leading-6 transition", done ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/25" : "border-transparent bg-muted/35 hover:border-primary/20 hover:bg-primary/[0.035]")}>
-                            <span className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black", done ? "bg-emerald-600 text-white" : "bg-background text-primary shadow-sm ring-1 ring-border")}>
-                              {done ? <Check className="size-3.5" /> : stepIndex + 1}
-                            </span>
-                            <span className={cn(done && "text-muted-foreground line-through decoration-emerald-500/50")}>{step}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </CardContent>
-              </Card>
-            );
-          })}
-
-          {filteredSections.length === 0 && (
-            <div className="rounded-3xl border border-dashed p-10 text-center">
-              <Search className="mx-auto size-6 text-muted-foreground" />
-              <p className="mt-3 font-bold">No guide steps found</p>
-              <p className="mt-1 text-sm text-muted-foreground">Try another word or clear the search.</p>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2E54E4] to-emerald-500 transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
             </div>
-          )}
-        </div>
-      </div>
-
-      {screenshots.length > 0 && (
-        <section>
-          <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Real product screens</p>
-            <h2 className="mt-1 text-2xl font-black tracking-tight">See the flow before you begin</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">These mobile screenshots show the main Student Space experience used by students and linked parents.</p>
           </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {screenshots.map((screenshot) => (
-              <a key={screenshot.src} href={screenshot.src} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-[30px] border border-border/60 bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10">
-                <div className="relative aspect-[9/14] overflow-hidden bg-slate-100">
-                  <Image src={screenshot.src} alt={screenshot.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover object-top transition duration-500 group-hover:scale-[1.02]" />
-                </div>
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-bold">{screenshot.title}</h3>
-                    <ExternalLink className="size-4 text-muted-foreground" />
-                  </div>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{screenshot.description}</p>
-                </div>
-              </a>
+        </div>
+      </section>
+
+      {!moduleGuide && (
+        <section
+          aria-labelledby="role-guide-heading"
+          className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <CircleHelp className="size-3.5" />
+            </span>
+            <h2 id="role-guide-heading" className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Choose a role guide
+            </h2>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:justify-end" role="tablist" aria-label="Role guides">
+            {guideRoles.map((role) => (
+              <button
+                key={role}
+                type="button"
+                role="tab"
+                aria-selected={selectedRole === role}
+                onClick={() => chooseRole(role)}
+                className={cn(
+                  "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                  selectedRole === role
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-primary/[0.04]",
+                )}
+              >
+                {guides[role].shortLabel}
+                {role === currentRole ? " · You" : ""}
+              </button>
             ))}
           </div>
         </section>
       )}
 
-      <section className="overflow-hidden rounded-3xl border border-primary/20 bg-secondary/30 shadow-sm">
-        <div className="grid gap-0 lg:grid-cols-[280px_1fr]">
-          <div className="border-b border-border p-6 lg:border-b-0 lg:border-r lg:p-8">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-              <ShieldCheck className="size-5" />
-            </span>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-primary">
-              Role-aware security
-            </p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight">
-              Protect data in your role
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Security is shared between SchoolDB, the school and every signed-in user.
-            </p>
-            <Link href="/security" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 hover:text-indigo-800 dark:text-indigo-300">
-              Read the Trust Center <ExternalLink className="size-4" />
-            </Link>
-          </div>
-          <ul className="grid gap-px bg-indigo-200/60 sm:grid-cols-3 dark:bg-indigo-900/50">
-            {securityResponsibilities[selectedRole].map((item, index) => (
-              <li key={item} className="bg-background/95 p-5 sm:p-6">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-indigo-100 text-xs font-black text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                  0{index + 1}
+      <nav
+        aria-label="User guide sections"
+        className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs"
+        role="tablist"
+      >
+        {guideTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={`guide-panel-${tab.id}`}
+              id={`guide-tab-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:text-sm",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span>{tab.label}</span>
+              {tab.badge && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums",
+                    isActive
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : tab.badgeDone
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {tab.badge}
                 </span>
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">{item}</p>
-              </li>
-            ))}
-          </ul>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {activeTab === "start" && (
+        <div
+          id="guide-panel-start"
+          role="tabpanel"
+          aria-labelledby="guide-tab-start"
+          className="space-y-4 sm:space-y-5"
+        >
+          <section className="premium-card overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+            <div className="grid lg:grid-cols-[260px_1fr]">
+              <div className="flex flex-col justify-between gap-4 border-b border-border/70 bg-gradient-to-br from-primary/[0.05] via-card to-card p-5 lg:border-b-0 lg:border-r">
+                <div>
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                    <KeyRound className="size-5" />
+                  </span>
+                  <p className="mt-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Begin here</p>
+                  <h2 className="mt-1 text-lg font-extrabold tracking-tight text-foreground">Account to workspace</h2>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    The complete first-access path for a {guide.label}.
+                  </p>
+                </div>
+                <Badge variant={accessDoneCount === access.length ? "success" : "secondary"} className="w-fit rounded-full text-[10px] tabular-nums">
+                  {accessDoneCount} of {access.length} completed
+                </Badge>
+              </div>
+              <ol
+                className={cn(
+                  "grid gap-3 p-4 sm:p-5",
+                  access.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+                )}
+              >
+                {access.map((step, index) => {
+                  const id = `access-${index}`;
+                  const done = Boolean(completedSteps[id]);
+                  return (
+                    <li key={step} className="flex">
+                      <button
+                        type="button"
+                        onClick={() => toggleStep(id)}
+                        className={cn(
+                          "flex w-full flex-col gap-3 rounded-xl border p-4 text-left transition-all",
+                          done
+                            ? "border-emerald-300/80 bg-emerald-500/[0.06] dark:border-emerald-500/35"
+                            : "border-border/70 bg-muted/15 hover:border-primary/35 hover:bg-card hover:shadow-xs",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={cn(
+                              "flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-black transition",
+                              done
+                                ? "bg-emerald-600 text-white"
+                                : "bg-primary/10 text-primary ring-1 ring-primary/15",
+                            )}
+                          >
+                            {done ? <Check className="size-3.5" /> : index + 1}
+                          </span>
+                          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                            Step {index + 1}
+                          </span>
+                        </div>
+                        <span className={cn("text-sm font-medium leading-relaxed text-foreground", done && "text-muted-foreground line-through decoration-emerald-500/60")}>
+                          {step}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="premium-card overflow-hidden rounded-2xl border-border/80 bg-card shadow-xs">
+              <CardHeader className="border-b border-border/60 pb-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 ring-1 ring-amber-500/20">
+                      <Lightbulb className="size-4" />
+                    </span>
+                    <CardTitle className="text-sm font-bold">First login checklist</CardTitle>
+                  </div>
+                  <Badge variant={startDoneCount === guide.start.length ? "success" : "secondary"} className="rounded-full text-[10px] tabular-nums">
+                    {startDoneCount}/{guide.start.length}
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">Complete these steps before beginning daily work.</p>
+              </CardHeader>
+              <CardContent className="p-4">
+                <ol className="space-y-2">
+                  {guide.start.map((step, index) => {
+                    const id = `start-${index}`;
+                    const done = Boolean(completedSteps[id]);
+                    return (
+                      <li key={step}>
+                        <button
+                          type="button"
+                          onClick={() => toggleStep(id)}
+                          className={cn(
+                            "flex w-full gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs leading-5 transition",
+                            done
+                              ? "border-emerald-300/80 bg-emerald-500/[0.06] text-emerald-950 dark:border-emerald-500/35 dark:text-emerald-100"
+                              : "border-border/70 bg-muted/15 hover:border-primary/35 hover:bg-card",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                              done ? "bg-emerald-600 text-white" : "bg-primary/10 text-primary",
+                            )}
+                          >
+                            {done ? <Check className="size-3" /> : index + 1}
+                          </span>
+                          <span className={cn(done && "line-through decoration-emerald-500/50")}>{step}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </CardContent>
+            </Card>
+
+            <Card className="premium-card overflow-hidden rounded-2xl border-border/80 bg-card shadow-xs">
+              <CardHeader className="border-b border-border/60 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 ring-1 ring-emerald-500/20">
+                    <CheckCircle2 className="size-4" />
+                  </span>
+                  <CardTitle className="text-sm font-bold">End-of-day check</CardTitle>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">Verify these items before signing off for the day.</p>
+              </CardHeader>
+              <CardContent className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-1">
+                {guide.checks.map((item) => (
+                  <div key={item} className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-muted/15 px-3 py-2.5 text-xs font-medium text-foreground">
+                    <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" /> {item}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {screenshots.length > 0 && (
+            <section>
+              <div className="mb-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Real product screens</p>
+                <h2 className="mt-1 text-xl font-extrabold tracking-tight">See the flow before you begin</h2>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">These mobile screenshots show the main Student Space experience used by students and linked parents.</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                {screenshots.map((screenshot) => (
+                  <a
+                    key={screenshot.src}
+                    href={screenshot.src}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
+                  >
+                    <div className="relative aspect-[9/14] overflow-hidden bg-muted/30">
+                      <Image src={screenshot.src} alt={screenshot.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover object-top transition duration-500 group-hover:scale-[1.02]" />
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="text-sm font-bold">{screenshot.title}</h3>
+                        <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-primary" />
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{screenshot.description}</p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
-      </section>
+      )}
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <SupportCard icon={CloudOff} title="Offline work" text="Sync while online first. Saved information and supported pending work remain available on this trusted device. Reconnect and confirm pending requests reach zero." />
-        <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, payment details, student documents, or exported reports. Sign out after using a shared device." />
-        <SupportCard icon={Search} title="Missing a menu?" text="Menus depend on school route access, your role, and individual permissions. Ask the Principal/Admin to review all three." />
-      </section>
+      {activeTab === "links" && (
+        <section
+          id="guide-panel-links"
+          role="tabpanel"
+          aria-labelledby="guide-tab-links"
+          className="premium-card overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                <LayoutGrid className="size-4" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-bold tracking-tight text-foreground">Quick actions</h2>
+                  <Badge variant="secondary" className="rounded-full text-[10px] tabular-nums">
+                    {filteredLinks.length} {filteredLinks.length === 1 ? "link" : "links"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isCurrentRoleGuide
+                    ? "Jump directly to pages enabled inside the current school."
+                    : "Sign in with this role to open its workspace links."}
+                </p>
+              </div>
+            </div>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-indigo-200/70 bg-indigo-50/60 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-indigo-900/50 dark:bg-indigo-950/20">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-indigo-600" />
-          <div>
-            <p className="font-bold">Need more help?</p>
-            <p className="mt-1 text-sm text-muted-foreground">Use Queries for staff support, or contact the school office for account and record corrections.</p>
+            {availableLinks.length > 8 && (
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={linkSearch}
+                  onChange={(event) => setLinkSearch(event.target.value)}
+                  placeholder="Filter quick links…"
+                  className="h-9 w-full rounded-xl border border-border/80 bg-card pl-8 pr-8 text-xs text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                />
+                {linkSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setLinkSearch("")}
+                    aria-label="Clear quick link filter"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {moduleGuide && linkGroups.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 border-b border-border/60 bg-muted/10 px-5 py-3">
+              {["ALL", ...linkGroups].map((group) => (
+                <button
+                  key={group}
+                  type="button"
+                  onClick={() => setSelectedLinkGroup(group)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-[11px] font-semibold transition",
+                    selectedLinkGroup === group
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                  )}
+                >
+                  {group === "ALL" ? `All (${availableLinks.length})` : group}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="p-4 sm:p-5">
+            {filteredLinks.length > 0 ? (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredLinks.map((item) => {
+                  const inner = (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold leading-snug text-foreground group-hover:text-primary">
+                          {item.label}
+                        </p>
+                        <p className={cn("mt-0.5 text-xs text-muted-foreground", moduleGuide ? "truncate" : "line-clamp-2 leading-relaxed")}>
+                          {item.description}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/20 text-muted-foreground transition",
+                          isCurrentRoleGuide && "group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary",
+                        )}
+                      >
+                        {isCurrentRoleGuide ? <ArrowUpRight className="size-3.5" /> : <LockKeyhole className="size-3.5" />}
+                      </span>
+                    </>
+                  );
+
+                  return isCurrentRoleGuide ? (
+                    <Link
+                      key={item.href}
+                      href={`/${schoolSlug}/${item.href}`}
+                      className="group flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-card p-3.5 transition-all hover:border-primary/35 hover:bg-primary/[0.02] hover:shadow-xs"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div
+                      key={item.href}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 p-3.5 opacity-80"
+                    >
+                      {inner}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-border/80 px-6 py-8 text-center">
+                <p className="text-sm font-semibold text-foreground">No matching workspace links</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLinkSearch("");
+                    setSelectedLinkGroup("ALL");
+                  }}
+                  className="mt-2 text-xs font-semibold text-primary hover:underline"
+                >
+                  Reset quick link filter
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {activeTab === "workflows" && (
+        <div
+          id="guide-panel-workflows"
+          role="tabpanel"
+          aria-labelledby="guide-tab-workflows"
+          className="space-y-4"
+          aria-live="polite"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-xs">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={`Search the ${guide.shortLabel} guide steps…`}
+                className="h-10 w-full rounded-xl border border-border/80 bg-card pl-9 pr-9 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear guide search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+            <Badge variant="secondary" className="shrink-0 rounded-full text-[11px] tabular-nums">
+              {filteredSections.length} of {guide.sections.length} sections
+            </Badge>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filteredSections.map((section) => {
+              const sectionIndex = guide.sections.indexOf(section);
+              const sectionDone = section.steps.filter((_, stepIndex) => completedSteps[`section-${sectionIndex}-${stepIndex}`]).length;
+              const sectionComplete = sectionDone === section.steps.length && section.steps.length > 0;
+              return (
+                <Card key={section.title} className="premium-card overflow-hidden rounded-2xl border-border/80 bg-card shadow-xs">
+                  <CardHeader className="border-b border-border/60 bg-muted/10 px-5 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3.5">
+                        <span className={cn(
+                          "flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-black shadow-xs",
+                          sectionComplete ? "bg-emerald-600 text-white" : "bg-primary text-primary-foreground",
+                        )}>
+                          {sectionComplete ? <Check className="size-4" /> : sectionIndex + 1}
+                        </span>
+                        <div>
+                          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                            <Clock3 className="size-3" /> Guided workflow
+                          </p>
+                          <CardTitle className="mt-0.5 text-base font-bold">{section.title}</CardTitle>
+                          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{section.description}</p>
+                        </div>
+                      </div>
+                      <Badge variant={sectionComplete ? "success" : "secondary"} className="shrink-0 rounded-full text-[10px] tabular-nums">
+                        {sectionDone}/{section.steps.length} done
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-4 sm:p-5">
+                    <ol className="space-y-2">
+                      {section.steps.map((step, stepIndex) => {
+                        const id = `section-${sectionIndex}-${stepIndex}`;
+                        const done = Boolean(completedSteps[id]);
+                        return (
+                          <li key={step}>
+                            <button
+                              type="button"
+                              onClick={() => toggleStep(id)}
+                              className={cn(
+                                "group flex w-full gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm leading-6 transition",
+                                done
+                                  ? "border-emerald-300/75 bg-emerald-500/[0.05] dark:border-emerald-500/30"
+                                  : "border-border/60 bg-muted/15 hover:border-primary/30 hover:bg-primary/[0.025]",
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition",
+                                  done
+                                    ? "bg-emerald-600 text-white"
+                                    : "border border-border/80 bg-card text-primary shadow-xs",
+                                )}
+                              >
+                                {done ? <Check className="size-3.5" /> : stepIndex + 1}
+                              </span>
+                              <span className={cn("text-foreground", done && "text-muted-foreground line-through decoration-emerald-500/50")}>
+                                {step}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {filteredSections.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border/80 bg-card p-10 text-center">
+              <Search className="mx-auto size-6 text-muted-foreground" />
+              <p className="mt-3 text-sm font-bold text-foreground">No guide steps found</p>
+              <p className="mt-1 text-xs text-muted-foreground">Try another word or clear the search.</p>
+              <Button variant="outline" size="sm" onClick={() => setSearch("")} className="mt-4 rounded-xl">
+                Clear search
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "security" && (
+        <div
+          id="guide-panel-security"
+          role="tabpanel"
+          aria-labelledby="guide-tab-security"
+          className="space-y-4 sm:space-y-5"
+        >
+          <section className="premium-card overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+            <div className="grid gap-0 lg:grid-cols-[260px_1fr]">
+              <div className="border-b border-border/70 bg-gradient-to-br from-primary/[0.05] via-card to-card p-5 lg:border-b-0 lg:border-r">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+                  <ShieldCheck className="size-5" />
+                </span>
+                <p className="mt-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                  Role-aware security
+                </p>
+                <h2 className="mt-1 text-lg font-extrabold tracking-tight text-foreground">
+                  Protect data in your role
+                </h2>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  Security is shared between SchoolDB, the school and every signed-in user.
+                </p>
+                <Link href="/security" className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+                  Read the Trust Center <ExternalLink className="size-3.5" />
+                </Link>
+              </div>
+              <ul className="grid gap-3 p-4 sm:grid-cols-3 sm:p-5">
+                {securityResponsibilities[selectedRole].map((item, index) => (
+                  <li key={item} className="rounded-xl border border-border/70 bg-muted/15 p-4">
+                    <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-[11px] font-black text-primary ring-1 ring-primary/15">
+                      0{index + 1}
+                    </span>
+                    <p className="mt-3 text-xs leading-5 text-muted-foreground">{item}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section className="grid gap-3.5 md:grid-cols-3">
+            <SupportCard icon={CloudOff} title="Offline work" text="Sync while online first. Saved information and supported pending work remain available on this trusted device. Reconnect and confirm pending requests reach zero." />
+            <SupportCard icon={LockKeyhole} title="Protect school data" text="Never share OTPs, payment details, student documents, or exported reports. Sign out after using a shared device." />
+            <SupportCard icon={Search} title="Missing a menu?" text="Menus depend on school route access, your role, and individual permissions. Ask the Principal/Admin to review all three." />
+          </section>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                <ShieldCheck className="size-4" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-foreground">Need more help?</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Use Queries for staff support, or contact the school office for account and record corrections.</p>
+              </div>
+            </div>
+            <Button asChild variant="outline" size="sm" className="shrink-0 rounded-xl bg-card text-xs font-semibold">
+              <Link href={backHref}><KeyRound className="size-3.5" /> Return to workspace</Link>
+            </Button>
           </div>
         </div>
-        <Button asChild variant="outline"><Link href={backHref}><KeyRound className="size-4" /> Return to workspace</Link></Button>
-      </div>
+      )}
     </div>
   );
 }
 
 function SupportCard({ icon: Icon, title, text }: { icon: typeof CloudOff; title: string; text: string }) {
   return (
-    <Card className="rounded-3xl border-border/60">
-      <CardContent className="p-5">
-        <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
-        <h2 className="mt-4 font-bold">{title}</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
+    <Card className="premium-card rounded-2xl border-border/80 bg-card shadow-xs">
+      <CardContent className="p-4 sm:p-5">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+          <Icon className="size-4" />
+        </span>
+        <h2 className="mt-3 text-sm font-bold text-foreground">{title}</h2>
+        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{text}</p>
       </CardContent>
     </Card>
   );

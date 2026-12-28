@@ -250,7 +250,7 @@ export async function AdmissionsRegister({ params, searchParams, reviewRoute = f
             className="premium-card overflow-hidden rounded-3xl"
           >
             <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-start">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-lg font-black text-indigo-700 dark:text-indigo-300">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-black text-primary">
                 {item.studentName.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
@@ -453,14 +453,16 @@ function Stat({
     violet: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
   };
   return (
-    <div className="premium-card rounded-2xl p-5">
+    <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
       <div
-        className={`flex size-10 items-center justify-center rounded-xl ${styles[tone]}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-current/15 ${styles[tone]}`}
       >
-        <Icon className="size-5" />
+        <Icon className="size-4" />
       </div>
-      <p className="mt-4 text-3xl font-black">{value}</p>
-      <p className="text-sm text-muted-foreground">{title}</p>
+      <div className="min-w-0">
+        <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">{value}</p>
+        <p className="truncate text-[11px] font-medium text-muted-foreground">{title}</p>
+      </div>
     </div>
   );
 }

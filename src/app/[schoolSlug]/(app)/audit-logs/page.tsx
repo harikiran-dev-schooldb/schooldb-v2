@@ -14,9 +14,11 @@ import { auditQuery, AUDIT_ACTOR_ROLES, type AuditFilters } from "@/lib/audit-fi
 import { auditChange } from "@/lib/audit-review";
 import { getAuditLogsPageData } from "@/features/audit-logs/service";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { AUDIT_ACTIONS, AUDIT_MODULES } from "@/lib/audit";
 import { requireRole } from "@/lib/auth";
@@ -91,19 +93,30 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
   });
 
   const preserved = filters;
+  const hasFilters = Boolean(
+    filters.q?.trim() ||
+      filters.actor?.trim() ||
+      filters.actorId ||
+      filters.role ||
+      filters.module ||
+      filters.action ||
+      filters.from ||
+      filters.to ||
+      filters.sensitive === "1",
+  );
 
   return (
     <PageContainer>
-      <div className="schooldb-print-sheet">
+      <div className="schooldb-print-sheet space-y-4 sm:space-y-5">
       <PageHeader
         title="Staff Activity & Audit Centre"
         description="Review staff actions, authenticated sessions and database changes in this school. Times shown in IST."
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat
           icon={ShieldCheck}
-          label="Recorded activities"
+          label={hasFilters ? "Matching activities" : "Recorded activities"}
           value={totalForSchool}
         />
         <Stat icon={Clock3} label="Activities today" value={todayCount} />
@@ -115,107 +128,121 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
         <Stat icon={Activity} label="Activities this month" value={monthCount} />
         <Stat icon={ShieldCheck} label="Sensitive actions today" value={sensitiveCount} />
       </section>
-      {filters.actorId && <div className="mt-4 rounded-xl border bg-card p-4 text-sm">
+      {filters.actorId && <div className="rounded-xl border bg-card p-3.5 text-sm">
         <strong>Selected user timeline</strong> · Latest observed authenticated session: {latestSession ? formatSchoolDateTimeMedium(latestSession.createdAt) : "Not recorded"}
       </div>}
 
-      <form className="mt-6 rounded-2xl border bg-card p-5 shadow-sm print:hidden">
-        <div className="mb-4 flex items-center gap-2">
-          <Filter className="size-4 text-indigo-600" />
-          <h2 className="font-bold">Filter activity</h2>
+      <form className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-xs print:hidden sm:px-4">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Filter className="size-3.5 text-primary" />
+            <h2 className="text-sm font-bold tracking-tight">Filter activity</h2>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground/80">
+            <Checkbox name="sensitive" value="1" defaultChecked={filters.sensitive === "1"} />
+            Sensitive actions only
+          </label>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="grid gap-1.5 text-sm font-medium">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-44">
             Search
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Record or reference"
-                className="pl-9"
+                placeholder="Record or ref…"
+                className="h-10 rounded-xl bg-card pl-8 text-xs sm:h-9"
               />
             </div>
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-36">
             User
             <Input
               name="actor"
               defaultValue={actor}
-              placeholder="Search user name"
+              placeholder="User name…"
+              className="h-10 rounded-xl bg-card text-xs sm:h-9"
             />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
             Staff account
-            <select name="actorId" defaultValue={filters.actorId || ""} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm">
-              <option value="">All recorded users</option>
-              {staff.map(item => <option key={item.userId} value={item.userId}>{[item.user.firstName, item.user.lastName].filter(Boolean).join(" ") || item.designation || "Staff"} · {humanize(item.role)}</option>)}
-              {filters.actorId && !staff.some(item => item.userId === filters.actorId) && <option value={filters.actorId}>Historical account</option>}
-            </select>
+            <FormSelect
+              name="actorId"
+              ariaLabel="Staff account"
+              defaultValue={filters.actorId || ""}
+              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto sm:max-w-[220px]"
+              options={[
+                { value: "", label: "All users" },
+                ...staff.map((item) => ({
+                  value: item.userId,
+                  label: `${[item.user.firstName, item.user.lastName].filter(Boolean).join(" ") || item.designation || "Staff"} · ${humanize(item.role)}`,
+                })),
+                ...(filters.actorId && !staff.some((item) => item.userId === filters.actorId)
+                  ? [{ value: filters.actorId, label: "Historical account" }]
+                  : []),
+              ]}
+            />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Actor role
-            <select name="role" defaultValue={filters.role || ""} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm">
-              <option value="">All roles</option>
-              {AUDIT_ACTOR_ROLES.map(role => <option key={role} value={role}>{humanize(role)}</option>)}
-            </select>
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            Role
+            <FormSelect
+              name="role"
+              ariaLabel="Actor role"
+              defaultValue={filters.role || ""}
+              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              options={[
+                { value: "", label: "All roles" },
+                ...AUDIT_ACTOR_ROLES.map((role) => ({ value: role, label: humanize(role) })),
+              ]}
+            />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
             Module
-            <select
+            <FormSelect
               name="module"
+              ariaLabel="Module"
               defaultValue={moduleFilter || ""}
-              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
-            >
-              <option value="">All modules</option>
-              {AUDIT_MODULES.map((item) => (
-                <option key={item} value={item}>
-                  {humanize(item)}
-                </option>
-              ))}
-            </select>
+              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              options={[
+                { value: "", label: "All modules" },
+                ...AUDIT_MODULES.map((item) => ({ value: item, label: humanize(item) })),
+              ]}
+            />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
             Action
-            <select
+            <FormSelect
               name="action"
+              ariaLabel="Action"
               defaultValue={action || ""}
-              className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
-            >
-              <option value="">All actions</option>
-              {AUDIT_ACTIONS.map((item) => (
-                <option key={item} value={item}>
-                  {humanize(item)}
-                </option>
-              ))}
-            </select>
+              triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+              options={[
+                { value: "", label: "All actions" },
+                ...AUDIT_ACTIONS.map((item) => ({ value: item, label: humanize(item) })),
+              ]}
+            />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            From date
-            <Input name="from" type="date" defaultValue={filters.from} />
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            From
+            <Input name="from" type="date" defaultValue={filters.from} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            To date
-            <Input name="to" type="date" defaultValue={filters.to} />
+          <label className="grid w-full gap-1 text-[11px] font-semibold text-muted-foreground sm:w-auto">
+            To
+            <Input name="to" type="date" defaultValue={filters.to} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs font-normal sm:h-9 sm:w-[152px]" />
           </label>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" name="sensitive" value="1" defaultChecked={filters.sensitive === "1"} className="size-4 accent-primary" />
-            Sensitive actions only
-          </label>
-          <div className="flex items-center gap-2">
-            <Button type="submit">
-              Apply filters
+          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+            <Button type="submit" size="sm" className="h-10 flex-1 rounded-xl px-4 text-xs sm:h-9 sm:flex-none">
+              Apply
             </Button>
-            <Button asChild type="button" variant="outline">
+            <Button asChild type="button" size="sm" variant="outline" className="h-10 flex-1 rounded-xl px-3.5 text-xs sm:h-9 sm:flex-none">
               <Link href={`/${schoolSlug}/audit-logs`}>Clear</Link>
             </Button>
           </div>
         </div>
       </form>
 
-      <section className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div>
             <h2 className="font-bold">Activity history</h2>
@@ -233,7 +260,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
 
         {safeLogs.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Activity className="size-6" />
             </div>
             <h3 className="mt-4 font-bold">No activity found</h3>
@@ -342,14 +369,16 @@ function Stat({
   value: number;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-sm">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-        <Icon className="size-5" />
+    <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+        <Icon className="size-4" />
       </div>
-      <p className="mt-4 text-3xl font-black tracking-tight">
-        {value.toLocaleString("en-IN")}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+      <div className="min-w-0">
+        <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">
+          {value.toLocaleString("en-IN")}
+        </p>
+        <p className="truncate text-[11px] font-medium text-muted-foreground">{label}</p>
+      </div>
     </div>
   );
 }

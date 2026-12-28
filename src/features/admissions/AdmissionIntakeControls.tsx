@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { reviewStages, followUpOutcomes, enquiryCloseReasons, enquiryCloseReasonLabels, type ReviewStage } from "./intake-policy";
 import { AgeFeePreview, type AdmissionYearChoice } from "./AdmissionCalculator";
 import { Plus, CalendarClock } from "lucide-react";
@@ -82,7 +83,7 @@ export function EnquiryActions({id}:{id:string}) {
       <p className="text-xs leading-5 text-muted-foreground">Remove this enquiry from the active directory. Existing information stays in Recovery; pending follow-ups are cancelled, not deleted.</p>
       {!confirm ? <Button size="sm" variant="outline" disabled={busy} onClick={()=>setConfirm(true)}>Close enquiry</Button> : <>
         <div className="space-y-1"><label className="text-sm font-medium">Closure reason (required)</label><AdmissionSelect label="Closure reason" value={reason} onChange={setReason} options={enquiryCloseReasons.map(id=>({id,name:enquiryCloseReasonLabels[id]}))} placeholder="Select a reason"/></div>
-        <label className="block space-y-1 text-sm font-medium">Remarks {reason==="OTHER"?"(required)":"(optional)"}<textarea aria-label="Closure remarks" className="block min-h-24 w-full rounded-xl border border-input bg-card p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/30" maxLength={1000} value={remarks} onChange={e=>setRemarks(e.target.value)} placeholder="Add context for future reference"/></label>
+        <label className="block space-y-1 text-sm font-medium">Remarks {reason==="OTHER"?"(required)":"(optional)"}<Textarea aria-label="Closure remarks" className="mt-1 min-h-24" maxLength={1000} value={remarks} onChange={e=>setRemarks(e.target.value)} placeholder="Add context for future reference"/></label>
         <div role="note" className="rounded-xl bg-amber-500/10 p-3 text-xs leading-5 text-foreground">Confirm closure? Only an administrator can restore it. Cancelled follow-ups will not automatically restart.</div>
         <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>setConfirm(false)}>Keep enquiry open</Button><Button variant="destructive" disabled={busy||!reason||(reason==="OTHER"&&!remarks.trim())} onClick={()=>void closeEnquiry()}>{busy?"Closing…":"Confirm closure"}</Button></div>
       </>}
@@ -104,7 +105,7 @@ export function StageEditor({id,stage,status,at,memberId,members,admin,score,max
       <label className="text-xs">Marks obtained<Input type="number" name="score" min={0} max={100000} step={1} defaultValue={score??""}/></label>
       <label className="text-xs">Maximum marks<Input type="number" name="maxScore" min={1} max={100000} step={1} defaultValue={maxScore??""}/></label>
     </div>
-    <label className="text-xs">Internal evaluation<textarea name="evaluation" maxLength={1000} defaultValue={evaluation??""} className="mt-1 min-h-20 w-full rounded-lg border bg-card p-2 text-sm" placeholder="Assessment or interview notes"/></label>
+    <label className="text-xs">Internal evaluation<Textarea name="evaluation" maxLength={1000} defaultValue={evaluation??""} className="mt-1 min-h-20 text-sm" placeholder="Assessment or interview notes"/></label>
     <Button size="sm" type="submit" disabled={busy}>Save stage &amp; evaluation</Button>
   </form>;
 }

@@ -213,14 +213,18 @@ function TransportWorkspace({
         <Metric icon={BusFront} value={activeVehicles.length} label="Active vehicles" />
         <Metric icon={Route} value={activeRoutes.length} label="Active routes" />
         <Metric icon={UsersRound} value={occupiedSeats} label="Assigned students" />
-        <div className="rounded-2xl border bg-card p-4 shadow-xs">
-          <ShieldCheck className="size-5 text-emerald-600" />
-          <p className="mt-3 text-2xl font-black tabular-nums text-foreground">
-            {totalSeats ? Math.max(totalSeats - occupiedSeats, 0) : 0}
-          </p>
-          <p className="text-xs font-semibold text-muted-foreground">
-            {totalSeats ? `Seats open of ${totalSeats}` : "Add vehicle to track seats"}
-          </p>
+        <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20">
+            <ShieldCheck className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">
+              {totalSeats ? Math.max(totalSeats - occupiedSeats, 0) : 0}
+            </p>
+            <p className="truncate text-[11px] font-medium text-muted-foreground">
+              {totalSeats ? `Seats open of ${totalSeats}` : "Add vehicle to track seats"}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -341,7 +345,7 @@ function TransportWorkspace({
                 >
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
+                      <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                         <BusFront className="size-5" />
                       </div>
                       <Badge variant={vehicle.active ? "success" : "outline"}>
@@ -648,7 +652,7 @@ function TransportWorkspace({
                   <CardContent className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="flex gap-4">
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-50 to-indigo-100 font-black text-indigo-700">
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 font-black text-primary">
                           {(
                             assignment.studentEnrollment.student.fullName || "S"
                           )
@@ -745,7 +749,7 @@ function TransportWorkspace({
 }
 
 function TransportReadOnly({ data }: { data: TransportDashboardData }) {
-  return <div className="space-y-6 p-4 sm:p-6"><div className="rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-4 text-sm text-indigo-950 dark:border-indigo-800/50 dark:bg-indigo-950/40 dark:text-indigo-100"><p className="font-semibold">View-only transport access</p><p className="mt-1 text-indigo-800 dark:text-indigo-200">You can review vehicles, routes and assignments. A transport manager is required to make changes.</p></div><div className="grid gap-4 md:grid-cols-3">{data.vehicles.map((vehicle) => <Card key={vehicle.id}><CardHeader><CardTitle>{vehicle.registrationNo}</CardTitle><CardDescription>{vehicle.name || vehicle.type}</CardDescription></CardHeader><CardContent className="text-sm text-muted-foreground">{vehicle.driverName} · {vehicle.capacity} seats</CardContent></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{data.routes.map((route) => <RouteCard key={route.id} route={route} />)}</div><Card><CardHeader><CardTitle>Student assignments</CardTitle><CardDescription>{data.assignments.length} active transport records</CardDescription></CardHeader><CardContent className="space-y-3">{data.assignments.map((assignment) => <div key={assignment.id} className="rounded-xl border p-3"><p className="font-semibold">{assignment.studentEnrollment.student.fullName || assignment.studentEnrollment.student.admissionNo}</p><p className="mt-1 text-xs text-muted-foreground">{assignment.route.code} · {assignment.studentEnrollment.class.name} {assignment.studentEnrollment.section.name}</p></div>)}</CardContent></Card></div>;
+  return <div className="space-y-6 p-4 sm:p-6"><div className="rounded-2xl border border-primary/20 bg-primary/[0.06] p-4 text-sm text-foreground"><p className="font-semibold">View-only transport access</p><p className="mt-1 text-muted-foreground">You can review vehicles, routes and assignments. A transport manager is required to make changes.</p></div><div className="grid gap-4 md:grid-cols-3">{data.vehicles.map((vehicle) => <Card key={vehicle.id}><CardHeader><CardTitle>{vehicle.registrationNo}</CardTitle><CardDescription>{vehicle.name || vehicle.type}</CardDescription></CardHeader><CardContent className="text-sm text-muted-foreground">{vehicle.driverName} · {vehicle.capacity} seats</CardContent></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{data.routes.map((route) => <RouteCard key={route.id} route={route} />)}</div><Card><CardHeader><CardTitle>Student assignments</CardTitle><CardDescription>{data.assignments.length} active transport records</CardDescription></CardHeader><CardContent className="space-y-3">{data.assignments.map((assignment) => <div key={assignment.id} className="rounded-xl border p-3"><p className="font-semibold">{assignment.studentEnrollment.student.fullName || assignment.studentEnrollment.student.admissionNo}</p><p className="mt-1 text-xs text-muted-foreground">{assignment.route.code} · {assignment.studentEnrollment.class.name} {assignment.studentEnrollment.section.name}</p></div>)}</CardContent></Card></div>;
 }
 
 function Metric({
@@ -758,10 +762,14 @@ function Metric({
   label: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border/80 bg-card/85 p-4 shadow-sm backdrop-blur-sm">
-      <Icon className="size-5 text-primary" />
-      <p className="mt-3 text-3xl font-black text-foreground tabular-nums">{value}</p>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+    <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">{value}</p>
+        <p className="truncate text-[11px] font-medium text-muted-foreground">{label}</p>
+      </div>
     </div>
   );
 }
@@ -788,7 +796,7 @@ function Info({
 }) {
   return (
     <div className="flex items-center gap-2 text-muted-foreground">
-      <Icon className="size-4 shrink-0 text-indigo-500" />
+      <Icon className="size-4 shrink-0 text-primary" />
       <span>{children}</span>
     </div>
   );
@@ -866,9 +874,9 @@ function RouteCard({
             {route.stops.map((stop, index) => (
               <div key={stop.id} className="relative flex gap-3 pb-4 last:pb-0">
                 {index < route.stops.length - 1 && (
-                  <div className="absolute left-[11px] top-6 h-[calc(100%-8px)] w-px bg-indigo-200" />
+                  <div className="absolute left-[11px] top-6 h-[calc(100%-8px)] w-px bg-primary/25" />
                 )}
-                <div className="relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-black text-slate-950">
+                <div className="relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground">
                   {stop.sequence}
                 </div>
                 <div className="min-w-0 flex-1">

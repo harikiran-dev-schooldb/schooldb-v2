@@ -18,7 +18,7 @@ export function AcademicIntelligencePanel({ subjects, exams }: { subjects: Progr
   return (
     <section className="space-y-5 px-6 pb-7 sm:px-10 print:break-before-page">
       <header>
-        <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 print:text-black">SchoolDB · Academic intelligence</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary print:text-black">SchoolDB · Academic intelligence</p>
         <h2 className="mt-1 text-xl font-bold">Learning progress & support</h2>
         <p className="mt-2 text-sm text-slate-600">Observed changes from completed examinations. These signals support a conversation with the student, not a prediction or an automatic decision.</p>
       </header>
@@ -46,7 +46,7 @@ export function AcademicIntelligencePanel({ subjects, exams }: { subjects: Progr
             {row.points.length > 0 && <div className="space-y-2" aria-label="Last six scored assessment dates">
               {row.points.slice(-6).map(p => <div key={p.date} className="flex items-center gap-2 text-xs">
                 <span className="w-24 shrink-0 text-slate-600">{dateLabel(p.date)}</span>
-                <div aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-500 print:bg-slate-700" style={{ width: p.percentage + "%" }} /></div>
+                <div aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary print:bg-slate-700" style={{ width: p.percentage + "%" }} /></div>
                 <span className="w-12 text-right font-semibold tabular-nums">{p.percentage}%</span>
               </div>)}
             </div>}

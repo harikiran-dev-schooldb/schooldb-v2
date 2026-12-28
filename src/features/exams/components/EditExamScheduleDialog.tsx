@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -352,15 +353,17 @@ export function EditExamScheduleDialog({
 
           <div className="space-y-2">
             <label className="text-sm font-medium">Result Type</label>
-            <select
+            <FormSelect
+              ariaLabel="Result Type"
               value={assessmentType}
-              onChange={(event) => setAssessmentType(event.target.value as "MARKS" | "GRADE")}
+              onValueChange={(value) => setAssessmentType(value as "MARKS" | "GRADE")}
               disabled={saving}
-              className="h-10 w-full rounded-xl border border-input bg-card px-3.5 text-sm"
-            >
-              <option value="MARKS">Marks</option>
-              <option value="GRADE">Grades only (A+ to E)</option>
-            </select>
+              triggerClassName="h-10 text-sm sm:h-10"
+              options={[
+                { value: "MARKS", label: "Marks" },
+                { value: "GRADE", label: "Grades only (A+ to E)" },
+              ]}
+            />
             <p className="text-xs text-muted-foreground">
               Grade-only subjects are excluded from total marks, percentage, rank, and pass/fail.
             </p>

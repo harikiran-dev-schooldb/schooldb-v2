@@ -133,7 +133,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       icon: CheckCircle2,
       href: `/${schoolSlug}/attendance`,
       iconClass:
-        "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+        "bg-primary/10 text-primary",
     },
     {
       title: "Attendance History",
@@ -226,7 +226,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       {/* SUMMARY */}
       <section>
         <div className="mb-3.5 flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <CheckCircle2 className="size-4" />
           </div>
 
@@ -302,7 +302,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       <Card className="overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs">
         <div className="border-b border-border/60 bg-muted/20 px-5 py-3.5 md:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Sparkles className="size-4" />
             </div>
 
@@ -327,7 +327,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
                 <Link
                   key={action.title}
                   href={action.href}
-                  className="group rounded-xl border border-border/70 bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-500/35 hover:bg-muted/20 hover:shadow-xs"
+                  className="group rounded-xl border border-border/70 bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:bg-muted/20 hover:shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div
@@ -336,7 +336,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
                       <Icon className="size-5" />
                     </div>
 
-                    <ArrowRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+                    <ArrowRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                   </div>
 
                   <h3 className="mt-3.5 text-sm font-bold text-foreground">
@@ -359,7 +359,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
           <div className="border-b border-border/60 bg-muted/20 px-5 py-3.5 md:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <History className="size-4" />
                 </div>
 
@@ -378,7 +378,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
                 variant="ghost"
                 size="sm"
                 asChild
-                className="w-fit gap-1 text-indigo-600 hover:bg-indigo-500/10 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                className="w-fit gap-1 text-primary hover:bg-primary/10 hover:text-primary"
               >
                 <Link href={`/${schoolSlug}/attendance/history`}>
                   View all
@@ -397,7 +397,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
                 action={
                   <Button
                     asChild
-                    className="mt-5 gap-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700"
+                    className="mt-5 gap-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <Link href={`/${schoolSlug}/attendance`}>
                       <CheckCircle2 className="size-4" />
@@ -463,7 +463,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
                         {session.completed ? "Completed" : "Pending"}
                       </span>
 
-                      <ArrowRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+                      <ArrowRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                     </div>
                   </Link>
                 ))}
@@ -508,7 +508,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
 
             <Button
               variant="outline"
-              className="mt-5 h-10 w-full gap-2 rounded-xl border-indigo-500/30 text-indigo-600 hover:bg-indigo-500/10 hover:text-indigo-700 dark:border-indigo-400/30 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+              className="mt-5 h-10 w-full gap-2 rounded-xl border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
               asChild
             >
               <Link href={`/${schoolSlug}/attendance/reports/low`}>
@@ -578,7 +578,7 @@ function SessionTypeBadge({ type }: { type: string }) {
   };
 
   return (
-    <span className="rounded-md bg-indigo-500/12 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
       {labels[type] ?? type}
     </span>
   );

@@ -16,10 +16,12 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -801,23 +803,23 @@ export default function StudentPromotionPage() {
       {/* -------------------------------------------------------------- */}
 
       <Card className="premium-card overflow-hidden rounded-2xl border-0">
-        <CardHeader className="border-b border-border/60 px-6 py-5">
+        <CardHeader className="border-b border-border/60 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Users className="size-5" />
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Users className="size-4.5" />
             </div>
 
             <div>
-              <CardTitle>Source</CardTitle>
+              <CardTitle className="text-base">Source</CardTitle>
 
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Select the students to promote.
               </p>
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="grid gap-5 p-6 md:grid-cols-4">
+        <CardContent className="flex flex-wrap items-end gap-2.5 p-4 sm:px-5">
           <SelectField
             label="Promotion Scope"
             value={scope}
@@ -850,11 +852,12 @@ export default function StudentPromotionPage() {
           />}
 
           {scope === "SECTION" && (
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-foreground">Syllabus</span>
+            <div className="grid w-full gap-1 sm:w-auto">
+              <span className="truncate text-[11px] font-semibold text-muted-foreground">Syllabus</span>
               <SyllabusSelect
                 value={fromSyllabusId}
                 allowAll
+                triggerClassName="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
                 onChange={(val) => {
                   const next = val ?? "";
                   setFromSyllabusId(next);
@@ -877,12 +880,13 @@ export default function StudentPromotionPage() {
           )}
 
           {scope === "SECTION" && (
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-foreground">Branch</span>
+            <div className="grid w-full gap-1 sm:w-auto">
+              <span className="truncate text-[11px] font-semibold text-muted-foreground">Branch</span>
               <AcademicBranchSelect
                 syllabusId={fromSyllabusId || undefined}
                 value={fromBranchId}
                 allowAll
+                triggerClassName="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
                 onChange={(val) => {
                   const next = val ?? "";
                   setFromBranchId(next);
@@ -938,9 +942,11 @@ export default function StudentPromotionPage() {
             disabled={!fromClassId}
           />}
 
-          {scope === "SECTION" && <div className="flex justify-end md:col-span-4">
+          {scope === "SECTION" && <div className="flex w-full items-end sm:ml-auto sm:w-auto">
             <Button
               variant="outline"
+              size="sm"
+              className="h-10 w-full whitespace-nowrap rounded-xl px-4 text-xs font-semibold sm:h-9 sm:w-auto"
               disabled={
                 !fromAcademicYearId ||
                 !fromClassId ||
@@ -949,9 +955,9 @@ export default function StudentPromotionPage() {
               }
               onClick={() => void loadStudents()}
             >
-              {loadingStudents && <Loader2 className="size-4 animate-spin" />}
+              {loadingStudents && <Loader2 className="size-3.5 animate-spin" />}
 
-              {loadingStudents ? "Loading Students..." : "Load Students"}
+              {loadingStudents ? "Loading…" : "Load Students"}
             </Button>
           </div>}
         </CardContent>
@@ -962,23 +968,23 @@ export default function StudentPromotionPage() {
       {/* -------------------------------------------------------------- */}
 
       {scope !== "FILE" && <Card className="premium-card overflow-hidden rounded-2xl border-0">
-        <CardHeader className="border-b border-border/60 px-6 py-5">
+        <CardHeader className="border-b border-border/60 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
-              <GraduationCap className="size-5" />
+            <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+              <GraduationCap className="size-4.5" />
             </div>
 
             <div>
-              <CardTitle>Target</CardTitle>
+              <CardTitle className="text-base">Target</CardTitle>
 
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Select where the students will be enrolled.
               </p>
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="grid gap-5 p-6 md:grid-cols-4">
+        <CardContent className="flex flex-wrap items-end gap-2.5 p-4 sm:px-5">
           {scope === "SECTION" && <SelectField
             label="Decision"
             value={decision}
@@ -1012,12 +1018,13 @@ export default function StudentPromotionPage() {
           />
 
           {scope === "SECTION" && (
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-foreground">Syllabus</span>
+            <div className="grid w-full gap-1 sm:w-auto">
+              <span className="truncate text-[11px] font-semibold text-muted-foreground">Syllabus</span>
               <SyllabusSelect
                 value={toSyllabusId}
                 allowAll
                 disabled={decision === "DETAIN" || !fromClassId}
+                triggerClassName="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
                 onChange={(val) => {
                   setToSyllabusId(val ?? "");
                   setToBranchId("");
@@ -1032,13 +1039,14 @@ export default function StudentPromotionPage() {
           )}
 
           {scope === "SECTION" && (
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-foreground">Branch</span>
+            <div className="grid w-full gap-1 sm:w-auto">
+              <span className="truncate text-[11px] font-semibold text-muted-foreground">Branch</span>
               <AcademicBranchSelect
                 syllabusId={toSyllabusId || undefined}
                 value={toBranchId}
                 allowAll
                 disabled={decision === "DETAIN" || !fromClassId}
+                triggerClassName="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
                 onChange={(val) => {
                   setToBranchId(val ?? "");
                   setToClassId("");
@@ -1173,12 +1181,10 @@ export default function StudentPromotionPage() {
                 <thead className="border-b border-border/60 bg-muted/30">
                   <tr>
                     <th className="w-12 px-4 py-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={allSelected}
-                        onChange={toggleAll}
+                        onCheckedChange={toggleAll}
                         aria-label="Select all students"
-                        className="size-4 rounded border-border"
                       />
                     </th>
 
@@ -1212,12 +1218,10 @@ export default function StudentPromotionPage() {
                         }`}
                       >
                         <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={selected}
-                            onChange={() => toggleStudent(student.id)}
+                            onCheckedChange={() => toggleStudent(student.id)}
                             aria-label={`Select ${student.fullName ?? student.admissionNo}`}
-                            className="size-4 rounded border-border"
                           />
                         </td>
 
@@ -1545,23 +1549,20 @@ function SelectField({
   disabled?: boolean;
 }) {
   return (
-    <label className="space-y-2">
-      <span className="text-xs font-semibold text-foreground">{label}</span>
+    <label className="grid w-full gap-1 sm:w-auto">
+      <span className="truncate text-[11px] font-semibold text-muted-foreground">{label}</span>
 
-      <select
+      <FormSelect
         value={value}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Select {label}</option>
-
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onValueChange={onChange}
+        ariaLabel={label}
+        triggerClassName="h-10 w-full bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
+        options={[
+          { value: "", label: `Select ${label}` },
+          ...options.map((option) => ({ value: option.id, label: option.label })),
+        ]}
+      />
     </label>
   );
 }

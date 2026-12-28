@@ -375,7 +375,7 @@ export default async function PtmBriefingPage({
 
   return (
     <PageContainer>
-      <div className="schooldb-print-sheet">
+      <div className="schooldb-print-sheet space-y-4 sm:space-y-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:mb-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">

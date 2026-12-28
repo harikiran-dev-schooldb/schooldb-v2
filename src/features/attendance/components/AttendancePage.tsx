@@ -437,7 +437,7 @@ export function AttendancePage() {
             <div className="border-b bg-muted/35 p-5 sm:p-6 xl:border-b-0 xl:border-r">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.18em] text-indigo-500 uppercase">Register date</p>
+                  <p className="text-[10px] font-bold tracking-[0.18em] text-primary uppercase">Register date</p>
                   <h2 className="mt-1 text-base font-bold text-slate-900">Choose the school day</h2>
                 </div>
                 {isToday && <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">TODAY</span>}
@@ -454,9 +454,9 @@ export function AttendancePage() {
                       type="button"
                       aria-label="Choose attendance date"
                       disabled={loading || !academicYearId}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-indigo-200 bg-card px-4 py-3 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-800/60"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border border-primary/25 bg-card px-4 py-3 text-left shadow-sm transition hover:border-primary/50 hover:shadow-md focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-indigo-600/20">
+                      <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
                         <span className="text-[11px] font-bold leading-3 tracking-wider uppercase">{selectedDate.toLocaleDateString("en-IN", { month: "short" })}</span>
                         <span className="text-lg font-bold leading-5 tabular-nums">{selectedDay}</span>
                       </span>
@@ -464,7 +464,7 @@ export function AttendancePage() {
                         <span className="block truncate text-sm font-bold text-slate-900">{selectedWeekday}</span>
                         <span className="mt-0.5 block truncate text-xs font-medium text-slate-500">{selectedDay} {selectedMonthYear}</span>
                       </span>
-                      <CalendarDays className="ml-auto size-4 shrink-0 text-indigo-500" />
+                      <CalendarDays className="ml-auto size-4 shrink-0 text-primary" />
                     </button>
                   </PopoverTrigger>
                   <PopoverContent align="start" className="w-auto p-3">
@@ -490,16 +490,16 @@ export function AttendancePage() {
                         month_caption: "relative flex h-9 items-center justify-center",
                         caption_label: "text-sm font-bold text-slate-900",
                         nav: "absolute inset-x-0 top-0 flex items-center justify-between",
-                        button_previous: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300",
-                        button_next: "flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300",
+                        button_previous: "flex size-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:border-primary/30 hover:bg-primary/10 hover:text-primary",
+                        button_next: "flex size-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:border-primary/30 hover:bg-primary/10 hover:text-primary",
                         month_grid: "w-full border-collapse",
                         weekdays: "flex",
                         weekday: "w-10 py-1 text-center text-[10px] font-bold uppercase text-slate-400",
                         week: "mt-1 flex w-full",
                         day: "relative size-10 p-0 text-center text-sm",
-                        day_button: "size-10 rounded-xl font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200",
-                        selected: "rounded-xl bg-indigo-600 text-white [&>button]:text-white [&>button]:hover:bg-indigo-600 [&>button]:hover:text-white",
-                        today: "rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 [&>button]:font-bold",
+                        day_button: "size-10 rounded-xl font-medium text-foreground transition hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                        selected: "rounded-xl bg-primary text-primary-foreground [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:text-primary-foreground",
+                        today: "rounded-xl bg-primary/10 text-primary [&>button]:font-bold",
                         outside: "text-slate-300 opacity-50",
                         disabled: "cursor-not-allowed text-slate-300 opacity-40 [&>button]:cursor-not-allowed [&>button]:hover:bg-transparent",
                       }}
@@ -513,7 +513,7 @@ export function AttendancePage() {
               </div>
 
               {!isToday && (
-                <button type="button" onClick={() => setAttendanceDate(maximumDate)} className="mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-700">Return to today</button>
+                <button type="button" onClick={() => setAttendanceDate(maximumDate)} className="mt-3 text-xs font-semibold text-primary hover:underline">Return to today</button>
               )}
             </div>
 

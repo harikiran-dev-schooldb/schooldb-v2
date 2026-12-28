@@ -346,14 +346,14 @@ export default function BulkOperationsPage() {
               </p>
             </div>
 
-            <div className="relative w-full lg:max-w-md">
-              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative w-full lg:max-w-sm">
+              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search students, fees, timetable..."
                 aria-label="Search bulk operations"
-                className="h-11 rounded-xl bg-background pl-10 pr-10"
+                className="h-10 rounded-xl bg-card pl-8.5 pr-9 text-xs sm:h-9"
               />
               {search ? (
                 <button
@@ -421,7 +421,7 @@ export default function BulkOperationsPage() {
                     {group.description}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                <span className="shrink-0 rounded-full border border-border/75 bg-card px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
                   {group.operations.length}
                 </span>
               </div>
@@ -503,16 +503,16 @@ function CategoryButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
         active
-          ? "border-primary bg-primary text-primary-foreground shadow-sm"
-          : "border-border/70 bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground"
+          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+          : "border-border/80 bg-card text-foreground/80 shadow-xs hover:border-primary/35 hover:text-primary"
       }`}
     >
       {label}
       <span
-        className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-          active ? "bg-white/15" : "bg-muted"
+        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
+          active ? "bg-white/20 text-white" : "bg-muted/80 text-muted-foreground"
         }`}
       >
         {count}

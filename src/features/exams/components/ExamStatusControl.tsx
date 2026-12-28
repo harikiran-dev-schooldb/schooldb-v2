@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { useSchool } from "@/contexts/school-context";
 import { hasModuleAccess } from "@/lib/staff-permissions";
 import { refreshTable } from "@/lib/table-event";
@@ -177,7 +178,7 @@ export function ExamStatusControl({
                 : `Publishing makes results for “${examName}” visible to students and families.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {reopening && <label className="block space-y-1.5 text-sm font-medium"><span>Reason for correction</span><textarea className="min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm" value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} minLength={5} maxLength={500} required disabled={saving} placeholder="Explain what must be corrected and who approved it." /></label>}
+          {reopening && <label className="block space-y-1.5 text-sm font-medium"><span>Reason for correction</span><Textarea className="min-h-24" value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} minLength={5} maxLength={500} required disabled={saving} placeholder="Explain what must be corrected and who approved it." /></label>}
           {target === "COMPLETED" && (
             <div className="space-y-4">
               {loadingChecklist && <p role="status" className="text-sm text-muted-foreground">Checking marks and grades…</p>}
@@ -224,8 +225,8 @@ export function ExamStatusControl({
                   {overrideRequired && (canOverride ? (
                     <label className="block space-y-1.5 text-sm font-medium">
                       <span>Reason for publishing incomplete results</span>
-                      <textarea
-                        className="min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
+                      <Textarea
+                        className="min-h-20"
                         value={overrideReason}
                         onChange={(event) => setOverrideReason(event.target.value)}
                         maxLength={500}

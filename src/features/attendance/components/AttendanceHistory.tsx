@@ -190,7 +190,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
         <div className="workspace-page-header">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <CalendarDays className="size-5" />
               </div>
 
@@ -248,7 +248,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
         <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Filter className="size-4" />
               </div>
 
@@ -360,7 +360,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
         {loading && (
           <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-border/70 bg-card shadow-xs">
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <Loader2 className="size-5 animate-spin text-indigo-600 dark:text-indigo-400" />
+              <Loader2 className="size-5 animate-spin text-primary" />
               Loading attendance history...
             </div>
           </div>
@@ -409,7 +409,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
               return (
                 <div
                   key={item.id}
-                  className="group rounded-2xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-indigo-500/35 hover:shadow-sm"
+                  className="group rounded-2xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-primary/35 hover:shadow-sm"
                 >
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                     <div className="min-w-0 flex-1">
@@ -418,7 +418,7 @@ export function AttendanceHistory({ schoolSlug }: Props) {
                           {item.className} - {item.sectionName}
                         </h3>
 
-                        <span className="rounded-full bg-indigo-500/12 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
                           {getSessionLabel(item.sessionType)}
                         </span>
 

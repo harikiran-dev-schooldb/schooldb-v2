@@ -5,6 +5,7 @@ import { ArrowLeft, CalendarDays, Clock3, GraduationCap, Loader2 } from "lucide-
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SyllabusSelect } from "@/components/common/select/SyllabusSelect";
@@ -212,32 +213,36 @@ export function ExamTimetablePage({ schoolSlug, examId }: Props) {
               }}
             />
           </div>
-          <label className="space-y-2">
+          <label className="grid gap-2">
             <span className="text-xs font-semibold">Class</span>
-            <select
+            <FormSelect
+              ariaLabel="Class"
               value={classId}
-              onChange={(event) => {
-                setClassId(event.target.value);
+              onValueChange={(value) => {
+                setClassId(value);
                 setSectionId("");
               }}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="">Select class</option>
-              {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
+              triggerClassName="h-10 bg-card text-sm sm:h-10"
+              options={[
+                { value: "", label: "Select class" },
+                ...classes.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
           </label>
 
-          <label className="space-y-2">
+          <label className="grid gap-2">
             <span className="text-xs font-semibold">Section</span>
-            <select
+            <FormSelect
+              ariaLabel="Section"
               value={sectionId}
               disabled={!classId || sections.length === 0}
-              onChange={(event) => setSectionId(event.target.value)}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
-            >
-              <option value="">All sections</option>
-              {sections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
+              onValueChange={setSectionId}
+              triggerClassName="h-10 bg-card text-sm sm:h-10"
+              options={[
+                { value: "", label: "All sections" },
+                ...sections.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
           </label>
         </CardContent>
       </Card>

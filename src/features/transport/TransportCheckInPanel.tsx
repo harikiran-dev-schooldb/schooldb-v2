@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bus, CheckCircle2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,18 +107,13 @@ export function TransportCheckInPanel({
           <form onSubmit={submitCheckIn} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="space-y-1.5">
               <Label htmlFor="checkin-route">Route</Label>
-              <select
+              <FormSelect
                 id="checkin-route"
                 value={routeId}
-                onChange={(e) => setRouteId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
-              >
-                {routes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.code} · {r.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setRouteId}
+                triggerClassName="h-10 text-sm sm:h-10"
+                options={routes.map((r) => ({ value: r.id, label: `${r.code} · ${r.name}` }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="checkin-stop">Stop name</Label>
@@ -131,18 +127,19 @@ export function TransportCheckInPanel({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="checkin-status">Status</Label>
-              <select
+              <FormSelect
                 id="checkin-status"
                 value={status}
-                onChange={(e) =>
-                  setStatus(e.target.value as "DEPARTED" | "ARRIVING" | "ARRIVED")
+                onValueChange={(value) =>
+                  setStatus(value as "DEPARTED" | "ARRIVING" | "ARRIVED")
                 }
-                className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
-              >
-                <option value="DEPARTED">Departed</option>
-                <option value="ARRIVING">Arriving</option>
-                <option value="ARRIVED">Arrived</option>
-              </select>
+                triggerClassName="h-10 text-sm sm:h-10"
+                options={[
+                  { value: "DEPARTED", label: "Departed" },
+                  { value: "ARRIVING", label: "Arriving" },
+                  { value: "ARRIVED", label: "Arrived" },
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="checkin-note">Note (optional)</Label>

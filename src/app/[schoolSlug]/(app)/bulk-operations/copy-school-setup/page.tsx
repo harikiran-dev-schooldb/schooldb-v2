@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Loader2, ShieldCheck, School } from "lucide-react";
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useSchool } from "@/contexts/school-context";
 import { setupCountKeys, type SetupCounts } from "@/features/schools/setup-copy-plan";
 
@@ -261,27 +263,34 @@ export default function CopySchoolSetupPage() {
   return <div className="space-y-6 p-4 pb-12 sm:p-6">
     <PageHeader eyebrow="Bulk Operations / Academic Setup" title="Copy School Setup" description="Reuse academic configuration from another school without sharing operational or personal data." action={<Button variant="outline" asChild><Link href={`/${school.slug}/bulk-operations`}><ArrowLeft className="size-4"/> Bulk Operations</Link></Button>}/>
     <Card className="rounded-2xl"><CardHeader><CardTitle>1. Choose source school</CardTitle></CardHeader><CardContent className="space-y-4">
-      <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
-        <div className="rounded-xl border bg-muted/30 p-4">
-          <label htmlFor="copy-source" className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Copy from</label>
-          <select id="copy-source" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm" value={source} disabled={loading || busy} onChange={e => { setSource(e.target.value); resetReview(); }}>
-            <option value="">{loading ? "Loading schools…" : "Select source school"}</option>
-            {schools.map(s => <option key={s.id} value={s.id}>{s.name} (/{s.slug})</option>)}
-          </select>
+      <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="rounded-xl border border-border/80 bg-muted/15 p-3.5">
+          <label htmlFor="copy-source" className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Copy from</label>
+          <FormSelect
+            id="copy-source"
+            value={source}
+            disabled={loading || busy}
+            onValueChange={(value) => { setSource(value); resetReview(); }}
+            triggerClassName="h-9 bg-card text-xs sm:h-9"
+            options={[
+              { value: "", label: loading ? "Loading schools…" : "Select source school" },
+              ...schools.map((s) => ({ value: s.id, label: `${s.name} (/${s.slug})` })),
+            ]}
+          />
         </div>
-        <ArrowRight className="mx-auto size-5 text-muted-foreground"/>
-        <div className="rounded-xl border bg-muted/30 p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Destination · current school</p><div className="flex items-center gap-2 font-semibold"><School className="size-5"/> {school.name}</div><p className="text-xs text-muted-foreground">/{school.slug}</p></div>
+        <ArrowRight className="mx-auto size-4 text-muted-foreground"/>
+        <div className="rounded-xl border border-border/80 bg-muted/15 p-3.5"><p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Destination · current school</p><div className="flex items-center gap-2 text-sm font-semibold"><School className="size-4 text-primary"/> {school.name}</div><p className="text-xs text-muted-foreground">/{school.slug}</p></div>
       </div>
       {!loading && schools.length === 0 && <p className="text-sm text-muted-foreground">No other schools with active Super Admin access are available.</p>}
     </CardContent></Card>
     <Card className="rounded-2xl"><CardHeader><CardTitle>2. Select reusable setup</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
-      {choices.map(c => <label key={c.key} className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
-        <input type="checkbox" className="mt-1 size-4 accent-primary" checked={options[c.key]} disabled={busy || (c.key === "subjects" && (!options.years || !options.structure))} onChange={e => changeOption(c.key, e.target.checked)}/>
+      {choices.map(c => <label key={c.key} className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
+        <Checkbox className="mt-0.5" checked={options[c.key]} disabled={busy || (c.key === "subjects" && (!options.years || !options.structure))} onCheckedChange={(checked) => changeOption(c.key, checked === true)}/>
         <span><span className="block font-semibold">{c.title}</span><span className="mt-1 block text-sm text-muted-foreground">{c.description}</span></span>
       </label>)}
 
       {source && options.structure && (
-        <div className="rounded-xl border bg-background p-4 sm:col-span-2">
+        <div className="rounded-xl border bg-card p-4 sm:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
             <div>
               <p className="font-semibold">Choose branches, classes &amp; sections to copy</p>
@@ -329,12 +338,10 @@ export default function CopySchoolSetupPage() {
                               {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                             </button>
                             <label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
-                              <input
-                                type="checkbox"
-                                className="size-4 accent-primary"
+                              <Checkbox
                                 checked={branchChecked}
                                 disabled={busy}
-                                onChange={e => toggleBranch(branch, e.target.checked)}
+                                onCheckedChange={(checked) => toggleBranch(branch, checked === true)}
                               />
                               <span>{branch.name}</span>
                             </label>
@@ -345,18 +352,16 @@ export default function CopySchoolSetupPage() {
                         </div>
 
                         {expanded && branch.classes.length > 0 && (
-                          <div className="space-y-2 border-t bg-background px-4 py-3">
+                          <div className="space-y-2 border-t bg-card px-4 py-3">
                             {branch.classes.map(cls => {
                               const clsChecked = selectedClasses.has(cls.id);
                               return (
                                 <div key={cls.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-3 py-2">
                                   <label className="flex min-w-32 cursor-pointer items-center gap-2 text-sm font-medium">
-                                    <input
-                                      type="checkbox"
-                                      className="size-4 accent-primary"
+                                    <Checkbox
                                       checked={clsChecked}
                                       disabled={busy}
-                                      onChange={e => toggleClass(branch, cls, e.target.checked)}
+                                      onCheckedChange={(checked) => toggleClass(branch, cls, checked === true)}
                                     />
                                     <span>{cls.name}</span>
                                   </label>
@@ -373,12 +378,11 @@ export default function CopySchoolSetupPage() {
                                                 : "border-border bg-muted/30 text-muted-foreground"
                                             }`}
                                           >
-                                            <input
-                                              type="checkbox"
-                                              className="size-3.5 accent-primary"
+                                            <Checkbox
+                                              className="size-3.5"
                                               checked={secChecked}
                                               disabled={busy}
-                                              onChange={e => toggleSection(branch, cls, sec, e.target.checked)}
+                                              onCheckedChange={(checked) => toggleSection(branch, cls, sec, checked === true)}
                                             />
                                             <span>Sec {sec.name}</span>
                                           </label>
@@ -403,13 +407,13 @@ export default function CopySchoolSetupPage() {
         </div>
       )}
 
-      <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4 sm:col-span-2"><ShieldCheck className="mt-1 size-5 shrink-0"/><div><p className="font-semibold">Protected data stays separate</p><p className="text-sm text-muted-foreground">No students, staff, users, fees, attendance, passwords, vault keys, admissions settings or school permissions are copied. Matching destination records are reused, never overwritten.</p></div></div>
+      <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/15 p-3.5 sm:col-span-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary"/><div><p className="text-sm font-semibold">Protected data stays separate</p><p className="text-xs text-muted-foreground">No students, staff, users, fees, attendance, passwords, vault keys, admissions settings or school permissions are copied. Matching destination records are reused, never overwritten.</p></div></div>
       <Button className="sm:col-span-2" disabled={loading || structureLoading || busy || !source || !Object.values(options).some(Boolean) || missingStructureSelection} onClick={() => void run("preview")}>{busy ? <Loader2 className="size-4 animate-spin"/> : <Copy className="size-4"/>} Preview copy</Button>
     </CardContent></Card>
     {error && <p role="alert" className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}</p>}
     {report && <Card className="rounded-2xl"><CardHeader><CardTitle className="flex items-center gap-2">{result && <CheckCircle2 className="size-5"/>}{result ? "Copy completed" : "3. Review changes"}</CardTitle><p className="text-sm text-muted-foreground">{report.sourceSchool.name} → {report.targetSchool.name} · {result ? "Actual results" : "Read-only preview; counts are recalculated when copying."}</p></CardHeader><CardContent className="space-y-4">
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="py-2">Setup</th><th className="py-2 text-right">{result ? "Created" : "Will create"}</th><th className="py-2 text-right">Reused</th></tr></thead><tbody>{selectedKeys.map(k => <tr key={k} className="border-b last:border-0"><td className="py-3 font-medium">{labels[k]}</td><td className="py-3 text-right tabular-nums">{report.created[k]}</td><td className="py-3 text-right tabular-nums">{report.reused[k]}</td></tr>)}</tbody></table></div>
-      {!result && <><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4 accent-primary" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)}/><span>I confirm copying the selected setup from {selected?.name} into {school.name}. Existing records will not be overwritten.</span></label><Button disabled={!confirmed || busy} onClick={() => void run("apply")}>{busy ? <Loader2 className="size-4 animate-spin"/> : <Copy className="size-4"/>} Confirm and copy</Button></>}
+      {!result && <><label className="flex cursor-pointer items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={confirmed} disabled={busy} onCheckedChange={(checked) => setConfirmed(checked === true)}/><span>I confirm copying the selected setup from {selected?.name} into {school.name}. Existing records will not be overwritten.</span></label><Button disabled={!confirmed || busy} onClick={() => void run("apply")}>{busy ? <Loader2 className="size-4 animate-spin"/> : <Copy className="size-4"/>} Confirm and copy</Button></>}
       {result && <Button asChild variant="outline"><Link href={`/${school.slug}/setup`}>Continue school setup <ArrowRight className="size-4"/></Link></Button>}
     </CardContent></Card>}
   </div>;

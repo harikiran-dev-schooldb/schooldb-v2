@@ -327,7 +327,7 @@ export function PublicAdmissionForm({
         tabIndex={-1}
         autoComplete="off"
       />
-      <label className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-6 text-foreground dark:border-indigo-800/50 dark:bg-indigo-950/35">
+      <label className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/[0.06] p-4 text-sm leading-6 text-foreground">
         <Checkbox
           checked={applicationConsent}
           onCheckedChange={(value) => setApplicationConsent(value === true)}
@@ -358,7 +358,7 @@ export function PublicAdmissionForm({
       <Button
         type="submit"
         disabled={submitting || !academicYear || !classId || !applicationConsent}
-        className="h-12 w-full rounded-xl bg-indigo-600 text-base font-bold hover:bg-indigo-700"
+        className="h-12 w-full rounded-xl bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
       >
         {submitting ? (
           <>

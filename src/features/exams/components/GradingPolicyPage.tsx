@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { selectTriggerClasses } from "@/components/ui/select-styles";
 import { Switch } from "@/components/ui/switch";
 import type { GradingPolicy } from "@/features/exams/grading-policy";
 
@@ -68,19 +68,20 @@ export function GradingPolicyPage({
           <p className="text-sm text-muted-foreground">Annual reports use the current school policy for every academic year. Marks entered by teachers are kept as recorded.</p>
         </CardHeader>
         <CardContent className="grid gap-5 md:grid-cols-3">
-          <label className="space-y-2">
+          <label className="grid gap-2">
             <Label>Annual score calculation</Label>
-            <select
-              className={selectTriggerClasses}
+            <FormSelect
+              ariaLabel="Annual score calculation"
               value={policy.annualCalculationMethod}
-              onChange={(event) => {
-                const method = event.target.value === "TOTAL_MARKS" ? "TOTAL_MARKS" : "WEIGHTED_EXAMS";
+              onValueChange={(value) => {
+                const method = value === "TOTAL_MARKS" ? "TOTAL_MARKS" : "WEIGHTED_EXAMS";
                 setPolicy((current) => ({ ...current, annualCalculationMethod: method }));
               }}
-            >
-              <option value="WEIGHTED_EXAMS">Weighted exam percentages</option>
-              <option value="TOTAL_MARKS">Total marks earned ÷ total possible</option>
-            </select>
+              options={[
+                { value: "WEIGHTED_EXAMS", label: "Weighted exam percentages" },
+                { value: "TOTAL_MARKS", label: "Total marks earned ÷ total possible" },
+              ]}
+            />
           </label>
           <label className="space-y-2">
             <Label>Annual pass percentage</Label>

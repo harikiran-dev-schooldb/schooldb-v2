@@ -7,7 +7,7 @@ export function AdmissionHero({ eyebrow = "Admissions workspace", title, descrip
   return <section className="rounded-2xl border border-slate-200/80 bg-white/95 px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95">
     <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
       <div className="min-w-0 max-w-3xl">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
           <Sparkles className="size-3.5" />
           {eyebrow}
         </p>

@@ -9,9 +9,11 @@ import {
   Inbox,
   UserCheck,
 } from "lucide-react";
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { requireMembership } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
@@ -28,7 +30,6 @@ import {
   decideGovernanceRequest,
 } from "@/features/governance/actions";
 
-const control = "h-10 w-full rounded-xl border bg-background px-3 text-sm";
 export default async function GovernancePage({
   params,
   searchParams,
@@ -88,7 +89,7 @@ export default async function GovernancePage({
       value: pending,
       detail: "Awaiting a checker",
       icon: Clock3,
-      tone: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+      tone: "bg-primary/10 text-primary",
     },
     {
       label: "Overdue",
@@ -152,20 +153,21 @@ export default async function GovernancePage({
           <p>{query.notice.slice(0, 500)}</p>
         </div>
       )}
-      <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
           <article
             key={label}
-            className="premium-card rounded-2xl border border-border/60 p-4 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs"
           >
             <div
-              className={`grid size-10 place-items-center rounded-xl ${tone}`}
+              className={`grid size-9 shrink-0 place-items-center rounded-xl ring-1 ring-current/15 ${tone}`}
             >
-              <Icon className="size-5" />
+              <Icon className="size-4" />
             </div>
-            <p className="mt-4 text-2xl font-black tracking-tight">{value}</p>
-            <p className="mt-1 text-xs font-bold">{label}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">{detail}</p>
+            <div className="min-w-0">
+              <p className="text-xl font-black leading-tight tracking-tight tabular-nums text-foreground">{value}</p>
+              <p className="truncate text-[11px] font-medium text-muted-foreground" title={detail}>{label}</p>
+            </div>
           </article>
         ))}
       </section>
@@ -185,42 +187,32 @@ export default async function GovernancePage({
               </p>
             </div>
           </div>
-          <label className="flex items-center gap-3 text-sm font-medium">
-            <input
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+            <Checkbox
               name="enabled"
-              type="checkbox"
               defaultChecked={policy?.enabled ?? false}
             />{" "}
             Require independent approval
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-sm font-medium">
+            <label className="grid gap-1 text-sm font-medium">
               Checker
-              <select
+              <FormSelect
                 name="checkerUserId"
-                className={control}
+                ariaLabel="Checker"
                 defaultValue={policy?.checkerUserId ?? ""}
-              >
-                <option value="">Any different school administrator</option>
-                {checkers.map((item) => (
-                  <option key={item.userId} value={item.userId}>
-                    {[item.user.firstName, item.user.lastName]
-                      .filter(Boolean)
-                      .join(" ") ||
-                      item.designation ||
-                      "Administrator"}
-                    {item.designation ? " · " + item.designation : ""}
-                  </option>
-                ))}
-                {policy?.checkerUserId &&
-                  !checkers.some(
-                    (item) => item.userId === policy.checkerUserId,
-                  ) && (
-                    <option value={policy.checkerUserId}>
-                      Inactive checker (change required)
-                    </option>
-                  )}
-              </select>
+                triggerClassName="h-10 text-sm sm:h-10"
+                options={[
+                  { value: "", label: "Any different school administrator" },
+                  ...checkers.map((item) => ({
+                    value: item.userId,
+                    label: `${[item.user.firstName, item.user.lastName].filter(Boolean).join(" ") || item.designation || "Administrator"}${item.designation ? " · " + item.designation : ""}`,
+                  })),
+                  ...(policy?.checkerUserId && !checkers.some((item) => item.userId === policy.checkerUserId)
+                    ? [{ value: policy.checkerUserId, label: "Inactive checker (change required)" }]
+                    : []),
+                ]}
+              />
             </label>
             <label className="space-y-1 text-sm font-medium">
               Escalate after (hours)

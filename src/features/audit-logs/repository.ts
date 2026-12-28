@@ -34,23 +34,27 @@ export async function findAuditLogsPageData(params: {
       },
     }),
     prisma.auditLog.count({ where: params.where }),
-    prisma.auditLog.count({ where: schoolScope }),
+    prisma.auditLog.count({ where: params.where }),
     prisma.auditLog.count({
-      where: { ...schoolScope, createdAt: { gte: params.today } },
+      where: { AND: [params.where, { createdAt: { gte: params.today } }] },
     }),
     prisma.auditLog.groupBy({
       by: ["actorUserId"],
-      where: { ...schoolScope, actorUserId: { not: null } },
+      where: { AND: [params.where, { actorUserId: { not: null } }] },
       _count: { _all: true },
     }),
     prisma.auditLog.count({
-      where: { ...schoolScope, createdAt: { gte: params.month } },
+      where: { AND: [params.where, { createdAt: { gte: params.month } }] },
     }),
     prisma.auditLog.count({
       where: {
-        ...schoolScope,
-        createdAt: { gte: params.today },
-        action: { in: [...SENSITIVE_AUDIT_ACTIONS] },
+        AND: [
+          params.where,
+          {
+            createdAt: { gte: params.today },
+            action: { in: [...SENSITIVE_AUDIT_ACTIONS] },
+          },
+        ],
       },
     }),
     prisma.membership.findMany({

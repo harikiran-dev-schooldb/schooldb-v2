@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, Clock3, LockKeyhole, Search, SlidersHorizontal, Workflow, X } from "lucide-react";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ export default async function StrategicWorkflowsPage({
         </section>
       )}
       <section className="grid gap-4 sm:grid-cols-3">
-        <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-indigo-50 p-3 text-indigo-700 dark:bg-indigo-500/12 dark:text-indigo-300"><Workflow className="size-5" /></span><div><p className="text-2xl font-black">{openCount}</p><p className="text-sm text-muted-foreground">Open workflows</p></div></CardContent></Card>
+        <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-primary/10 p-3 text-primary"><Workflow className="size-5" /></span><div><p className="text-2xl font-black">{openCount}</p><p className="text-sm text-muted-foreground">Open workflows</p></div></CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-amber-50 p-3 text-amber-700 dark:bg-amber-500/12 dark:text-amber-300"><Clock3 className="size-5" /></span><div><p className="text-2xl font-black">{overdueCount}</p><p className="text-sm text-muted-foreground">Overdue</p></div></CardContent></Card>
         <Card><CardContent className="flex items-center gap-4 pt-5"><span className="rounded-2xl bg-rose-50 p-3 text-rose-700 dark:bg-rose-500/12 dark:text-rose-300"><AlertTriangle className="size-5" /></span><div><p className="text-2xl font-black">{criticalCount}</p><p className="text-sm text-muted-foreground">Critical</p></div></CardContent></Card>
       </section>
@@ -107,8 +108,8 @@ export default async function StrategicWorkflowsPage({
             key={item.value}
             href={`/${schoolSlug}/strategic-workflows?type=${item.value}`}
             className={selectedType === item.value
-              ? "rounded-2xl border border-indigo-300 bg-indigo-50/80 p-4 shadow-sm ring-2 ring-indigo-500/10 transition dark:border-indigo-500/35 dark:bg-indigo-500/10"
-              : "rounded-2xl border border-border/70 bg-card p-4 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md dark:hover:border-indigo-500/30"}
+              ? "rounded-2xl border border-primary/40 bg-primary/[0.06] p-4 shadow-sm ring-2 ring-primary/15 transition"
+              : "rounded-2xl border border-border/70 bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"}
           >
             <div className="flex items-center justify-between gap-3"><h2 className="font-bold">{item.label}</h2><Badge variant="outline">{typeCounts.get(item.value) ?? 0}</Badge></div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.description}</p>
@@ -127,8 +128,26 @@ export default async function StrategicWorkflowsPage({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="text-xl font-black">Workflow board</h2><p className="text-sm text-muted-foreground">{filtering ? `${workflows.length} of ${allWorkflows.length} records match these filters.` : "Latest 300 records, ordered by active status, priority and deadline."}</p></div>{filtering && <Button asChild variant="ghost" size="sm"><Link href={`/${schoolSlug}/strategic-workflows`}><X className="size-4" />Clear filters</Link></Button>}</div>
         <form className="grid gap-3 rounded-2xl border border-border/70 bg-card/80 p-3 shadow-sm sm:grid-cols-[minmax(220px,1fr)_220px_180px_auto]" method="get">
           <label className="relative"><span className="sr-only">Search workflows</span><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input name="q" defaultValue={query} placeholder="Search title, student, teacher or owner…" className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-3 text-sm outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10" /></label>
-          <label><span className="sr-only">Workflow area</span><select name="type" defaultValue={selectedType} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"><option value="">All workflow areas</option>{WORKFLOW_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><span className="sr-only">Workflow status</span><select name="status" defaultValue={selectedStatus} className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"><option value="">All statuses</option>{WORKFLOW_STATUSES.map((status) => <option key={status} value={status}>{workflowLabel(status)}</option>)}</select></label>
+          <FormSelect
+            name="type"
+            ariaLabel="Workflow area"
+            defaultValue={selectedType}
+            triggerClassName="h-10 text-sm sm:h-10"
+            options={[
+              { value: "", label: "All workflow areas" },
+              ...WORKFLOW_TYPES.map(({ value, label }) => ({ value, label })),
+            ]}
+          />
+          <FormSelect
+            name="status"
+            ariaLabel="Workflow status"
+            defaultValue={selectedStatus}
+            triggerClassName="h-10 text-sm sm:h-10"
+            options={[
+              { value: "", label: "All statuses" },
+              ...WORKFLOW_STATUSES.map((status) => ({ value: status, label: workflowLabel(status) })),
+            ]}
+          />
           <Button type="submit" variant="outline"><SlidersHorizontal className="size-4" />Filter</Button>
         </form>
         {workflows.length === 0 && <div className="rounded-3xl border border-dashed p-12 text-center text-muted-foreground">{filtering ? "No workflows match these filters." : "No workflows yet. Create one above or run the academic-risk scan."}</div>}

@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1141,12 +1142,11 @@ export function MarkAttendance({ sessionId }: Props) {
               Explain why this locked attendance register needs updating. The Principal or Super Admin will review and unlock it for correction.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <textarea
+          <Textarea
             value={unlockNote}
             onChange={(event) => setUnlockNote(event.target.value.slice(0, 500))}
             rows={3}
             placeholder="Example: Student arrived late after morning assembly."
-            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
           />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>

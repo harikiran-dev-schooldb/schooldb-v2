@@ -168,7 +168,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
 
   return (
     <PageContainer>
-      <div className="schooldb-print-sheet">
+      <div className="schooldb-print-sheet space-y-4 sm:space-y-5">
       <div className="print:hidden">
         <PageHeader
           title="School Decision Intelligence"
@@ -178,7 +178,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
       </div>
 
       <header className="mb-6 hidden border-b pb-4 print:block">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-indigo-600">
+        <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">
           SchoolDB · Official school report
         </p>
         <h1 className="mt-2 text-2xl font-black">{membership.school.name}</h1>
@@ -214,7 +214,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
             <section className="rounded-2xl border border-border/80 bg-card px-4 py-3.5 sm:px-5 sm:py-4 print:bg-white print:shadow-none">
               <div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
                     Reporting scope
                   </p>
                   <h2 className="mt-0.5 text-xl font-black tracking-tight text-foreground sm:text-2xl">
@@ -323,22 +323,22 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 {[
                   { label: "Low attendance", value: report.attendance.lowCount, route: "attendance/reports/low", accent: "border-l-amber-500 bg-amber-50/35 dark:bg-amber-500/8" },
                   { label: "Overdue fee installments", value: report.fees.overdueAlert.count, route: "fees/outstanding", accent: "border-l-rose-500 bg-rose-50/35 dark:bg-rose-500/8" },
-                  { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews", accent: "border-l-indigo-500 bg-indigo-50/35 dark:bg-indigo-500/8" },
+                  { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews", accent: "border-l-primary bg-primary/[0.04]" },
                   { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library", accent: "border-l-violet-500 bg-violet-50/35 dark:bg-violet-500/8" },
                 ]
                   .filter((item) => isRouteAllowed(membership.school, item.route) && isMemberRouteAllowed(membership, item.route))
                   .map((item) => (
-                    <Link key={item.route} href={`/${schoolSlug}/${item.route}`} className={`group rounded-xl border border-border/80 border-l-4 p-3.5 transition-all hover:border-indigo-300/70 hover:shadow-xs dark:hover:border-indigo-400/30 ${item.accent}`}>
+                    <Link key={item.route} href={`/${schoolSlug}/${item.route}`} className={`group rounded-xl border border-border/80 border-l-4 p-3.5 transition-all hover:border-primary/40 hover:shadow-xs ${item.accent}`}>
                       <p className="text-2xl font-black tracking-tight tabular-nums text-foreground">{item.value.toLocaleString("en-IN")}</p>
                       <p className="mt-0.5 text-xs font-semibold text-foreground">{item.label}</p>
-                      <p className="mt-2 text-[11px] font-semibold text-indigo-600 group-hover:underline dark:text-indigo-400">Open workspace →</p>
+                      <p className="mt-2 text-[11px] font-semibold text-primary group-hover:underline">Open workspace →</p>
                     </Link>
                   ))}
               </div>
             </section>
 
             <section className="premium-card rounded-2xl bg-card p-4 sm:p-5 print:hidden">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">Executive Workspaces</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Executive Workspaces</p>
               <h2 className="mt-0.5 text-base font-bold text-foreground">Principal review workspace</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">Open the enabled workspaces to review evidence and agree next actions. These workspaces use their own academic-year scope.</p>
               <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -349,10 +349,10 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 ]
                   .filter(({ route }) => isRouteAllowed(membership.school, route) && isMemberRouteAllowed(membership, route))
                   .map(({ route, title, detail }) => (
-                    <Link key={route} href={`/${schoolSlug}/${route}`} className="group rounded-xl border border-border/80 bg-muted/20 p-3.5 transition-all hover:border-indigo-300/70 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary dark:hover:border-indigo-400/30">
+                    <Link key={route} href={`/${schoolSlug}/${route}`} className="group rounded-xl border border-border/80 bg-muted/20 p-3.5 transition-all hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-primary">
                       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p>
-                      <p className="mt-2.5 text-[11px] font-semibold text-indigo-600 group-hover:underline dark:text-indigo-400">Open workspace →</p>
+                      <p className="mt-2.5 text-[11px] font-semibold text-primary group-hover:underline">Open workspace →</p>
                     </Link>
                   ))}
               </div>
@@ -757,7 +757,7 @@ function TargetCard({
 }
 
 const tones = {
-  indigo: "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+  indigo: "bg-primary/10 text-primary ring-primary/20",
   emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
   blue: "bg-blue-50 text-blue-600 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25",
   amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
@@ -779,7 +779,7 @@ function MetricCard({
   href: string;
 }) {
   return (
-    <Link href={href} className="group flex items-center justify-between gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-all hover:border-indigo-300/70 hover:shadow-sm dark:hover:border-indigo-400/30 print:shadow-none">
+    <Link href={href} className="group flex items-center justify-between gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-all hover:border-primary/40 hover:shadow-sm print:shadow-none">
       <div className="min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
         <p className="mt-0.5 text-xl font-black tracking-tight tabular-nums text-foreground">
@@ -881,7 +881,7 @@ function OperationCard({
       className={`flex items-center gap-3.5 rounded-2xl border bg-card p-4 print:shadow-none ${alert ? "border-amber-200/80 dark:border-amber-500/25" : "border-border/80"}`}
     >
       <div
-        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${alert ? "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" : "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25"}`}
+        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${alert ? "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25" : "bg-primary/10 text-primary ring-primary/20"}`}
       >
         {alert ? (
           <AlertTriangle className="size-4.5" />

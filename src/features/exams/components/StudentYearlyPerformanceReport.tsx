@@ -6,8 +6,8 @@ import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { PrintReportButton } from "@/components/self-service/PrintReportButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { Card, CardContent } from "@/components/ui/card";
-import { selectTriggerClasses } from "@/components/ui/select-styles";
 import type { StudentYearlyPerformance } from "@/features/exams/services/student-yearly-performance.service";
 
 type Props = {
@@ -54,13 +54,13 @@ export function StudentYearlyPerformanceReport({
             <form method="get" className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">Year</span>
-                <select
+                <FormSelect
                   name="academicYearId"
+                  ariaLabel="Academic year"
                   defaultValue={enrollment?.academicYearId}
-                  className={selectTriggerClasses}
-                >
-                  {academicYears.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
-                </select>
+                  className="min-w-36"
+                  options={academicYears.map((year) => ({ value: year.id, label: year.name }))}
+                />
               </label>
               <Button type="submit" size="sm" variant="secondary">View</Button>
             </form>
@@ -109,7 +109,7 @@ export function StudentYearlyPerformanceReport({
             <Summary icon={ScrollText} label="Raw marks" value={`${summary.obtained} / ${summary.maximum}`} />
             <Summary icon={CalendarDays} label="Attendance" value={attendance ? `${attendance.attendancePercentage.toFixed(2)}%` : "—"} />
             <div className="rounded-2xl border border-slate-200 bg-white p-4 print:border-black">
-              <GraduationCap className="size-4 text-indigo-600 print:text-black" />
+              <GraduationCap className="size-4 text-primary print:text-black" />
               <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Final result</p>
               <Badge variant={statusVariant[summary.status]} className="mt-2 text-sm">{summary.status}</Badge>
               <p className="mt-2 text-xs text-slate-500">{summary.passedSubjects} passed · {summary.failedSubjects} need support</p>
@@ -181,5 +181,5 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function Summary({ icon: Icon, label, value }: { icon: typeof Award; label: string; value: string }) {
-  return <div className="min-w-0 rounded-xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/50 p-3 print:border-black print:bg-white"><Icon className="size-4 text-indigo-600 print:text-black" /><p className="mt-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">{label}</p><p className="mt-1 break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p></div>;
+  return <div className="min-w-0 rounded-xl border border-slate-200 bg-gradient-to-br from-white to-primary/[0.04] p-3 print:border-black print:bg-white"><Icon className="size-4 text-primary print:text-black" /><p className="mt-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">{label}</p><p className="mt-1 break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p></div>;
 }

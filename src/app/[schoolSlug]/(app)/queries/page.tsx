@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { isMemberRouteAllowed } from "@/lib/navigation-access";
 import { PageContainer, PageHeader } from "@/components/common/layout";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { WorkspaceFilterSelect } from "@/components/common/WorkspaceFilterSelect";
 import { getSupportQueriesPageData } from "@/features/queries/service";
@@ -73,7 +74,6 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
 
   return (
     <PageContainer>
-      {["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role)&&<SupportAutomationPanel schoolId={membership.schoolId} schoolSlug={schoolSlug}/>}
       <PageHeader
         title="Support & Parent Queries"
         description="Review every request from parents and the School Support app in one queue."
@@ -93,10 +93,12 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
       />
 
       <section className="grid grid-cols-3 gap-3">
-        <QueryMetric icon={CircleDot} label="Open" value={open} tone="text-amber-600" />
-        <QueryMetric icon={TimerReset} label="In progress" value={active} tone="text-indigo-600" />
-        <QueryMetric icon={CheckCircle2} label="Resolved" value={resolved} tone="text-emerald-600" />
+        <QueryMetric icon={CircleDot} label="Open" value={open} tone="bg-amber-500/12 text-amber-600 ring-amber-500/20" />
+        <QueryMetric icon={TimerReset} label="In progress" value={active} tone="bg-primary/10 text-primary ring-primary/15" />
+        <QueryMetric icon={CheckCircle2} label="Resolved" value={resolved} tone="bg-emerald-500/12 text-emerald-600 ring-emerald-500/20" />
       </section>
+
+      {["SUPER_ADMIN","SCHOOL_ADMIN"].includes(membership.role)&&<SupportAutomationPanel schoolId={membership.schoolId} schoolSlug={schoolSlug}/>}
 
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
         <div className="flex items-center gap-3 border-b border-border/60 px-5 py-4">
@@ -109,14 +111,15 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
           </div>
         </div>
 
-        <form action={`/${schoolSlug}/queries`} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(130px,1fr)_minmax(140px,1fr)_150px_minmax(180px,2fr)_auto] xl:items-center">
+        <form action={`/${schoolSlug}/queries`} className="flex flex-wrap items-center gap-2.5 p-4 sm:px-5">
           {status !== "ALL" && <input type="hidden" name="status" value={status} />}
-          <WorkspaceFilterSelect key={`priority:${priority}`} name="priority" label="Filter by priority" defaultValue={priority} options={[{id:"ALL",name:"All priorities"},{id:"URGENT",name:"Urgent"},{id:"HIGH",name:"High"},{id:"NORMAL",name:"Normal"},{id:"LOW",name:"Low"}]}/>
-          <WorkspaceFilterSelect
+          <div className="w-full sm:w-auto"><WorkspaceFilterSelect key={`priority:${priority}`} name="priority" label="Filter by priority" defaultValue={priority} className="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto" options={[{id:"ALL",name:"All priorities"},{id:"URGENT",name:"Urgent"},{id:"HIGH",name:"High"},{id:"NORMAL",name:"Normal"},{id:"LOW",name:"Low"}]}/></div>
+          <div className="w-full sm:w-auto"><WorkspaceFilterSelect
             key={`source:${source}`}
             name="source"
             label="Filter by source"
             defaultValue={source}
+            className="h-10 w-full rounded-xl bg-card px-2.5 text-xs sm:h-9 sm:w-auto"
             options={[
               { id: "ALL", name: "All sources" },
               ...Array.from(
@@ -138,18 +141,18 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
                         .join(" "),
               })),
             ]}
-          />
-          <label className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-border/70 bg-background px-3 text-sm font-semibold"><input className="size-4 accent-primary" type="checkbox" name="unread" value="1" defaultChecked={unreadOnly} /> Unread only</label>
-          <div className="relative min-w-0">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-11 pl-10"/>
+          /></div>
+          <label className="flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-input bg-card px-3 text-xs font-semibold shadow-xs sm:h-9"><Checkbox name="unread" value="1" defaultChecked={unreadOnly} /> Unread only</label>
+          <div className="relative min-w-[200px] flex-1">
+            <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input name="q" defaultValue={q} maxLength={100} aria-label="Search queries" placeholder="Ticket, subject, student, admission no or parent" className="h-10 rounded-xl bg-card pl-8.5 text-xs sm:h-9"/>
           </div>
-          <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11 flex-1"><Search className="size-4" />Search</Button><Button asChild variant="outline" className="h-11"><Link href={`/${schoolSlug}/queries`}>Reset</Link></Button></div>
+          <div className="flex gap-2"><Button type="submit" size="sm" className="h-10 rounded-xl px-4 text-xs sm:h-9"><Search className="size-3.5" />Search</Button><Button asChild size="sm" variant="outline" className="h-10 rounded-xl px-3.5 text-xs sm:h-9"><Link href={`/${schoolSlug}/queries`}>Reset</Link></Button></div>
         </form>
 
-        <div className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/20 px-4 py-3">
+        <div className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/15 px-4 py-2.5 sm:px-5">
           {filters.map((item) => (
-            <Link key={item.value} href={listHref(schoolSlug, item.value, q, 1, priority, source, unreadOnly)} aria-current={status === item.value ? "page" : undefined} className={`rounded-full px-4 py-2 text-xs font-bold transition ${status === item.value ? "bg-primary text-primary-foreground shadow-sm" : "border border-border/70 bg-background text-muted-foreground hover:border-primary/25 hover:text-foreground"}`}>
+            <Link key={item.value} href={listHref(schoolSlug, item.value, q, 1, priority, source, unreadOnly)} aria-current={status === item.value ? "page" : undefined} className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${status === item.value ? "border-primary bg-primary text-primary-foreground shadow-xs" : "border-border/80 bg-card text-foreground/80 hover:border-primary/35 hover:text-primary"}`}>
               {item.label}
             </Link>
           ))}
@@ -216,10 +219,14 @@ export default async function QueriesPage({ params, searchParams }: { params: Pa
 
 function QueryMetric({ icon: Icon, label, value, tone }: { icon: typeof CircleDot; label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-2xl border border-white/80 bg-white/75 p-3 shadow-sm backdrop-blur-sm sm:p-4">
-      <Icon className={`size-4 ${tone}`} />
-      <p className="mt-2 text-2xl font-black text-foreground">{value}</p>
-      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}</p>
+    <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
+      <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ${tone}`}>
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xl font-black leading-tight tabular-nums text-foreground">{value}</p>
+        <p className="truncate text-[11px] font-medium text-muted-foreground">{label}</p>
+      </div>
     </div>
   );
 }

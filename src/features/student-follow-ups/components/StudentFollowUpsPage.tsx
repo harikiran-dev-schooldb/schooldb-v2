@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ClipboardList, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
+import { FormSelect } from "@/components/common/forms/FormSelect";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +36,6 @@ import { useFollowUpData } from "../use-follow-up-data";
 import { improvementOutcome } from "../improvement-metrics";
 
 const followUpApi = "/api/v1/student-follow-ups";
-const selectClassName = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm focus-visible:ring-4 focus-visible:ring-primary/15 sm:h-10";
 const statusVariants = { OPEN: "warning", IN_PROGRESS: "info", COMPLETED: "success" } as const;
 
 export function StudentFollowUpsPage({ schoolSlug, origin, initialAction = false }: {
@@ -96,22 +97,21 @@ export function StudentFollowUpsPage({ schoolSlug, origin, initialAction = false
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button type="button" size="sm" variant={actionOnly?"default":"outline"} aria-pressed={actionOnly} onClick={()=>{setActionOnly(value=>!value);setFilter("");setPage(1);refresh();}}>Due and overdue</Button>
             <Label htmlFor="follow-up-status-filter">Status</Label>
-            <select
+            <FormSelect
               id="follow-up-status-filter"
-              className={selectClassName}
+              className="w-full sm:w-44"
               value={filter}
               disabled={actionOnly}
-              onChange={(event) => {
-                setFilter(event.target.value as FollowUpStatus | "");
+              onValueChange={(value) => {
+                setFilter(value as FollowUpStatus | "");
                 setPage(1);
                 refresh();
               }}
-            >
-              <option value="">All statuses</option>
-              {Object.entries(FOLLOW_UP_STATUSES).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "All statuses" },
+                ...Object.entries(FOLLOW_UP_STATUSES).map(([value, label]) => ({ value, label })),
+              ]}
+            />
           </div>
         </div>
 
@@ -203,7 +203,12 @@ function CreateFollowUp({ origin, cancelHref, onCreated }: {
     event.preventDefault();
     if (saving || submitted) return;
     const values = new FormData(event.currentTarget);
+    const teacherId = String(values.get("teacherId") ?? "").trim();
     const nextAction = String(values.get("nextAction") ?? "").trim();
+    if (!teacherId) {
+      setError("Choose a teacher.");
+      return;
+    }
     if (nextAction.length < 3) {
       setError("Enter a next action of at least 3 characters.");
       return;
@@ -255,10 +260,15 @@ function CreateFollowUp({ origin, cancelHref, onCreated }: {
                   <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor={`${id}-teacher`}>Assigned teacher</Label>
-                      <select id={`${id}-teacher`} name="teacherId" className={selectClassName} required defaultValue={result.data.teachers.length === 1 ? result.data.teachers[0].id : ""}>
-                        <option value="" disabled>Choose a teacher</option>
-                        {result.data.teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}
-                      </select>
+                      <FormSelect
+                        id={`${id}-teacher`}
+                        name="teacherId"
+                        placeholder="Choose a teacher"
+                        required
+                        defaultValue={result.data.teachers.length === 1 ? result.data.teachers[0].id : ""}
+                        triggerClassName="h-11 text-sm sm:h-10"
+                        options={result.data.teachers.map((teacher) => ({ value: teacher.id, label: teacher.fullName }))}
+                      />
                     </div>
                     <DueDateField id={`${id}-due-date`} />
                   </div>
@@ -352,9 +362,14 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
               <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-status`}>Status</Label>
-                  <select id={`${id}-status`} name="status" className={selectClassName} required defaultValue={followUp.status}>
-                    {Object.entries(FOLLOW_UP_STATUSES).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-                  </select>
+                  <FormSelect
+                    id={`${id}-status`}
+                    name="status"
+                    required
+                    defaultValue={followUp.status}
+                    triggerClassName="h-11 text-sm sm:h-10"
+                    options={Object.entries(FOLLOW_UP_STATUSES).map(([value, label]) => ({ value, label }))}
+                  />
                 </div>
                 <DueDateField id={`${id}-due-date`} value={followUp.dueDate} />
                 {canReassign && <ReassignTeacherField id={`${id}-reassign`} followUp={followUp} />}
@@ -364,18 +379,34 @@ function FollowUpCard({ followUp, onUpdated, canReassign }: {
               <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-escalation`}>Escalation</Label>
-                  <select id={`${id}-escalation`} name="escalationLevel" className={selectClassName} defaultValue={followUp.escalationLevel}>
-                    <option value="0">Assigned teacher</option><option value="1">Class teacher</option><option value="2">Academic coordinator</option><option value="3">Principal</option>
-                  </select>
+                  <FormSelect
+                    id={`${id}-escalation`}
+                    name="escalationLevel"
+                    defaultValue={String(followUp.escalationLevel)}
+                    triggerClassName="h-11 text-sm sm:h-10"
+                    options={[
+                      { value: "0", label: "Assigned teacher" },
+                      { value: "1", label: "Class teacher" },
+                      { value: "2", label: "Academic coordinator" },
+                      { value: "3", label: "Principal" },
+                    ]}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-outcome`}>Outcome</Label>
-                  <select id={`${id}-outcome`} name="outcome" className={selectClassName} defaultValue={followUp.outcome ?? ""}>
-                    <option value="">Not decided</option>{Object.entries(FOLLOW_UP_OUTCOMES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
+                  <FormSelect
+                    id={`${id}-outcome`}
+                    name="outcome"
+                    defaultValue={followUp.outcome ?? ""}
+                    triggerClassName="h-11 text-sm sm:h-10"
+                    options={[
+                      { value: "", label: "Not decided" },
+                      ...Object.entries(FOLLOW_UP_OUTCOMES).map(([value, label]) => ({ value, label })),
+                    ]}
+                  />
                 </div>
               </div>
-              <label className="flex max-w-2xl items-center gap-3 rounded-xl border p-3 text-sm font-medium"><input type="checkbox" name="parentContacted" defaultChecked={Boolean(followUp.parentContactedAt)} className="size-4" />Parent or guardian contacted</label>
+              <label className="flex max-w-2xl cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-medium"><Checkbox name="parentContacted" defaultChecked={Boolean(followUp.parentContactedAt)} />Parent or guardian contacted</label>
               <div className="max-w-2xl space-y-2"><Label htmlFor={`${id}-closure-notes`}>Intervention notes or closure outcome</Label><Textarea id={`${id}-closure-notes`} name="closureNotes" maxLength={1000} defaultValue={followUp.closureNotes ?? ""} placeholder="Record the conversation, agreed support and result." /></div>
             </fieldset>
             {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
@@ -410,7 +441,7 @@ function LearningPlanFields({id, followUp}: {id: string; followUp: FollowUp}) {
     <h4 className="font-semibold">Remedial learning plan</h4>
     <p className="text-xs text-muted-foreground">Use Next action for remedial sessions and Due date for review. Choose a failed numeric subject and target percentage. Later completed exams supply reassessment evidence; existing marks are never changed.</p>
     {result?.error ? <p className="text-xs text-destructive">{result.error}</p> : !result ? <p className="text-xs text-muted-foreground">Loading eligible subjects…</p> : options.length === 0 ? <p className="text-xs text-muted-foreground">No eligible failed numeric assessment in your scope.</p> : <div className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-2"><Label htmlFor={`${id}-baseline`}>Baseline subject</Label><select id={`${id}-baseline`} name="improvementScheduleId" className={selectClassName} value={valid ? selected : ""} onChange={event=>setSelected(event.target.value)}><option value="">Keep existing / no new plan</option>{options.map(option=><option key={option.scheduleId} value={option.scheduleId}>{option.name} · {option.baseline}%</option>)}</select></div>
+      <div className="space-y-2"><Label htmlFor={`${id}-baseline`}>Baseline subject</Label><FormSelect id={`${id}-baseline`} name="improvementScheduleId" value={valid ? selected : ""} onValueChange={setSelected} triggerClassName="h-11 text-sm sm:h-10" options={[{ value: "", label: "Keep existing / no new plan" }, ...options.map((option) => ({ value: option.scheduleId, label: `${option.name} · ${option.baseline}%` }))]} /></div>
       <div className="space-y-2"><Label htmlFor={`${id}-target`}>Target (%)</Label><Input id={`${id}-target`} name="improvementTarget" type="number" min={1} max={100} step={1} required={valid} disabled={!valid} defaultValue={followUp.improvementTarget ?? ""} /></div>
     </div>}
   </div>;
@@ -429,10 +460,17 @@ function ReassignTeacherField({ id, followUp }: { id: string; followUp: FollowUp
   return (
     <div className="space-y-2 sm:col-span-2">
       <Label htmlFor={id}>Assigned teacher</Label>
-      <select id={id} name="teacherId" className={selectClassName} disabled={otherTeachers.length === 0} defaultValue="">
-        <option value="">Keep {followUp.teacher.fullName}</option>
-        {otherTeachers.map((teacher) => <option value={teacher.id} key={teacher.id}>{teacher.fullName}</option>)}
-      </select>
+      <FormSelect
+        id={id}
+        name="teacherId"
+        disabled={otherTeachers.length === 0}
+        defaultValue=""
+        triggerClassName="h-11 text-sm sm:h-10"
+        options={[
+          { value: "", label: `Keep ${followUp.teacher.fullName}` },
+          ...otherTeachers.map((teacher) => ({ value: teacher.id, label: teacher.fullName })),
+        ]}
+      />
       {result?.error && <p className="text-xs text-muted-foreground">Reassignment unavailable. {result.error}</p>}
     </div>
   );
