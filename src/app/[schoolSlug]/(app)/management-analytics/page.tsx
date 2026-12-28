@@ -40,6 +40,8 @@ type Props = {
   params: Promise<{ schoolSlug: string }>;
   searchParams: Promise<{
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     from?: string;
@@ -166,6 +168,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
 
   return (
     <PageContainer>
+      <div className="schooldb-print-sheet">
       <div className="print:hidden">
         <PageHeader
           title="School Decision Intelligence"
@@ -180,7 +183,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         </p>
         <h1 className="mt-2 text-2xl font-black">{membership.school.name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {report.scope.academicYearName} · {report.scope.className} ·{" "}
+          {report.scope.academicYearName} · {report.scope.syllabusName} · {report.scope.branchName} · {report.scope.className} ·{" "}
           {report.scope.sectionName} · {shortDate(report.scope.from)} to{" "}
           {shortDate(report.scope.to)}
         </p>
@@ -190,11 +193,13 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
       </header>
 
       <ReportsFilters
-        key={`${report.scope.academicYearId}:${report.scope.classId}:${report.scope.sectionId}:${report.scope.from}:${report.scope.to}`}
+        key={`${report.scope.academicYearId}:${report.scope.syllabusId}:${report.scope.branchId}:${report.scope.classId}:${report.scope.sectionId}:${report.scope.from}:${report.scope.to}`}
         schoolSlug={schoolSlug}
         routePath="management-analytics"
         initial={{
           academicYearId: report.scope.academicYearId,
+          syllabusId: report.scope.syllabusId,
+          branchId: report.scope.branchId,
           classId: report.scope.classId,
           sectionId: report.scope.sectionId,
           from: report.scope.from,
@@ -216,7 +221,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                     {report.scope.className}
                   </h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
+                    {report.scope.syllabusName} · {report.scope.branchName} · {report.scope.sectionName} · {report.scope.academicYearName} ·{" "}
                     {shortDate(report.scope.from)} – {shortDate(report.scope.to)}
                   </p>
                 </div>
@@ -414,6 +419,8 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 schoolId={membership.schoolId}
                 schoolSlug={schoolSlug}
                 academicYearId={report.scope.academicYearId}
+                syllabusId={report.scope.syllabusId}
+                branchId={report.scope.branchId}
                 classId={report.scope.classId}
                 sectionId={report.scope.sectionId}
                 from={report.scope.from}
@@ -446,6 +453,8 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 schoolId={membership.schoolId}
                 schoolSlug={schoolSlug}
                 academicYearId={report.scope.academicYearId}
+                syllabusId={report.scope.syllabusId}
+                branchId={report.scope.branchId}
                 classId={report.scope.classId}
                 sectionId={report.scope.sectionId}
                 from={report.scope.from}
@@ -526,6 +535,8 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                 schoolId={membership.schoolId}
                 schoolSlug={schoolSlug}
                 academicYearId={report.scope.academicYearId}
+                syllabusId={report.scope.syllabusId}
+                branchId={report.scope.branchId}
                 classId={report.scope.classId}
                 sectionId={report.scope.sectionId}
                 from={report.scope.from}
@@ -689,6 +700,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
         <span>Generated from SchoolDB Analytics</span>
         <span>{membership.school.name}</span>
       </footer>
+      </div>
     </PageContainer>
   );
 }

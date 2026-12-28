@@ -94,6 +94,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
 
   return (
     <PageContainer>
+      <div className="schooldb-print-sheet">
       <PageHeader
         title="Staff Activity & Audit Centre"
         description="Review staff actions, authenticated sessions and database changes in this school. Times shown in IST."
@@ -326,6 +327,7 @@ export default async function AuditLogsPage({ params, searchParams }: Props) {
           </div>
         )}
       </section>
+      </div>
     </PageContainer>
   );
 }

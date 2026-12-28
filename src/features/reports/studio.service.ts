@@ -7,24 +7,36 @@ import { STUDIO_CATALOG, organizeStudioRows, studioTotals, studioConfigSchema, t
 const MAX_ROWS = 5000;
 export type StudioResult = {
   config: StudioConfig; title: string; school: string; academicYear: string;
+  syllabusName: string; branchName: string;
   className: string; sectionName: string; generatedAt: string; rows: StudioRow[];
   totals: Record<string, number>; notes: string[];
 };
 
 export async function generateStudioReport(schoolId: string, raw: unknown): Promise<StudioResult> {
   const config = studioConfigSchema.parse(raw);
-  const [school, year, cls, section] = await Promise.all([
+  const [school, year, syllabus, branch, cls, section] = await Promise.all([
     prisma.school.findUnique({ where: { id: schoolId }, select: { name: true } }),
     prisma.academicYear.findFirst({ where: { id: config.academicYearId, schoolId }, select: { name: true, startDate: true, endDate: true } }),
-    config.classId ? prisma.class.findFirst({ where: { id: config.classId, schoolId }, select: { name: true } }) : null,
-    config.sectionId ? prisma.section.findFirst({ where: { id: config.sectionId, classId: config.classId, class: { schoolId } }, select: { name: true } }) : null,
+    config.syllabusId ? prisma.syllabus.findFirst({ where: { id: config.syllabusId, schoolId, active: true }, select: { id: true, name: true } }) : null,
+    config.branchId ? prisma.academicBranch.findFirst({ where: { id: config.branchId, schoolId, active: true, ...(config.syllabusId ? { syllabusId: config.syllabusId } : {}) }, select: { id: true, name: true } }) : null,
+    config.classId ? prisma.class.findFirst({ where: { id: config.classId, schoolId, ...(config.branchId ? { branchId: config.branchId } : config.syllabusId ? { branch: { syllabusId: config.syllabusId } } : {}) }, select: { name: true } }) : null,
+    config.sectionId ? prisma.section.findFirst({ where: { id: config.sectionId, classId: config.classId, class: { schoolId, ...(config.branchId ? { branchId: config.branchId } : config.syllabusId ? { branch: { syllabusId: config.syllabusId } } : {}) } }, select: { name: true } }) : null,
   ]);
-  if (!school || !year || (config.classId && !cls) || (config.sectionId && !section)) throw new ApiError(400, "Choose an academic year, class and section from this school.");
+  if (!school || !year || (config.syllabusId && !syllabus) || (config.branchId && !branch) || (config.classId && !cls) || (config.sectionId && !section)) {
+    throw new ApiError(400, "Choose a valid academic year, syllabus, branch, class and section from this school.");
+  }
   const from = new Date(`${config.from}T00:00:00Z`), to = new Date(`${config.to}T00:00:00Z`);
   if (from < year.startDate || to > year.endDate) throw new ApiError(400, "Choose reporting dates within the selected academic year.");
   const historical = year.endDate < new Date();
   let rows: StudioRow[] = [];
   const notes: string[] = [historical ? "Historical enrollment cohort for the selected year." : "Active students and enrollments in the selected academic year."];
+  const classScopeFilter = config.classId
+    ? { classId: config.classId }
+    : config.branchId
+      ? { class: { branchId: config.branchId } }
+      : config.syllabusId
+        ? { class: { branch: { syllabusId: config.syllabusId } } }
+        : {};
 
   if (config.kind === "attendance") {
     const settings = await getAnalyticsSettings(schoolId);
@@ -33,8 +45,12 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
         SELECT a."studentId", count(*)::int AS sessions,
           count(*) FILTER (WHERE a.status='PRESENT' OR (${settings.lateCountsAsPresent} AND a.status='LATE'))::int AS attended
         FROM "Attendance" a JOIN "AttendanceSession" s ON s.id=a."sessionId" AND s."schoolId"=a."schoolId"
+        JOIN "Class" mc ON mc.id=s."classId" AND mc."schoolId"=s."schoolId"
+        JOIN "AcademicBranch" mb ON mb.id=mc."branchId" AND mb."schoolId"=s."schoolId"
         WHERE a."schoolId"=${schoolId} AND s."academicYearId"=${config.academicYearId}
           AND s."attendanceDate" BETWEEN ${from}::date AND ${to}::date
+          AND (${config.syllabusId || null}::text IS NULL OR mb."syllabusId"=${config.syllabusId || null})
+          AND (${config.branchId || null}::text IS NULL OR mc."branchId"=${config.branchId || null})
           AND (${config.classId || null}::text IS NULL OR s."classId"=${config.classId || null})
           AND (${config.sectionId || null}::text IS NULL OR s."sectionId"=${config.sectionId || null})
         GROUP BY a."studentId"
@@ -42,10 +58,14 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
         coalesce(m.attended,0)::int AS attended, coalesce(m.sessions,0)::int AS sessions,
         CASE WHEN m.sessions>0 THEN round(m.attended*100.0/m.sessions,1)::float8 ELSE NULL END AS percentage
       FROM "StudentEnrollment" en JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
-      JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId" JOIN "Section" sec ON sec.id=en."sectionId" AND sec."classId"=en."classId"
+      JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+      JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
+      JOIN "Section" sec ON sec.id=en."sectionId" AND sec."classId"=en."classId"
       LEFT JOIN marks m ON m."studentId"=en."studentId"
       WHERE en."schoolId"=${schoolId} AND en."academicYearId"=${config.academicYearId}
         AND (${historical} OR (en.active AND st.status='ACTIVE'))
+        AND (${config.syllabusId || null}::text IS NULL OR b."syllabusId"=${config.syllabusId || null})
+        AND (${config.branchId || null}::text IS NULL OR c."branchId"=${config.branchId || null})
         AND (${config.classId || null}::text IS NULL OR en."classId"=${config.classId || null})
         AND (${config.sectionId || null}::text IS NULL OR en."sectionId"=${config.sectionId || null})
         AND (m.sessions IS NULL OR m.attended*100.0/m.sessions<${config.threshold})
@@ -58,7 +78,7 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
       where: { ...(config.term ? { name: config.term } : {}), dueDate: { gte: from, lte: to }, status: { in: ["PENDING", "PARTIAL"] },
         studentFeeItem: { studentFee: { schoolId, active: true, feePlan: { schoolId, academicYearId: config.academicYearId }, studentEnrollment: {
           schoolId, academicYearId: config.academicYearId, student: { schoolId, ...(historical ? {} : { status: "ACTIVE" }) }, ...(historical ? {} : { active: true }),
-          ...(config.classId ? { classId: config.classId } : {}), ...(config.sectionId ? { sectionId: config.sectionId } : {}),
+          ...classScopeFilter, ...(config.sectionId ? { sectionId: config.sectionId } : {}),
         } } } }, take: MAX_ROWS + 1, orderBy: [{ dueDate: "asc" }, { id: "asc" }],
       select: { name: true, dueDate: true, payableAmount: true, paidAmount: true, studentFeeItem: { select: { studentFee: { select: { studentEnrollment: { select: {
         rollNo: true, student: { select: { fullName: true, admissionNo: true } }, class: { select: { name: true, displayOrder: true } }, section: { select: { name: true, displayOrder: true } },
@@ -83,18 +103,22 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
       JOIN "Subject" sub ON sub.id=es."subjectId" AND sub."schoolId"=es."schoolId"
       JOIN "StudentEnrollment" en ON en."classId"=es."classId" AND en."schoolId"=es."schoolId" AND en."academicYearId"=exam."academicYearId"
         AND (es."sectionId" IS NULL OR en."sectionId"=es."sectionId")
+      JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+      JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
       JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
       LEFT JOIN "StudentExamMark" m ON m."examScheduleId"=es.id AND m."studentEnrollmentId"=en.id AND m."schoolId"=es."schoolId"
       WHERE es."schoolId"=${schoolId} AND exam."academicYearId"=${config.academicYearId} AND exam.active AND exam.status='COMPLETED'
         AND es."assessmentType"='MARKS' AND es."maxMarks">0 AND es."examDate" BETWEEN ${from}::date AND ${to}::date
         AND (${historical} OR (en.active AND st.status='ACTIVE'))
+        AND (${config.syllabusId || null}::text IS NULL OR b."syllabusId"=${config.syllabusId || null})
+        AND (${config.branchId || null}::text IS NULL OR c."branchId"=${config.branchId || null})
         AND (${config.classId || null}::text IS NULL OR en."classId"=${config.classId || null})
         AND (${config.sectionId || null}::text IS NULL OR en."sectionId"=${config.sectionId || null})
       GROUP BY sub.id, sub.name ORDER BY sub.name, sub.id LIMIT ${MAX_ROWS + 1}`;
     notes.push("Completed, active examinations scheduled in the selected period. Average percentages use recorded numeric marks only. Pass rates include absent entries as failures where pass marks exist; missing entries remain pending. Grade-only assessments are excluded. Rows are subject summaries, not individual progress or teacher-quality rankings.");
   } else if (config.kind === "admissions") {
     const enquiries = await prisma.admissionEnquiry.findMany({ where: { schoolId, academicYearId: config.academicYearId,
-      ...(config.classId ? { classId: config.classId } : {}), createdAt: { gte: new Date(`${config.from}T00:00:00+05:30`), lt: new Date(new Date(`${config.to}T00:00:00+05:30`).getTime() + 86_400_000) } },
+      ...(config.classId ? { classId: config.classId } : config.branchId ? { applyingClass: { branchId: config.branchId } } : config.syllabusId ? { applyingClass: { branch: { syllabusId: config.syllabusId } } } : {}), createdAt: { gte: new Date(`${config.from}T00:00:00+05:30`), lt: new Date(new Date(`${config.to}T00:00:00+05:30`).getTime() + 86_400_000) } },
       take: MAX_ROWS + 1, orderBy: [{ createdAt: "desc" }, { id: "asc" }], select: {
         studentName: true, source: true, state: true, createdAt: true, applyingClass: { select: { name: true } }, application: { select: { status: true } },
         _count: { select: { contactTasks: { where: { completedAt: null } } } },
@@ -120,5 +144,5 @@ export async function generateStudioReport(schoolId: string, raw: unknown): Prom
   }
   if (rows.length > MAX_ROWS) throw new ApiError(400, "More than 5,000 rows. Narrow the dates or class before generating.");
   const sorted = organizeStudioRows(rows, config);
-  return { config, title: STUDIO_CATALOG[config.kind].title, school: school.name, academicYear: year.name, className: cls?.name ?? "All classes", sectionName: section?.name ?? "All sections", generatedAt: new Date().toISOString(), rows: sorted, totals: studioTotals(sorted, config), notes };
+  return { config, title: STUDIO_CATALOG[config.kind].title, school: school.name, academicYear: year.name, syllabusName: syllabus?.name ?? "All syllabi", branchName: branch?.name ?? "All branches", className: cls?.name ?? "All classes", sectionName: section?.name ?? "All sections", generatedAt: new Date().toISOString(), rows: sorted, totals: studioTotals(sorted, config), notes };
 }

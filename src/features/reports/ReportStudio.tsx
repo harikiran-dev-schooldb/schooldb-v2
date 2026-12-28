@@ -96,7 +96,7 @@ type Workspace = Extract<
 >["data"];
 type Scope = Pick<
   StudioConfig,
-  "academicYearId" | "classId" | "sectionId" | "from" | "to"
+  "academicYearId" | "syllabusId" | "branchId" | "classId" | "sectionId" | "from" | "to"
 >;
 
 const emptySubscribe = () => () => {};
@@ -190,8 +190,6 @@ export function ReportStudio({
       ? (initialView as StudioView)
       : "create",
   );
-  const [syllabusId, setSyllabusId] = useState("");
-  const [branchId, setBranchId] = useState("");
   const [config, setConfig] = useState<StudioConfig>({
     ...initial,
     kind: initialKind,
@@ -321,7 +319,7 @@ export function ReportStudio({
         schoolSlug,
         question,
         config,
-        { syllabusId, branchId },
+        { syllabusId: config.syllabusId, branchId: config.branchId },
       );
       if (!proposed.ok) throw new Error(proposed.error);
       update(proposed.data);
@@ -590,43 +588,53 @@ export function ReportStudio({
                       value={config.academicYearId}
                       triggerClassName="h-10 rounded-xl bg-card px-2 text-xs sm:h-9"
                       onChange={(academicYearId) => {
-                        setSyllabusId("");
-                        setBranchId("");
-                        update({ academicYearId, classId: "", sectionId: "" });
+                        update({
+                          academicYearId,
+                          syllabusId: "",
+                          branchId: "",
+                          classId: "",
+                          sectionId: "",
+                        });
                       }}
                     />
                   </label>
                   <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
                     <span className="truncate">Syllabus</span>
                     <SyllabusSelect
-                      value={syllabusId}
+                      value={config.syllabusId}
                       allowAll
                       triggerClassName="h-10 rounded-xl bg-card px-2 text-xs sm:h-9"
                       onChange={(value) => {
-                        setSyllabusId(value);
-                        setBranchId("");
-                        update({ classId: "", sectionId: "" });
+                        update({
+                          syllabusId: value,
+                          branchId: "",
+                          classId: "",
+                          sectionId: "",
+                        });
                       }}
                     />
                   </label>
                   <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
                     <span className="truncate">Branch</span>
                     <AcademicBranchSelect
-                      syllabusId={syllabusId}
-                      value={branchId}
+                      syllabusId={config.syllabusId}
+                      value={config.branchId}
                       allowAll
                       triggerClassName="h-10 rounded-xl bg-card px-2 text-xs sm:h-9"
                       onChange={(value) => {
-                        setBranchId(value);
-                        update({ classId: "", sectionId: "" });
+                        update({
+                          branchId: value,
+                          classId: "",
+                          sectionId: "",
+                        });
                       }}
                     />
                   </label>
                   <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-muted-foreground">
                     <span className="truncate">Class</span>
                     <ClassSelect
-                      syllabusId={syllabusId}
-                      branchId={branchId}
+                      syllabusId={config.syllabusId}
+                      branchId={config.branchId}
                       value={config.classId}
                       allowAll
                       placeholder="All Classes"
@@ -895,7 +903,8 @@ export function ReportStudio({
                           {report.title}
                         </h3>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {report.academicYear} · {report.className} ·{" "}
+                          {report.academicYear} · {report.syllabusName} ·{" "}
+                          {report.branchName} · {report.className} ·{" "}
                           {report.sectionName} · {report.config.from} to{" "}
                           {report.config.to}
                         </p>
@@ -1736,7 +1745,8 @@ export function ReportStudio({
                 {report.title}
               </h2>
               <p className="my-3 text-xs text-slate-600">
-                {report.academicYear} · {report.className} · {report.sectionName} ·{" "}
+                {report.academicYear} · {report.syllabusName} ·{" "}
+                {report.branchName} · {report.className} · {report.sectionName} ·{" "}
                 {report.config.from} to {report.config.to}
                 <br />
                 Generated{" "}

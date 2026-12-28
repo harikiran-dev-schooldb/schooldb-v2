@@ -375,6 +375,7 @@ export default async function PtmBriefingPage({
 
   return (
     <PageContainer>
+      <div className="schooldb-print-sheet">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:mb-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
@@ -628,6 +629,7 @@ export default async function PtmBriefingPage({
             <div className="border-t border-border pt-2">Teacher Signature</div>
           </div>
         </div>
+      </div>
       </div>
     </PageContainer>
   );

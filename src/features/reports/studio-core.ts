@@ -13,6 +13,8 @@ export type StudioRow = Record<string, string | number | null>;
 export const studioConfigSchema = z.strictObject({
   kind: z.enum(["attendance", "fees", "academics", "admissions", "management"]),
   academicYearId: z.string().trim().min(1).max(100),
+  syllabusId: z.string().trim().max(100).default(""),
+  branchId: z.string().trim().max(100).default(""),
   classId: z.string().trim().max(100).default(""),
   sectionId: z.string().trim().max(100).default(""),
   from: z.iso.date(), to: z.iso.date(),

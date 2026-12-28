@@ -247,7 +247,7 @@ export function StudentResultDetailsPage({
   );
 
   return (
-    <div className="space-y-6 p-6 md:p-8 print:space-y-5 print:p-0">
+    <div className="schooldb-print-sheet space-y-6 p-6 md:p-8 print:space-y-5 print:p-0">
       {/* ------------------------------------------------------------------ */}
       {/* HEADER                                                             */}
       {/* ------------------------------------------------------------------ */}

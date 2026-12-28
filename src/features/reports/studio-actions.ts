@@ -153,13 +153,15 @@ export async function interpretStudioRequest(
     const actor = await requireStudioActor(slug, request.kind);
     const proposal: StudioConfig = { ...base, kind: request.kind, columns: defaultStudioColumns(request.kind), groupBy: "", sortBy: "", term: "" };
     if (request.className) {
-      const hasScope = Boolean(parsedScope?.branchId || parsedScope?.syllabusId);
+      const effectiveBranchId = parsedScope?.branchId || base.branchId;
+      const effectiveSyllabusId = parsedScope?.syllabusId || base.syllabusId;
+      const hasScope = Boolean(effectiveBranchId || effectiveSyllabusId);
       const classWhere: Prisma.ClassWhereInput = {
         schoolId: actor.schoolId,
-        ...(parsedScope?.branchId
-          ? { branchId: parsedScope.branchId }
-          : parsedScope?.syllabusId
-            ? { branch: { syllabusId: parsedScope.syllabusId } }
+        ...(effectiveBranchId
+          ? { branchId: effectiveBranchId }
+          : effectiveSyllabusId
+            ? { branch: { syllabusId: effectiveSyllabusId } }
             : {}),
       };
       const classes = await prisma.class.findMany({ where: classWhere, select: { id: true, name: true } });

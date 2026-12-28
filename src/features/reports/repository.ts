@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 export async function findReportsScope(params: {
   schoolId: string;
   academicYearId?: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
 }) {
@@ -15,9 +17,35 @@ export async function findReportsScope(params: {
       orderBy: [{ active: "desc" }, { startDate: "desc" }],
       select: { id: true, name: true, startDate: true, endDate: true },
     }),
+    params.syllabusId
+      ? prisma.syllabus.findFirst({
+          where: { id: params.syllabusId, schoolId: params.schoolId, active: true },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve(null),
+    params.branchId
+      ? prisma.academicBranch.findFirst({
+          where: {
+            id: params.branchId,
+            schoolId: params.schoolId,
+            active: true,
+            ...(params.syllabusId ? { syllabusId: params.syllabusId } : {}),
+          },
+          select: { id: true, name: true, syllabusId: true },
+        })
+      : Promise.resolve(null),
     params.classId
       ? prisma.class.findFirst({
-          where: { id: params.classId, schoolId: params.schoolId, active: true },
+          where: {
+            id: params.classId,
+            schoolId: params.schoolId,
+            active: true,
+            ...(params.branchId
+              ? { branchId: params.branchId }
+              : params.syllabusId
+                ? { branch: { syllabusId: params.syllabusId } }
+                : {}),
+          },
           select: { id: true, name: true },
         })
       : Promise.resolve(null),
@@ -27,7 +55,14 @@ export async function findReportsScope(params: {
             id: params.sectionId,
             classId: params.classId,
             active: true,
-            class: { schoolId: params.schoolId },
+            class: {
+              schoolId: params.schoolId,
+              ...(params.branchId
+                ? { branchId: params.branchId }
+                : params.syllabusId
+                  ? { branch: { syllabusId: params.syllabusId } }
+                  : {}),
+            },
           },
           select: { id: true, name: true },
         })

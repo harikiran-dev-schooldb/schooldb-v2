@@ -11,8 +11,11 @@ async function finance(scope:DecisionScope, asOf:string) {
  SELECT i."dueDate",greatest(i."payableAmount"-i."paidAmount",0) AS balance,i."payableAmount" AS payable,i."paidAmount" AS paid,coalesce(i."rteWaiver",0) AS rte
  FROM "StudentFeeInstallment" i JOIN "StudentFeeItem" fi ON fi.id=i."studentFeeItemId" JOIN "StudentFee" f ON f.id=fi."studentFeeId"
  JOIN "StudentEnrollment" en ON en.id=f."studentEnrollmentId" AND en."schoolId"=f."schoolId"
+ JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+ JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
  JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
  WHERE f."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND f.active AND (EXISTS (SELECT 1 FROM "AcademicYear" ay WHERE ay.id=en."academicYearId" AND ay."schoolId"=en."schoolId" AND ay."endDate"::date<CURRENT_DATE) OR (en.active AND st.status='ACTIVE'))
+ AND (${scope.syllabusId || null}::text IS NULL OR b."syllabusId"=${scope.syllabusId || null}) AND (${scope.branchId || null}::text IS NULL OR c."branchId"=${scope.branchId || null})
  AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null})
 ) SELECT count(*)::int AS installments,coalesce(sum(payable),0)::float8 AS payable,coalesce(sum(paid),0)::float8 AS paid,
  coalesce(sum(rte),0)::float8 AS "rteWaivers",
@@ -27,10 +30,18 @@ async function finance(scope:DecisionScope, asOf:string) {
 async function admissions(scope:DecisionScope) {
   // Date range describes the creation cohort; stages are current.
   const rows = await prisma.$queryRaw<{ enquiries:number; linked:number; applications:number; converted:number; pendingReview:number; waitlisted:number; approved:number; rejected:number }[]>`WITH enquiries AS (
- SELECT q.id,q."applicationId",q.state FROM "AdmissionEnquiry" q WHERE q."schoolId"=${scope.schoolId} AND q."academicYearId"=${scope.academicYearId}
+ SELECT q.id,q."applicationId",q.state FROM "AdmissionEnquiry" q
+ JOIN "Class" qc ON qc.id=q."classId" AND qc."schoolId"=q."schoolId"
+ JOIN "AcademicBranch" qb ON qb.id=qc."branchId" AND qb."schoolId"=q."schoolId"
+ WHERE q."schoolId"=${scope.schoolId} AND q."academicYearId"=${scope.academicYearId}
+ AND (${scope.syllabusId || null}::text IS NULL OR qb."syllabusId"=${scope.syllabusId || null}) AND (${scope.branchId || null}::text IS NULL OR qc."branchId"=${scope.branchId || null})
  AND (${scope.classId || null}::text IS NULL OR q."classId"=${scope.classId || null}) AND q."createdAt"::date BETWEEN ${scope.from}::date AND ${scope.to}::date
 ), applications AS (
- SELECT a.id,a.status,a."createdAt",a."submittedAt" FROM "AdmissionApplication" a WHERE a."schoolId"=${scope.schoolId} AND a."academicYearId"=${scope.academicYearId}
+ SELECT a.id,a.status,a."createdAt",a."submittedAt" FROM "AdmissionApplication" a
+ JOIN "Class" ac ON ac.id=a."applyingClassId" AND ac."schoolId"=a."schoolId"
+ JOIN "AcademicBranch" ab ON ab.id=ac."branchId" AND ab."schoolId"=a."schoolId"
+ WHERE a."schoolId"=${scope.schoolId} AND a."academicYearId"=${scope.academicYearId}
+ AND (${scope.syllabusId || null}::text IS NULL OR ab."syllabusId"=${scope.syllabusId || null}) AND (${scope.branchId || null}::text IS NULL OR ac."branchId"=${scope.branchId || null})
  AND (${scope.classId || null}::text IS NULL OR a."applyingClassId"=${scope.classId || null}) AND a."createdAt"::date BETWEEN ${scope.from}::date AND ${scope.to}::date
 ) SELECT (SELECT count(*)::int FROM enquiries) AS enquiries,
  (SELECT count(*)::int FROM enquiries q WHERE EXISTS(SELECT 1 FROM "AdmissionApplication" a WHERE a.id=q."applicationId" AND a."schoolId"=${scope.schoolId} AND a."academicYearId"=${scope.academicYearId})) AS linked,
@@ -58,7 +69,7 @@ async function staff(scope:DecisionScope) {
 
 async function daily(scope:DecisionScope, asOf:string) {
   
-  const rows = await prisma.$queryRaw<{ open:number; overdue:number; dueToday:number; dueNext7:number }[]>`WITH tasks AS (SELECT f.id,f."dueDate",f.source FROM "StudentFollowUp" f JOIN "StudentEnrollment" en ON en.id=f."enrollmentId" AND en."schoolId"=f."schoolId" JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId" WHERE f."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND en.active AND st.status='ACTIVE' AND f.status IN ('OPEN','IN_PROGRESS') AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null}))
+  const rows = await prisma.$queryRaw<{ open:number; overdue:number; dueToday:number; dueNext7:number }[]>`WITH tasks AS (SELECT f.id,f."dueDate",f.source FROM "StudentFollowUp" f JOIN "StudentEnrollment" en ON en.id=f."enrollmentId" AND en."schoolId"=f."schoolId" JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId" JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId" JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId" WHERE f."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND en.active AND st.status='ACTIVE' AND f.status IN ('OPEN','IN_PROGRESS') AND (${scope.syllabusId || null}::text IS NULL OR b."syllabusId"=${scope.syllabusId || null}) AND (${scope.branchId || null}::text IS NULL OR c."branchId"=${scope.branchId || null}) AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null}))
  SELECT count(*)::int AS open,count(*) FILTER(WHERE "dueDate"<${asOf}::date)::int AS overdue,count(*) FILTER(WHERE "dueDate"=${asOf}::date)::int AS "dueToday",count(*) FILTER(WHERE "dueDate">${asOf}::date AND "dueDate"<=${asOf}::date+7)::int AS "dueNext7" FROM tasks`;
   return rows[0] ?? null;
 }
@@ -69,7 +80,7 @@ export async function getOperationalIntelligence(scope:DecisionScope, permission
   const [financeData, admissionsData, staffData, dailyData] = await Promise.all([
     permissions.finance ? finance(scope,asOf).catch(()=>null) : null,
     permissions.admissions && !scope.sectionId ? admissions(scope).catch(()=>null) : null,
-    permissions.staff && !scope.classId && !scope.sectionId ? staff(scope).catch(()=>null) : null,
+    permissions.staff && !scope.syllabusId && !scope.branchId && !scope.classId && !scope.sectionId ? staff(scope).catch(()=>null) : null,
     permissions.daily ? daily(scope,asOf).catch(()=>null) : null,
   ]);
   return {asOf, finance:financeData, admissions:admissionsData, staff:staffData, daily:dailyData};

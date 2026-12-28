@@ -63,6 +63,20 @@ test("printable school documents remain light in dark mode", () => {
 
   const css = read("src/app/globals.css");
   assert.match(css, /@media print\s*\{[\s\S]*body \*\s*\{\s*visibility: hidden !important;\s*\}\s*[^{}]*\.yearly-performance-print,\s*\.yearly-performance-print \*[^{}]*\{\s*visibility: visible !important;/);
+  assert.match(css, /\.schooldb-print-sheet,\s*\.schooldb-print-sheet \*[^{}]*\{\s*visibility: visible !important;/);
+
+  for (const path of [
+    "src/app/[schoolSlug]/(app)/management-analytics/page.tsx",
+    "src/app/[schoolSlug]/(app)/staff-operations/payslips/[entryId]/page.tsx",
+    "src/app/[schoolSlug]/(app)/teacher/profile/payslips/[entryId]/page.tsx",
+    "src/app/[schoolSlug]/(app)/ptm/briefing/[studentId]/page.tsx",
+    "src/app/[schoolSlug]/(app)/admissions/[id]/print/page.tsx",
+    "src/app/[schoolSlug]/(app)/admissions/intake/[id]/undertaking/page.tsx",
+    "src/app/[schoolSlug]/(app)/audit-logs/page.tsx",
+    "src/features/exams/components/StudentResultDetailsPage.tsx",
+  ]) {
+    assert.match(read(path), /schooldb-print-sheet/, `${path} must opt into print visibility`);
+  }
 });
 
 test("shared workspace chrome retains dark contrast", () => {

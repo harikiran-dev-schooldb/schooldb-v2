@@ -4,7 +4,7 @@ import { defaultStudioColumns, matchesRequestedClass, nextStudioRun, organizeStu
 import { canUseStudio } from "../src/features/reports/studio-policy.ts";
 
 function config(patch: Partial<StudioConfig> = {}): StudioConfig {
-  return { kind: "attendance", academicYearId: "year-a", classId: "", sectionId: "", from: "2026-12-01", to: "2026-12-23", columns: defaultStudioColumns("attendance"), groupBy: "", sortBy: "", threshold: 75, term: "", descending: false, ...patch };
+  return { kind: "attendance", academicYearId: "year-a", syllabusId: "", branchId: "", classId: "", sectionId: "", from: "2026-12-01", to: "2026-12-23", columns: defaultStudioColumns("attendance"), groupBy: "", sortBy: "", threshold: 75, term: "", descending: false, ...patch };
 }
 
 const admin = { role: "SCHOOL_ADMIN", customPermissionsEnabled: false, permissions: [], school: { routeAccessRestricted: false, allowedRoutes: [] } };

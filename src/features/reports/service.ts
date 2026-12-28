@@ -17,14 +17,18 @@ function validDate(value: string | undefined) {
 export async function getReportsPageData(params: {
   schoolId: string;
   academicYearId?: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
   from?: string;
   to?: string;
 }) {
-  const [academicYear, selectedClass, selectedSection] = await findReportsScope({
+  const [academicYear, selectedSyllabus, selectedBranch, selectedClass, selectedSection] = await findReportsScope({
     schoolId: params.schoolId,
     academicYearId: params.academicYearId,
+    syllabusId: params.syllabusId,
+    branchId: params.branchId,
     classId: params.classId,
     sectionId: params.sectionId,
   });
@@ -32,6 +36,8 @@ export async function getReportsPageData(params: {
   if (!academicYear) {
     return {
       academicYear: null,
+      selectedSyllabus: null,
+      selectedBranch: null,
       selectedClass: null,
       selectedSection: null,
       scope: null,
@@ -49,6 +55,8 @@ export async function getReportsPageData(params: {
 
   const scope = {
     academicYearId: academicYear.id,
+    syllabusId: selectedSyllabus?.id ?? "",
+    branchId: selectedBranch?.id ?? "",
     classId: selectedClass?.id ?? "",
     sectionId: selectedSection?.id ?? "",
     from: validDate(params.from) ?? dateKey(defaultFrom),
@@ -60,5 +68,5 @@ export async function getReportsPageData(params: {
     academicYearId: academicYear.id,
   });
 
-  return { academicYear, selectedClass, selectedSection, scope, exams };
+  return { academicYear, selectedSyllabus, selectedBranch, selectedClass, selectedSection, scope, exams };
 }

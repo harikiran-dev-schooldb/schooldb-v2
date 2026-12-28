@@ -31,6 +31,8 @@ type Props = {
   schoolSlug: string;
   filters: {
     academicYearId: string;
+    syllabusId: string;
+    branchId: string;
     classId: string;
     sectionId: string;
     from: string;
@@ -38,6 +40,8 @@ type Props = {
   };
   labels?: {
     academicYear?: string;
+    syllabusName?: string;
+    branchName?: string;
     className?: string;
     sectionName?: string;
   };
@@ -163,6 +167,8 @@ export function ReportExportCenter({ schoolSlug, filters, labels, exams }: Props
   const query = useMemo(() => {
     const params = new URLSearchParams();
     if (filters.academicYearId) params.set("academicYearId", filters.academicYearId);
+    if (filters.syllabusId) params.set("syllabusId", filters.syllabusId);
+    if (filters.branchId) params.set("branchId", filters.branchId);
     if (filters.classId) params.set("classId", filters.classId);
     if (filters.sectionId) params.set("sectionId", filters.sectionId);
     if (filters.from) params.set("fromDate", filters.from);
@@ -372,12 +378,13 @@ function ExportPanel({ schoolSlug, termOptions, installmentName, onInstallmentNa
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Applied scope</p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
           <ScopeItem label="Academic year" value={filters.academicYearId ? (labels?.academicYear ?? "Selected") : "Required"} />
+          <ScopeItem label="Syllabus" value={filters.syllabusId ? (labels?.syllabusName ?? "Selected") : "All syllabi"} />
+          <ScopeItem label="Branch" value={filters.branchId ? (labels?.branchName ?? "Selected") : "All branches"} />
           <ScopeItem label="Class" value={filters.classId ? (labels?.className ?? "Selected") : "All classes"} />
           <ScopeItem label="Section" value={filters.sectionId ? (labels?.sectionName ?? "Selected") : "All sections"} />
           <ScopeItem
             label="Dates"
             value={filters.from && filters.to ? `${formatShortDate(filters.from)} – ${formatShortDate(filters.to)}` : "Not selected"}
-            className="col-span-2"
           />
         </div>
       </div>

@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 
 export type ReportFilterInput = {
   academicYearId?: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
   from?: string;
@@ -77,7 +79,7 @@ export async function getSchoolReport(
    * selects the active academic year.
    */
 
-  const [academicYear, selectedClass, sectionCandidate, analyticsSettings] = await Promise.all([
+  const [academicYear, selectedSyllabus, selectedBranch, selectedClass, sectionCandidate, analyticsSettings] = await Promise.all([
     prisma.academicYear.findFirst({
       where: {
         schoolId,
@@ -101,12 +103,46 @@ export async function getSchoolReport(
       },
     }),
 
+    input.syllabusId
+      ? prisma.syllabus.findFirst({
+          where: {
+            id: input.syllabusId,
+            schoolId,
+            active: true,
+          },
+          select: {
+            id: true,
+            name: true,
+          },
+        })
+      : null,
+
+    input.branchId
+      ? prisma.academicBranch.findFirst({
+          where: {
+            id: input.branchId,
+            schoolId,
+            active: true,
+            ...(input.syllabusId ? { syllabusId: input.syllabusId } : {}),
+          },
+          select: {
+            id: true,
+            name: true,
+          },
+        })
+      : null,
+
     input.classId
       ? prisma.class.findFirst({
           where: {
             id: input.classId,
             schoolId,
             active: true,
+            ...(input.branchId
+              ? { branchId: input.branchId }
+              : input.syllabusId
+                ? { branch: { syllabusId: input.syllabusId } }
+                : {}),
           },
 
           select: {
@@ -125,6 +161,11 @@ export async function getSchoolReport(
 
             class: {
               schoolId,
+              ...(input.branchId
+                ? { branchId: input.branchId }
+                : input.syllabusId
+                  ? { branch: { syllabusId: input.syllabusId } }
+                  : {}),
             },
           },
 
@@ -145,16 +186,26 @@ export async function getSchoolReport(
 
   /*
    * ---------------------------------------------------------
-   * Class / section scope
+   * Syllabus / branch / class / section scope
    * ---------------------------------------------------------
    */
 
+  const syllabusId = selectedSyllabus?.id;
+  const branchId = selectedBranch?.id;
   const classId = selectedClass?.id;
 
   const selectedSection =
     sectionCandidate?.classId === classId ? sectionCandidate : null;
 
   const sectionId = selectedSection?.id;
+
+  const classScopeFilter = classId
+    ? { classId }
+    : branchId
+      ? { class: { branchId } }
+      : syllabusId
+        ? { class: { branch: { syllabusId } } }
+        : {};
 
   /*
    * ---------------------------------------------------------
@@ -268,7 +319,7 @@ export async function getSchoolReport(
     academicYearId: academicYear.id,
     ...currentEnrollmentScope,
 
-    ...(classId ? { classId } : {}),
+    ...classScopeFilter,
     ...(sectionId ? { sectionId } : {}),
   } satisfies Prisma.StudentEnrollmentWhereInput;
 
@@ -277,6 +328,17 @@ export async function getSchoolReport(
    * Attendance scope
    * ---------------------------------------------------------
    */
+
+  const attendanceHierarchyJoin = branchId || syllabusId
+    ? Prisma.sql`JOIN "Class" att_class ON att_class."id" = s."classId" AND att_class."schoolId" = s."schoolId"
+      JOIN "AcademicBranch" att_branch ON att_branch."id" = att_class."branchId" AND att_branch."schoolId" = s."schoolId"`
+    : Prisma.empty;
+
+  const attendanceBranchFilter = branchId
+    ? Prisma.sql`AND att_class."branchId" = ${branchId}`
+    : syllabusId
+      ? Prisma.sql`AND att_branch."syllabusId" = ${syllabusId}`
+      : Prisma.empty;
 
   const attendanceClassFilter = classId
     ? Prisma.sql`AND s."classId" = ${classId}`
@@ -296,7 +358,7 @@ export async function getSchoolReport(
     academicYearId: academicYear.id,
     ...currentEnrollmentScope,
 
-    ...(classId ? { classId } : {}),
+    ...classScopeFilter,
     ...(sectionId ? { sectionId } : {}),
   } satisfies Prisma.StudentEnrollmentWhereInput;
 
@@ -305,6 +367,17 @@ export async function getSchoolReport(
    * Exam scope
    * ---------------------------------------------------------
    */
+
+  const examHierarchyJoin = branchId || syllabusId
+    ? Prisma.sql`JOIN "Class" exam_class ON exam_class."id" = se."classId" AND exam_class."schoolId" = se."schoolId"
+      JOIN "AcademicBranch" exam_branch ON exam_branch."id" = exam_class."branchId" AND exam_branch."schoolId" = se."schoolId"`
+    : Prisma.empty;
+
+  const examBranchFilter = branchId
+    ? Prisma.sql`AND exam_class."branchId" = ${branchId}`
+    : syllabusId
+      ? Prisma.sql`AND exam_branch."syllabusId" = ${syllabusId}`
+      : Prisma.empty;
 
   const examClassFilter = classId
     ? Prisma.sql`AND es."classId" = ${classId} AND se."classId" = ${classId}`
@@ -400,6 +473,7 @@ export async function getSchoolReport(
       FROM "Attendance" a
       JOIN "AttendanceSession" s ON s."id" = a."sessionId"
       JOIN "Student" student ON student."id" = a."studentId"
+      ${attendanceHierarchyJoin}
       WHERE a."schoolId" = ${schoolId}
         AND s."schoolId" = ${schoolId}
         AND student."schoolId" = ${schoolId}
@@ -407,6 +481,7 @@ export async function getSchoolReport(
         AND s."academicYearId" = ${academicYear.id}
         AND s."attendanceDate" >= ${from}
         AND s."attendanceDate" <= ${to}
+        ${attendanceBranchFilter}
         ${attendanceClassFilter}
         ${attendanceSectionFilter}
       GROUP BY GROUPING SETS (
@@ -421,7 +496,7 @@ export async function getSchoolReport(
         schoolId,
         academicYearId: academicYear.id,
 
-        ...(classId ? { classId } : {}),
+        ...classScopeFilter,
         ...(sectionId ? { sectionId } : {}),
 
         attendanceDate: {
@@ -518,6 +593,7 @@ export async function getSchoolReport(
       JOIN "Subject" subject ON subject."id" = es."subjectId"
       JOIN "StudentEnrollment" se ON se."id" = m."studentEnrollmentId"
       JOIN "Student" student ON student."id" = se."studentId"
+      ${examHierarchyJoin}
       WHERE m."schoolId" = ${schoolId}
         AND se."schoolId" = ${schoolId}
         AND se."academicYearId" = ${academicYear.id}
@@ -528,6 +604,7 @@ export async function getSchoolReport(
         AND exam."academicYearId" = ${academicYear.id}
         AND es."examDate" >= ${from}
         AND es."examDate" <= ${to}
+        ${examBranchFilter}
         ${examClassFilter}
         ${examSectionFilter}
       GROUP BY GROUPING SETS (
@@ -541,7 +618,7 @@ export async function getSchoolReport(
         schoolId,
         active: true,
 
-        ...(classId ? { classId } : {}),
+        ...classScopeFilter,
 
         AND: [
           {
@@ -580,7 +657,7 @@ export async function getSchoolReport(
           lt: startOfDay(new Date()),
         },
 
-        ...(classId || sectionId
+        ...(syllabusId || branchId || classId || sectionId
           ? {
               studentEnrollment: {
                 is: feeEnrollmentWhere,
@@ -606,7 +683,7 @@ export async function getSchoolReport(
         session: {
           academicYearId: academicYear.id,
           attendanceDate: { gte: previousFrom, lte: previousTo },
-          ...(classId ? { classId } : {}),
+          ...classScopeFilter,
           ...(sectionId ? { sectionId } : {}),
         },
       },
@@ -628,7 +705,13 @@ export async function getSchoolReport(
         schoolId,
         academicYearId: academicYear.id,
         submittedAt: { gte: from, lte: to },
-        ...(classId ? { applyingClassId: classId } : {}),
+        ...(classId
+          ? { applyingClassId: classId }
+          : branchId
+            ? { applyingClass: { branchId } }
+            : syllabusId
+              ? { applyingClass: { branch: { syllabusId } } }
+              : {}),
         ...(sectionId ? { preferredSectionId: sectionId } : {}),
       },
       _count: { _all: true },
@@ -904,6 +987,12 @@ export async function getSchoolReport(
     scope: {
       academicYearId: academicYear.id,
       academicYearName: academicYear.name,
+
+      syllabusId: syllabusId ?? "",
+      syllabusName: selectedSyllabus?.name ?? "All syllabi",
+
+      branchId: branchId ?? "",
+      branchName: selectedBranch?.name ?? "All branches",
 
       classId: classId ?? "",
       className: selectedClass?.name ?? "All classes",

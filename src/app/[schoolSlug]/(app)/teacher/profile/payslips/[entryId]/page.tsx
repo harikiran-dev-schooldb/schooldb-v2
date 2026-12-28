@@ -32,7 +32,7 @@ export default async function MyPayslipPage({
       <div className="flex justify-end print:hidden">
         <PrintReportButton label="Print / Save PDF" />
       </div>
-      <Card>
+      <Card className="schooldb-print-sheet print:border-border">
         <CardHeader className="border-b text-center">
           <p className="text-sm text-muted-foreground">{entry.school.name}</p>
           <CardTitle>

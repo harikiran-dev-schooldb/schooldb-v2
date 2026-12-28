@@ -2,7 +2,7 @@ import "server-only";
 import {prisma} from "@/lib/prisma";
 import {getCachedSchoolReport} from "./analytics-cache";
 import {comparableWindows,retention,difference} from "./multiyear-core";
-type Scope={academicYearId:string;classId?:string;sectionId?:string;from:string;to:string};
+type Scope={academicYearId:string;syllabusId?:string;branchId?:string;classId?:string;sectionId?:string;from:string;to:string};
 export type ComparisonPermissions={students:boolean;attendance:boolean;academics:boolean;finance:boolean};
 export type ComparisonRow={label:string;previous:number|null;current:number|null;change:number|null;unit:string};
 type CohortRow={className:string;previous:number;returned:number;promoted:number;detained:number;graduated:number;notReturned:number};
@@ -13,7 +13,7 @@ export async function getMultiYearComparison(schoolId:string,scope:Scope,permiss
  if(!previousYear)return null;
  const windows=comparableWindows(currentYear,previousYear,scope.from,scope.to);
  if(!windows)return null;
- const filters={classId:scope.classId,sectionId:scope.sectionId};
+ const filters={syllabusId:scope.syllabusId,branchId:scope.branchId,classId:scope.classId,sectionId:scope.sectionId};
  const [current,previous]=await Promise.all([
  getCachedSchoolReport(schoolId,{...filters,academicYearId:currentYear.id,from:windows.currentFrom,to:windows.currentTo}),
  getCachedSchoolReport(schoolId,{...filters,academicYearId:previousYear.id,from:windows.previousFrom,to:windows.previousTo})]);
@@ -25,7 +25,7 @@ export async function getMultiYearComparison(schoolId:string,scope:Scope,permiss
  if(permissions.academics){add("Average numeric marks",previous.academics.marks?previous.academics.averagePercentage:null,current.academics.marks?current.academics.averagePercentage:null,"%");add("Subject mark pass rate",previous.academics.marks?previous.academics.passPercentage:null,current.academics.marks?current.academics.passPercentage:null,"%");}
  if(permissions.finance){add("Successful receipts in period",previous.fees.payments,current.fees.payments);add("Collected in period",previous.fees.collected,current.fees.collected,"INR");add("Year ledger payable (current snapshot)",previous.fees.payable,current.fees.payable,"INR");add("Year ledger balance (current snapshot)",previous.fees.outstanding,current.fees.outstanding,"INR");}
  // Promotion and retention are school-wide cohort outcomes, not date-window metrics.
- const cohorts=permissions.students&&!scope.classId&&!scope.sectionId?await prisma.$queryRaw<CohortRow[]>`
+ const cohorts=permissions.students&&!scope.syllabusId&&!scope.branchId&&!scope.classId&&!scope.sectionId?await prisma.$queryRaw<CohortRow[]>`
  WITH source AS (
  SELECT e.id,e."studentId",e."classId",c.name AS "className",c."displayOrder",n.id AS next_id,n."promotedFromId",n."classId" AS next_class,
  (n.id IS NULL AND (EXISTS(SELECT 1 FROM "StudentActivity" a WHERE a."schoolId"=e."schoolId" AND a."studentId"=e."studentId" AND a."enrollmentId"=e.id AND a."sourceType"='ACADEMIC_YEAR_GRADUATION') OR (st.status='ALUMNI' AND EXISTS(SELECT 1 FROM "AlumniProfile" ap WHERE ap."schoolId"=e."schoolId" AND ap."studentId"=e."studentId" AND ap."graduationYear"=extract(year from ${previousYear.endDate}::timestamp))))) AS graduate

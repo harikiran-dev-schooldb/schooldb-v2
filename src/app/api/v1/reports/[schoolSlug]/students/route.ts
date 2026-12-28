@@ -18,6 +18,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (await contactPrivacyEnforced(tenant.schoolId)) return ApiResponse.error("Student master export is unavailable while contact privacy is enforced.", 403);
   const q = request.nextUrl.searchParams;
   const search = q.get("search")?.trim() || undefined;
+  const syllabusId = q.get("syllabusId") || undefined;
+  const branchId = q.get("branchId") || undefined;
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
   const statusValue = q.get("status") || "ACTIVE";
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const enrollmentFilter = {
     ...(status === StudentStatus.ACTIVE ? { active: true } : {}),
-    ...(classId ? { classId } : {}),
+    ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}),
     ...(sectionId ? { sectionId } : {}),
   };
 
@@ -39,7 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           { fullName: { contains: search, mode: "insensitive" } },
           { admissionNo: { contains: search, mode: "insensitive" } },
         ] } : {}),
-        ...(classId || sectionId ? { enrollments: { some: enrollmentFilter } } : {}),
+        ...(syllabusId || branchId || classId || sectionId ? { enrollments: { some: enrollmentFilter } } : {}),
       },
       orderBy: [{ fullName: "asc" }, { admissionNo: "asc" }],
       take: EXPORT_QUERY_ROW_LIMIT,

@@ -11,6 +11,8 @@ test("analytics report cache keys include the tenant and every report filter", (
   assert.deepEqual(
     analyticsReportCacheKey("school-1", {
       academicYearId: "year-1",
+      syllabusId: "syllabus-1",
+      branchId: "branch-1",
       classId: "class-1",
       sectionId: "section-1",
       from: "2026-06-01",
@@ -19,6 +21,8 @@ test("analytics report cache keys include the tenant and every report filter", (
     [
       "school-1",
       "year-1",
+      "syllabus-1",
+      "branch-1",
       "class-1",
       "section-1",
       "2026-06-01",
@@ -30,6 +34,8 @@ test("analytics report cache keys include the tenant and every report filter", (
 test("analytics report cache keys normalize missing filters", () => {
   assert.deepEqual(analyticsReportCacheKey("school-1", {}), [
     "school-1",
+    "",
+    "",
     "",
     "",
     "",

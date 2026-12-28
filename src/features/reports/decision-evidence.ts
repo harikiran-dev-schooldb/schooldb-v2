@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 
 export type DecisionScope = {
-  schoolId: string; academicYearId: string; classId?: string | null;
+  schoolId: string; academicYearId: string; syllabusId?: string | null;
+  branchId?: string | null; classId?: string | null;
   sectionId?: string | null; from: string; to: string;
 };
 export type ExamTrend = { id: string; name: string; date: string; completed: number; passed: number; pending: number };
@@ -19,7 +20,11 @@ export async function getDecisionEvidence(scope: DecisionScope): Promise<Decisio
 ), enrollment_scope AS (
  SELECT en.id,en."classId",en."sectionId" FROM "StudentEnrollment" en
  JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
+ JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+ JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
  WHERE en."schoolId"=${scope.schoolId} AND en."academicYearId"=${scope.academicYearId} AND (EXISTS (SELECT 1 FROM "AcademicYear" ay WHERE ay.id=en."academicYearId" AND ay."schoolId"=en."schoolId" AND ay."endDate"::date<CURRENT_DATE) OR (en.active AND st.status='ACTIVE'))
+ AND (${scope.syllabusId || null}::text IS NULL OR b."syllabusId"=${scope.syllabusId || null})
+ AND (${scope.branchId || null}::text IS NULL OR c."branchId"=${scope.branchId || null})
  AND (${scope.classId || null}::text IS NULL OR en."classId"=${scope.classId || null}) AND (${scope.sectionId || null}::text IS NULL OR en."sectionId"=${scope.sectionId || null})
 ), results AS (
  SELECT e.id AS exam_id,en.id AS enrollment_id,

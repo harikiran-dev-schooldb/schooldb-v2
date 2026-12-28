@@ -14,6 +14,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const search = q.get("q")?.trim() || "";
   const status = ["ISSUED", "CANCELLED"].includes(q.get("status") || "") ? q.get("status") as "ISSUED" | "CANCELLED" : undefined;
   const type = ["BONAFIDE", "STUDY", "TRANSFER"].includes(q.get("type") || "") ? q.get("type") as "BONAFIDE" | "STUDY" | "TRANSFER" : undefined;
+  const syllabusId = q.get("syllabusId") || "";
+  const branchId = q.get("branchId") || "";
   const classId = q.get("classId") || "";
   const sectionId = q.get("sectionId") || "";
   const from = q.get("fromDate") || undefined;
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ...(status ? { status } : {}),
     ...(type ? { type } : {}),
     ...(from || to ? { issuedAt: { ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(to ? { lte: new Date(`${to}T23:59:59.999Z`) } : {}) } } : {}),
-    ...((classId || sectionId) ? { student: { enrollments: { some: { active: true, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } } } } : {}),
+    ...((syllabusId || branchId || classId || sectionId) ? { student: { enrollments: { some: { active: true, ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}), ...(sectionId ? { sectionId } : {}) } } } } : {}),
     ...(search ? { OR: [{ certificateNo: { contains: search, mode: "insensitive" } }, { student: { fullName: { contains: search, mode: "insensitive" } } }, { student: { admissionNo: { contains: search, mode: "insensitive" } } }] } : {}),
   };
 

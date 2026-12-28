@@ -20,6 +20,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const studentStatus = q.get("studentPaymentStatus") || "ALL";
   if (!(STUDENT_TERM_STATUSES as readonly string[]).includes(studentStatus)) return NextResponse.json({ error: "Invalid student payment status." }, { status: 400 });
   if (studentStatus !== "ALL" && paymentStatus !== "ALL") return NextResponse.json({ error: "Choose either student or installment payment status." }, { status: 400 });
+  const syllabusId = q.get("syllabusId") || undefined;
+  const branchId = q.get("branchId") || undefined;
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
 
@@ -34,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const where: Prisma.StudentFeeInstallmentWhereInput = {
     ...(installmentName ? { name: installmentName } : {}),
     ...(paymentStatus === "OUTSTANDING" ? { status: { in: ["PENDING", "PARTIAL"] } } : paymentStatus === "PENDING" ? { status: "PENDING" } : paymentStatus === "PARTIAL" ? { status: "PARTIAL" } : paymentStatus === "PAID" ? { status: "PAID" } : paymentStatus === "WAIVED" ? { status: "WAIVED" } : {}),
-    studentFeeItem: { studentFee: { schoolId: tenant.schoolId, active: true, feePlan: { academicYearId: year.id }, studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } } },
+    studentFeeItem: { studentFee: { schoolId: tenant.schoolId, active: true, feePlan: { academicYearId: year.id }, studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}), ...(sectionId ? { sectionId } : {}) } } },
   };
   const installments = await prisma.studentFeeInstallment.findMany({
     where, orderBy: [{ sequence: "asc" }, { studentFeeItem: { studentFee: { studentEnrollment: { class: { name: "asc" } } } } }],

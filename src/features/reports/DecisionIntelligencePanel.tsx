@@ -37,9 +37,13 @@ export async function DecisionIntelligencePanel(
           WITH tasks AS (
             SELECT f."enrollmentId",f.source,f."dueDate" FROM "StudentFollowUp" f
             JOIN "StudentEnrollment" en ON en.id=f."enrollmentId" AND en."schoolId"=f."schoolId"
+            JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+            JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
             JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
             WHERE f."schoolId"=${props.schoolId} AND en."academicYearId"=${props.academicYearId}
             AND en.active AND st.status='ACTIVE' AND f.status IN ('OPEN','IN_PROGRESS')
+            AND (${props.syllabusId || null}::text IS NULL OR b."syllabusId"=${props.syllabusId || null})
+            AND (${props.branchId || null}::text IS NULL OR c."branchId"=${props.branchId || null})
             AND (${props.classId || null}::text IS NULL OR en."classId"=${props.classId || null})
             AND (${props.sectionId || null}::text IS NULL OR en."sectionId"=${props.sectionId || null})
             AND f.source IN ('EXAM_FAILURE','LOW_ATTENDANCE')

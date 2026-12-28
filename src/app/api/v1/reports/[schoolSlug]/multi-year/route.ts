@@ -13,7 +13,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{schoolSl
  const canRead=(route:string,module:StaffPermissionModule)=>isRouteAllowed(tenant.school,route)&&isMemberRouteAllowed(tenant,route)&&hasModuleAccess(tenant,module,"VIEW");
  if(!canRead("reports","REPORTS")||!canRead("management-analytics","REPORTS"))return NextResponse.json({error:"Report access denied."},{status:403});
  const q=request.nextUrl.searchParams;
- const report=await getCachedSchoolReport(tenant.schoolId,{academicYearId:q.get("academicYearId")||undefined,classId:q.get("classId")||undefined,sectionId:q.get("sectionId")||undefined,from:q.get("from")||undefined,to:q.get("to")||undefined});
+ const report=await getCachedSchoolReport(tenant.schoolId,{academicYearId:q.get("academicYearId")||undefined,syllabusId:q.get("syllabusId")||undefined,branchId:q.get("branchId")||undefined,classId:q.get("classId")||undefined,sectionId:q.get("sectionId")||undefined,from:q.get("from")||undefined,to:q.get("to")||undefined});
  if(!report)return NextResponse.json({error:"Report scope unavailable."},{status:404});
  const data=await getMultiYearComparison(tenant.schoolId,report.scope,{students:canRead("students","STUDENTS"),attendance:canRead("attendance/reports/low","ATTENDANCE"),academics:canRead("exams","LEARNING"),finance:canRead("fees/outstanding","FEES")});
  if(!data)return NextResponse.json({error:"Comparable year unavailable."},{status:404});

@@ -13,6 +13,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const q = request.nextUrl.searchParams;
   const academicYearId = q.get("academicYearId") || undefined;
   const installmentName = q.get("installmentName")?.trim() || undefined;
+  const syllabusId = q.get("syllabusId") || undefined;
+  const branchId = q.get("branchId") || undefined;
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
   const fromDate = q.get("fromDate") || undefined;
@@ -25,13 +27,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     : await prisma.academicYear.findFirst({ where: { schoolId: tenant.schoolId, active: true }, select: { id: true, name: true } });
   if (!year) return NextResponse.json({ error: "Academic year not found." }, { status: 404 });
 
+  const classScopeFilter = classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {};
   const installmentWhere: Prisma.StudentFeeInstallmentWhereInput = {
     ...(installmentName ? { name: installmentName } : {}),
-    studentFeeItem: { studentFee: { schoolId: tenant.schoolId, active: true, feePlan: { academicYearId: year.id }, studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } } },
+    studentFeeItem: { studentFee: { schoolId: tenant.schoolId, active: true, feePlan: { academicYearId: year.id }, studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...classScopeFilter, ...(sectionId ? { sectionId } : {}) } } },
   };
   const [installments, payments] = await Promise.all([
     prisma.studentFeeInstallment.findMany({ where: installmentWhere, select: { id:true,name:true,amount:true,rteWaiver:true,concession:true,payableAmount:true,paidAmount:true,studentFeeItem:{select:{studentFee:{select:{studentEnrollment:{select:{student:{select:{admissionNo:true}},class:{select:{name:true}},section:{select:{name:true}}}}}}}}} }),
-    prisma.feePaymentAllocation.findMany({ where: { payment: { schoolId: tenant.schoolId, status:"SUCCESS", studentEnrollment:{academicYearId:year.id,active:true,student:{status:"ACTIVE"},...(classId?{classId}:{}),...(sectionId?{sectionId}:{})}, ...(fromDate||toDate?{paymentDate:{...(fromDate?{gte:new Date(`${fromDate}T00:00:00.000Z`)}:{}),...(toDate?{lte:new Date(`${toDate}T23:59:59.999Z`)}:{})}}:{}) }, ...(installmentName?{studentFeeInstallment:{name:installmentName}}:{}) }, select:{amount:true,payment:{select:{paymentMode:true}},studentFeeInstallment:{select:{name:true}}} }),
+    prisma.feePaymentAllocation.findMany({ where: { payment: { schoolId: tenant.schoolId, status:"SUCCESS", studentEnrollment:{academicYearId:year.id,active:true,student:{status:"ACTIVE"},...classScopeFilter,...(sectionId?{sectionId}:{})}, ...(fromDate||toDate?{paymentDate:{...(fromDate?{gte:new Date(`${fromDate}T00:00:00.000Z`)}:{}),...(toDate?{lte:new Date(`${toDate}T23:59:59.999Z`)}:{})}}:{}) }, ...(installmentName?{studentFeeInstallment:{name:installmentName}}:{}) }, select:{amount:true,payment:{select:{paymentMode:true}},studentFeeInstallment:{select:{name:true}}} }),
   ]);
 
   type Group={className:string;sectionName:string;students:Set<string>;installments:number;gross:number;rteWaiver:number;concession:number;payable:number;paid:number;outstanding:number};

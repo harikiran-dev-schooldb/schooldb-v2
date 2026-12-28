@@ -1,7 +1,7 @@
 import { comparablePercentage, type ImprovementEvidence } from "./improvement-metrics.ts";
 import type { SqlQuery } from "../unified-operations/queries.ts";
 
-export type Scope = {schoolId: string; academicYearId?: string | null; classId?: string | null; sectionId?: string | null; enrollmentId?: string | null; teacherId?: string | null};
+export type Scope = {schoolId: string; academicYearId?: string | null; syllabusId?: string | null; branchId?: string | null; classId?: string | null; sectionId?: string | null; enrollmentId?: string | null; teacherId?: string | null};
 type Row = Omit<ImprovementEvidence, "baseline" | "reassessment"> & {
   baselineMarks: number | null; baselineMax: number | null; reassessmentMarks: number | null; reassessmentMax: number | null;
 };
@@ -9,7 +9,7 @@ type Row = Omit<ImprovementEvidence, "baseline" | "reassessment"> & {
 // Latest subsequent completed same-subject exam after plan creation, including
 // missing or absent marks (no cherry-picking an older successful result).
 export async function readImprovementEvidence(query:SqlQuery,scope: Scope) {
-  const {schoolId, academicYearId = null, classId = null, sectionId = null, enrollmentId = null, teacherId = null} = scope;
+  const {schoolId, academicYearId = null, syllabusId = null, branchId = null, classId = null, sectionId = null, enrollmentId = null, teacherId = null} = scope;
   const rows = await query<Row[]>`
     SELECT f.id, sub.name AS subject, f."improvementTarget" AS target,
       f.status::text AS status, (f."parentContactedAt" IS NOT NULL) AS "parentContacted",
@@ -19,6 +19,8 @@ export async function readImprovementEvidence(query:SqlQuery,scope: Scope) {
       latest.maximum AS "reassessmentMax", latest.exam_name AS "reassessmentExam"
     FROM "StudentFollowUp" f
     JOIN "StudentEnrollment" en ON en.id=f."enrollmentId" AND en."schoolId"=f."schoolId"
+    JOIN "Class" c ON c.id=en."classId" AND c."schoolId"=en."schoolId"
+    JOIN "AcademicBranch" b ON b.id=c."branchId" AND b."schoolId"=en."schoolId"
     JOIN "Student" st ON st.id=en."studentId" AND st."schoolId"=en."schoolId"
     JOIN "Teacher" t ON t.id=f."teacherId" AND t."schoolId"=f."schoolId"
     JOIN "ExamSchedule" bs ON bs.id=f."improvementScheduleId" AND bs."schoolId"=f."schoolId"
@@ -40,6 +42,8 @@ export async function readImprovementEvidence(query:SqlQuery,scope: Scope) {
       AND f."improvementTarget" IS NOT NULL AND f."improvementStartedAt" IS NOT NULL
       AND en.active AND st.status='ACTIVE' AND be.status='COMPLETED' AND be.active AND bs."assessmentType"='MARKS'
       AND (${academicYearId}::text IS NULL OR en."academicYearId"=${academicYearId})
+      AND (${syllabusId || null}::text IS NULL OR b."syllabusId"=${syllabusId || null})
+      AND (${branchId || null}::text IS NULL OR c."branchId"=${branchId || null})
       AND (${classId}::text IS NULL OR en."classId"=${classId})
       AND (${sectionId}::text IS NULL OR en."sectionId"=${sectionId})
       AND (${enrollmentId}::text IS NULL OR en.id=${enrollmentId})

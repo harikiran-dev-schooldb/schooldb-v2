@@ -16,6 +16,8 @@ export const maxDuration = 300;
 
 const filtersSchema = z.object({
   academicYearId: z.string().trim().max(100).optional(),
+  syllabusId: z.string().trim().max(100).optional(),
+  branchId: z.string().trim().max(100).optional(),
   classId: z.string().trim().max(100).optional(),
   sectionId: z.string().trim().max(100).optional(),
   from: z.iso.date().optional(),

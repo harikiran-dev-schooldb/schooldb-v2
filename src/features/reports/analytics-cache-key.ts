@@ -11,6 +11,8 @@ export function analyticsReportCacheKey(
   return [
     schoolId,
     input.academicYearId ?? "",
+    input.syllabusId ?? "",
+    input.branchId ?? "",
     input.classId ?? "",
     input.sectionId ?? "",
     input.from ?? "",

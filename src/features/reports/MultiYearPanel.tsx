@@ -15,6 +15,8 @@ type Props = {
   schoolId: string;
   schoolSlug: string;
   academicYearId: string;
+  syllabusId?: string;
+  branchId?: string;
   classId?: string;
   sectionId?: string;
   from: string;
@@ -64,6 +66,8 @@ export async function MultiYearPanel({
     academicYearId: scope.academicYearId,
     from: scope.from,
     to: scope.to,
+    ...(scope.syllabusId ? { syllabusId: scope.syllabusId } : {}),
+    ...(scope.branchId ? { branchId: scope.branchId } : {}),
     ...(scope.classId ? { classId: scope.classId } : {}),
     ...(scope.sectionId ? { sectionId: scope.sectionId } : {}),
   });

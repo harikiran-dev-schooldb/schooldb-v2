@@ -12,6 +12,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const tenant = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
   const q = request.nextUrl.searchParams;
   const search = q.get("search")?.trim() || undefined;
+  const syllabusId = q.get("syllabusId") || undefined;
+  const branchId = q.get("branchId") || undefined;
   const classId = q.get("classId") || undefined;
   const sectionId = q.get("sectionId") || undefined;
   const academicYearId = q.get("academicYearId") || undefined;
@@ -26,7 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       schoolId: tenant.schoolId, active: true,
       ...(academicYearId ? { feePlan: { academicYearId } } : {}),
       studentEnrollment: {
-        ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}),
+        ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}), ...(sectionId ? { sectionId } : {}),
         student: {
           status: { in: ["ACTIVE", "ALUMNI"] },
           ...(search ? { OR: [{ fullName: { contains: search, mode: "insensitive" } }, { admissionNo: { contains: search, mode: "insensitive" } }] } : {}),

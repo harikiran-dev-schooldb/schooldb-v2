@@ -18,6 +18,8 @@ type Props = {
   view?: "standard";
   initial: {
     academicYearId: string;
+    syllabusId: string;
+    branchId: string;
     classId: string;
     sectionId: string;
     from: string;
@@ -33,8 +35,8 @@ export function ReportsFilters({
 }: Props) {
   const router = useRouter();
   const [academicYearId, setAcademicYearId] = useState(initial.academicYearId);
-  const [syllabusId, setSyllabusId] = useState("");
-  const [branchId, setBranchId] = useState("");
+  const [syllabusId, setSyllabusId] = useState(initial.syllabusId);
+  const [branchId, setBranchId] = useState(initial.branchId);
   const [classId, setClassId] = useState(initial.classId);
   const [sectionId, setSectionId] = useState(initial.sectionId);
   const [from, setFrom] = useState(initial.from);
@@ -43,11 +45,13 @@ export function ReportsFilters({
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ academicYearId, from, to });
+    if (syllabusId) params.set("syllabusId", syllabusId);
+    if (branchId) params.set("branchId", branchId);
     if (classId) params.set("classId", classId);
     if (sectionId) params.set("sectionId", sectionId);
     if (view) params.set("view", view);
     return params.toString();
-  }, [academicYearId, classId, sectionId, from, to, view]);
+  }, [academicYearId, syllabusId, branchId, classId, sectionId, from, to, view]);
 
   function applyFilters() {
     if (!academicYearId || !from || !to || invalidDateRange) return;

@@ -32,7 +32,7 @@ export default async function Page({
         </Button>
         <PrintDocumentButton />
       </div>
-      <main className="theme-force-light mx-auto max-w-3xl space-y-6 border bg-white p-8 text-slate-950 print:border-0 print:p-4 sm:p-12">
+      <main className="schooldb-print-sheet theme-force-light mx-auto max-w-3xl space-y-6 border bg-white p-8 text-slate-950 print:border-0 print:p-4 sm:p-12">
         <header className="border-b-2 border-slate-900 pb-5 text-center">
           <h1 className="text-2xl font-bold uppercase">{record.school.name}</h1>
           <p className="mt-2 text-lg font-semibold">

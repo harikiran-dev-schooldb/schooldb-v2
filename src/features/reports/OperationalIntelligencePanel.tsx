@@ -189,9 +189,9 @@ export async function OperationalIntelligencePanel({
             href={`/${schoolSlug}/timetable/teacher`}
             cta="Review timetable"
           >
-            {scope.classId || scope.sectionId ? (
+            {scope.syllabusId || scope.branchId || scope.classId || scope.sectionId ? (
               <p className="rounded-xl border border-dashed border-border bg-muted/20 p-3 text-sm text-muted-foreground">
-                Clear class and section filters to review whole-school weekly workload.
+                Clear syllabus, branch, class and section filters to review whole-school weekly workload.
               </p>
             ) : staff ? (
               <>

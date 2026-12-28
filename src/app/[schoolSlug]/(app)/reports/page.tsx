@@ -15,6 +15,8 @@ type Props = {
   params: Promise<{ schoolSlug: string }>;
   searchParams: Promise<{
     academicYearId?: string;
+    syllabusId?: string;
+    branchId?: string;
     classId?: string;
     sectionId?: string;
     from?: string;
@@ -28,10 +30,12 @@ export default async function ReportsPage({ params, searchParams }: Props) {
   const [{ schoolSlug }, requested] = await Promise.all([params, searchParams]);
   const membership = await requireRole(["SUPER_ADMIN", "SCHOOL_ADMIN"], schoolSlug);
 
-  const { academicYear, selectedClass, selectedSection, scope, exams } =
+  const { academicYear, selectedSyllabus, selectedBranch, selectedClass, selectedSection, scope, exams } =
     await getReportsPageData({
       schoolId: membership.schoolId,
       academicYearId: requested.academicYearId,
+      syllabusId: requested.syllabusId,
+      branchId: requested.branchId,
       classId: requested.classId,
       sectionId: requested.sectionId,
       from: requested.from,
@@ -56,7 +60,7 @@ export default async function ReportsPage({ params, searchParams }: Props) {
         </Card>
         <ReportExportCenter
           schoolSlug={schoolSlug}
-          filters={{ academicYearId: "", classId: "", sectionId: "", from: "", to: "" }}
+          filters={{ academicYearId: "", syllabusId: "", branchId: "", classId: "", sectionId: "", from: "", to: "" }}
           exams={[]}
         />
       </PageContainer>
@@ -71,7 +75,7 @@ export default async function ReportsPage({ params, searchParams }: Props) {
       />
       <PrincipalBriefing actor={membership} />
       <ReportStudio
-        key={`studio:${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
+        key={`studio:${scope.academicYearId}:${scope.syllabusId}:${scope.branchId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
         schoolSlug={schoolSlug}
         initial={scope}
         initialKind={requested.studio && Object.hasOwn(STUDIO_CATALOG, requested.studio) ? requested.studio as StudioKind : "attendance"}
@@ -79,7 +83,7 @@ export default async function ReportsPage({ params, searchParams }: Props) {
         standardReports={
           <>
             <ReportsFilters
-              key={`${scope.academicYearId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
+              key={`${scope.academicYearId}:${scope.syllabusId}:${scope.branchId}:${scope.classId}:${scope.sectionId}:${scope.from}:${scope.to}`}
               schoolSlug={schoolSlug}
               initial={scope}
               view="standard"
@@ -87,7 +91,13 @@ export default async function ReportsPage({ params, searchParams }: Props) {
             <ReportExportCenter
               schoolSlug={schoolSlug}
               filters={scope}
-              labels={{ academicYear: academicYear.name, className: selectedClass?.name, sectionName: selectedSection?.name }}
+              labels={{
+                academicYear: academicYear.name,
+                syllabusName: selectedSyllabus?.name,
+                branchName: selectedBranch?.name,
+                className: selectedClass?.name,
+                sectionName: selectedSection?.name,
+              }}
               exams={exams}
             />
           </>

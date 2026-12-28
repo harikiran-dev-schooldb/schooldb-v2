@@ -30,6 +30,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const type = search.get("type") ?? "ALL";
   const from = search.get("from") || undefined;
   const to = search.get("to") || undefined;
+  const syllabusId = search.get("syllabusId") || undefined;
+  const branchId = search.get("branchId") || undefined;
   const classId = search.get("classId") || undefined;
   const sectionId = search.get("sectionId") || undefined;
 
@@ -39,7 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   });
   if (!school) return NextResponse.json({ error: "School not found" }, { status: 404 });
 
-  const allRows = await listStaffLeaveRequests(schoolSlug, { classId, sectionId, from, to });
+  const allRows = await listStaffLeaveRequests(schoolSlug, { syllabusId, branchId, classId, sectionId, from, to });
   const rows = type === "ALL" ? allRows : allRows.filter((row) => row.requestType === type);
   const limitResponse = exportRowLimitResponse(rows.length);
   if (limitResponse) return limitResponse;

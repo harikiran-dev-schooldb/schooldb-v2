@@ -54,9 +54,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ]});
   } else {
     const routeId = q.get("routeId") || undefined;
+    const syllabusId = q.get("syllabusId") || undefined;
+    const branchId = q.get("branchId") || undefined;
     const classId = q.get("classId") || undefined;
     const sectionId = q.get("sectionId") || undefined;
-    const rows = await prisma.studentTransportAssignment.findMany({ where: { schoolId: tenant.schoolId, active: true, ...(routeId ? { routeId } : {}), studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : {}), ...(sectionId ? { sectionId } : {}) } }, orderBy: [{ route: { code: "asc" } }, { studentEnrollment: { rollNo: "asc" } }], select: { pickupEnabled: true, dropEnabled: true, startDate: true, endDate: true, notes: true, studentEnrollment: { select: { rollNo: true, academicYear: { select: { name: true } }, student: { select: { admissionNo: true, fullName: true } }, class: { select: { name: true } }, section: { select: { name: true } } } }, route: { select: { code: true, name: true, vehicle: { select: { registrationNo: true } } } }, stop: { select: { name: true, pickupTime: true, dropTime: true, monthlyFee: true } } } });
+    const rows = await prisma.studentTransportAssignment.findMany({ where: { schoolId: tenant.schoolId, active: true, ...(routeId ? { routeId } : {}), studentEnrollment: { active: true, student: { status: "ACTIVE" }, ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}), ...(sectionId ? { sectionId } : {}) } }, orderBy: [{ route: { code: "asc" } }, { studentEnrollment: { rollNo: "asc" } }], select: { pickupEnabled: true, dropEnabled: true, startDate: true, endDate: true, notes: true, studentEnrollment: { select: { rollNo: true, academicYear: { select: { name: true } }, student: { select: { admissionNo: true, fullName: true } }, class: { select: { name: true } }, section: { select: { name: true } } } }, route: { select: { code: true, name: true, vehicle: { select: { registrationNo: true } } } }, stop: { select: { name: true, pickupTime: true, dropTime: true, monthlyFee: true } } } });
     const limitResponse = exportRowLimitResponse(rows.length);
     if (limitResponse) return limitResponse;
     workbook = await createSchoolReportWorkbook({ auditActor: tenant, schoolName: school.name, reportName: "Student Transport Assignment Report", periodLabel: "Active Student Transport Assignments", sheetName: "Student Transport", rows, columns: [

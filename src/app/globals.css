@@ -1547,8 +1547,68 @@
   .studio-print-sheet,
   .studio-print-sheet *,
   .parent-query-qr-print,
-  .parent-query-qr-print * {
+  .parent-query-qr-print *,
+  .schooldb-print-sheet,
+  .schooldb-print-sheet * {
     visibility: visible !important;
+  }
+
+  .schooldb-print-sheet .print\:hidden,
+  .schooldb-print-sheet .print\:hidden * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  body:has(.schooldb-print-sheet) .schooldb-workspace,
+  body:has(.schooldb-print-sheet) .schooldb-workspace > .flex {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body:has(.schooldb-print-sheet) .schooldb-workspace > :not(.flex) {
+    display: none !important;
+  }
+
+  .schooldb-print-sheet,
+  .dark .schooldb-theme-scope .schooldb-print-sheet {
+    --background: #ffffff;
+    --foreground: #0b1220;
+    --card: #ffffff;
+    --card-foreground: #0b1220;
+    --popover: #ffffff;
+    --popover-foreground: #0b1220;
+    --muted: #f4f6fa;
+    --muted-foreground: #475569;
+    --border: #d7dfec;
+    --input: #d7dfec;
+    --primary: #1e3bb5;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #0f172a;
+    --accent: #f1f5f9;
+    --accent-foreground: #0f172a;
+    color-scheme: light;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0b1220 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .schooldb-print-sheet .overflow-x-auto,
+  .schooldb-print-sheet .overflow-hidden {
+    overflow: visible !important;
+  }
+
+  .schooldb-print-sheet tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   body.schooldb-studio-print > :not(.studio-print-sheet) {

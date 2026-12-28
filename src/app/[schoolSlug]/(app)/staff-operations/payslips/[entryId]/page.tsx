@@ -39,7 +39,7 @@ export default async function PayslipPage({
         <PrintReportButton label="Print payslip" />
       </div>
 
-      <Card className="overflow-hidden border-border/80 shadow-sm">
+      <Card className="schooldb-print-sheet overflow-hidden border-border/80 shadow-sm print:border-border">
         <CardHeader className="border-b bg-muted/25 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
             {entry.school.name}

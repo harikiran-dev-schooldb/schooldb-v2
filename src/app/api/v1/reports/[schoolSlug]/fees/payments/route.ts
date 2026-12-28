@@ -18,6 +18,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const fromDate = searchParams.get("fromDate") || undefined;
   const toDate = searchParams.get("toDate") || undefined;
   const installmentName = searchParams.get("installmentName") || undefined;
+  const syllabusId = searchParams.get("syllabusId") || undefined;
+  const branchId = searchParams.get("branchId") || undefined;
+  const classId = searchParams.get("classId") || undefined;
+  const sectionId = searchParams.get("sectionId") || undefined;
 
   const where: Prisma.FeePaymentWhereInput = {
     schoolId: tenant.schoolId,
@@ -25,6 +29,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ...(paymentMode ? { paymentMode: paymentMode as "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" } : {}),
     ...(fromDate || toDate ? { paymentDate: { ...(fromDate ? { gte: new Date(`${fromDate}T00:00:00.000Z`) } : {}), ...(toDate ? { lte: new Date(`${toDate}T23:59:59.999Z`) } : {}) } } : {}),
     ...(installmentName ? { allocations: { some: { studentFeeInstallment: { name: installmentName } } } } : {}),
+    ...(syllabusId || branchId || classId || sectionId
+      ? {
+          studentEnrollment: {
+            ...(classId ? { classId } : branchId ? { class: { branchId } } : syllabusId ? { class: { branch: { syllabusId } } } : {}),
+            ...(sectionId ? { sectionId } : {}),
+          },
+        }
+      : {}),
     ...(search ? { OR: [
       { receiptNo: { contains: search, mode: "insensitive" } },
       { studentEnrollment: { student: { archivedAdmissionNo: { contains: search, mode: "insensitive" } } } },
