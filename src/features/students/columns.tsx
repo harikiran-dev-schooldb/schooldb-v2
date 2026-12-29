@@ -38,26 +38,6 @@ function formatGender(value: StudentListItem["gender"]) {
 
 export const studentColumns: ColumnDef<StudentListItem>[] = [
   {
-    accessorKey: "className",
-    header: "Class",
-    enableHiding: true,
-    cell: ({ row }) => (
-      <span className="font-medium text-foreground">
-        {row.original.className || "—"}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "sectionName",
-    header: "Section",
-    enableHiding: true,
-    cell: ({ row }) => (
-      <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground">
-        {row.original.sectionName || "—"}
-      </span>
-    ),
-  },
-  {
     accessorKey: "admissionNo",
     header: "Admission No",
     cell: ({ row }) => (
@@ -111,6 +91,65 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
         </Link>
       );
     },
+  },
+
+  {
+    accessorKey: "fatherName",
+    enableHiding: true,
+    header: "Parent Name",
+    cell: ({ row }) => (
+      <div className="flex min-w-[160px] items-center gap-2">
+        <div className="flex size-7 items-center justify-center rounded-lg bg-muted">
+          <UserRound className="size-3.5 text-muted-foreground" />
+        </div>
+
+        <span className="truncate text-sm font-medium text-foreground">
+          {row.original.fatherName || "—"}
+        </span>
+      </div>
+    ),
+  },
+
+  {
+    accessorKey: "phone",
+    enableHiding: true,
+    header: "Mobile Number",
+    cell: ({ row }) => (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Phone className="size-3.5 text-primary/70" />
+        <span className="font-medium tabular-nums text-foreground/80">
+          {row.original.phone || "—"}
+        </span>
+      </div>
+    ),
+  },
+
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+  },
+
+  {
+    accessorKey: "className",
+    header: "Class",
+    enableHiding: true,
+    cell: ({ row }) => (
+      <span className="font-medium text-foreground">
+        {row.original.className || "—"}
+      </span>
+    ),
+  },
+
+  {
+    accessorKey: "sectionName",
+    header: "Section",
+    enableHiding: true,
+    cell: ({ row }) => (
+      <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground">
+        {row.original.sectionName || "—"}
+      </span>
+    ),
   },
 
   {
@@ -175,45 +214,8 @@ export const studentColumns: ColumnDef<StudentListItem>[] = [
   },
 
   {
-    accessorKey: "fatherName",
-    enableHiding: true,
-    header: "Parent / Guardian",
-    cell: ({ row }) => (
-      <div className="flex min-w-[160px] items-center gap-2">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-muted">
-          <UserRound className="size-3.5 text-muted-foreground" />
-        </div>
-
-        <span className="truncate text-sm font-medium text-foreground">
-          {row.original.fatherName || "—"}
-        </span>
-      </div>
-    ),
-  },
-
-  {
-    accessorKey: "phone",
-    enableHiding: true,
-    header: "Contact",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Phone className="size-3.5 text-primary/70" />
-        <span className="font-medium tabular-nums text-foreground/80">
-          {row.original.phone || "—"}
-        </span>
-      </div>
-    ),
-  },
-
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
-  },
-
-  {
     id: "actions",
-    header: "",
+    header: () => <span className="block text-right">Actions</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
         <StudentActions
