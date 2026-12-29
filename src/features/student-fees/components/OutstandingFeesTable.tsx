@@ -136,14 +136,14 @@ export function OutstandingFeesTable({
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-sm">
+              <table className="w-full min-w-[880px] text-sm">
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/20">
                     <SortableTableHead
                       column="student"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Student
                     </SortableTableHead>
@@ -151,7 +151,7 @@ export function OutstandingFeesTable({
                       column="class"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Class
                     </SortableTableHead>
@@ -159,7 +159,7 @@ export function OutstandingFeesTable({
                       column="termName"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Term
                     </SortableTableHead>
@@ -167,7 +167,7 @@ export function OutstandingFeesTable({
                       column="dueDate"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Due Date
                     </SortableTableHead>
@@ -175,7 +175,7 @@ export function OutstandingFeesTable({
                       column="payableAmount"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Payable
                     </SortableTableHead>
@@ -183,7 +183,7 @@ export function OutstandingFeesTable({
                       column="paidAmount"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Paid
                     </SortableTableHead>
@@ -191,7 +191,7 @@ export function OutstandingFeesTable({
                       column="outstanding"
                       sort={sort}
                       onSort={handleSort}
-                      className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                      className="px-3 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
                     >
                       Outstanding
                     </SortableTableHead>

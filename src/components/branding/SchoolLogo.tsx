@@ -41,6 +41,14 @@ export function SchoolLogo({
         : "error";
 
   const showImage = Boolean(src) && state !== "error";
+  const initials = schoolName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   return (
     <div
@@ -49,13 +57,13 @@ export function SchoolLogo({
       data-state={state}
       className={cn(
         "relative isolate flex shrink-0 items-center justify-center overflow-hidden",
-        "bg-[radial-gradient(circle_at_30%_20%,#ffffff_0%,var(--secondary)_48%,#e2e8f0_100%)]",
-        "text-primary ring-1 ring-inset ring-slate-200/80",
+        "bg-[radial-gradient(circle_at_30%_20%,#ffffff_0%,var(--secondary)_52%,color-mix(in_srgb,var(--primary)_14%,#e2e8f0)_100%)]",
+        "text-primary ring-1 ring-inset ring-border",
         className,
       )}
     >
       <span
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,.62),transparent_48%,color-mix(in_srgb,var(--primary)_6%,transparent))]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,.55),transparent_48%,color-mix(in_srgb,var(--primary)_10%,transparent))]"
         aria-hidden="true"
       />
 
@@ -70,15 +78,25 @@ export function SchoolLogo({
           onLoad={() => setImageState({ src: normalizedSrc, status: "ready" })}
           onError={() => setImageState({ src: normalizedSrc, status: "error" })}
           className={cn(
-            "relative z-10 object-contain p-[10%] drop-shadow-[0_1px_1px_rgba(15,23,42,.28)] transition-opacity duration-300",
+            "relative z-10 object-contain p-[10%] drop-shadow-[0_1px_2px_rgba(15,23,42,.32)] transition-opacity duration-300",
             state === "ready" ? "opacity-100" : "opacity-0",
             imageClassName,
           )}
         />
+      ) : initials ? (
+        <span
+          className={cn(
+            "relative z-10 text-[13px] font-black tracking-tight text-primary",
+            fallbackClassName,
+          )}
+          aria-hidden="true"
+        >
+          {initials}
+        </span>
       ) : (
         <Building2
           className={cn("relative z-10 size-[42%]", fallbackClassName)}
-          strokeWidth={1.9}
+          strokeWidth={2}
           aria-hidden="true"
         />
       )}

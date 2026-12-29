@@ -463,6 +463,13 @@
   }
 }
 
+/* Keep right-side chevron clearance even when legacy selects use px-* utilities. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-inline-end: 2.25rem;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--primary) 18%, transparent);
   color: var(--foreground);

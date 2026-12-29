@@ -140,12 +140,12 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
   return (
     <section className="premium-card rounded-3xl border-0 p-5 print:hidden md:p-6">
       <div className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.035] to-brand-accent/[0.025] p-4 md:p-5">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-primary"><LayoutPanelLeft className="size-4" /><p className="text-xs font-black uppercase tracking-[0.14em]">School card format</p></div>
-            <p className="mt-1 text-xs text-slate-500">Saved once and used for individual and class-wise cards.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Saved once and used for individual and class-wise cards.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[auto_auto_110px_110px_auto_auto] xl:items-end">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_auto_110px_110px_auto_auto] lg:items-end">
             <Button type="button" variant={orientation === "PORTRAIT" ? "default" : "outline"} onClick={() => changeOrientation("PORTRAIT")}>Portrait</Button>
             <Button type="button" variant={orientation === "LANDSCAPE" ? "default" : "outline"} onClick={() => changeOrientation("LANDSCAPE")}>Landscape</Button>
             <div className="space-y-1.5"><Label htmlFor="card-width" className="text-xs">Width (mm)</Label><Input id="card-width" type="number" min="40" max="150" step="0.1" value={widthMm} onChange={(event) => setWidthMm(event.target.value)} /></div>

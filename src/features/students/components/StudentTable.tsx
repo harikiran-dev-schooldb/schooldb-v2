@@ -201,7 +201,7 @@ export function StudentTable() {
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Fees Paid
               </p>
-              <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
+              <p className="mt-0.5 whitespace-nowrap text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.paid)}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
@@ -220,7 +220,7 @@ export function StudentTable() {
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 Outstanding
               </p>
-              <p className="mt-0.5 break-all text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
+              <p className="mt-0.5 whitespace-nowrap text-base font-black tracking-tight tabular-nums text-foreground sm:text-lg">
                 {formatCurrency(summary.fees.outstanding)}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">

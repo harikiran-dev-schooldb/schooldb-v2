@@ -97,7 +97,7 @@ export function OutstandingFeesSummary({ summary }: Props) {
   ] as const;
 
   return (
-    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {metrics.map((metric) => {
         const Icon = metric.icon;
 
@@ -120,7 +120,7 @@ export function OutstandingFeesSummary({ summary }: Props) {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1.5">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   {metric.label}
                 </p>
                 {metric.badge ? (

@@ -310,9 +310,9 @@ export default function SchoolsPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <p className="text-[11px] font-semibold text-muted-foreground">School branding</p>
-                    <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP · max 5 MB</span>
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <p className="whitespace-nowrap text-[11px] font-semibold text-muted-foreground">School branding</p>
+                    <span className="whitespace-nowrap text-[11px] text-muted-foreground">PNG, JPG, WebP · max 5 MB</span>
                   </div>
                   <div className="flex gap-2">
                     <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold shadow-xs transition hover:border-primary/40 hover:bg-muted/50 has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50 dark:hover:border-primary/30">

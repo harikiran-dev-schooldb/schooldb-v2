@@ -151,7 +151,7 @@ export function PtmManager({
                   required
                   value={teacherId}
                   onChange={(e) => setTeacherId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                  className="h-10 w-full rounded-xl border border-input bg-card pl-3 pr-9 text-sm"
                 >
                   <option value="">Select teacher</option>
                   {teachers.map((t) => (
