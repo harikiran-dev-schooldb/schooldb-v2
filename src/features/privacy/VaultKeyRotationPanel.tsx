@@ -253,11 +253,159 @@ export function VaultKeyRotationPanel({ schoolSlug, approvedDeviceIds }: { schoo
   }
 
   const busy = busyAction !== null;
-  return <Card className="overflow-hidden border-border/70 shadow-sm"><CardHeader className="border-b bg-muted/15"><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600"><RefreshCw className="size-4"/></span>Contact Vault key rotation</CardTitle>{status?<Badge variant={status.pending?"warning":"success"}>{status.pending?`Version ${status.pending.version} pending`:`Version ${status.activeKeyVersion} active`}</Badge>:null}</div><CardDescription>Re-encrypt contacts in this browser while the old key remains live, then switch versions atomically.</CardDescription></CardHeader><CardContent className="space-y-3 p-5 sm:p-6">
-    {!browserApproved ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">Browser approval required. Approve this browser from an authorized Principal device, then refresh this page. The existing vault key remains unchanged.</p> : !status ? <Button variant="outline" disabled={busy || !deviceId} onClick={()=>void refreshStatus()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<KeyRound className="size-4"/>}Manage key rotation</Button> : <>
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-muted/20 p-3 text-center"><div><p className="text-lg font-bold tabular-nums">{status.activeKeyVersion}</p><p className="text-[11px] text-muted-foreground">Active key</p></div><div className="border-x"><p className="text-lg font-bold tabular-nums">{status.totalRecords}</p><p className="text-[11px] text-muted-foreground">Encrypted records</p></div><div><p className="text-lg font-bold tabular-nums">{status.devices.length}</p><p className="text-[11px] text-muted-foreground">Devices</p></div></div>
-      {!status.pending ? <div className="space-y-2"><p className="text-sm text-muted-foreground">Starting creates a pending key for every approved device and two new offline recovery copies. Live records remain on version {status.activeKeyVersion} until activation.</p><Button disabled={busy || status.incompatibleRecords>0} onClick={()=>void startRotation()}>{busyAction==="start"?<LoaderCircle className="size-4 animate-spin"/>:<RefreshCw className="size-4"/>}Start key rotation</Button>{status.incompatibleRecords>0&&<p className="text-sm text-destructive">{status.incompatibleRecords} record(s) are not on the active key and must be repaired first.</p>}</div> : <div className="space-y-3 rounded-2xl border p-4 text-sm"><p className="font-semibold">Pending key version {status.pending.version}</p><p>Verified staged records: {status.pending.readyRecords}/{status.totalRecords} · Verified recovery copies: {status.pending.verifiedRecoveryCopies}/2</p><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || pendingRecovery.length>0} onClick={()=>void continueRotation()}>{busyAction==="stage"?<LoaderCircle className="size-4 animate-spin"/>:<RefreshCw className="size-4"/>}Continue re-encryption</Button><Button disabled={busy || !status.pending.readyToActivate} onClick={()=>void activateRotation()}>{busyAction==="activate"?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}{confirmActivate?"Confirm atomic activation":"Activate new key"}</Button><Button variant={confirmCancel?"destructive":"ghost"} disabled={busy} onClick={()=>void cancelRotation()}>{confirmCancel?"Confirm cancel":"Cancel rotation"}</Button></div>{pendingRecovery.length===0&&status.pending.verifiedRecoveryCopies<2&&<p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">The new recovery codes are not available in this browser session. If they were not saved, cancel and restart the rotation.</p>}</div>}
-      {pendingRecovery.length>0&&<div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100"><p className="font-bold">Save the new key&apos;s recovery codes offline</p><p className="text-sm">The old key stays active until both new copies are re-entered, verified, and every record is staged.</p>{pendingRecovery.map((item)=><div key={item.id} className="rounded-xl bg-white p-3 dark:bg-card"><p className="text-xs font-semibold">{item.label}</p>{showCodes?<code className="mt-1 block break-all text-xs">{item.code}</code>:<Input type="password" autoComplete="off" aria-label={`Re-enter ${item.label}`} value={recoveryInputs[item.id]??""} onChange={(event)=>setRecoveryInputs((current)=>({...current,[item.id]:event.target.value}))}/>}</div>)}{showCodes?<Button disabled={busy} onClick={()=>setShowCodes(false)}>I saved both codes — hide and re-enter</Button>:<Button disabled={busy || pendingRecovery.some((item)=>!(recoveryInputs[item.id]??"").trim())} onClick={()=>void verifyPendingRecovery()}>{busyAction==="verify"?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Verify both new recovery copies</Button>}</div>}
-    </>}
-  </CardContent></Card>;
+  return (
+    <Card className="overflow-hidden border-border/70 shadow-sm">
+      <CardHeader className="border-b bg-muted/15">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+              <RefreshCw className="size-4" />
+            </span>
+            Change school encryption key
+          </CardTitle>
+          {status ? (
+            <Badge variant={status.pending ? "warning" : "success"}>
+              {status.pending
+                ? `Switching to v${status.pending.version}`
+                : `Key v${status.activeKeyVersion} active`}
+            </Badge>
+          ) : null}
+        </div>
+        <CardDescription>
+          Creates a fresh key in your browser, safely re-locks saved contacts, and switches over only after everything checks out.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 p-5 sm:p-6">
+        {!browserApproved ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+            Open this on an approved Principal computer to change the school key. Your current key stays safe and unchanged.
+          </p>
+        ) : !status ? (
+          <Button variant="outline" disabled={busy || !deviceId} onClick={() => void refreshStatus()}>
+            {busy ? <LoaderCircle className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+            Check key status
+          </Button>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-muted/20 p-3 text-center">
+              <div>
+                <p className="text-lg font-bold tabular-nums">v{status.activeKeyVersion}</p>
+                <p className="text-[11px] text-muted-foreground">Current key</p>
+              </div>
+              <div className="border-x">
+                <p className="text-lg font-bold tabular-nums">{status.totalRecords}</p>
+                <p className="text-[11px] text-muted-foreground">Saved contacts</p>
+              </div>
+              <div>
+                <p className="text-lg font-bold tabular-nums">{status.devices.length}</p>
+                <p className="text-[11px] text-muted-foreground">Computers</p>
+              </div>
+            </div>
+
+            {!status.pending ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Only needed during a planned security refresh. Your current key (v{status.activeKeyVersion}) keeps working until the switch finishes.
+                </p>
+                <Button disabled={busy || status.incompatibleRecords > 0} onClick={() => void startRotation()}>
+                  {busyAction === "start" ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                  Start new key
+                </Button>
+                {status.incompatibleRecords > 0 ? (
+                  <p className="text-sm text-destructive">
+                    {status.incompatibleRecords} record(s) are on an older key and need attention before switching.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-4 rounded-2xl border p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold">Switching to key v{status.pending.version}</p>
+                  <span className="text-xs text-muted-foreground">Old key v{status.activeKeyVersion} is still active</span>
+                </div>
+
+                {/* Clear 3-step progress tracker */}
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-xl border bg-muted/20 p-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">1. Backup codes</p>
+                    <p className="mt-0.5 font-semibold tabular-nums">{status.pending.verifiedRecoveryCopies} of 2 verified</p>
+                  </div>
+                  <div className="rounded-xl border bg-muted/20 p-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">2. Re-encrypt</p>
+                    <p className="mt-0.5 font-semibold tabular-nums">{status.pending.readyRecords} of {status.totalRecords} ready</p>
+                  </div>
+                  <div className="rounded-xl border bg-muted/20 p-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">3. Switch key</p>
+                    <p className="mt-0.5 font-semibold">{status.pending.readyToActivate ? "Ready to switch" : "Waiting"}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" disabled={busy || pendingRecovery.length > 0} onClick={() => void continueRotation()}>
+                    {busyAction === "stage" ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                    Re-encrypt next batch
+                  </Button>
+                  <Button disabled={busy || !status.pending.readyToActivate} onClick={() => void activateRotation()}>
+                    {busyAction === "activate" ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                    {confirmActivate ? "Yes, switch to new key" : "Switch to new key"}
+                  </Button>
+                  <Button variant={confirmCancel ? "destructive" : "ghost"} disabled={busy} onClick={() => void cancelRotation()}>
+                    {confirmCancel ? "Confirm cancel" : "Cancel"}
+                  </Button>
+                </div>
+
+                {pendingRecovery.length === 0 && status.pending.verifiedRecoveryCopies < 2 ? (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    The new backup codes are no longer in this browser tab. If you did not save them offline, click Cancel and start again.
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            {pendingRecovery.length > 0 ? (
+              <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100">
+                <p className="font-bold">
+                  {showCodes ? "Step 1: Write down the 2 new backup codes" : "Step 2: Re-enter both codes to confirm"}
+                </p>
+                <p className="text-xs leading-5 opacity-90">
+                  Your old key stays active until both new codes are verified and all saved contacts are re-encrypted.
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {pendingRecovery.map((item) => (
+                    <div key={item.id} className="rounded-xl border border-amber-200 bg-white p-3 dark:border-amber-500/20 dark:bg-card">
+                      <p className="text-xs font-semibold">{item.label}</p>
+                      {showCodes ? (
+                        <code className="mt-1.5 block break-all rounded bg-muted px-2 py-1.5 font-mono text-xs text-foreground">
+                          {item.code}
+                        </code>
+                      ) : (
+                        <Input
+                          className="mt-1.5"
+                          type="password"
+                          autoComplete="off"
+                          aria-label={`Re-enter ${item.label}`}
+                          value={recoveryInputs[item.id] ?? ""}
+                          onChange={(event) => setRecoveryInputs((current) => ({ ...current, [item.id]: event.target.value }))}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {showCodes ? (
+                  <Button disabled={busy} onClick={() => setShowCodes(false)}>
+                    I saved both codes — continue to verify
+                  </Button>
+                ) : (
+                  <Button disabled={busy || pendingRecovery.some((item) => !(recoveryInputs[item.id] ?? "").trim())} onClick={() => void verifyPendingRecovery()}>
+                    {busyAction === "verify" ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                    Verify new backup codes
+                  </Button>
+                )}
+              </div>
+            ) : null}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
