@@ -13,9 +13,12 @@ import {
   MicOff,
   ReceiptIndianRupee,
   Search,
+  Sparkles,
   Star,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from "lucide-react";
@@ -41,7 +44,18 @@ import {
   type WorkspacePreferences,
 } from "@/lib/workspace-preferences";
 import { cn } from "@/lib/utils";
-import { JarvisArcReactor } from "./JarvisArcMic";
+import { JarvisArcReactor, type JarvisReactorState } from "./JarvisArcMic";
+import {
+  JARVIS_LANG_OPTIONS,
+  getJarvisSuggestions,
+  parseJarvisIntent,
+  runJarvisAnswer,
+  speakJarvisReply,
+  stopJarvisSpeech,
+  type JarvisAnswerResult,
+  type JarvisAnswerTopic,
+  type JarvisLang,
+} from "./jarvis-engine";
 
 type BrowserSpeechRecognition = {
   lang: string;
@@ -95,15 +109,65 @@ type ApiEnvelope = {
   message?: string;
 };
 
+type PendingCommand = {
+  title: string;
+  description: string;
+  route: string;
+  requiresConfirm: boolean;
+};
+
+const STATE_ACCENT: Record<
+  JarvisReactorState,
+  { panel: string; badge: string; label: string }
+> = {
+  idle: {
+    panel: "border-cyan-500/20 from-[#031420] via-[#041d2e] to-[#02101a]",
+    badge: "text-cyan-300",
+    label: "Jarvis Ready",
+  },
+  listening: {
+    panel: "border-cyan-500/25 from-[#031420] via-[#042136] to-[#02101a]",
+    badge: "text-cyan-300",
+    label: "Jarvis Listening · Tap to stop",
+  },
+  thinking: {
+    panel: "border-amber-500/25 from-[#1b1102] via-[#281803] to-[#120b01]",
+    badge: "text-amber-300",
+    label: "Jarvis Checking Live Data…",
+  },
+  ready: {
+    panel: "border-emerald-500/25 from-[#021b14] via-[#042a1f] to-[#01120d]",
+    badge: "text-emerald-300",
+    label: "Jarvis Answer Ready",
+  },
+  error: {
+    panel: "border-rose-500/25 from-[#20040b] via-[#2c0610] to-[#140207]",
+    badge: "text-rose-300",
+    label: "Jarvis Notice",
+  },
+};
+
 export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const router = useRouter();
   const { school, membership, teacherAccess } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const finalTranscriptRef = useRef("");
+  const answerAbortRef = useRef<AbortController | null>(null);
+  const navTimerRef = useRef<number | null>(null);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioRafRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [jarvisState, setJarvisState] = useState<JarvisReactorState>("idle");
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [voiceLang, setVoiceLang] = useState<JarvisLang>("en-IN");
+  const [speakEnabled, setSpeakEnabled] = useState(true);
   const [voiceNote, setVoiceNote] = useState("");
   const [voiceError, setVoiceError] = useState("");
+  const [jarvisAnswer, setJarvisAnswer] = useState<JarvisAnswerResult | null>(null);
+  const [pendingCommand, setPendingCommand] = useState<PendingCommand | null>(null);
   const listId = useId();
   const [activeIndex, setActiveIndex] = useState(-1);
   const [query, setQuery] = useState("");
@@ -113,6 +177,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const [kind, setKind] = useState<"All" | SearchResult["type"]>("All");
   const pages = useMemo(() => workspacePages(school, membership, teacherAccess), [school, membership, teacherAccess]);
   const allowed = useMemo(() => new Set(pages.map(page => page.href)), [pages]);
+  const jarvisSuggestions = useMemo(() => getJarvisSuggestions(allowed), [allowed]);
   const preferenceKey = workspacePreferenceKey(schoolSlug, membership.id);
   const [preferences, setPreferences] = useState<WorkspacePreferences>(EMPTY_WORKSPACE_PREFERENCES);
   const safePreferences = sanitizeWorkspacePreferences(preferences, allowed);
@@ -277,9 +342,85 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setError("");
   }
 
+  function stopAudioMonitor() {
+    if (audioRafRef.current !== null) {
+      window.cancelAnimationFrame(audioRafRef.current);
+      audioRafRef.current = null;
+    }
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => undefined);
+      audioCtxRef.current = null;
+    }
+    setAudioLevel(0);
+  }
+
+  async function startAudioMonitor() {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!recognitionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      const AudioCtor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      const ctx = new AudioCtor();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      audioStreamRef.current = stream;
+      audioCtxRef.current = ctx;
+
+      const sample = () => {
+        if (!recognitionRef.current || !audioCtxRef.current) return;
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 1) {
+          sum += data[i];
+        }
+        const normalized = Math.min(1, Math.max(0, (sum / data.length - 8) / 72));
+        setAudioLevel(normalized);
+        audioRafRef.current = window.requestAnimationFrame(sample);
+      };
+      audioRafRef.current = window.requestAnimationFrame(sample);
+    } catch {
+      /* Fallback smoothly to pure CSS reactor animation if mic meter isn't granted. */
+    }
+  }
+
+  function clearPendingCommand() {
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    setPendingCommand(null);
+  }
+
+  function clearJarvisPanel() {
+    answerAbortRef.current?.abort();
+    answerAbortRef.current = null;
+    clearPendingCommand();
+    stopJarvisSpeech();
+    setJarvisAnswer(null);
+    setVoiceError("");
+    setVoiceNote("");
+    setJarvisState("idle");
+  }
+
   function stopVoiceSearch() {
     const active = recognitionRef.current;
     recognitionRef.current = null;
+    stopAudioMonitor();
     if (active) {
       try {
         active.stop();
@@ -288,6 +429,81 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       }
     }
     setListening(false);
+    setJarvisState((prev) => (prev === "listening" ? "idle" : prev));
+  }
+
+  async function executeJarvisAnswer(topic: JarvisAnswerTopic, promptText: string, shouldSpeak: boolean) {
+    answerAbortRef.current?.abort();
+    clearPendingCommand();
+    stopJarvisSpeech();
+    const controller = new AbortController();
+    answerAbortRef.current = controller;
+    setVoiceError("");
+    setVoiceNote(promptText);
+    setJarvisAnswer(null);
+    setJarvisState("thinking");
+
+    try {
+      const answer = await runJarvisAnswer(topic, schoolSlug, allowed, controller.signal);
+      if (controller.signal.aborted) return;
+      setJarvisAnswer(answer);
+      setJarvisState("ready");
+      if (shouldSpeak && speakEnabled) {
+        speakJarvisReply(answer.spokenText, voiceLang);
+      }
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setJarvisState("error");
+      setVoiceError(err instanceof Error ? err.message : "Could not fetch live school data.");
+    }
+  }
+
+  function executeJarvisText(rawText: string, fromVoice: boolean) {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+    const intent = parseJarvisIntent(trimmed, allowed, pages);
+    if (intent.kind === "answer") {
+      void executeJarvisAnswer(intent.topic, trimmed, fromVoice);
+      return;
+    }
+    if (intent.kind === "navigate") {
+      clearPendingCommand();
+      setJarvisAnswer(null);
+      setVoiceError("");
+      setVoiceNote(trimmed);
+      setJarvisState("ready");
+      setPendingCommand({
+        title: intent.title,
+        description: intent.description,
+        route: intent.route,
+        requiresConfirm: intent.requiresConfirm,
+      });
+      if (fromVoice && speakEnabled) {
+        speakJarvisReply(
+          intent.requiresConfirm
+            ? `Ready to open ${intent.title}. Tap confirm to proceed.`
+            : `Opening ${intent.title}.`,
+          voiceLang,
+        );
+      }
+      if (!intent.requiresConfirm) {
+        navTimerRef.current = window.setTimeout(() => {
+          navTimerRef.current = null;
+          setPendingCommand(null);
+          updateOpen(false);
+          router.push(`/${schoolSlug}/${intent.route}`);
+        }, 1250);
+      }
+      return;
+    }
+    // Search intent: strip prefixes like "find" / "search"
+    setJarvisAnswer(null);
+    clearPendingCommand();
+    setJarvisState("idle");
+    updateQuery(intent.searchText);
+    if (fromVoice && intent.searchText) {
+      setVoiceNote(`Searching “${intent.searchText}”`);
+    }
   }
 
   function toggleVoiceSearch() {
@@ -295,17 +511,22 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       stopVoiceSearch();
       return;
     }
+    clearPendingCommand();
+    stopJarvisSpeech();
+    setJarvisAnswer(null);
     setVoiceError("");
     setVoiceNote("");
+    finalTranscriptRef.current = "";
     const speechWindow = window as SpeechWindow;
     const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
+      setJarvisState("error");
       setVoiceError("Voice search is not supported in this browser. Try Chrome or Edge.");
       return;
     }
     try {
       const recognition = new Recognition();
-      recognition.lang = "en-IN";
+      recognition.lang = voiceLang;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
       recognition.continuous = false;
@@ -316,15 +537,21 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           transcript += event.results[i][0].transcript;
         }
         const cleaned = transcript.trim();
+        finalTranscriptRef.current = cleaned;
         setVoiceNote(cleaned);
         if (cleaned) updateQuery(cleaned);
       };
       recognition.onerror = (event) => {
         if (recognitionRef.current !== recognition) return;
+        stopAudioMonitor();
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          setJarvisState("error");
           setVoiceError("Microphone permission denied. Allow mic access in your browser.");
         } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          setJarvisState("error");
           setVoiceError("Could not capture voice. Please try again.");
+        } else {
+          setJarvisState("idle");
         }
         recognitionRef.current = null;
         setListening(false);
@@ -332,14 +559,26 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       recognition.onend = () => {
         if (recognitionRef.current !== recognition) return;
         recognitionRef.current = null;
+        stopAudioMonitor();
         setListening(false);
+        const spoken = finalTranscriptRef.current.trim();
+        finalTranscriptRef.current = "";
+        if (spoken) {
+          executeJarvisText(spoken, true);
+        } else {
+          setJarvisState((prev) => (prev === "listening" ? "idle" : prev));
+        }
         inputRef.current?.focus();
       };
       recognitionRef.current = recognition;
       setListening(true);
+      setJarvisState("listening");
       recognition.start();
+      void startAudioMonitor();
     } catch {
       recognitionRef.current = null;
+      stopAudioMonitor();
+      setJarvisState("error");
       setVoiceError("Could not start microphone.");
       setListening(false);
     }
@@ -347,6 +586,12 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   useEffect(() => {
     return () => {
+      answerAbortRef.current?.abort();
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      stopJarvisSpeech();
+      if (audioRafRef.current !== null) window.cancelAnimationFrame(audioRafRef.current);
+      if (audioStreamRef.current) audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      if (audioCtxRef.current) void audioCtxRef.current.close().catch(() => undefined);
       const active = recognitionRef.current;
       recognitionRef.current = null;
       if (active) {
@@ -363,14 +608,13 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     setOpen(nextOpen);
     if (!nextOpen) {
       stopVoiceSearch();
+      clearJarvisPanel();
       setActiveIndex(-1);
       setQuery("");
       setKind("All");
       setResults([]);
       setLoading(false);
       setError("");
-      setVoiceNote("");
-      setVoiceError("");
     }
   }
 
@@ -410,8 +654,8 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
           {/* Integrated command input */}
           <div className="flex items-center gap-2.5 border-b border-border/75 px-4 py-3.5">
-            {listening ? (
-              <JarvisArcReactor listening size="sm" />
+            {listening || jarvisState !== "idle" ? (
+              <JarvisArcReactor state={jarvisState} audioLevel={audioLevel} size="sm" />
             ) : loading ? (
               <LoaderCircle className="size-4.5 shrink-0 animate-spin text-primary" />
             ) : (
@@ -428,12 +672,21 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                   const next = nextResultIndex(activeIndex, matches.length, event.key === "ArrowDown" ? 1 : -1);
                   setActiveIndex(next);
                   if (next >= 0) document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
-                } else if (event.key === "Enter" && !loading && matches.length) {
-                  event.preventDefault();
-                  openResult(matches[activeIndex] ?? matches[0]);
+                } else if (event.key === "Enter" && !loading) {
+                  const intent = parseJarvisIntent(query, allowed, pages);
+                  if (intent.kind === "answer") {
+                    event.preventDefault();
+                    void executeJarvisAnswer(intent.topic, query, true);
+                  } else if (intent.kind === "navigate" && matches.length === 0) {
+                    event.preventDefault();
+                    executeJarvisText(query, false);
+                  } else if (matches.length) {
+                    event.preventDefault();
+                    openResult(matches[activeIndex] ?? matches[0]);
+                  }
                 }
               }}
-              placeholder={listening ? "Listening… speak a name, page, or action" : "Jump to a page, action, student, receipt or ticket…"}
+              placeholder={listening ? "Listening… ask or say a command" : "Search, or ask “How is attendance today?”…"}
               aria-label="Search SchoolDB records"
               className="h-8 min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -455,48 +708,192 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
               type="button"
               onClick={toggleVoiceSearch}
               aria-pressed={listening}
-              aria-label={listening ? "Stop voice search" : "Search by voice"}
-              title={listening ? "Stop listening" : "Voice search (Jarvis)"}
+              aria-label={listening ? "Stop voice search" : "Talk to Jarvis"}
+              title={listening ? "Stop listening" : "Talk to Jarvis (voice commands & answers)"}
               className={cn(
                 "mr-6 inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-all",
                 listening
                   ? "border-cyan-400/70 bg-cyan-500/15 text-cyan-500 shadow-[0_0_16px_rgba(34,211,238,0.45)]"
-                  : "border-border/80 bg-muted/40 text-muted-foreground hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400",
+                  : jarvisState === "thinking"
+                    ? "border-amber-400/70 bg-amber-500/15 text-amber-500"
+                    : jarvisState === "ready"
+                      ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-500"
+                      : "border-border/80 bg-muted/40 text-muted-foreground hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400",
               )}
             >
               {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
             </button>
           </div>
 
-          {/* Jarvis Arc Reactor Voice Overlay (circular only — no outer square) */}
-          {listening || voiceError ? (
-            <div className="flex flex-col items-center justify-center gap-2.5 border-b border-cyan-500/20 bg-gradient-to-b from-[#031420] via-[#041d2e] to-[#02101a] px-4 py-5 text-center text-cyan-50">
-              {listening ? (
+          {/* Jarvis Arc Reactor Voice Command & Live Answer Panel (circular only — no outer square) */}
+          {listening || jarvisState === "thinking" || jarvisAnswer || pendingCommand || voiceError ? (
+            <div
+              className={cn(
+                "flex flex-col items-center justify-center gap-3 border-b bg-gradient-to-b px-4 py-4 text-center text-white transition-colors duration-300",
+                STATE_ACCENT[jarvisState].panel,
+              )}
+            >
+              <div className="flex w-full items-center justify-between gap-2 text-[10px]">
+                <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 p-0.5">
+                  {JARVIS_LANG_OPTIONS.map((option) => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      onClick={() => setVoiceLang(option.code)}
+                      title={`Voice language: ${option.name}`}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-mono font-bold transition-colors",
+                        voiceLang === option.code
+                          ? "bg-white/20 text-white"
+                          : "text-white/55 hover:text-white",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <span className={cn("font-mono font-bold uppercase tracking-[0.2em]", STATE_ACCENT[jarvisState].badge)}>
+                  {STATE_ACCENT[jarvisState].label}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !speakEnabled;
+                      setSpeakEnabled(next);
+                      if (!next) stopJarvisSpeech();
+                    }}
+                    aria-label={speakEnabled ? "Mute Jarvis voice replies" : "Unmute Jarvis voice replies"}
+                    title={speakEnabled ? "Voice replies ON" : "Voice replies OFF"}
+                    className="rounded-full border border-white/15 bg-white/5 p-1 text-white/75 transition-colors hover:bg-white/15 hover:text-white"
+                  >
+                    {speakEnabled ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
+                  </button>
+                  {!listening ? (
+                    <button
+                      type="button"
+                      onClick={clearJarvisPanel}
+                      aria-label="Close Jarvis panel"
+                      className="rounded-full border border-white/15 bg-white/5 p-1 text-white/75 transition-colors hover:bg-white/15 hover:text-white"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {listening || jarvisState === "thinking" ? (
                 <>
                   <button
                     type="button"
-                    onClick={stopVoiceSearch}
-                    aria-label="Stop listening"
+                    onClick={listening ? stopVoiceSearch : clearJarvisPanel}
+                    aria-label={listening ? "Stop listening" : "Cancel request"}
                     className="group relative flex items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
-                    <JarvisArcReactor listening size="lg" />
+                    <JarvisArcReactor state={jarvisState} audioLevel={audioLevel} size="lg" />
                   </button>
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-300">
-                    Jarvis Listening · Tap to stop
-                  </p>
-                  <p className="max-w-md text-xs text-cyan-100/80">
+                  <p className="max-w-md text-xs text-white/85">
                     {voiceNote
                       ? `“${voiceNote}”`
-                      : "Say “Mark attendance”, “Collect fees”, or a student name…"}
+                      : "Try “How is attendance today?”, “Fee dues”, “Pending requests”, or “Open students”…"}
                   </p>
                 </>
+              ) : jarvisAnswer ? (
+                <div className="w-full max-w-lg rounded-2xl border border-emerald-400/25 bg-black/25 p-3.5 text-left backdrop-blur-sm">
+                  <div className="flex items-start gap-3">
+                    <button
+                      type="button"
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                      title="Replay spoken answer"
+                      className="shrink-0 rounded-full transition-transform hover:scale-105"
+                    >
+                      <JarvisArcReactor state="ready" size="md" />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+                        {jarvisAnswer.title}
+                      </p>
+                      <p className="mt-0.5 text-xl font-bold tracking-tight text-white">
+                        {jarvisAnswer.headline}
+                      </p>
+                      <p className="mt-0.5 text-xs text-white/75">{jarvisAnswer.subtitle}</p>
+                    </div>
+                  </div>
+                  {jarvisAnswer.metrics.length > 0 ? (
+                    <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {jarvisAnswer.metrics.map((metric) => (
+                        <div
+                          key={metric.label}
+                          className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5"
+                        >
+                          <p className="text-[10px] text-white/55">{metric.label}</p>
+                          <p className="text-sm font-bold text-white">{metric.value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 hover:bg-white/15"
+                    >
+                      <Volume2 className="size-3.5" /> Speak again
+                    </button>
+                    {jarvisAnswer.href ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = jarvisAnswer.href!;
+                          updateOpen(false);
+                          router.push(target);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-emerald-950 transition-colors hover:bg-emerald-400"
+                      >
+                        {jarvisAnswer.ctaLabel ?? "Open"} <ArrowRight className="size-3" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : pendingCommand ? (
+                <div className="flex w-full max-w-lg items-center gap-3 rounded-2xl border border-emerald-400/25 bg-black/25 px-3.5 py-3 text-left">
+                  <JarvisArcReactor state="ready" size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+                      {pendingCommand.requiresConfirm ? "Confirm action" : "Opening page…"}
+                    </p>
+                    <p className="truncate text-sm font-bold text-white">{pendingCommand.title}</p>
+                    <p className="truncate text-xs text-white/70">{pendingCommand.description}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={clearJarvisPanel}
+                      className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/80 hover:bg-white/15"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const route = pendingCommand.route;
+                        clearPendingCommand();
+                        updateOpen(false);
+                        router.push(`/${schoolSlug}/${route}`);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-emerald-950 hover:bg-emerald-400"
+                    >
+                      {pendingCommand.requiresConfirm ? "Confirm" : "Go"} <ArrowRight className="size-3" />
+                    </button>
+                  </div>
+                </div>
               ) : (
-                <div className="flex items-center gap-2 text-xs text-amber-200">
+                <div className="flex items-center gap-2 text-xs text-rose-200">
                   <MicOff className="size-4 shrink-0" />
                   <span>{voiceError}</span>
                   <button
                     type="button"
-                    onClick={() => setVoiceError("")}
+                    onClick={clearJarvisPanel}
                     className="ml-1 underline hover:text-white"
                   >
                     Dismiss
@@ -504,7 +901,23 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
                 </div>
               )}
             </div>
-          ) : null}
+          ) : (
+            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-cyan-500/15 bg-cyan-500/[0.04] px-4 py-2">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+                <Sparkles className="size-3" /> Ask Jarvis
+              </span>
+              {jarvisSuggestions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
+                  className="shrink-0 rounded-full border border-cyan-500/25 bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground/85 transition-colors hover:border-cyan-500/60 hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Category pills */}
           <div
