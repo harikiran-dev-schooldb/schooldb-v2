@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, useId } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   Compass,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/workspace-preferences";
 import { cn } from "@/lib/utils";
 import { JarvisArcReactor, type JarvisReactorState } from "./JarvisArcMic";
+import { JarvisGlobeCanvas } from "./JarvisGlobeCanvas";
 import {
   JARVIS_LANG_OPTIONS,
   extractWakePhrase,
@@ -183,6 +185,12 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
   const [voiceError, setVoiceError] = useState("");
   const [jarvisAnswer, setJarvisAnswer] = useState<JarvisAnswerResult | null>(null);
   const [pendingCommand, setPendingCommand] = useState<PendingCommand | null>(null);
+  const jarvisActive =
+    listening ||
+    jarvisState === "thinking" ||
+    Boolean(jarvisAnswer) ||
+    Boolean(pendingCommand) ||
+    Boolean(voiceError);
   const listId = useId();
   const [activeIndex, setActiveIndex] = useState(-1);
   const [query, setQuery] = useState("");
@@ -787,6 +795,26 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!open || !jarvisActive) return;
+    const onEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        stopVoiceSearch();
+        clearJarvisPanel();
+        setOpen(false);
+        setActiveIndex(-1);
+        setQuery("");
+        setKind("All");
+        setResults([]);
+        setLoading(false);
+        setError("");
+      }
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  });
+
   function updateOpen(nextOpen: boolean) {
     setOpen(nextOpen);
     if (!nextOpen) {
@@ -852,7 +880,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
         )}
       </Button>
 
-      <Dialog open={open} onOpenChange={updateOpen}>
+      <Dialog open={open && !jarvisActive} onOpenChange={updateOpen}>
         <DialogContent className="flex max-h-[88dvh] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card/95 p-0 shadow-2xl backdrop-blur-2xl">
           <DialogHeader className="sr-only">
             <DialogTitle>Search SchoolDB</DialogTitle>
@@ -1303,6 +1331,297 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
           </div>
         </DialogContent>
       </Dialog>
+      {/* Full-Screen Immersive Jarvis Holographic Globe (NO menu screen behind it) */}
+      {open && jarvisActive && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Jarvis voice assistant"
+              className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden text-white select-none"
+              style={{
+                background:
+                  "radial-gradient(circle at 50% 46%, #05262c 0%, #021216 48%, #010608 100%)",
+              }}
+            >
+              {/* Faint honeycomb ambient mesh corners (Iron Man 3 JARVIS trailer vibe) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.07]"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle at 86% 18%, rgba(24, 240, 232, 0.9) 0%, transparent 28%), radial-gradient(circle at 14% 82%, rgba(24, 240, 232, 0.65) 0%, transparent 26%)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.045]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(30deg, #18f0e8 1px, transparent 1px), linear-gradient(150deg, #18f0e8 1px, transparent 1px)",
+                  backgroundSize: "38px 38px",
+                }}
+              />
+
+              {/* Top minimal chrome bar */}
+              <div className="relative z-10 flex items-center justify-between gap-3 border-b border-cyan-400/15 px-4 py-3 sm:px-7">
+                <div className="inline-flex items-center rounded-full border border-cyan-400/20 bg-black/35 p-0.5 backdrop-blur-md">
+                  {JARVIS_LANG_OPTIONS.map((option) => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      onClick={() => setVoiceLang(option.code)}
+                      title={`Voice language: ${option.name}`}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 font-mono text-[10px] font-bold transition-colors",
+                        voiceLang === option.code
+                          ? "bg-cyan-400/25 text-cyan-100"
+                          : "text-cyan-200/50 hover:text-cyan-100",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="text-center">
+                  <p className="font-mono text-base font-bold italic tracking-[0.42em] text-cyan-200/95 sm:text-lg">
+                    JARVIS
+                  </p>
+                  <p className={cn("font-mono text-[9.5px] font-semibold uppercase tracking-[0.26em]", STATE_ACCENT[jarvisState].badge)}>
+                    {STATE_ACCENT[jarvisState].label}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !speakEnabled;
+                      setSpeakEnabled(next);
+                      if (!next) stopJarvisSpeech();
+                    }}
+                    aria-label={speakEnabled ? "Mute Jarvis voice replies" : "Unmute Jarvis voice replies"}
+                    title={speakEnabled ? "Voice replies ON" : "Voice replies OFF"}
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-cyan-400/25 bg-black/35 text-cyan-100/80 transition-colors hover:border-cyan-300/60 hover:text-white"
+                  >
+                    {speakEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopVoiceSearch();
+                      clearJarvisPanel();
+                    }}
+                    title="Open Search Menu (⌘K)"
+                    aria-label="Open Search Menu"
+                    className="hidden h-9 items-center gap-1.5 rounded-full border border-cyan-400/25 bg-black/35 px-3 text-[11px] font-semibold text-cyan-100/80 transition-colors hover:border-cyan-300/60 hover:text-white sm:inline-flex"
+                  >
+                    <Search className="size-3.5" /> Menu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateOpen(false)}
+                    aria-label="Close Jarvis"
+                    title="Close (Esc)"
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-cyan-400/25 bg-black/35 text-cyan-100/80 transition-colors hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Center stage — HUGE 3D rotating holographic globe */}
+              <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (listening) {
+                      stopVoiceSearch();
+                    } else if (jarvisAnswer) {
+                      speakJarvisReply(jarvisAnswer.spokenText, voiceLang);
+                    } else {
+                      toggleVoiceSearch();
+                    }
+                  }}
+                  aria-label={
+                    listening
+                      ? "Stop listening"
+                      : jarvisAnswer
+                        ? "Replay spoken answer"
+                        : "Start listening"
+                  }
+                  className="group relative flex shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                  style={{
+                    width: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(78vw, 440px)",
+                    height: jarvisAnswer || pendingCommand ? "min(62vw, 310px)" : "min(78vw, 440px)",
+                    transition: "width 280ms ease, height 280ms ease",
+                  }}
+                >
+                  <JarvisGlobeCanvas
+                    state={jarvisState}
+                    audioLevel={audioLevel}
+                    size={jarvisAnswer || pendingCommand ? 310 : 440}
+                    className="size-full"
+                  />
+                </button>
+
+                {/* Live transcript / Answer / Confirm / Error HUD */}
+                {jarvisAnswer ? (
+                  <div className="w-full max-w-lg rounded-2xl border border-emerald-400/30 bg-[#021a14]/80 p-4 text-left shadow-[0_0_40px_rgba(16,185,129,0.14)] backdrop-blur-md">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+                        {jarvisAnswer.title}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => speakJarvisReply(jarvisAnswer.spokenText, voiceLang)}
+                        className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-white/5 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-100 hover:bg-emerald-400/15"
+                      >
+                        <Volume2 className="size-3" /> Speak again
+                      </button>
+                    </div>
+                    <p className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                      {jarvisAnswer.headline}
+                    </p>
+                    <p className="mt-0.5 text-xs text-emerald-100/75">{jarvisAnswer.subtitle}</p>
+                    {jarvisAnswer.metrics.length > 0 ? (
+                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {jarvisAnswer.metrics.map((metric) => (
+                          <div
+                            key={metric.label}
+                            className="rounded-xl border border-emerald-300/15 bg-black/30 px-2.5 py-2"
+                          >
+                            <p className="text-[10px] text-emerald-100/55">{metric.label}</p>
+                            <p className="text-sm font-bold text-white">{metric.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                    {jarvisAnswer.href ? (
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target = jarvisAnswer.href!;
+                            updateOpen(false);
+                            router.push(target);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300"
+                        >
+                          {jarvisAnswer.ctaLabel ?? "Open"} <ArrowRight className="size-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : pendingCommand ? (
+                  <div className="flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-[#021a14]/80 px-4 py-3.5 backdrop-blur-md">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+                        {pendingCommand.requiresConfirm ? "Confirm Action" : "Opening Page…"}
+                      </p>
+                      <p className="truncate text-base font-bold text-white">{pendingCommand.title}</p>
+                      <p className="truncate text-xs text-emerald-100/70">{pendingCommand.description}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={clearJarvisPanel}
+                        className="rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/15"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const route = pendingCommand.route;
+                          clearPendingCommand();
+                          updateOpen(false);
+                          router.push(`/${schoolSlug}/${route}`);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-emerald-950 hover:bg-emerald-300"
+                      >
+                        {pendingCommand.requiresConfirm ? "Confirm" : "Go now"} <ArrowRight className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : voiceError ? (
+                  <div className="flex max-w-md flex-col items-center gap-2 rounded-2xl border border-rose-400/35 bg-[#20040b]/80 px-5 py-3 text-center backdrop-blur-md">
+                    <p className="flex items-center gap-2 text-xs text-rose-100">
+                      <MicOff className="size-4 shrink-0 text-rose-300" />
+                      <span>{voiceError}</span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={toggleVoiceSearch}
+                        className="rounded-full bg-cyan-400/20 px-3 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-400/30"
+                      >
+                        Try again
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearJarvisPanel}
+                        className="rounded-full border border-white/15 px-3 py-1 text-[11px] text-white/75 hover:bg-white/10"
+                      >
+                        Search Menu
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="max-w-lg px-2 text-center text-sm font-medium text-cyan-100/90 sm:text-base">
+                    {voiceNote
+                      ? `“${voiceNote}”`
+                      : jarvisState === "thinking"
+                        ? "Checking live school data…"
+                        : "Speak a question or command — “Attendance today”, “Fee dues”, “Open students”…"}
+                  </p>
+                )}
+              </div>
+
+              {/* Bottom minimal holographic dock */}
+              <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 border-t border-cyan-400/15 bg-black/35 px-4 py-3 backdrop-blur-md">
+                {jarvisSuggestions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void executeJarvisAnswer(item.topic, item.prompt, true)}
+                    className="rounded-full border border-cyan-400/25 bg-cyan-950/40 px-3 py-1 text-[11px] font-semibold text-cyan-100/90 transition-colors hover:border-cyan-300/60 hover:bg-cyan-500/20 hover:text-white"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={toggleVoiceSearch}
+                  aria-label={listening ? "Stop listening" : "Talk to Jarvis"}
+                  className={cn(
+                    "inline-flex size-10 items-center justify-center rounded-full border transition-all",
+                    listening
+                      ? "border-cyan-300 bg-cyan-400/25 text-cyan-100 shadow-[0_0_24px_rgba(24,240,232,0.55)]"
+                      : "border-cyan-400/35 bg-cyan-950/60 text-cyan-200 hover:border-cyan-300 hover:bg-cyan-500/25",
+                  )}
+                >
+                  {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={wakeEnabled}
+                  onClick={toggleWakeWord}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-[10.5px] font-bold transition-colors",
+                    wakeEnabled
+                      ? "border-cyan-300/70 bg-cyan-400/20 text-cyan-100"
+                      : "border-cyan-400/20 bg-black/30 text-cyan-200/65 hover:border-cyan-300/50 hover:text-cyan-100",
+                  )}
+                >
+                  {wakeEnabled ? "● “Hey Jarvis” ON" : "“Hey Jarvis” OFF"}
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
