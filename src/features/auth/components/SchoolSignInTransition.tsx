@@ -63,5 +63,5 @@ export function navigateAfterSchoolBrand(destination: string) {
     window.location.replace(destination);
     return;
   }
-  window.setTimeout(() => window.location.replace(destination), 750);
+  window.setTimeout(() => window.location.replace(destination), 1350);
 }

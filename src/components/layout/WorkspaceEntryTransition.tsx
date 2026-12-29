@@ -38,9 +38,9 @@ export function WorkspaceEntryTransition({
 
     const revealTimer = window.setTimeout(() => {
       setLeaving(true);
-    }, 650);
+    }, 1150);
 
-    const finishTimer = window.setTimeout(() => setVisible(false), 1120);
+    const finishTimer = window.setTimeout(() => setVisible(false), 1750);
 
     return () => {
       window.clearTimeout(startTimer);
