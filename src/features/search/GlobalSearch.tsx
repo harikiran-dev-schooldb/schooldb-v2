@@ -746,6 +746,7 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
 
   function selectVoicePersona(next: JarvisVoicePersona) {
     setVoicePersona(next);
+    document.documentElement.dataset.aiTheme = next === "ultron" ? "ultron" : "jarvis";
     try {
       window.localStorage.setItem("schooldb:jarvis-voice-persona", next);
     } catch {
@@ -763,6 +764,15 @@ export function GlobalSearch({ schoolSlug }: { schoolSlug: string }) {
       );
     }
   }
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("schooldb:jarvis-voice-persona");
+      document.documentElement.dataset.aiTheme = saved === "ultron" ? "ultron" : "jarvis";
+    } catch {
+      document.documentElement.dataset.aiTheme = "jarvis";
+    }
+  }, []);
 
   useEffect(() => {
     wakeEnabledRef.current = wakeEnabled;
