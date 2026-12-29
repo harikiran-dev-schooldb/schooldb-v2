@@ -31,7 +31,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useSchool } from "@/contexts/school-context";
-import { ContactAccessWorkspace } from "@/features/contact-access/ContactAccessWorkspace";
 import {
   InteractiveAreaTrendCard,
   InteractiveBarChartCard,
@@ -784,8 +783,6 @@ export default function DashboardPage() {
           </div>
         </section>
       ) : null}
-
-      <ContactAccessWorkspace key={`contact-access:${dashboardCacheKey}`} />
 
       {error && (
         <Card className="rounded-2xl border-red-200 bg-red-50/70 shadow-none dark:border-red-500/25 dark:bg-red-500/10">
