@@ -18,7 +18,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-primary-foreground shadow-[0_1px_2px_rgb(11_18_32/0.18),0_8px_18px_-6px_rgb(35_69_200/0.52),inset_0_1px_0_rgb(255_255_255/0.28)] hover:from-[#345BE9] hover:to-[#2242C4] hover:shadow-[0_2px_4px_rgb(11_18_32/0.2),0_10px_22px_-6px_rgb(35_69_200/0.6),inset_0_1px_0_rgb(255_255_255/0.32)] dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] dark:hover:from-[#9AB5FF] dark:hover:to-[#7CA0FF]",
+          "bg-gradient-to-b from-primary to-primary text-primary-foreground shadow-[0_1px_2px_rgb(11_18_32/0.18),0_8px_18px_-6px_color-mix(in_srgb,var(--primary)_52%,transparent),inset_0_1px_0_rgb(255_255_255/0.28)] hover:from-primary/90 hover:to-primary/90 hover:shadow-[0_2px_4px_rgb(11_18_32/0.2),0_10px_22px_-6px_color-mix(in_srgb,var(--primary)_60%,transparent),inset_0_1px_0_rgb(255_255_255/0.32)] dark:from-primary dark:to-primary dark:text-primary-foreground dark:hover:from-primary/90 dark:hover:to-primary/90",
 
         destructive:
           "bg-gradient-to-b from-[#C92626] to-[#A61919] text-white dark:text-background shadow-[0_1px_2px_rgb(15_23_42/0.16),0_6px_14px_-6px_color-mix(in_oklab,var(--destructive)_48%,transparent),inset_0_1px_0_rgb(255_255_255/0.22)] hover:brightness-105",

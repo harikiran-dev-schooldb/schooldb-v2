@@ -34,7 +34,7 @@ export default async function Page({
           </Link>
         </div>
 
-        <header className="relative mt-6 overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_10px_28px_-14px_rgba(35,69,200,0.16)] sm:p-7">
+        <header className="relative mt-6 overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_10px_28px_-14px_color-mix(in_srgb,var(--primary)_16%,transparent)] sm:p-7">
           <span
             aria-hidden="true"
             className="absolute inset-y-0 left-0 w-1.5 bg-primary"

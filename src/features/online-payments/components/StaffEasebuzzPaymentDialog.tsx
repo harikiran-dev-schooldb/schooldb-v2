@@ -154,7 +154,7 @@ export function StaffEasebuzzPaymentDialog({
             <Button
               onClick={() => void createLink()}
               disabled={creating}
-              className="w-full bg-teal-600 text-white hover:bg-teal-700"
+              className="w-full bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90"
             >
               {creating ? <Loader2 className="size-4 animate-spin" /> : null}
               {creating ? "Creating Easebuzz link…" : "Generate Easebuzz Payment Link"}
@@ -170,7 +170,7 @@ export function StaffEasebuzzPaymentDialog({
                   <Copy className="size-4" />
                   Copy Link
                 </Button>
-                <Button asChild className="flex-1 bg-teal-600 text-white hover:bg-teal-700">
+                <Button asChild className="flex-1 bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90">
                   <a href={order.payUrl} target="_blank" rel="noreferrer">
                     <ExternalLink className="size-4" />
                     Open Checkout

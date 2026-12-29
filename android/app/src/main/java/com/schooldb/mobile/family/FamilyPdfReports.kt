@@ -298,7 +298,10 @@ internal fun writeResultPdf(
     student: FamilyStudent?,
     studentName: String,
     result: FamilyResult,
+    brandColor: Int = PdfIndigo,
 ): Boolean = runCatching {
+    val PdfIndigo = brandColor
+    val PdfIndigoSoft = Color.rgb((Color.red(brandColor) * .12 + 255 * .88).toInt(), (Color.green(brandColor) * .12 + 255 * .88).toInt(), (Color.blue(brandColor) * .12 + 255 * .88).toInt())
     val document = PdfDocument()
     val generatedOn = todayLabel()
     val (statusFg, statusBg) = statusPalette(result.status)
@@ -472,7 +475,10 @@ internal fun writeYearlyPerformancePdf(
     studentName: String,
     admissionNo: String?,
     report: FamilyYearlyPerformance,
+    brandColor: Int = PdfIndigo,
 ): Boolean = runCatching {
+    val PdfIndigo = brandColor
+    val PdfIndigoSoft = Color.rgb((Color.red(brandColor) * .12 + 255 * .88).toInt(), (Color.green(brandColor) * .12 + 255 * .88).toInt(), (Color.blue(brandColor) * .12 + 255 * .88).toInt())
     val document = PdfDocument()
     val generatedOn = todayLabel()
     val (statusFg, statusBg) = statusPalette(report.status)
@@ -645,7 +651,10 @@ internal fun writeReceiptPdf(
     schoolName: String,
     studentName: String,
     payment: FamilyFeePayment,
+    brandColor: Int = PdfIndigo,
 ): Boolean = runCatching {
+    val PdfIndigo = brandColor
+    val PdfIndigoSoft = Color.rgb((Color.red(brandColor) * .12 + 255 * .88).toInt(), (Color.green(brandColor) * .12 + 255 * .88).toInt(), (Color.blue(brandColor) * .12 + 255 * .88).toInt())
     val document = PdfDocument()
     val generatedOn = todayLabel()
     val page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, 1).create())
@@ -656,8 +665,8 @@ internal fun writeReceiptPdf(
         canvas = canvas,
         schoolName = schoolName,
         badgeLabel = "Fee Payment Receipt",
-        accentColor = PdfGreen,
-        badgeBgColor = PdfGreenSoft,
+        accentColor = PdfIndigo,
+        badgeBgColor = PdfIndigoSoft,
         title = "Official Payment Acknowledgement",
         subtitle = "Receipt No. $receiptRef · Dated ${pdfDate(payment.paymentDate)}",
     )

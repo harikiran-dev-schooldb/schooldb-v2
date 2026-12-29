@@ -1385,7 +1385,7 @@ internal fun AdminSectionScreen(
                                 val badgeColor = when {
                                     row.status.equals("TODAY", ignoreCase = true) -> Color(0xFFE11D48)
                                     row.status.equals("TOMORROW", ignoreCase = true) -> Color(0xFFD97706)
-                                    else -> Color(0xFF2345C8)
+                                    else -> androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 }
                                 val datePretty = formatSectionDateRange(row.detail)
                                 Row(
@@ -1438,19 +1438,19 @@ internal fun AdminSectionScreen(
 
                             else -> {
                                 val (sectionIcon, defaultAccent) = when (section) {
-                                    "library" -> Lucide.Library to Color(0xFF2345C8)
-                                    "transport" -> Lucide.Bus to Color(0xFF0284C7)
-                                    "calendar" -> Lucide.Calendar to Color(0xFF2345C8)
+                                    "library" -> Lucide.Library to androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                    "transport" -> Lucide.Bus to androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+                                    "calendar" -> Lucide.Calendar to androidx.compose.material3.MaterialTheme.colorScheme.primary
                                     "inventory" -> Lucide.Boxes to Color(0xFFD97706)
-                                    "visitors" -> Lucide.Shield to Color(0xFF2345C8)
+                                    "visitors" -> Lucide.Shield to androidx.compose.material3.MaterialTheme.colorScheme.primary
                                     "health" -> Lucide.Activity to Color(0xFFE11D48)
                                     "pickup" -> Lucide.ShieldCheck to Color(0xFF059669)
                                     "maintenance" -> Lucide.CircleAlert to Color(0xFFD97706)
-                                    "queries" -> Lucide.MessageSquareText to Color(0xFF2345C8)
-                                    "staff" -> Lucide.BriefcaseBusiness to Color(0xFF2345C8)
+                                    "queries" -> Lucide.MessageSquareText to androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                    "staff" -> Lucide.BriefcaseBusiness to androidx.compose.material3.MaterialTheme.colorScheme.primary
                                     "workflows" -> Lucide.ClipboardCheck to Color(0xFFD97706)
-                                    "attendance" -> Lucide.Calendar to Color(0xFF2345C8)
-                                    else -> Lucide.ClipboardCheck to Color(0xFF2345C8)
+                                    "attendance" -> Lucide.Calendar to androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                    else -> Lucide.ClipboardCheck to androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 }
                                 val upperStatus = row.status.uppercase().replace(' ', '_')
                                 val statusAccent = when (upperStatus) {
@@ -1747,13 +1747,10 @@ private fun StudentFilterDropdown(
     )
 }
 
-private val SectionAvatarPalette = listOf(
-    Color(0xFF2345C8),
-    Color(0xFF334155),
-    Color(0xFF1E3A8A),
-    Color(0xFF475569),
-)
+private val SectionAvatarPalette: List<Color>
+    @Composable get() = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
 
+@Composable
 private fun sectionAccentColor(seed: String): Color =
     SectionAvatarPalette[abs(seed.hashCode()) % SectionAvatarPalette.size]
 

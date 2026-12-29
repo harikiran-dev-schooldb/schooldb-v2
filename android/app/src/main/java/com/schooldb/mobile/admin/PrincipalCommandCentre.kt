@@ -90,6 +90,8 @@ internal fun PrincipalCommandCentre(
     onBack: () -> Unit,
     onSection: (String) -> Unit,
 ) {
+    val tilePrimary = MaterialTheme.colorScheme.primary
+    val tileAccent = MaterialTheme.colorScheme.tertiary
     val haptic = LocalHapticFeedback.current
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val api = remember(school.schoolSlug, school.userName) { AuthenticatedApiClient() }
@@ -266,7 +268,7 @@ internal fun PrincipalCommandCentre(
                                 count = counts.optInt("workflows"),
                                 subtitle = "${counts.optInt("overdue")} overdue · ${counts.optInt("interventions")} interventions",
                                 icon = Lucide.Activity,
-                                accent = Color(0xFF0284C7),
+                                accent = tileAccent,
                                 destination = "workflows",
                             ),
                         )
@@ -290,7 +292,7 @@ internal fun PrincipalCommandCentre(
                                 count = counts.optInt("admissions"),
                                 subtitle = "Applications in review",
                                 icon = Lucide.UserRoundPlus,
-                                accent = Color(0xFF2345C8),
+                                accent = tilePrimary,
                                 destination = "admissions",
                             ),
                         )

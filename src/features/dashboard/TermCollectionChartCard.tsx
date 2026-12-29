@@ -164,7 +164,7 @@ export function TermCollectionChartCard({
                     </span>
                     {term.waivedCount > 0 ? (
                       <span className="inline-flex items-center gap-1">
-                        <span className="size-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
+                        <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                         {term.waivedCount} waived
                       </span>
                     ) : null}

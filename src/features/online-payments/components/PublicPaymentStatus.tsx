@@ -87,11 +87,11 @@ export function PublicPaymentStatus({
   }, [paid, isAndroidBrowser, androidReturnUrl]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.12),transparent_38%),linear-gradient(to_bottom,#f8fafc,#eef2ff)] p-4">
+    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--primary)_12%,transparent),transparent_38%),linear-gradient(to_bottom,#f8fafc,var(--secondary))] p-4">
       <Card className="w-full max-w-md overflow-hidden border-white/80 bg-white/95 shadow-[0_28px_90px_rgba(30,41,59,0.16)]">
-        <div className={`h-1.5 ${paid ? "bg-emerald-500" : review ? "bg-amber-500" : "bg-indigo-500"}`} />
+        <div className={`h-1.5 ${paid ? "bg-emerald-500" : review ? "bg-amber-500" : "bg-info"}`} />
         <CardContent className="flex flex-col items-center p-8 text-center">
-          <span className={`flex size-16 items-center justify-center rounded-3xl ${paid ? "bg-emerald-50 text-emerald-600" : review ? "bg-amber-50 text-amber-600" : "bg-indigo-50 text-indigo-600"}`}>
+          <span className={`flex size-16 items-center justify-center rounded-3xl ${paid ? "bg-emerald-50 text-emerald-600" : review ? "bg-amber-50 text-amber-600" : "bg-info/5 text-info"}`}>
             {checking ? <LoaderCircle className="size-8 animate-spin" /> : paid ? <CheckCircle2 className="size-8" /> : <AlertTriangle className="size-8" />}
           </span>
           <h1 className="mt-5 text-2xl font-bold tracking-tight">

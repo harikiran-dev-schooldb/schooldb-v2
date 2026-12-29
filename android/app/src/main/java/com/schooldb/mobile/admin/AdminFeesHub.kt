@@ -144,13 +144,14 @@ private fun formatReceiptDate(iso: String): String = runCatching {
     LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("dd MMM"))
 }.getOrDefault(iso.take(10))
 
+@Composable
 private fun paymentModeAccent(mode: String, isLight: Boolean = true): Color = when (mode.uppercase()) {
-    "UPI", "ONLINE" -> if (isLight) Color(0xFF4F46E5) else Color(0xFF818CF8)
-    "CASH" -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
-    "BANK_TRANSFER" -> if (isLight) Color(0xFF0284C7) else Color(0xFF38BDF8)
-    "CARD" -> if (isLight) Color(0xFF7C3AED) else Color(0xFFA78BFA)
-    "CHEQUE", "DD" -> if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
-    else -> Color(0xFF64748B)
+    "UPI", "ONLINE" -> if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
+    "CASH" -> if (isLight) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiary
+    "BANK_TRANSFER" -> if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.tertiary else Color(0xFF38BDF8)
+    "CARD" -> if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.tertiary else androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+    "CHEQUE", "DD" -> if (isLight) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiary
+    else -> MaterialTheme.colorScheme.tertiary
 }
 
 /** Finance hub combining live collection KPIs, overdue ageing, payment mode split and recent receipts. */
@@ -500,7 +501,7 @@ internal fun AdminFeesHub(
                         value = formatFeeWhole(thisMonth),
                         description = monthDesc,
                         icon = Lucide.BadgeIndianRupee,
-                        accent = Color(0xFF2345C8),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                     )
                     AdminMetric(
@@ -669,7 +670,7 @@ internal fun AdminFeesHub(
                     title = "Payment history",
                     description = "Search receipts and filter by date or year",
                     pillText = if (thisMonthCount > 0) "$thisMonthCount this mo" else null,
-                    accent = Color(0xFF2345C8),
+                    accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     onClick = { onPayments(payload?.academicYearId ?: selectedYearId) },
                 )
                 AdminInsetDivider()
@@ -940,10 +941,10 @@ private fun StudentFeeHealthSemiGaugeCard(
     onOpenOutstanding: () -> Unit,
     onOpenPayments: () -> Unit,
 ) {
-    val paidColor = if (isLight) Color(0xFF0D9488) else Color(0xFF2DD4BF)
+    val paidColor = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.tertiary else Color(0xFF2DD4BF)
     val partialColor = if (isLight) Color(0xFFF59E0B) else Color(0xFFFBBF24)
     val pendingColor = if (isLight) Color(0xFFE11D48) else Color(0xFFFB7185)
-    val waivedColor = if (isLight) Color(0xFF6366F1) else Color(0xFF818CF8)
+    val waivedColor = if (isLight) Color(0xFF1D4ED8) else Color(0xFF93C5FD)
 
     val segments = listOf(
         Triple("Paid", activeBucket.paidCount, paidColor),
@@ -1212,7 +1213,7 @@ private fun StudentFeeHealthSemiGaugeCard(
                             .fillMaxWidth(progress)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(50))
-                            .background(Brush.horizontalGradient(listOf(paidColor, Color(0xFF4F46E5)))),
+                            .background(Brush.horizontalGradient(listOf(paidColor, androidx.compose.material3.MaterialTheme.colorScheme.primary))),
                     )
                 }
             }

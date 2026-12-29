@@ -139,10 +139,10 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
 
   return (
     <section className="premium-card rounded-3xl border-0 p-5 print:hidden md:p-6">
-      <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-violet-50/50 p-4 md:p-5">
+      <div className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.035] to-brand-accent/[0.025] p-4 md:p-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-indigo-700"><LayoutPanelLeft className="size-4" /><p className="text-xs font-black uppercase tracking-[0.14em]">School card format</p></div>
+            <div className="flex items-center gap-2 text-primary"><LayoutPanelLeft className="size-4" /><p className="text-xs font-black uppercase tracking-[0.14em]">School card format</p></div>
             <p className="mt-1 text-xs text-slate-500">Saved once and used for individual and class-wise cards.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[auto_auto_110px_110px_auto_auto] xl:items-end">
@@ -155,12 +155,12 @@ export function IdCardFilters({ initialAcademicYearId, initialClassId = "", init
           </div>
         </div>
         {showBack ? (
-          <div className="mt-4 grid gap-4 border-t border-indigo-100 pt-4 lg:grid-cols-2">
+          <div className="mt-4 grid gap-4 border-t border-primary/15 pt-4 lg:grid-cols-2">
             <div className="space-y-2">
               <Label className="text-xs">ID card back image (optional)</Label>
-              <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-white/80 p-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-white/80 p-3">
                 <div
-                  className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 bg-contain bg-center bg-no-repeat text-indigo-400"
+                  className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 bg-contain bg-center bg-no-repeat text-primary"
                   style={backImageUrl ? { backgroundImage: `url(${JSON.stringify(backImageUrl)})` } : undefined}
                   role={backImageUrl ? "img" : undefined}
                   aria-label={backImageUrl ? "Current ID card back image" : undefined}

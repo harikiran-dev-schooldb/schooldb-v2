@@ -59,13 +59,13 @@ const QUICK_ACTIONS: Array<{ id: string; title: string; description: string; rou
 ];
 
 const RESULT_TYPE_META: Record<SearchResult["type"], { icon: typeof Search; badgeClass: string; groupLabel: string }> = {
-  Action: { icon: Zap, badgeClass: "bg-indigo-500/12 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300", groupLabel: "Quick Actions" },
+  Action: { icon: Zap, badgeClass: "bg-primary/12 text-primary dark:bg-primary/15 dark:text-primary", groupLabel: "Quick Actions" },
   Page: { icon: Compass, badgeClass: "bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300", groupLabel: "Workspace Pages" },
-  Student: { icon: GraduationCap, badgeClass: "bg-sky-500/12 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300", groupLabel: "Students" },
-  Teacher: { icon: Users, badgeClass: "bg-violet-500/12 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300", groupLabel: "Teachers" },
-  Admission: { icon: UserPlus, badgeClass: "bg-amber-500/12 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300", groupLabel: "Admissions" },
-  Receipt: { icon: ReceiptIndianRupee, badgeClass: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300", groupLabel: "Fee Receipts" },
-  Query: { icon: MessageSquare, badgeClass: "bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300", groupLabel: "Support Queries" },
+  Student: { icon: GraduationCap, badgeClass: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent", groupLabel: "Students" },
+  Teacher: { icon: Users, badgeClass: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent", groupLabel: "Teachers" },
+  Admission: { icon: UserPlus, badgeClass: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent", groupLabel: "Admissions" },
+  Receipt: { icon: ReceiptIndianRupee, badgeClass: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent", groupLabel: "Fee Receipts" },
+  Query: { icon: MessageSquare, badgeClass: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent", groupLabel: "Support Queries" },
 };
 
 type ApiEnvelope = {

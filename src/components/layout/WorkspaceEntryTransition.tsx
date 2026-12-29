@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
-import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 
 type Props = {
   schoolSlug: string;
@@ -22,13 +21,6 @@ export function WorkspaceEntryTransition({
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    void applySchoolLogoBrandColor(schoolSlug, schoolLogo, controller.signal);
-
-    return () => controller.abort();
-  }, [schoolLogo, schoolSlug]);
 
   useEffect(() => {
     const transitionSchool = window.sessionStorage.getItem(TRANSITION_KEY);
@@ -72,8 +64,8 @@ export function WorkspaceEntryTransition({
 
       <div className="schooldb-workspace-arrival-content relative flex w-[min(88vw,430px)] flex-col items-center text-center">
         <div className="relative flex size-36 items-center justify-center sm:size-40">
-          <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-indigo-200/70" />
-          <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-indigo-100" />
+          <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-primary/[0.175]" />
+          <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-primary/15" />
           <div className="schooldb-workspace-logo-halo absolute inset-7 rounded-[32px]" />
           <SchoolLogo
             src={schoolLogo}

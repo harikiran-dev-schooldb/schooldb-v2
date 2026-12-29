@@ -165,7 +165,7 @@ export function ConfidentialStudentCare({
     <div className="space-y-3.5 print:hidden">
       {/* Restricted Privacy Banner */}
       <section className="premium-card overflow-hidden rounded-2xl border border-primary/20">
-        <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+        <div className="h-[3px] w-full bg-gradient-to-r from-primary via-primary to-primary dark:from-primary dark:via-primary dark:to-primary" />
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-start gap-3">
             <div className="flex size-9.5 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-1 ring-inset ring-primary/15">

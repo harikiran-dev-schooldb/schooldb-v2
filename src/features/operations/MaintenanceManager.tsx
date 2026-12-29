@@ -98,10 +98,10 @@ export function MaintenanceManager({ data }: { data: OperationsData }) {
   return (
     <div className="pb-10">
       <Card className="premium-card overflow-hidden">
-        <header className="border-b border-border/70 bg-amber-500/[0.025] px-4 py-4 sm:px-6">
+        <header className="border-b border-border/70 bg-brand-accent/[0.025] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-accent/10 text-brand-accent ring-1 ring-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25">
                 {view === "create" ? (
                   <Wrench className="size-5" />
                 ) : (
@@ -405,7 +405,7 @@ function SummaryItem({
     amber: "bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
     rose: "bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/25",
     emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25",
+    indigo: "bg-primary/5 text-primary ring-primary/15 dark:bg-primary/15 dark:text-primary dark:ring-primary/25",
   }[tone];
 
   return (

@@ -42,8 +42,8 @@ const statusConfig: Record<
 
   ALUMNI: {
     label: "Alumni",
-    className: "border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-500/35 dark:bg-blue-500/20 dark:text-blue-200",
-    dotClassName: "bg-blue-600 dark:bg-blue-400",
+    className: "border-info/40 bg-info/10 text-info dark:border-info/35 dark:bg-info/20 dark:text-info",
+    dotClassName: "bg-info dark:bg-info",
   },
 };
 

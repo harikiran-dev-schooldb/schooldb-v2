@@ -391,7 +391,7 @@ function ResultCell({ result }: { result?: StudentResult }) {
 function statusClass(status: StudentResult["status"]) {
   if (status === "PASS") return "bg-emerald-100 text-emerald-700";
   if (status === "FAIL" || status === "ABSENT") return "bg-rose-100 text-rose-700";
-  if (status === "EXEMPTED") return "bg-sky-100 text-sky-700";
+  if (status === "EXEMPTED") return "bg-info/10 text-info";
   return "bg-amber-100 text-amber-700";
 }
 

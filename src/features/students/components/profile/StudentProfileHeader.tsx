@@ -51,8 +51,8 @@ function statusMeta(status: string) {
       };
     case "ALUMNI":
       return {
-        pill: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/60 dark:text-sky-300",
-        dot: "bg-sky-500",
+        pill: "border-info/25 bg-info/5 text-info dark:border-info/60 dark:bg-info/9 dark:text-info",
+        dot: "bg-info",
       };
     case "TC_ISSUED":
     case "INACTIVE":
@@ -87,7 +87,7 @@ export function StudentProfileHeader({ student, actions }: Props) {
   return (
     <section className="premium-card relative overflow-hidden rounded-2xl border border-primary/20">
       {/* Single-hue cobalt optical top accent bar */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+      <div className="h-[3px] w-full bg-gradient-to-r from-primary via-primary to-primary dark:from-primary dark:via-primary dark:to-primary" />
 
       {/* Primary Profile Content with fine architectural dot grid */}
       <div className="relative flex flex-col gap-4 bg-[radial-gradient(color-mix(in_oklab,var(--primary)_10%,transparent)_1px,transparent_1px),linear-gradient(125deg,color-mix(in_oklab,var(--secondary)_52%,var(--card))_0%,var(--card)_62%)] [background-size:16px_16px,100%_100%] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -101,7 +101,7 @@ export function StudentProfileHeader({ student, actions }: Props) {
                 className="size-15 rounded-2xl object-cover shadow-[0_6px_18px_-6px_rgb(11_18_32/0.25)] ring-2 ring-card ring-offset-2 ring-offset-primary/25 sm:size-18"
               />
             ) : (
-              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-lg font-bold tracking-tight text-white shadow-[0_8px_20px_-6px_rgb(35_69_200/0.5),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:size-18 sm:text-xl">
+              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-primary to-primary text-lg font-bold tracking-tight text-primary-foreground shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--primary)_50%,transparent),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-primary dark:to-primary dark:text-primary-foreground sm:size-18 sm:text-xl">
                 {initials}
               </div>
             )}

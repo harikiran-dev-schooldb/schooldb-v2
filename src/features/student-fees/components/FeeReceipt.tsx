@@ -177,8 +177,8 @@ function statusMeta(status: string) {
     case "REFUNDED":
       return {
         label: "Refunded",
-        pill: "border-violet-200 bg-violet-50 text-violet-700",
-        dot: "bg-violet-500",
+        pill: "border-info/25 bg-info/5 text-info",
+        dot: "bg-info",
         icon: RotateCcw,
         watermark: "REFUNDED",
       };
@@ -294,7 +294,7 @@ function InfoTile({
   return (
     <div className="rounded-xl border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
       <div className="flex items-center gap-1.5">
-        <Icon className="size-3.5 text-[#2345C8]" />
+        <Icon className="size-3.5 text-primary" />
         <p className="text-[9.5px] font-bold tracking-[0.14em] text-slate-500 uppercase">
           {label}
         </p>
@@ -421,7 +421,7 @@ function ReceiptDocument({
       className="theme-force-light relative mx-auto max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_14px_45px_-20px_rgba(11,18,32,0.22)] print:max-w-none print:rounded-none print:border-0 print:shadow-none"
     >
       {/* Top Sapphire Ink optical bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#0B1220] via-[#2345C8] to-[#0F766E]" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-[#0B1220] via-primary to-brand-accent" />
 
       {/* Subtle status watermark for VOID / REFUNDED */}
       {status.watermark ? (
@@ -436,7 +436,7 @@ function ReceiptDocument({
       ) : null}
 
       {/* LETTERHEAD */}
-      <header className="relative border-b border-slate-200 bg-[radial-gradient(rgba(35,69,200,0.08)_1px,transparent_1px),linear-gradient(125deg,#F2F6FF_0%,#FFFFFF_64%,#F0FDFA_100%)] [background-size:16px_16px,100%_100%] px-6 py-6 sm:px-8 sm:py-7">
+      <header className="relative border-b border-slate-200 bg-[radial-gradient(color-mix(in_srgb,var(--primary)_8%,transparent)_1px,transparent_1px),linear-gradient(125deg,var(--secondary)_0%,#FFFFFF_64%,var(--accent)_100%)] [background-size:16px_16px,100%_100%] px-6 py-6 sm:px-8 sm:py-7">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
           {/* School Identity */}
           <div className="flex min-w-0 items-start gap-4">
@@ -450,7 +450,7 @@ function ReceiptDocument({
                   onError={() => setLogoFailed(true)}
                 />
               ) : (
-                <div className="flex size-full items-center justify-center bg-gradient-to-br from-[#2345C8] to-[#0B1220] text-lg font-black text-white">
+                <div className="flex size-full items-center justify-center bg-gradient-to-br from-primary to-[#0B1220] text-lg font-black text-white">
                   {schoolInitials || <Building2 className="size-6" />}
                 </div>
               )}
@@ -458,7 +458,7 @@ function ReceiptDocument({
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#2345C8]/20 bg-[#DCE6FF]/70 px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.16em] text-[#172B7A] uppercase">
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-secondary/70 px-2.5 py-0.5 text-[9.5px] font-bold tracking-[0.16em] text-primary uppercase">
                   <ShieldCheck className="size-3" />
                   Official Fee Receipt
                 </span>
@@ -564,7 +564,7 @@ function ReceiptDocument({
         {/* Student Details */}
         <section>
           <div className="mb-3 flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#2345C8]">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-secondary text-primary">
               <UserRound className="size-4" />
             </div>
             <div>
@@ -578,7 +578,7 @@ function ReceiptDocument({
           </div>
 
           <div className="flex flex-col gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-            <div className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2345C8] to-[#172B7A] text-base font-black text-white shadow-sm">
+            <div className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary text-base font-black text-primary-foreground shadow-sm">
               {studentInitials}
             </div>
 
@@ -620,7 +620,7 @@ function ReceiptDocument({
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#2345C8]">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-secondary text-primary">
                 <FileText className="size-4" />
               </div>
               <div>
@@ -703,8 +703,8 @@ function ReceiptDocument({
 
           {/* Amount in Words + Balance callout */}
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#2345C8]/15 bg-[#F2F6FF] px-4 py-3 sm:col-span-2">
-              <p className="text-[9.5px] font-bold tracking-[0.16em] text-[#2345C8] uppercase">
+            <div className="rounded-xl border border-primary/15 bg-secondary px-4 py-3 sm:col-span-2">
+              <p className="text-[9.5px] font-bold tracking-[0.16em] text-primary uppercase">
                 Amount in Words
               </p>
               <p className="mt-1 text-[13px] font-bold leading-5 text-[#0B1220]">
@@ -841,7 +841,7 @@ function TermAllocationRows({ group }: { group: TermGroup }) {
         <tr className="bg-slate-50/90">
           <td
             colSpan={2}
-            className="px-4 py-2 text-[11px] font-black tracking-wide text-[#172B7A] uppercase"
+            className="px-4 py-2 text-[11px] font-black tracking-wide text-primary uppercase"
           >
             {group.termName}
             <span className="ml-2 font-semibold normal-case text-slate-500">
@@ -869,7 +869,7 @@ function TermAllocationRows({ group }: { group: TermGroup }) {
             <td className={`px-4 py-3 ${showHeader ? "pl-7" : ""}`}>
               <div className="flex flex-wrap items-center gap-2">
                 {!showHeader ? (
-                  <span className="inline-flex rounded-md border border-[#2345C8]/20 bg-[#DCE6FF]/60 px-2 py-0.5 text-[10px] font-bold text-[#172B7A]">
+                  <span className="inline-flex rounded-md border border-primary/20 bg-secondary/60 px-2 py-0.5 text-[10px] font-bold text-primary">
                     {allocation.installmentName}
                   </span>
                 ) : null}
@@ -1087,7 +1087,7 @@ export function FeeReceipt({ schoolSlug, paymentId }: Props) {
             type="button"
             size="sm"
             onClick={() => window.print()}
-            className="h-9 rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-4 text-xs font-semibold text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C]"
+            className="h-9 rounded-xl bg-gradient-to-b from-primary to-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm hover:from-primary/90 hover:to-primary/90"
           >
             <Printer className="size-4" />
             Print / Save PDF

@@ -24,7 +24,7 @@ export default async function EasebuzzPaymentsPage({
     <div className="w-full space-y-5 pb-8">
       <div className="workspace-page-header">
         <div className="flex items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent">
             <ShieldCheck className="size-5" />
           </div>
           <div>

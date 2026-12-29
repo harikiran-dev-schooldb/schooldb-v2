@@ -362,15 +362,15 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
           </div>
 
           {data.studentsWithoutAttendance > 0 ? (
-            <div className="flex items-start gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm text-sky-900 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-100">
-              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:bg-sky-500/25 dark:text-sky-300">
+            <div className="flex items-start gap-3 rounded-2xl border border-brand-accent/25 bg-brand-accent/10 px-4 py-3 text-sm text-brand-accent dark:border-brand-accent/25 dark:bg-brand-accent/15 dark:text-brand-accent">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-accent/15 text-brand-accent dark:bg-brand-accent/25 dark:text-brand-accent">
                 <FileText className="size-4" />
               </div>
               <div>
                 <p className="font-semibold">
                   {data.studentsWithoutAttendance} {data.studentsWithoutAttendance === 1 ? "student has" : "students have"} no attendance data
                 </p>
-                <p className="mt-0.5 text-xs leading-5 text-sky-700 dark:text-sky-200/80">
+                <p className="mt-0.5 text-xs leading-5 text-brand-accent dark:text-brand-accent/80">
                   They are excluded from this report until at least one attendance session is recorded.
                 </p>
               </div>
@@ -513,7 +513,7 @@ export function LowAttendanceReport({ schoolSlug }: Props) {
                           {student.late}
                         </td>
 
-                        <td className="px-4 py-4 text-center font-medium text-blue-600">
+                        <td className="px-4 py-4 text-center font-medium text-info">
                           {student.leave}
                         </td>
 

@@ -216,8 +216,8 @@ export function ClassTeacherManager() {
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
-            <div className="rounded-xl border bg-indigo-50/50 p-4 text-sm text-indigo-950">
-              <div className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-indigo-600" /><p>This assignment grants class-level access to attendance, outstanding fee visibility, homework, announcements and exam results.</p></div>
+            <div className="rounded-xl border bg-primary/[0.025] p-4 text-sm text-primary">
+              <div className="flex gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" /><p>This assignment grants class-level access to attendance, outstanding fee visibility, homework, announcements and exam results.</p></div>
             </div>
             <FormField label="Academic year" required error={errors.academicYearId}>
               <AcademicYearSelect value={form.academicYearId} onChange={(academicYearId) => setForm((value) => ({ ...value, academicYearId }))} />

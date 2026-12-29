@@ -16,6 +16,7 @@ const RESERVED_PATH_SEGMENTS = new Set([
   "register",
   "security",
   "terms",
+  "workspaces",
 ]);
 
 const PUBLIC_PATH_PATTERNS = [

@@ -409,14 +409,8 @@ private fun examClassSortKey(name: String): Pair<Int, String> {
     return rank to norm
 }
 
-private val ExamSubjectPalette = listOf(
-    Color(0xFF4F46E5),
-    Color(0xFF0284C7),
-    Color(0xFF059669),
-    Color(0xFF7C3AED),
-    Color(0xFFD97706),
-    Color(0xFFE11D48),
-)
+private val ExamSubjectPalette: List<Color>
+    @Composable get() = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
 
 @Composable
 private fun AdminExamRecord(
@@ -768,7 +762,7 @@ private fun AdminExamRecord(
                                 label = "All subjects (${subjects.size})",
                                 selected = subjectId.isBlank(),
                                 isLight = isLight,
-                                accent = Color(0xFF0284C7),
+                                accent = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     subjectId = ""
@@ -780,7 +774,7 @@ private fun AdminExamRecord(
                                     label = sub.recordText("name"),
                                     selected = subjectId == sId,
                                     isLight = isLight,
-                                    accent = Color(0xFF0284C7),
+                                    accent = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         subjectId = sId

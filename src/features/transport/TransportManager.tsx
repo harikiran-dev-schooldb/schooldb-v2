@@ -214,7 +214,7 @@ function TransportWorkspace({
         <Metric icon={Route} value={activeRoutes.length} label="Active routes" />
         <Metric icon={UsersRound} value={occupiedSeats} label="Assigned students" />
         <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent ring-1 ring-brand-accent/20">
             <ShieldCheck className="size-4" />
           </div>
           <div className="min-w-0">
@@ -846,7 +846,7 @@ function RouteCard({
     <Card className={!route.active ? "opacity-60" : ""}>
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-brand-accent/5 text-brand-accent dark:bg-brand-accent/[0.075] dark:text-brand-accent">
             <Route className="size-5" />
           </div>
           <div className="flex gap-2">

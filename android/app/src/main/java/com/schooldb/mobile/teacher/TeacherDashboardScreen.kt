@@ -755,7 +755,7 @@ private fun TeacherTimetableScreen(
     dashboard: TeacherDashboard,
     onBack: () -> Unit,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     Scaffold(
         containerColor = SchoolDbBackground,
         topBar = {
@@ -959,7 +959,7 @@ private fun AttendanceHub(
     val isToday = selectedDate == dashboard.date
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val surface = MaterialTheme.colorScheme.surface
-    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
     val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
     val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
     val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
@@ -1389,7 +1389,7 @@ private fun AttendanceHub(
 private fun AttendanceInfoCard(
     message: String,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -1702,7 +1702,7 @@ private fun DashboardContent(
     ) {
 
         item {
-            val indigo = Color(0xFF2345C8)
+            val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
             WorkspaceCard(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1789,7 +1789,7 @@ private fun DashboardContent(
             item {
                 val progress = (completed.toFloat() / totalRegisters.toFloat()).coerceIn(0f, 1f)
                 val remaining = (totalRegisters - completed).coerceAtLeast(0)
-                val progressColor = if (remaining == 0) Color(0xFF059669) else Color(0xFF2345C8)
+                val progressColor = if (remaining == 0) Color(0xFF059669) else androidx.compose.material3.MaterialTheme.colorScheme.primary
                 WorkspaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1827,7 +1827,7 @@ private fun DashboardContent(
                 quickActions.chunked(2).forEach { actions ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         actions.forEach { (label, action) ->
-                            val tileAccent = Color(0xFF2345C8)
+                            val tileAccent = androidx.compose.material3.MaterialTheme.colorScheme.primary
                             val tileIcon = when {
                                 label.contains("attendance", true) -> Lucide.CalendarCheck
                                 label.contains("homework", true) -> Lucide.ClipboardCheck
@@ -2025,7 +2025,7 @@ private fun StudentDirectoryCard(
     studentCount: Int,
     onClick: () -> Unit,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     WorkspaceCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -2068,7 +2068,7 @@ private fun DailyAttendanceCard(
     target: DailyAttendanceTarget,
     onOpenAttendance: (DailyAttendanceTarget) -> Unit,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val green = Color(0xFF059669)
     val amber = Color(0xFFD97706)
     val (statusLabel, statusTone) = when {
@@ -2172,7 +2172,7 @@ private fun DailyAttendanceCard(
 private fun UpcomingPeriodCard(
     period: TeachingPeriod,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -2233,7 +2233,7 @@ private fun PeriodCard(
     attendanceEnabled: Boolean,
     onOpenAttendance: (TeachingPeriod) -> Unit,
 ) {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val green = Color(0xFF059669)
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
@@ -2357,11 +2357,11 @@ private fun AttendanceScreen(
 
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val surface = MaterialTheme.colorScheme.surface
-    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
     val emerald = if (isLight) Color(0xFF059669) else Color(0xFF34D399)
     val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
     val amber = if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
-    val sky = if (isLight) Color(0xFF0284C7) else Color(0xFF38BDF8)
+    val sky = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.tertiary else Color(0xFF38BDF8)
 
     val totalCount = sheet.students.size
     val presentCount = sheet.students.count { it.status == AttendanceStatus.PRESENT }
@@ -2801,7 +2801,7 @@ private fun AttendanceScreen(
                         Triple("LATE", "Late", lateCount),
                         Triple("LEAVE", "Leave", leaveCount),
                     )
-                    val activeChipBg = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+                    val activeChipBg = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
                     val activeChipFg = if (isLight) Color.White else Color(0xFF0F172A)
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
@@ -3080,7 +3080,7 @@ private fun StudentAttendanceCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val surface = MaterialTheme.colorScheme.surface
-    val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+    val cobalt = if (isLight) androidx.compose.material3.MaterialTheme.colorScheme.primary else androidx.compose.material3.MaterialTheme.colorScheme.primary
     val badgeTone = when (student.status) {
         AttendanceStatus.PRESENT -> if (isLight) Color(0xFF047857) else Color(0xFF34D399)
         AttendanceStatus.ABSENT -> if (isLight) Color(0xFFB91C1C) else Color(0xFFF87171)
@@ -3281,7 +3281,7 @@ private val AttendanceStatus.label: String
 
 @Composable
 private fun EmptySchedule() {
-    val indigo = Color(0xFF2345C8)
+    val indigo = androidx.compose.material3.MaterialTheme.colorScheme.primary
     WorkspaceCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier

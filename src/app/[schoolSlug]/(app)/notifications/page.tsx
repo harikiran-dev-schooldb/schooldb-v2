@@ -42,7 +42,7 @@ export default async function NotificationsPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/5 text-primary ring-1 ring-primary/15 dark:bg-primary/10 dark:text-primary dark:ring-primary/20">
             <BellRing className="size-4" />
           </div>
           <div>

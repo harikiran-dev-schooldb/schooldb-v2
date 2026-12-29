@@ -206,3 +206,12 @@ test("support email loop filter, spam heuristic, masking, and log redaction prot
   assert.deepEqual(safe.nested, { messageBody: "[REDACTED]", count: 2 });
   assert.equal(safe.eventType, "FEE_PAYMENT_CONFIRMED");
 });
+
+
+test("branded email uses a supplied school accent without accepting CSS injection", () => {
+  const input = { schoolName: "Test school", subject: "School update", bodyText: "An update", variables: {} };
+  const branded = renderBrandedEmail({ ...input, accentColor: "#8a1538" });
+  assert.ok(branded.html.includes("background:#8a1538"));
+  const invalid = renderBrandedEmail({ ...input, accentColor: "red; background:url(https://example.com)" });
+  assert.ok(!invalid.html.includes("background:url"));
+});

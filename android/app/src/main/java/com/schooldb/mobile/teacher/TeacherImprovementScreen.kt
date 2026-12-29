@@ -227,14 +227,14 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                 Text("My learning plans", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFF2563EB).copy(alpha = 0.11f),
+                                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.11f),
                                 ) {
                                     Text(
                                         "Parents contacted: ${data.optInt("parentContacted")}",
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF2563EB),
+                                        color = MaterialTheme.colorScheme.tertiary,
                                     )
                                 }
                             }
@@ -247,15 +247,15 @@ internal fun TeacherImprovementScreen(schoolSlug: String, onBack: () -> Unit) {
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                LearningMetric("Plans", data.optInt("plans"), Color(0xFF2345C8), Modifier.weight(1f).fillMaxHeight())
-                                LearningMetric("Reassessed", data.optInt("reassessed"), Color(0xFF2563EB), Modifier.weight(1f).fillMaxHeight())
+                                LearningMetric("Plans", data.optInt("plans"), MaterialTheme.colorScheme.primary, Modifier.weight(1f).fillMaxHeight())
+                                LearningMetric("Reassessed", data.optInt("reassessed"), MaterialTheme.colorScheme.tertiary, Modifier.weight(1f).fillMaxHeight())
                             }
                             Row(
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 LearningMetric("Improved", data.optInt("improved"), Color(0xFF059669), Modifier.weight(1f).fillMaxHeight())
-                                LearningMetric("Target met", data.optInt("targetMet"), Color(0xFF2345C8), Modifier.weight(1f).fillMaxHeight())
+                                LearningMetric("Target met", data.optInt("targetMet"), Color(0xFF059669), Modifier.weight(1f).fillMaxHeight())
                             }
                         }
                     }

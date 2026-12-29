@@ -117,7 +117,7 @@ fun SettingsScreen(
                 SettingsCard {
                     SettingsHeader(
                         icon = Lucide.House,
-                        accent = Color(0xFF2345C8),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         title = "Open SchoolDB on",
                         subtitle = "Used the next time the app starts",
                     )
@@ -137,7 +137,7 @@ fun SettingsScreen(
                 SettingsCard {
                     ToggleRow(
                         icon = Lucide.Bell,
-                        accent = Color(0xFF2563EB),
+                        accent = MaterialTheme.colorScheme.primary,
                         title = "Unread notice badge",
                         subtitle = "Show the unread count on the Notices tab",
                         checked = preferences.showNoticeBadges,
@@ -187,7 +187,7 @@ fun SettingsScreen(
                 SettingsCard {
                     SettingsHeader(
                         icon = Lucide.Info,
-                        accent = Color(0xFF2345C8),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         title = "SchoolDB for Android",
                         subtitle = "Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}",
                     )
@@ -196,7 +196,7 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth().padding(15.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SettingsIconTile(Lucide.RotateCcw, Color(0xFF2345C8))
+                        SettingsIconTile(Lucide.RotateCcw, androidx.compose.material3.MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text("Reset app preferences", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(

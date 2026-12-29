@@ -67,6 +67,7 @@ internal fun AdminReportsTab(
     onOpenExams: (() -> Unit)?,
     onRetry: () -> Unit,
 ) {
+    val schoolPrimary = MaterialTheme.colorScheme.primary
     val report = state.report
     val haptic = LocalHapticFeedback.current
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
@@ -242,7 +243,7 @@ internal fun AdminReportsTab(
                             label = "Students",
                             value = report.students.toString(),
                             subtitle = "${report.classes.size} classes tracked",
-                            accent = Color(0xFF2345C8),
+                            accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
                         )
                         ReportKpiTile(
@@ -274,7 +275,7 @@ internal fun AdminReportsTab(
                             label = "Exam average",
                             value = formatPercent(report.examAverage),
                             subtitle = "${report.subjects.size} subjects",
-                            accent = Color(0xFF0284C7),
+                            accent = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.weight(1f),
                         )
                         ReportKpiTile(
@@ -293,7 +294,7 @@ internal fun AdminReportsTab(
                 ReportCard("School health snapshot", "Key performance benchmarks for ${report.academicYear}") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         HealthProgressRow("Attendance rate", report.attendancePercentage, attendanceAccent)
-                        HealthProgressRow("Fee collection", feeCollectionPct, Color(0xFF2345C8))
+                        HealthProgressRow("Fee collection", feeCollectionPct, androidx.compose.material3.MaterialTheme.colorScheme.primary)
                         HealthProgressRow("Exam pass rate", report.passRate, passAccent)
                     }
                 }
@@ -485,7 +486,7 @@ internal fun AdminReportsTab(
                             val share = ((it.value.toDouble() / totalEnrolled) * 100.0).roundToLong()
                             Triple(it.name, it.value.toDouble(), "${it.value} ($share%)")
                         },
-                        colorFor = { Color(0xFF2345C8) },
+                        colorFor = { schoolPrimary },
                     )
                 }
             }
@@ -547,7 +548,7 @@ internal fun AdminReportsTab(
                                 )
                             }
                         }
-                        ReportProgressBar(feeCollectionPct / 100.0, listOf(Color(0xFF2345C8), Color(0xFF2345C8)))
+                        ReportProgressBar(feeCollectionPct / 100.0, listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MiniStatPill("Outstanding", formatReportCompactMoney(report.feesOutstanding), Color(0xFFD97706), Modifier.weight(1f))
                             MiniStatPill("Payments", report.feePayments.toString(), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
@@ -589,7 +590,7 @@ internal fun AdminReportsTab(
                         label = "Exam average",
                         value = formatPercent(report.examAverage),
                         subtitle = "${report.subjects.size} subjects",
-                        accent = Color(0xFF2345C8),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                     )
                     ReportKpiTile(
@@ -617,7 +618,7 @@ internal fun AdminReportsTab(
                                 Triple(name, score, "${formatReportNum(score)}%")
                             },
                             maximum = 100.0,
-                            colorFor = { Color(0xFF2345C8) },
+                            colorFor = { schoolPrimary },
                         )
                     }
                     if (onOpenExams != null) {
@@ -664,7 +665,7 @@ internal fun AdminReportsTab(
                         label = "Transport assigned",
                         value = report.transportAssignments.toString(),
                         subtitle = "Active route seats",
-                        accent = Color(0xFF0284C7),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
                         icon = Lucide.Bus,
                         modifier = Modifier.weight(1f),
                     )
@@ -844,7 +845,7 @@ private fun UpgradedAbsenceChart(days: List<ReportDay>) {
                                 .background(
                                     when {
                                         isPeak -> Brush.verticalGradient(listOf(Color(0xFFDC2626), Color(0xFFF87171)))
-                                        day.absent > 0 -> Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF818CF8)))
+                                        day.absent > 0 -> Brush.verticalGradient(listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary))
                                         else -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                                     },
                                 ),

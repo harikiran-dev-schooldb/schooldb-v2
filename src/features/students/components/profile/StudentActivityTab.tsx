@@ -122,9 +122,9 @@ function getActivityConfig(type: ActivityType) {
         label: type === "PROFILE_UPDATED" ? "Profile Updated" : "Exam Marks",
         icon: type === "PROFILE_UPDATED" ? FileEdit : GraduationCap,
         className:
-          "bg-blue-500/12 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "ENROLLMENT_CREATED":
@@ -153,7 +153,7 @@ function getActivityConfig(type: ActivityType) {
         label: type === "ATTENDANCE_MARKED" ? "Attendance" : "Leave Request",
         icon: CalendarDays,
         className:
-          "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
           "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300",
       };
@@ -164,9 +164,9 @@ function getActivityConfig(type: ActivityType) {
         label: type === "FEE_PAYMENT" ? "Fee Payment" : "Fee Assigned",
         icon: CreditCard,
         className:
-          "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/50 dark:text-teal-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "FEE_CONCESSION":
@@ -174,9 +174,9 @@ function getActivityConfig(type: ActivityType) {
         label: "Fee Concession",
         icon: CreditCard,
         className:
-          "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/50 dark:text-violet-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "STATUS_CHANGED":
@@ -208,9 +208,9 @@ function getActivityConfig(type: ActivityType) {
           type === "PARENT_UPDATED" ? "Parent Information" : "House Assignment",
         icon: UserRound,
         className:
-          "bg-purple-500/12 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/50 dark:text-purple-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "DOCUMENT_UPLOADED":
@@ -222,9 +222,9 @@ function getActivityConfig(type: ActivityType) {
             : "Document Updated",
         icon: type === "DOCUMENT_UPLOADED" ? FileUp : FileEdit,
         className:
-          "bg-cyan-500/12 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/50 dark:text-cyan-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "TRANSPORT_ASSIGNED":
@@ -233,9 +233,9 @@ function getActivityConfig(type: ActivityType) {
         label: "Transport",
         icon: ArrowRight,
         className:
-          "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/50 dark:text-sky-300",
+          "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent",
       };
 
     case "LIBRARY_BOOK_ISSUED":
@@ -245,9 +245,9 @@ function getActivityConfig(type: ActivityType) {
         label: "Library",
         icon: FileEdit,
         className:
-          "bg-orange-500/12 text-orange-600 dark:bg-orange-500/20 dark:text-orange-300",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
         badgeClassName:
-          "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/50 dark:text-orange-300",
+          "border-brand-accent/20 bg-brand-accent/10 text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/50 dark:text-brand-accent",
       };
 
     default:
@@ -495,7 +495,7 @@ export function StudentActivityTab({ studentId }: Props) {
                               {changedFields.map((field) => (
                                 <span
                                   key={field}
-                                  className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300"
+                                  className="rounded-full border border-brand-accent/25 bg-brand-accent/5 px-2.5 py-0.5 text-xs font-medium text-brand-accent dark:border-brand-accent/60 dark:bg-brand-accent/[0.075] dark:text-brand-accent"
                                 >
                                   {field}
                                 </span>

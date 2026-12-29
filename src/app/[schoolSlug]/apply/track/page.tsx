@@ -24,10 +24,10 @@ export default async function TrackAdmissionPage({
           New application
         </Link>
         <section className="mt-6 rounded-[2rem] border bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-9">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/5 text-primary">
             <SearchCheck className="size-6" />
           </div>
-          <p className="mt-5 text-xs font-bold tracking-[0.2em] text-indigo-600 uppercase">
+          <p className="mt-5 text-xs font-bold tracking-[0.2em] text-primary uppercase">
             {school.name}
           </p>
           <h1 className="mt-2 text-3xl font-black tracking-tight">

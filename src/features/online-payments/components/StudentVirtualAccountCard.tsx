@@ -52,14 +52,14 @@ export function StudentVirtualAccountCard({
   };
 
   return (
-    <Card className="border-emerald-500/25 bg-emerald-500/[0.04]">
+    <Card className="border-brand-accent/25 bg-brand-accent/[0.04]">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Landmark className="size-4 text-emerald-600" />
+            <Landmark className="size-4 text-brand-accent" />
             Pay via NEFT / IMPS / UPI Virtual Account
           </CardTitle>
-          <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+          <Badge variant="outline" className="border-brand-accent/30 text-brand-accent dark:text-brand-accent">
             Zero-MDR / Auto-Receipt
           </Badge>
         </div>

@@ -52,9 +52,9 @@ export function CashfreeCheckoutPanel({
         strategy="afterInteractive"
         onReady={onSdkReady}
       />
-      <section className="space-y-4 rounded-2xl border border-indigo-200/70 bg-gradient-to-b from-indigo-50/80 to-card p-5 dark:border-indigo-900/50 dark:from-indigo-950/35">
+      <section className="space-y-4 rounded-2xl border border-primary/[0.175] bg-gradient-to-b from-primary/[0.04] to-card p-5 dark:border-primary/50 dark:from-primary/[0.0525]">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/9 dark:text-primary">
             <QrCode className="size-5" />
           </div>
           <div>

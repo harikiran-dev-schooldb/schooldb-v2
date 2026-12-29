@@ -39,8 +39,8 @@ export function OutstandingFeesSummary({ summary }: Props) {
       badgeClass:
         "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300",
       iconClass:
-        "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
-      ringClass: "ring-indigo-500/12 dark:ring-indigo-400/15",
+        "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary",
+      ringClass: "ring-primary/12 dark:ring-primary/15",
       valueClass: "text-foreground",
     },
     {

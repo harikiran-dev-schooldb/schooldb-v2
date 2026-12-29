@@ -1,6 +1,9 @@
 "use client";
 import { useCallback,useEffect,useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isSchoolBrandColor, schoolBrandPalette } from "@/lib/school-brand-palette";
+import { schoolLogoBrandColor } from "@/lib/logo-brand-color";
 import { ArrowLeft, ArrowUpRight, BellRing, Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck, CreditCard, Download, Globe2, History, Layers3, Loader2, MapPin, MessageSquare, Palette, Save, Search, ShieldCheck, Upload, Database, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,11 +25,181 @@ function SectionHeader({title,description,icon:Icon}:{title:string;description:s
 function AlertRow({title,description,checked,onChange,disabled}:{title:string;description:string;checked:boolean;onChange:(value:boolean)=>void;disabled:boolean}){
   return <div className="flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-background p-4 sm:items-center"><div className="flex min-w-0 items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><BellRing className="size-5"/></span><div><p className="text-sm font-bold">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p><span className={"mt-2 inline-flex items-center gap-1.5 text-xs font-semibold "+(checked?"text-emerald-700":"text-muted-foreground")}><span className={"size-1.5 rounded-full "+(checked?"bg-emerald-500":"bg-slate-400")}/>{checked?"Enabled":"Disabled"}</span></div></div><Switch checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={title}/></div>;
 }
-function Field({field,value,onChange,disabled}:{field:ProfileField;value:string;onChange:(value:string)=>void;disabled:boolean}){
-  const id="school-profile-"+field.key;
-  return <div className={"min-w-0 space-y-2 "+(field.kind==="textarea"?"md:col-span-2":"")}><label htmlFor={id} className="text-sm font-semibold">{field.label}</label>{field.options?<Select value={value||"__empty__"} onValueChange={next=>onChange(next==="__empty__"?"":next)} disabled={disabled}><SelectTrigger id={id} className={fieldClass}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="__empty__">Not set</SelectItem>{field.options.map(v=><SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>:field.kind==="textarea"?<textarea id={id} rows={3} className="w-full rounded-xl border bg-card p-3 text-sm" value={value} onChange={e=>onChange(e.target.value)} disabled={disabled} maxLength={2000}/>:<input id={id} className={fieldClass} type={field.kind??"text"} step={field.kind==="number"?"any":undefined} value={value} onChange={e=>onChange(e.target.value)} disabled={disabled} placeholder={field.placeholder} maxLength={500}/>}</div>;
+function Field({
+  field,
+  value,
+  onChange,
+  disabled,
+}: {
+  field: ProfileField;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  const id = "school-profile-" + field.key;
+  if (field.kind === "color")
+    return (
+      <div className="min-w-0 space-y-2">
+        <label htmlFor={id} className="text-sm font-semibold">
+          {field.label}
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            aria-label={`Choose ${field.label.toLowerCase()}`}
+            className="h-12 w-12 shrink-0 cursor-pointer rounded-xl border bg-card p-1"
+            value={isSchoolBrandColor(value) ? value : "#2345c8"}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+          />
+          <input
+            id={id}
+            className={fieldClass + " min-w-0 flex-1 font-mono"}
+            type="text"
+            aria-invalid={!!value && !isSchoolBrandColor(value)}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            placeholder={field.placeholder}
+            maxLength={7}
+            spellCheck={false}
+            aria-describedby={id + "-hint"}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || !value}
+            aria-label={`Reset ${field.label.toLowerCase()}`}
+            onClick={() => onChange("")}
+          >
+            Reset
+          </Button>
+        </div>
+        <p
+          id={id + "-hint"}
+          className="text-xs leading-5 text-muted-foreground"
+        >
+          {field.key === "primaryColor"
+            ? "Used for buttons, navigation and highlights. Leave empty to use the logo color."
+            : "Used for decorative accents and secondary highlights. Leave empty to follow primary."}{" "}
+          Colors are adjusted for readable text in light and dark mode.
+        </p>
+      </div>
+    );
+  return (
+    <div
+      className={
+        "min-w-0 space-y-2 " +
+        (field.kind === "textarea" ? "md:col-span-2" : "")
+      }
+    >
+      <label htmlFor={id} className="text-sm font-semibold">
+        {field.label}
+      </label>
+      {field.options ? (
+        <Select
+          value={value || "__empty__"}
+          onValueChange={(next) => onChange(next === "__empty__" ? "" : next)}
+          disabled={disabled}
+        >
+          <SelectTrigger id={id} className={fieldClass}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__empty__">Not set</SelectItem>
+            {field.options.map((v) => (
+              <SelectItem key={v} value={v}>
+                {v}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : field.kind === "textarea" ? (
+        <textarea
+          id={id}
+          rows={3}
+          className="w-full rounded-xl border bg-card p-3 text-sm"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          maxLength={2000}
+        />
+      ) : (
+        <input
+          id={id}
+          className={fieldClass}
+          type={field.kind ?? "text"}
+          step={field.kind === "number" ? "any" : undefined}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          placeholder={field.placeholder}
+          maxLength={500}
+        />
+      )}
+    </div>
+  );
+}
+function BrandPreview({ primary, accent, logoUrl }: { primary: string; accent: string; logoUrl: string | null }) {
+  const [automaticColor, setAutomaticColor] = useState("#2345c8");
+  useEffect(() => {
+    let cancelled = false;
+    void schoolLogoBrandColor(logoUrl).then(color => { if (!cancelled) setAutomaticColor(color); });
+    return () => { cancelled = true; };
+  }, [logoUrl]);
+  const base = schoolBrandPalette(isSchoolBrandColor(primary) ? primary : automaticColor);
+  const highlight = isSchoolBrandColor(accent)
+    ? schoolBrandPalette(accent)
+    : base;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold">Brand preview</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(["light", "dark"] as const).map((mode) => (
+          <div
+            key={mode}
+            className="space-y-3 rounded-2xl border p-4"
+            style={{
+              background: mode === "light" ? "#ffffff" : "#0b1220",
+              color: mode === "light" ? "#0b1220" : "#ffffff",
+            }}
+          >
+            <p className="text-xs font-semibold capitalize">
+              {mode} appearance
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <span
+                className="rounded-lg px-3 py-2 text-xs font-bold"
+                style={{
+                  background: base[mode],
+                  color: mode === "light" ? "#ffffff" : "#0b1220",
+                }}
+              >
+                Primary action
+              </span>
+              <span
+                className="rounded-lg px-3 py-2 text-xs font-bold"
+                style={{
+                  background: highlight[mode],
+                  color: mode === "light" ? "#ffffff" : "#0b1220",
+                }}
+              >
+                Accent
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs font-semibold">
+              <span style={{ color: mode === "light" ? "#047857" : "#6EE7B7" }}>Success</span>
+              <span style={{ color: mode === "light" ? "#B45309" : "#FCD34D" }}>Warning</span>
+              <span style={{ color: mode === "light" ? "#B91C1C" : "#FCA5A5" }}>Error</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 export function SchoolAdministration({schoolId,schoolSlug}:{schoolId:string;schoolSlug:string}){
+  const router=useRouter();
   const [data,setData]=useState<Snapshot|null>(null);
   const [tab,setTab]=useState("general");
   const [query,setQuery]=useState("");
@@ -59,7 +232,7 @@ export function SchoolAdministration({schoolId,schoolSlug}:{schoolId:string;scho
     return () => controller.abort();
   }, [endpoint, apply]);
   const dirty=!!data&&(name!==data.school.name||JSON.stringify(profile)!==JSON.stringify({...PROFILE_DEFAULTS,...data.school.administrationProfile}));
-  async function save(){if(!data)return;setBusy(true);setError("");try{const res=await fetch(endpoint,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,profile,updatedAt:data.school.updatedAt})});const json=await res.json();if(!res.ok||!json.success)throw new Error(json.message??"Unable to save.");apply(json.data);toast.success("School settings saved.");}catch(e){setError(e instanceof Error?e.message:"Unable to save settings.");}finally{setBusy(false);}}
+  async function save(){if(!data)return;setBusy(true);setError("");try{const res=await fetch(endpoint,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,profile,updatedAt:data.school.updatedAt})});const json=await res.json();if(!res.ok||!json.success)throw new Error(json.message??"Unable to save.");apply(json.data);router.refresh();toast.success("School settings saved.");}catch(e){setError(e instanceof Error?e.message:"Unable to save settings.");}finally{setBusy(false);}}
   async function saveAlerts(){setBusy(true);try{const res=await fetch(endpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(alerts)});const json=await res.json();if(!res.ok||!json.success)throw new Error(json.message??"Unable to save.");apply(json.data);toast.success("Admissions alerts saved.");}catch(e){toast.error(e instanceof Error?e.message:"Unable to save alerts.");}finally{setBusy(false);}}
   async function exportConfig(){setBusy(true);try{const res=await fetch(endpoint,{method:"POST"});const json=await res.json();if(!res.ok||!json.success)throw new Error(json.message??"Export failed.");const url=URL.createObjectURL(new Blob([JSON.stringify(json.data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=(data?.school.slug??"school")+"-configuration.json";a.click();URL.revokeObjectURL(url);toast.success("Configuration exported.");}catch(e){toast.error(e instanceof Error?e.message:"Export failed.");}finally{setBusy(false);}}
   async function uploadLogo(file:File){setBusy(true);try{const form=new FormData();form.set("file",file);const res=await fetch("/api/v1/schools/"+encodeURIComponent(schoolId)+"/logo",{method:"POST",body:form});const json=await res.json();if(!res.ok||!json.success)throw new Error(json.message??"Upload failed.");await load();toast.success("Logo updated.");}catch(e){toast.error(e instanceof Error?e.message:"Upload failed.");}finally{setBusy(false);}}
@@ -76,7 +249,7 @@ export function SchoolAdministration({schoolId,schoolSlug}:{schoolId:string;scho
     <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><Link href={`/${schoolSlug}/schools`} className="hover:text-primary">Schools</Link><ChevronRight className="size-3"/><span className="text-foreground">School settings</span></div>
     <section className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3.5"><SchoolLogo src={data.school.logo} schoolName={data.school.name} sizes="64px" className="size-14 rounded-2xl shadow-sm sm:size-16"/><div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">Super Admin · School settings</p><h1 className="mt-0.5 break-words text-xl font-extrabold tracking-[-0.025em] sm:text-2xl">{data.school.name}</h1><div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-0.5"><Globe2 className="size-3.5"/>/{data.school.slug}</span><span>Manage this school workspace</span></div></div></div>
+        <div className="flex min-w-0 items-center gap-3.5"><SchoolLogo src={data.school.logo} schoolName={data.school.name} sizes="64px" className="size-14 rounded-2xl shadow-sm sm:size-16"/><div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Super Admin · School settings</p><h1 className="mt-0.5 break-words text-xl font-extrabold tracking-[-0.025em] sm:text-2xl">{data.school.name}</h1><div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-0.5"><Globe2 className="size-3.5"/>/{data.school.slug}</span><span>Manage this school workspace</span></div></div></div>
         <Button asChild size="sm" className="w-full shrink-0 rounded-xl sm:w-auto"><Link href={target}>Open school<ArrowUpRight className="size-4"/></Link></Button>
       </div>
     </section>
@@ -102,6 +275,7 @@ export function SchoolAdministration({schoolId,schoolSlug}:{schoolId:string;scho
           {tab==="academic"&&<><div className="grid gap-2 sm:grid-cols-2">{link("Academic years","academic-year")}{link("School calendar","calendar")}{link("School periods","periods")}</div><div className="space-y-2">{data.academicYears.map(year=><div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm" key={year.id}><strong>{year.name}</strong><span className="text-xs text-muted-foreground">{year.active?"Active teaching year":"Teaching inactive"} · {year.admissionsEnabled?"Admissions enabled":"Admissions closed"}</span></div>)}</div><p className="text-xs text-muted-foreground">Time zone and date format are stored preferences; they do not change existing reports.</p></>}
           {tab==="communication"&&<div className="grid gap-2 sm:grid-cols-2">{link("Announcements","notifications")}{link("Notification inbox","notification-inbox")}{link("Parent–teacher inbox","messages")}{link("Automation & alerts","automations")}{link("Support queries","queries")}{link("WhatsApp","whatsapp")}</div>}
           {tab==="security"&&<div className="grid gap-2 sm:grid-cols-2">{link("User accounts","users")}{link("Account settings","settings")}</div>}
+          {tab==="branding"&&<BrandPreview primary={profile.primaryColor??""} accent={profile.accentColor??""} logoUrl={data.school.logo}/>}
           <div className="grid gap-x-5 gap-y-5 md:grid-cols-2">{section.fields.map(field=><Field key={field.key} field={field} value={profile[field.key]??""} onChange={value=>setProfile(p=>({...p,[field.key]:value}))} disabled={busy}/>)}</div>
         </div><footer className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/20 px-5 py-4 sm:px-7"><p className="flex items-center gap-2 text-xs text-muted-foreground">{!dirty&&<CheckCircle2 className="size-4 text-emerald-600"/>}{dirty?"Changes not saved":"All profile changes saved"}</p><Button className="rounded-xl" disabled={busy||!dirty||!name.trim()} onClick={()=>void save()}>{busy?<Loader2 className="size-4 animate-spin"/>:<Save className="size-4"/>}Save settings</Button></footer></section>}
         {tab==="modules"&&<SchoolRouteAccessManager targetSchoolId={schoolId} schoolSlug={schoolSlug} embedded/>}

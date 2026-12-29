@@ -26,10 +26,10 @@ export function BulkDateFormatSelector({
   disabled?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-indigo-200/70 bg-indigo-50/50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+    <div className="rounded-2xl border border-primary/[0.175] bg-primary/[0.025] p-4 dark:border-primary/60 dark:bg-primary/3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/[0.075] dark:text-primary">
             <CalendarDays className="size-5" />
           </span>
           <div>

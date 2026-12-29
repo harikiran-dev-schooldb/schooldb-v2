@@ -459,7 +459,7 @@ function Stat({
     indigo: "bg-primary/10 text-primary",
     amber: "bg-amber-50 text-amber-700 dark:text-amber-300",
     emerald: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    violet: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+    violet: "bg-brand-accent/10 text-brand-accent dark:text-brand-accent",
   };
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-3.5 py-3 shadow-xs">

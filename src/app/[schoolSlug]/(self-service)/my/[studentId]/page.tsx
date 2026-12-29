@@ -41,7 +41,7 @@ const agendaStyle: Record<FamilyAgendaKind, { label: string; icon: typeof Calend
   HOMEWORK: { label: "Homework", icon: BookOpenCheck, tone: "bg-secondary text-primary" },
   EXAM: { label: "Exam", icon: ClipboardList, tone: "bg-secondary text-primary" },
   EVENT: { label: "School event", icon: CalendarDays, tone: "bg-secondary text-primary" },
-  FEE: { label: "Fee installment", icon: IndianRupee, tone: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
+  FEE: { label: "Fee installment", icon: IndianRupee, tone: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent" },
 };
 
 const balanceFormatter = new Intl.NumberFormat("en-IN", {

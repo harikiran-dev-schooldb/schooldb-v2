@@ -1,4 +1,10 @@
-const DEFAULT_WORKSPACE_BRAND = "#4f46e5";
+import {
+  isSchoolBrandColor,
+  schoolBrandPalette,
+  type SchoolBrandColors,
+} from "./school-brand-palette.ts";
+
+const DEFAULT_WORKSPACE_BRAND = "#2345c8";
 
 type CachedBrandColor = {
   logoUrl: string;
@@ -54,16 +60,11 @@ function extractDominantColor(image: HTMLImageElement) {
     const max = Math.max(red, green, blue) / 255;
     const min = Math.min(red, green, blue) / 255;
     const saturation = max === 0 ? 0 : (max - min) / max;
-    const luminance =
-      (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+    const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
 
     // Ignore white/black backgrounds and neutral pixels so the selected
     // color represents the logo artwork rather than its canvas.
-    if (
-      saturation < 0.22 ||
-      luminance > 0.93 ||
-      luminance < 0.08
-    ) {
+    if (saturation < 0.22 || luminance > 0.93 || luminance < 0.08) {
       continue;
     }
 
@@ -110,20 +111,68 @@ function loadLogo(url: string) {
   });
 }
 
-function setWorkspaceBrandColor(color: string) {
-  document.documentElement.style.setProperty(
-    "--school-workspace-brand",
-    color,
+/** Resolve a preview color without changing the active school's theme. */
+export async function schoolLogoBrandColor(logoUrl: string | null) {
+  if (!logoUrl || typeof document === "undefined") return DEFAULT_WORKSPACE_BRAND;
+  try {
+    return extractDominantColor(await loadLogo(logoUrl));
+  } catch {
+    return DEFAULT_WORKSPACE_BRAND;
+  }
+}
+
+function setWorkspaceBrandColor(color: string, accentColor?: string | null) {
+  const palette = schoolBrandPalette(color);
+  const accent = schoolBrandPalette(
+    isSchoolBrandColor(accentColor) ? accentColor : color,
   );
+  document.documentElement.dataset.schoolBrand = "true";
+  document.documentElement.style.setProperty(
+    "--school-brand-light",
+    palette.light,
+  );
+  document.documentElement.style.setProperty(
+    "--school-brand-dark",
+    palette.dark,
+  );
+  document.documentElement.style.setProperty(
+    "--school-accent-light",
+    accent.light,
+  );
+  document.documentElement.style.setProperty(
+    "--school-accent-dark",
+    accent.dark,
+  );
+  document.documentElement.style.setProperty("--school-workspace-brand", color);
+}
+
+export function clearSchoolLogoBrandColor() {
+  delete document.documentElement.dataset.schoolBrand;
+  for (const property of [
+    "--school-workspace-brand",
+    "--school-brand-light",
+    "--school-brand-dark",
+    "--school-accent-light",
+    "--school-accent-dark",
+  ]) {
+    document.documentElement.style.removeProperty(property);
+  }
 }
 
 export async function applySchoolLogoBrandColor(
   schoolSlug: string,
   logoUrl: string | null,
   signal?: AbortSignal,
+  colors?: SchoolBrandColors,
 ) {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return DEFAULT_WORKSPACE_BRAND;
+  }
+
+  if (isSchoolBrandColor(colors?.primaryColor)) {
+    if (!signal?.aborted)
+      setWorkspaceBrandColor(colors.primaryColor, colors.accentColor);
+    return colors.primaryColor;
   }
 
   const cacheKey = `schooldb-workspace-brand-v2:${schoolSlug}`;
@@ -133,8 +182,13 @@ export async function applySchoolLogoBrandColor(
     const cachedValue = window.sessionStorage.getItem(cacheKey);
     if (cachedValue) {
       const cached = JSON.parse(cachedValue) as CachedBrandColor;
-      if (cached.logoUrl === currentLogoUrl && cached.color) {
-        if (!signal?.aborted) setWorkspaceBrandColor(cached.color);
+      if (
+        logoUrl &&
+        cached.logoUrl === currentLogoUrl &&
+        isSchoolBrandColor(cached.color)
+      ) {
+        if (!signal?.aborted)
+          setWorkspaceBrandColor(cached.color, colors?.accentColor);
         return cached.color;
       }
     }
@@ -142,7 +196,8 @@ export async function applySchoolLogoBrandColor(
     // Ignore malformed or unavailable session storage.
   }
 
-  if (!signal?.aborted) setWorkspaceBrandColor(DEFAULT_WORKSPACE_BRAND);
+  if (!signal?.aborted)
+    setWorkspaceBrandColor(DEFAULT_WORKSPACE_BRAND, colors?.accentColor);
 
   if (!logoUrl) return DEFAULT_WORKSPACE_BRAND;
 
@@ -152,7 +207,7 @@ export async function applySchoolLogoBrandColor(
 
     if (signal?.aborted) return color;
 
-    setWorkspaceBrandColor(color);
+    setWorkspaceBrandColor(color, colors?.accentColor);
 
     try {
       window.sessionStorage.setItem(

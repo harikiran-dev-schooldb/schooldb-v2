@@ -668,7 +668,7 @@ export function PrivacySecurityCenter({
                       style={{
                         width: `${(completedSteps / readinessSteps.length) * 100}%`,
                         background:
-                          "linear-gradient(90deg, #0D9488 0%, #4F46E5 100%)",
+                          "linear-gradient(90deg, var(--brand-accent) 0%, var(--primary) 100%)",
                       }}
                     />
                   </div>

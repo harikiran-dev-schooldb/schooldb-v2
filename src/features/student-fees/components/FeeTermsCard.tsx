@@ -166,7 +166,7 @@ export function FeeTermsCard({
                         {onEasebuzzPayment ? (
                           <Button
                             variant="outline"
-                            className="min-w-28 rounded-xl border-teal-200 text-teal-700 hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300"
+                            className="min-w-28 rounded-xl border-brand-accent/25 text-brand-accent hover:bg-brand-accent/5 dark:border-brand-accent dark:text-brand-accent"
                             onClick={() => onEasebuzzPayment(installment)}
                           >
                             <CreditCard className="size-4" />

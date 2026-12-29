@@ -879,13 +879,13 @@ private fun AdminWorkspaceContent(
                         modifier = Modifier.size(40.dp),
                         shape = CircleShape,
                         color = Color.Transparent,
-                        border = BorderStroke(1.5.dp, Color(0xFF2345C8).copy(alpha = 0.28f)),
+                        border = BorderStroke(1.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                     ) {
                         StudentAvatar(
                             name = school.userName,
                             imageUrl = null,
                             size = 40.dp,
-                            backgroundColor = Color(0xFF2345C8),
+                            backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             contentColor = Color.White,
                         )
                     }
@@ -1496,31 +1496,31 @@ private fun MoreTab(
         return
     }
     val tools = listOf(
-        AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences & status", Lucide.CalendarCheck, "attendance", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Students", "PEOPLE", "Profiles & enrollment", Lucide.UserRoundSearch, "students", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Teachers", "TEAM", "Faculty & allocations", Lucide.BriefcaseBusiness, "teachers", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Classes", "ACADEMICS", "Sections & strength", Lucide.School, "classes", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Homework", "ACADEMICS", "Classwork & tasks", Lucide.BookOpenCheck, "homework", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Attendance", "LIVE OPERATIONS", "Sessions, absences & status", Lucide.CalendarCheck, "attendance", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Students", "PEOPLE", "Profiles & enrollment", Lucide.UserRoundSearch, "students", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Teachers", "TEAM", "Faculty & allocations", Lucide.BriefcaseBusiness, "teachers", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Classes", "ACADEMICS", "Sections & strength", Lucide.School, "classes", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Homework", "ACADEMICS", "Classwork & tasks", Lucide.BookOpenCheck, "homework", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
         AdminTool("Payment history", "FINANCE", "Payments & receipts", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF047857), Color(0xFF047857))),
         AdminTool("Leave", "APPROVALS", "Requests to review", Lucide.ClipboardCheck, "leave", listOf(Color(0xFFB45309), Color(0xFFB45309))),
-        AdminTool("Timetable", "PLANNING", "Live class schedule", Lucide.CalendarClock, "timetable", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Exams", "ASSESSMENT", "Schedules & results", Lucide.GraduationCap, "exams", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Calendar", "SCHOOL LIFE", "Events & holidays", Lucide.CalendarRange, "calendar", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Announcements", "COMMUNICATION", "Targeted school updates", Lucide.Megaphone, "announcements", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Timetable", "PLANNING", "Live class schedule", Lucide.CalendarClock, "timetable", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Exams", "ASSESSMENT", "Schedules & results", Lucide.GraduationCap, "exams", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Calendar", "SCHOOL LIFE", "Events & holidays", Lucide.CalendarRange, "calendar", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Announcements", "COMMUNICATION", "Targeted school updates", Lucide.Megaphone, "announcements", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
         AdminTool("Outstanding fees", "COLLECTIONS", "Pending dues & follow-up", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFFB91C1C), Color(0xFFB91C1C))),
         AdminTool("Admissions", "GROWTH", "Applications & onboarding", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF047857), Color(0xFF047857))),
-        AdminTool("Library", "RESOURCES", "Books, copies & shelves", Lucide.Library, "library", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Transport", "OPERATIONS", "Routes, vehicles & stops", Lucide.Bus, "transport", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Library", "RESOURCES", "Books, copies & shelves", Lucide.Library, "library", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Transport", "OPERATIONS", "Routes, vehicles & stops", Lucide.Bus, "transport", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
         AdminTool("Inventory", "ASSETS", "Stock & reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFB45309), Color(0xFFB45309))),
-        AdminTool("Birthdays", "SCHOOL LIFE", "Student birthdays", Lucide.Cake, "birthdays", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Command centre", "LIVE REVIEW", "Approvals & interventions", Lucide.Sparkles, "command-centre", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Birthdays", "SCHOOL LIFE", "Student birthdays", Lucide.Cake, "birthdays", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Command centre", "LIVE REVIEW", "Approvals & interventions", Lucide.Sparkles, "command-centre", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
         AdminTool("Workflows", "ACTION CENTER", "Deadlines & follow-ups", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFB45309), Color(0xFFB45309))),
-        AdminTool("Staff & attendance", "STAFF", "Today’s staff register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
-        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.Shield, "visitors", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Staff & attendance", "STAFF", "Today’s staff register", Lucide.BriefcaseBusiness, "staff", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
+        AdminTool("Visitors & gate passes", "FRONT OFFICE", "Check-ins & checkout status", Lucide.Shield, "visitors", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
         AdminTool("Student health", "FRONT OFFICE", "Clinic visits & follow-up", Lucide.Activity, "health", listOf(Color(0xFFB91C1C), Color(0xFFB91C1C))),
         AdminTool("Student pickup", "FRONT OFFICE", "Authorized pickups & codes", Lucide.ShieldCheck, "pickup", listOf(Color(0xFF047857), Color(0xFF047857))),
         AdminTool("Maintenance tickets", "FRONT OFFICE", "Facility & equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFB45309), Color(0xFFB45309))),
-        AdminTool("Queries", "SUPPORT", "Parent & school support", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))),
+        AdminTool("Queries", "SUPPORT", "Parent & school support", Lucide.MessageSquareText, "queries", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)),
     )
     val enabledTools = tools.filter { adminToolAllowed(it.destination, school.staffModules, true) }
     val coreGroups = listOf(
@@ -1533,13 +1533,14 @@ private fun MoreTab(
         "inventory", "visitors", "health", "pickup", "maintenance",
     )
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val badges: Map<String, Pair<String, Color>> = remember(dashboard, isLight) {
+    val schoolPrimary = MaterialTheme.colorScheme.primary
+    val badges: Map<String, Pair<String, Color>> = remember(dashboard, isLight, schoolPrimary) {
         buildMap {
             dashboard ?: return@buildMap
             val amber = if (isLight) Color(0xFFB45309) else Color(0xFFFBBF24)
             val slate = if (isLight) Color(0xFF475569) else Color(0xFFCBD5E1)
             val emerald = if (isLight) Color(0xFF047857) else Color(0xFF34D399)
-            val cobalt = if (isLight) Color(0xFF2345C8) else Color(0xFF7FA2FF)
+            val cobalt = schoolPrimary
             val rose = if (isLight) Color(0xFFDC2626) else Color(0xFFF87171)
             if (dashboard.unmarkedAttendanceToday > 0) put("attendance", "${dashboard.unmarkedAttendanceToday} open" to amber)
             if (dashboard.pendingLeaveRequests > 0) put("leave", "${dashboard.pendingLeaveRequests} pending" to amber)
@@ -1812,16 +1813,16 @@ private fun StaffToolsTab(
             add(AdminTool("Fee payments", "FINANCE", "Review payment and receipt history", Lucide.BadgeIndianRupee, "fees", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
             add(AdminTool("Fee follow-up", "COLLECTIONS", "Pending installments and balances", Lucide.ReceiptIndianRupee, "fee-collection", listOf(Color(0xFF6EE7B7), Color(0xFF047857))))
         }
-        if ("STAFF" in modules) add(AdminTool("Staff & attendance", "PAYROLL", "Today’s staff attendance register", Lucide.BriefcaseBusiness, "staff", listOf(Color(0xFF2345C8), Color(0xFF2345C8))))
+        if ("STAFF" in modules) add(AdminTool("Staff & attendance", "PAYROLL", "Today’s staff attendance register", Lucide.BriefcaseBusiness, "staff", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)))
         if ("INVENTORY" in modules) add(AdminTool("Inventory", "ASSETS", "Stock, condition and reorder alerts", Lucide.Boxes, "inventory", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
-        if ("ADMISSIONS" in modules) add(AdminTool("Admissions", "FRONT DESK", "Applications awaiting front-office follow-up", Lucide.UserRoundPlus, "admissions", listOf(Color(0xFF818CF8), Color(0xFF2345C8))))
+        if ("ADMISSIONS" in modules) add(AdminTool("Admissions", "FRONT DESK", "Applications awaiting front-office follow-up", Lucide.UserRoundPlus, "admissions", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)))
         if ("FRONT_OFFICE" in modules) {
             add(AdminTool("Visitors", "SECURITY", "Gate passes and visitor check-in status", Lucide.Shield, "visitors", listOf(Color(0xFF93C5FD), Color(0xFF2563EB))))
             add(AdminTool("Student health", "CARE", "Clinic visits and follow-up records", Lucide.Activity, "health", listOf(Color(0xFFFDA4AF), Color(0xFFE11D48))))
             add(AdminTool("Student pickup", "SAFETY", "Authorized pickup people and codes", Lucide.ShieldCheck, "pickup", listOf(Color(0xFF86EFAC), Color(0xFF059669))))
             add(AdminTool("Maintenance", "FACILITIES", "Open facility and equipment issues", Lucide.CircleAlert, "maintenance", listOf(Color(0xFFFDE68A), Color(0xFFD97706))))
         }
-        if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(Color(0xFF2345C8), Color(0xFF2345C8))))
+        if ("SUPPORT" in modules) add(AdminTool("Queries", "SUPPORT", "School and parent support follow-up", Lucide.MessageSquareText, "queries", listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary)))
         if ("SUPPORT" in modules) add(AdminTool("Strategic workflows", "ACTION CENTER", "Owned work, deadlines and interventions", Lucide.ClipboardCheck, "workflows", listOf(Color(0xFFFDA4AF), Color(0xFFBE123C))))
     }
     LazyColumn(
@@ -1884,7 +1885,7 @@ private fun AdminAccountActions(
                         name = school.userName,
                         imageUrl = null,
                         size = 40.dp,
-                        backgroundColor = Color(0xFF2345C8),
+                        backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         contentColor = Color.White,
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2187,7 +2188,7 @@ private fun DailyAbsenceChart(days: List<ReportDay>) {
                                 .height((72.dp * animatedRatio).coerceAtLeast(6.dp))
                                 .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                 .background(
-                                    if (day.absent > 0) Brush.verticalGradient(listOf(Color(0xFF2345C8), Color(0xFF6366F1)))
+                                    if (day.absent > 0) Brush.verticalGradient(listOf(androidx.compose.material3.MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialTheme.colorScheme.primary))
                                     else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
                                 ),
                         )

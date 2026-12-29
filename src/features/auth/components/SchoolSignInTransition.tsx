@@ -17,8 +17,8 @@ export function SchoolSignInTransition({ schoolName, schoolLogo, verified = fals
           <div className="schooldb-workspace-launch-flare absolute size-44 rounded-full" aria-hidden="true" />
           <div className="schooldb-workspace-launch-content relative flex w-[min(88vw,420px)] flex-col items-center text-center">
             <div className="relative flex size-36 items-center justify-center sm:size-40">
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-indigo-200/70" />
-              <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-indigo-100" />
+              <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-primary/[0.175]" />
+              <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-primary/15" />
               <div className="schooldb-workspace-logo-halo absolute inset-7 rounded-[32px]" />
               <SchoolLogo
                 src={schoolLogo}
@@ -32,7 +32,7 @@ export function SchoolSignInTransition({ schoolName, schoolLogo, verified = fals
               </span>}
             </div>
 
-            <p className={`mt-7 text-[10px] font-black uppercase tracking-[0.22em] ${verified ? "text-emerald-600" : "text-indigo-600"}`}>
+            <p className={`mt-7 text-[10px] font-black uppercase tracking-[0.22em] ${verified ? "text-emerald-600" : "text-primary"}`}>
               {verified ? "Access granted" : "Secure sign-in"}
             </p>
             <h2 className="mt-3 text-2xl font-black tracking-[-0.035em] text-slate-950 sm:text-3xl">

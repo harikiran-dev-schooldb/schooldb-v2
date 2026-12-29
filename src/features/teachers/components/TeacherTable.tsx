@@ -30,7 +30,7 @@ export function TeacherTable() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-indigo-500/15">
+        <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-primary/15">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
               Matching Teachers
@@ -40,7 +40,7 @@ export function TeacherTable() {
               Faculty directory total
             </p>
           </div>
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary">
             <UsersRound className="size-5" />
           </div>
         </div>
@@ -66,7 +66,7 @@ export function TeacherTable() {
           </div>
         </div>
 
-        <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-violet-500/15">
+        <div className="flex items-start justify-between gap-3 rounded-2xl border bg-card p-4 shadow-xs ring-1 ring-brand-accent/15">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
               Directory Filter
@@ -78,7 +78,7 @@ export function TeacherTable() {
               Page {page} of {totalPages}
             </p>
           </div>
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent">
             <Search className="size-5" />
           </div>
         </div>

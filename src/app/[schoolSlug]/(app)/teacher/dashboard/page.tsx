@@ -117,10 +117,10 @@ export default async function TeacherDashboardPage({
       {showFollowUps && <TeacherFollowUpsPanel schoolSlug={schoolSlug} />}
 
       {classAssignments.length > 0 && (
-        <section className="premium-card overflow-hidden border-l-[4px] border-l-teal-600 p-4">
+        <section className="premium-card overflow-hidden border-l-[4px] border-l-brand-accent p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-teal-700 dark:text-teal-300">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-accent dark:text-brand-accent">
                 Class teacher responsibility
               </p>
               <h2 className="mt-0.5 text-base font-extrabold text-foreground">My class sections</h2>
@@ -128,13 +128,13 @@ export default async function TeacherDashboardPage({
                 Daily attendance, homework, announcements, results and read-only fee follow-up for these sections.
               </p>
             </div>
-            <span className="rounded-full border border-teal-300 bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-900 dark:border-teal-500/35 dark:bg-teal-500/20 dark:text-teal-200">
+            <span className="rounded-full border border-brand-accent/40 bg-brand-accent/10 px-2.5 py-0.5 text-xs font-bold text-brand-accent dark:border-brand-accent/35 dark:bg-brand-accent/20 dark:text-brand-accent">
               {classAssignments.length} {classAssignments.length === 1 ? "section" : "sections"}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {classAssignments.map((assignment) => (
-              <span key={assignment.id} className="rounded-lg border border-teal-200 bg-teal-50/80 px-2.5 py-1.5 text-xs font-bold text-teal-950 dark:border-teal-500/30 dark:bg-teal-950/40 dark:text-teal-100">
+              <span key={assignment.id} className="rounded-lg border border-brand-accent/25 bg-brand-accent/[0.04] px-2.5 py-1.5 text-xs font-bold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/6 dark:text-brand-accent">
                 {assignment.class.name} · {assignment.section.name}
               </span>
             ))}

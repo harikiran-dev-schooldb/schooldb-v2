@@ -96,14 +96,14 @@ export function MobileNavigationDock({ onMore }: { onMore: () => void }) {
                 "relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 text-[9.5px] font-semibold tracking-tight transition-all duration-150 sm:px-1.5 sm:text-[10.5px] sm:tracking-normal",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 active
-                  ? "bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_22%,transparent)] dark:bg-primary/25 dark:text-primary-foreground"
+                  ? "bg-primary/[0.12] text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_22%,transparent)] dark:bg-primary/25"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 h-0.5 w-5 rounded-full bg-primary dark:bg-primary-foreground"
+                  className="absolute top-1 h-0.5 w-5 rounded-full bg-primary"
                 />
               )}
               <Icon className="size-[18px]" strokeWidth={active ? 2.25 : 1.9} aria-hidden="true" />

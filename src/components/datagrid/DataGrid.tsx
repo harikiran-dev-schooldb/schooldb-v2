@@ -239,7 +239,7 @@ export function DataGrid<TData>({
               rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="group border-border/40 transition-colors duration-150 hover:bg-indigo-50/40 data-[state=selected]:bg-primary/[0.05] dark:hover:bg-indigo-500/10"
+                  className="group border-border/40 transition-colors duration-150 hover:bg-primary/[0.02] data-[state=selected]:bg-primary/[0.05] dark:hover:bg-primary/10"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell

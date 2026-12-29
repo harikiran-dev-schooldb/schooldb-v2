@@ -22,7 +22,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
     <thead
       data-slot="table-header"
       className={cn(
-        "border-b-2 border-primary/25 bg-[var(--workspace-table-heading,#DFE6F2)] backdrop-blur-xs [&_tr]:border-b-0",
+        "border-b-2 border-primary/25 bg-[var(--workspace-table-heading,var(--secondary))] backdrop-blur-xs [&_tr]:border-b-0",
         className,
       )}
       {...props}

@@ -141,7 +141,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       icon: History,
       href: `/${schoolSlug}/attendance/history`,
       iconClass:
-        "bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+        "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
     },
     {
       title: "Student Report",
@@ -149,7 +149,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       icon: GraduationCap,
       href: `/${schoolSlug}/attendance/reports/student`,
       iconClass:
-        "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+        "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
     },
     {
       title: "Class Report",
@@ -157,7 +157,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       icon: Users,
       href: `/${schoolSlug}/attendance/reports/class`,
       iconClass:
-        "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+        "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
     },
     {
       title: "Low Attendance",
@@ -165,7 +165,7 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
       icon: AlertTriangle,
       href: `/${schoolSlug}/attendance/reports/low`,
       iconClass:
-        "bg-rose-500/12 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+        "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
     },
   ];
 
@@ -282,9 +282,9 @@ export function AttendanceDashboard({ schoolSlug }: Props) {
             label="Leave"
             value={summary.leave.toLocaleString("en-IN")}
             icon={<FileText className="size-4" />}
-            ringClassName="ring-sky-500/15 dark:ring-sky-400/20"
-            iconClassName="bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300"
-            valueClassName="text-sky-600 dark:text-sky-400"
+            ringClassName="ring-info/15 dark:ring-info/20"
+            iconClassName="bg-info/12 text-info dark:bg-info/20 dark:text-info"
+            valueClassName="text-info dark:text-info"
           />
 
           <DashboardCard

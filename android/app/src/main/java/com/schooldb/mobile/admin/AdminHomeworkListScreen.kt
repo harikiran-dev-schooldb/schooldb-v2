@@ -69,15 +69,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 
-private val HomeworkAccentPalette = listOf(
-    Color(0xFF4F46E5), // Indigo
-    Color(0xFF0284C7), // Sky
-    Color(0xFF059669), // Emerald
-    Color(0xFF7C3AED), // Violet
-    Color(0xFFD97706), // Amber
-    Color(0xFFE11D48), // Rose
-)
+private val HomeworkAccentPalette: List<Color>
+    @Composable get() = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
 
+@Composable
 private fun homeworkAccent(seed: String): Color =
     HomeworkAccentPalette[abs(seed.hashCode()) % HomeworkAccentPalette.size]
 
@@ -374,7 +369,7 @@ private fun HomeworkRowCard(homework: JSONObject, today: LocalDate, isLight: Boo
         dueDate == null -> "Due ${shortDate(dueDateIso)}" to AdminWebSlate
         dueDate.isBefore(today) -> "Overdue · ${shortDate(dueDateIso)}" to Color(0xFFE11D48)
         dueDate == today -> "Due today" to Color(0xFFD97706)
-        dueDate == today.plusDays(1) -> "Due tomorrow" to Color(0xFF0284C7)
+        dueDate == today.plusDays(1) -> "Due tomorrow" to androidx.compose.material3.MaterialTheme.colorScheme.tertiary
         else -> "Due ${shortDate(dueDateIso)}" to AdminWebSlate
     }
 

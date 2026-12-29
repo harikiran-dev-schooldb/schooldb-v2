@@ -77,7 +77,7 @@ function getStatusClasses(status: string) {
       return "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300";
 
     case "REFUNDED":
-      return "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
+      return "border-info/25 bg-info/5 text-info dark:border-info/30 dark:bg-info/15 dark:text-info";
 
     case "PENDING":
       return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";

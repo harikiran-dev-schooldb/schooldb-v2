@@ -47,7 +47,7 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
   }
 
   return (
-    <form ref={formRef} action={action} onSubmit={() => setConfirmationOpen(false)} className="relative overflow-hidden rounded-[28px] border border-border/60 bg-card/95 shadow-[0_24px_70px_rgba(79,70,229,0.12)]">
+    <form ref={formRef} action={action} onSubmit={() => setConfirmationOpen(false)} className="relative overflow-hidden rounded-[28px] border border-border/60 bg-card/95 shadow-[0_24px_70px_color-mix(in_srgb,var(--primary)_12%,transparent)]">
       <div className="relative overflow-hidden border-b border-border bg-secondary/35 px-5 py-5 text-foreground sm:px-7">
         <div className="relative flex items-start gap-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><CalendarRange className="size-5" /></div>
@@ -90,7 +90,7 @@ export function LeaveRequestForm({ schoolSlug, studentId }: { schoolSlug: string
         {isTimed && (
           <>
             <label htmlFor="leave-start-time" className="grid gap-2 text-sm font-semibold">
-              <span className="flex items-center gap-2"><Clock3 className="size-4 text-indigo-500" />{requestType === "EARLY_DEPARTURE" ? "Departure time" : requestType === "LATE_ARRIVAL" ? "Expected arrival time" : "From time"}</span>
+              <span className="flex items-center gap-2"><Clock3 className="size-4 text-primary" />{requestType === "EARLY_DEPARTURE" ? "Departure time" : requestType === "LATE_ARRIVAL" ? "Expected arrival time" : "From time"}</span>
               <Input id="leave-start-time" name="startTime" type="time" required className="h-12 rounded-2xl border-border bg-card px-4" />
             </label>
             {requestType === "PERMISSION" && (

@@ -31,9 +31,9 @@ export default async function StudentCareQueue({ params, searchParams }: { param
   });
   const href = `/${schoolSlug}/students/care`;
   const metrics = [
-    { label: "Students needing review", value: data.students, detail: "Unique students", icon: UserRoundSearch, tone: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" },
+    { label: "Students needing review", value: data.students, detail: "Unique students", icon: UserRoundSearch, tone: "bg-primary/10 text-primary dark:text-primary" },
     { label: "Open concerns", value: data.open, detail: "Awaiting first action", icon: AlertTriangle, tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
-    { label: "Follow-up", value: data.followUp, detail: "Care plans active", icon: HeartHandshake, tone: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
+    { label: "Follow-up", value: data.followUp, detail: "Care plans active", icon: HeartHandshake, tone: "bg-brand-accent/10 text-brand-accent dark:text-brand-accent" },
     { label: "Due or overdue", value: data.overdue, detail: "Needs attention now", icon: Clock3, tone: "bg-rose-500/10 text-rose-700 dark:text-rose-300" },
     { label: "Resolved concerns", value: data.resolved, detail: "Historical record", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
   ];

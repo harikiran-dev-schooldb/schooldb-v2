@@ -33,13 +33,13 @@ export function ComplianceAutomationPanel({ schoolSlug }: { schoolSlug: string }
     <section className="space-y-3 rounded-2xl border bg-card px-4 py-3.5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/5 text-primary dark:bg-primary/15 dark:text-primary">
             <Sparkles className="size-4" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-bold text-foreground">Compliance action digest</h2>
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+              <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary dark:bg-primary/15 dark:text-primary">
                 Automation
               </span>
             </div>

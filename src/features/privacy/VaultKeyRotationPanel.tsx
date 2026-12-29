@@ -258,7 +258,7 @@ export function VaultKeyRotationPanel({ schoolSlug, approvedDeviceIds }: { schoo
       <CardHeader className="border-b bg-muted/15">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent dark:text-brand-accent">
               <RefreshCw className="size-4" />
             </span>
             Change school encryption key

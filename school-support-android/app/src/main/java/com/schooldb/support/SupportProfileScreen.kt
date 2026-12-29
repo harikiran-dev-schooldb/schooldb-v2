@@ -281,7 +281,7 @@ private fun ProfileHero(profile: SupportAccountProfile, schoolIdentity: SchoolId
         color = Navy,
         shadowElevation = 0.dp,
     ) {
-        Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Navy, Color(0xFF263D83)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Navy, Navy))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = Color.White.copy(alpha = .16f)) {
                 Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
                     Text(profile.userName.initials(), color = Color.White, style = MaterialTheme.typography.titleLarge,

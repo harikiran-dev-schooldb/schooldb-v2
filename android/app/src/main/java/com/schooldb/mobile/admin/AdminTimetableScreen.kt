@@ -137,16 +137,7 @@ private fun buildTimetableRows(periods: List<TimetablePeriod>, isTodayActive: Bo
 @Composable
 private fun subjectPaletteFor(subjectName: String): SubjectPalette {
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val accents = listOf(
-        Color(0xFF4F46E5), // Indigo
-        Color(0xFF0284C7), // Sky
-        Color(0xFFE11D48), // Rose
-        Color(0xFF059669), // Emerald
-        Color(0xFFD97706), // Amber
-        Color(0xFF7C3AED), // Violet
-        Color(0xFF0D9488), // Teal
-        Color(0xFFEA580C), // Orange
-    )
+    val accents = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
     val key = subjectName.trim().lowercase()
     val idx = abs(key.hashCode()) % accents.size
     val accent = accents[idx]

@@ -53,7 +53,7 @@ export function PublicCashfreeCheckout({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,rgba(79,70,229,0.14),transparent_38%),linear-gradient(to_bottom,#f8fafc,#eef2ff)] p-4">
+    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--primary)_14%,transparent),transparent_38%),linear-gradient(to_bottom,#f8fafc,var(--secondary))] p-4">
       <Script
         src="https://sdk.cashfree.com/js/v3/cashfree.js"
         strategy="afterInteractive"
@@ -73,13 +73,13 @@ export function PublicCashfreeCheckout({
           <h1 className="mt-1 text-xl font-bold tracking-tight">{schoolName}</h1>
         </div>
         <CardContent className="p-6">
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5 text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Amount payable</p>
+          <div className="rounded-2xl border border-primary/15 bg-primary/3 p-5 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Amount payable</p>
             <p className="mt-2 text-4xl font-bold tracking-tight text-slate-950">{formatCurrency(amount)}</p>
           </div>
           <Button
             size="xl"
-            className="mt-6 w-full bg-indigo-600 shadow-[0_12px_28px_rgba(79,70,229,0.24)] hover:bg-indigo-700"
+            className="mt-6 w-full bg-primary shadow-[0_12px_28px_color-mix(in_srgb,var(--primary)_24%,transparent)] hover:bg-primary/90"
             disabled={!sdkReady || opening}
             onClick={() => void openCheckout()}
           >

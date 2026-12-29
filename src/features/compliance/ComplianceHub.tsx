@@ -216,7 +216,7 @@ function MetricCard({
   tone?: "primary" | "success" | "warning";
 }) {
   const tones = {
-    primary: "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+    primary: "bg-primary/5 text-primary ring-primary/[0.175] dark:bg-primary/15 dark:text-primary dark:ring-primary/25",
     success: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
     warning: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
   };
@@ -657,7 +657,7 @@ export function ComplianceHub({ schoolSlug, initialStudentId = "" }: { schoolSlu
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${activeTab === tab.id ? "bg-indigo-600 text-white shadow-sm" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${activeTab === tab.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
             >
               {tab.label}
             </button>

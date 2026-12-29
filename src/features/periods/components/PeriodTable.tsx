@@ -46,7 +46,7 @@ export function PeriodTable() {
         </div>
 
         <div className="group relative overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-          <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-emerald-500/5 blur-2xl" />
+          <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-brand-accent/5 blur-2xl" />
 
           <div className="relative flex items-start justify-between">
             <div>
@@ -54,7 +54,7 @@ export function PeriodTable() {
                 Active
               </p>
 
-              <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-600">
+              <p className="mt-2 text-3xl font-bold tracking-tight text-brand-accent">
                 {activeCount}
               </p>
 
@@ -63,14 +63,14 @@ export function PeriodTable() {
               </p>
             </div>
 
-            <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">
               <Clock3 className="size-5" />
             </div>
           </div>
         </div>
 
         <div className="group relative hidden overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md lg:block">
-          <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-violet-500/5 blur-2xl" />
+          <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-brand-accent/5 blur-2xl" />
 
           <div className="relative flex items-start justify-between">
             <div>
@@ -87,7 +87,7 @@ export function PeriodTable() {
               </p>
             </div>
 
-            <div className="flex size-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">
               <ListOrdered className="size-5" />
             </div>
           </div>

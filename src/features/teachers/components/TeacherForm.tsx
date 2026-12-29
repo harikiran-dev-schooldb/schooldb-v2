@@ -316,8 +316,8 @@ export function TeacherForm({ mode, teacherId, onSuccess, onPendingChange }: Pro
       {/* Professional information */}
       <div className="border-t border-border pt-6">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-teal-500/10">
-            <GraduationCap className="size-4 text-teal-600" />
+          <div className="flex size-9 items-center justify-center rounded-xl bg-brand-accent/10">
+            <GraduationCap className="size-4 text-brand-accent" />
           </div>
 
           <div>
@@ -364,8 +364,8 @@ export function TeacherForm({ mode, teacherId, onSuccess, onPendingChange }: Pro
 
       <div className="border-t border-border pt-6">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/10">
-            <ShieldCheck className="size-4 text-indigo-600" />
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
+            <ShieldCheck className="size-4 text-primary" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground">Teacher login access</h3>

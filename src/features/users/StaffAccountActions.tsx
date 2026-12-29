@@ -402,7 +402,7 @@ export function EditStaffAccountButton({
             </div>
 
             {isTeacher ? (
-              <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-700">
+              <p className="rounded-xl border border-info/15 bg-info/5 p-3 text-xs leading-5 text-info">
                 Teacher role is locked here because this login is linked to the
                 teacher profile, timetable, allocations, attendance, and
                 homework.
@@ -589,7 +589,7 @@ export function StaffPermissionsButton({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-primary/3 p-4">
           <div>
             <p className="text-sm font-semibold">Use custom permissions</p>
             <p className="mt-1 text-xs text-muted-foreground">

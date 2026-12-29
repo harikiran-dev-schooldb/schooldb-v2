@@ -239,6 +239,6 @@ export function StaffAttendanceReport() {
 }
 
 function ReportCount({ label, value, tone }: { label: string; value: number; tone: "emerald" | "rose" | "amber" | "indigo" }) {
-  const styles = { emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700", amber: "bg-amber-50 text-amber-700", indigo: "bg-indigo-50 text-indigo-700" };
+  const styles = { emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700", amber: "bg-amber-50 text-amber-700", indigo: "bg-info/5 text-info" };
   return <div className={`rounded-lg px-1 py-2 ${styles[tone]}`}><p className="font-bold">{value}</p><p className="text-[10px]">{label}</p></div>;
 }

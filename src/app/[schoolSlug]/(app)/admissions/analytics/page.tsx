@@ -207,7 +207,7 @@ export default async function Page({
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#2E54E4] to-emerald-500 transition-[width]"
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-brand-accent transition-[width]"
                         style={{ width: `${rate}%` }}
                       />
                     </div>

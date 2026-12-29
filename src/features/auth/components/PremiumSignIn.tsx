@@ -30,7 +30,7 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
             <div>
               {/* Logo */}
               <div className="mb-12 flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary shadow-lg shadow-indigo-600/20">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">
                   <GraduationCap className="h-6 w-6 text-primary-foreground" />
                 </div>
 
@@ -94,7 +94,7 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
             <div className="w-full max-w-md">
               {/* Mobile logo */}
               <div className="mb-8 flex items-center justify-center gap-3 lg:hidden">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md shadow-indigo-600/20">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-md shadow-primary/20">
                   <GraduationCap className="h-5 w-5 text-primary-foreground" />
                 </div>
 
@@ -123,7 +123,7 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
                 fallbackRedirectUrl={dashboardUrl}
                 appearance={{
                   variables: {
-                    colorPrimary: "#2345C8",
+                    colorPrimary: "var(--primary)",
                     colorBackground: "var(--card)",
                     colorForeground: "var(--foreground)",
                     colorMutedForeground: "var(--muted-foreground)",
@@ -150,7 +150,7 @@ export function PremiumSignIn({ schoolSlug }: PremiumSignInProps) {
                       "border-input bg-card text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20",
 
                     formButtonPrimary:
-                      "bg-primary text-primary-foreground shadow-md shadow-indigo-600/20 hover:bg-primary/90",
+                      "bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90",
 
                     footerActionLink:
                       "font-medium text-primary hover:text-primary/80",

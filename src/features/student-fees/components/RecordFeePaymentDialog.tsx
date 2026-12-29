@@ -908,9 +908,9 @@ function PaymentForm({
             strategy="afterInteractive"
             onReady={() => setCashfreeSdkReady(true)}
           />
-          <section className="space-y-4 rounded-2xl border border-indigo-100 bg-gradient-to-b from-indigo-50/80 to-white p-5">
+          <section className="space-y-4 rounded-2xl border border-primary/15 bg-gradient-to-b from-primary/[0.04] to-white p-5">
             <div className="flex items-start gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <QrCode className="size-5" />
               </div>
               <div>

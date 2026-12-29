@@ -714,7 +714,7 @@ export function RoleUserGuide({
             </div>
             <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#2E54E4] to-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-primary to-brand-accent transition-all duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>

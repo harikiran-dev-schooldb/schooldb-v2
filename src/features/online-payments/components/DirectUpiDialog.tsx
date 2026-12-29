@@ -116,7 +116,7 @@ export function DirectUpiDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Smartphone className="size-5 text-emerald-600" />
+            <Smartphone className="size-5 text-brand-accent" />
             Pay directly by UPI
           </DialogTitle>
           <DialogDescription>

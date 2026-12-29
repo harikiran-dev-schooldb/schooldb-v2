@@ -78,10 +78,10 @@ export function VisitorManager({ data }: { data: OperationsData }) {
   return (
     <div className="pb-10">
       <Card className="overflow-hidden rounded-[26px] border-border/90 bg-card shadow-[0_18px_55px_rgba(15,23,42,0.065)] dark:shadow-none">
-        <header className="border-b border-border/80 bg-gradient-to-r from-card via-card to-cyan-50/35 px-5 py-5 dark:to-cyan-950/20 sm:px-6">
+        <header className="border-b border-border/80 bg-gradient-to-r from-card via-card to-brand-accent/[0.0175] px-5 py-5 dark:to-brand-accent/3 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-accent/5 text-brand-accent ring-1 ring-brand-accent/15 dark:bg-brand-accent/[0.075] dark:text-brand-accent dark:ring-brand-accent/50">
                 {view === "create" ? (
                   <UserRoundPlus className="size-5" />
                 ) : (
@@ -308,9 +308,9 @@ export function VisitorManager({ data }: { data: OperationsData }) {
               register.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 p-4 text-sm dark:border-cyan-900/50 dark:bg-cyan-950/30">
+          <div className="rounded-2xl border border-brand-accent/15 bg-brand-accent/[0.025] p-4 text-sm dark:border-brand-accent/50 dark:bg-brand-accent/[0.045]">
             <p className="flex items-center gap-2 font-semibold">
-              <DoorOpen className="size-4 text-cyan-700 dark:text-cyan-300" />
+              <DoorOpen className="size-4 text-brand-accent dark:text-brand-accent" />
               Gate pass {String(checkout?.gatePassCode ?? "")}
             </p>
             <p className="mt-2 text-muted-foreground">
@@ -357,8 +357,8 @@ function SummaryItem({
 }) {
   const colors = {
     emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/50",
-    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50",
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/50",
+    cyan: "bg-brand-accent/5 text-brand-accent ring-brand-accent/15 dark:bg-brand-accent/[0.075] dark:text-brand-accent dark:ring-brand-accent/50",
+    indigo: "bg-primary/5 text-primary ring-primary/15 dark:bg-primary/[0.075] dark:text-primary dark:ring-primary/50",
   }[tone];
 
   return (
@@ -393,7 +393,7 @@ function FormSection({
   return (
     <section className="rounded-2xl border border-border/90 bg-card p-5 shadow-[0_8px_28px_rgba(15,23,42,0.035)] dark:shadow-none sm:p-6">
       <div className="mb-5 flex items-start gap-3 border-b border-border/70 pb-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-xs font-black text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand-accent/5 text-xs font-black text-brand-accent ring-1 ring-brand-accent/15 dark:bg-brand-accent/[0.075] dark:text-brand-accent dark:ring-brand-accent/50">
           {number}
         </span>
         <div>
@@ -424,7 +424,7 @@ function VisitorCard({
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100 dark:bg-cyan-950/50 dark:text-cyan-300 dark:ring-cyan-800/50">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-accent/5 text-brand-accent ring-1 ring-brand-accent/15 dark:bg-brand-accent/[0.075] dark:text-brand-accent dark:ring-brand-accent/50">
             <IdCard className="size-5" />
           </div>
           <div className="min-w-0">

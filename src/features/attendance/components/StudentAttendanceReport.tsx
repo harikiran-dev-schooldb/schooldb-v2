@@ -193,7 +193,7 @@ export function StudentAttendanceReport() {
       case "LATE":
         return "border-amber-500/25 bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300";
       case "LEAVE":
-        return "border-sky-500/25 bg-sky-500/12 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300";
+        return "border-info/25 bg-info/12 text-info dark:bg-info/20 dark:text-info";
     }
   }
 
@@ -401,9 +401,9 @@ export function StudentAttendanceReport() {
               label="Leave"
               value={data.summary.leave}
               icon={<UserCheck className="size-4" />}
-              ringClass="ring-sky-500/15 dark:ring-sky-400/20"
-              iconClass="bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300"
-              valueClass="text-sky-600 dark:text-sky-400"
+              ringClass="ring-info/15 dark:ring-info/20"
+              iconClass="bg-info/12 text-info dark:bg-info/20 dark:text-info"
+              valueClass="text-info dark:text-info"
             />
 
             <SummaryCard

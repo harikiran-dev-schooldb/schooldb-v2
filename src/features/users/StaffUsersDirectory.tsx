@@ -94,7 +94,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
               {account.isCurrentUser ? (
                 <Badge
                   variant="outline"
-                  className="border-indigo-200 bg-indigo-50 text-[11px] font-bold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300"
+                  className="border-primary/25 bg-primary/5 text-[11px] font-bold text-primary dark:border-primary/30 dark:bg-primary/15 dark:text-primary"
                 >
                   You
                 </Badge>
@@ -158,7 +158,7 @@ const staffColumns: ColumnDef<StaffUserRow>[] = [
               : formatLastSignIn(row.original.lastSignInAt)}
         </p>
         {row.original.androidRegistered ? (
-          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-300">
+          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-info dark:text-info">
             <Smartphone className="size-3" /> Android registered
           </p>
         ) : null}
@@ -400,13 +400,13 @@ function roleLabel(role: string) {
 function roleBadgeClass(role: string) {
   switch (role) {
     case "SUPER_ADMIN":
-      return "border-violet-200 bg-violet-50 font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
+      return "border-brand-accent/25 bg-brand-accent/5 font-semibold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "SCHOOL_ADMIN":
-      return "border-indigo-200 bg-indigo-50 font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300";
+      return "border-primary/25 bg-primary/5 font-semibold text-primary dark:border-primary/30 dark:bg-primary/15 dark:text-primary";
     case "TEACHER":
-      return "border-blue-200 bg-blue-50 font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300";
+      return "border-brand-accent/25 bg-brand-accent/5 font-semibold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "ACCOUNTANT":
-      return "border-amber-200 bg-amber-50 font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";
+      return "border-brand-accent/25 bg-brand-accent/10 font-semibold text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "RECEPTIONIST":
       return "border-slate-200 bg-slate-50 font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300";
     default:

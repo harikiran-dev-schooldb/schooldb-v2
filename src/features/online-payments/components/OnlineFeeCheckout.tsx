@@ -265,7 +265,7 @@ export function OnlineFeeCheckout({
             })}
           </div>
 
-          <div className="flex flex-col gap-4 rounded-2xl border border-indigo-200/60 bg-indigo-50/70 p-4 dark:border-indigo-800/50 dark:bg-indigo-950/35 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4 rounded-2xl border border-primary/15 bg-primary/[0.035] p-4 dark:border-primary/50 dark:bg-primary/[0.0525] lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Payable now</p>
               <p className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{formatCurrency(total)}</p>
@@ -291,7 +291,7 @@ export function OnlineFeeCheckout({
                   size="xl"
                   onClick={() => void payWithEasebuzz()}
                   disabled={!selected.length || total <= 0 || submitting || easebuzzSubmitting}
-                  className="min-w-44 bg-teal-600 text-white shadow-[0_10px_26px_rgba(13,148,136,0.25)] hover:bg-teal-700"
+                  className="min-w-44 bg-brand-accent text-brand-accent-foreground shadow-[0_10px_26px_color-mix(in_srgb,var(--brand-accent)_25%,transparent)] hover:bg-brand-accent/90"
                 >
                   <CreditCard className="size-4" />
                   {easebuzzSubmitting ? "Redirecting to Easebuzz…" : "Pay via Easebuzz"}
@@ -302,7 +302,7 @@ export function OnlineFeeCheckout({
                   size="xl"
                   onClick={() => void payWithCashfree()}
                   disabled={!selected.length || total <= 0 || submitting || easebuzzSubmitting}
-                  className="min-w-44 bg-indigo-600 shadow-[0_10px_26px_rgba(79,70,229,0.25)] hover:bg-indigo-700"
+                  className="min-w-44 bg-primary shadow-[0_10px_26px_color-mix(in_srgb,var(--primary)_25%,transparent)] hover:bg-primary/90"
                 >
                   <QrCode className="size-4" />
                   {submitting ? "Creating secure QR…" : "Cashfree UPI / QR"}

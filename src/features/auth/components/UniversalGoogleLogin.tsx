@@ -30,11 +30,11 @@ type SchoolGroup = {
 };
 
 const SCHOOL_ACCENTS = [
-  "bg-indigo-500/12 text-indigo-700 ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:ring-indigo-400/25",
-  "bg-emerald-500/12 text-emerald-700 ring-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/25",
-  "bg-sky-500/12 text-sky-700 ring-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25",
-  "bg-violet-500/12 text-violet-700 ring-violet-500/20 dark:bg-violet-400/15 dark:text-violet-300 dark:ring-violet-400/25",
-  "bg-amber-500/12 text-amber-700 ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25",
+  "bg-primary/12 text-primary ring-primary/20 dark:bg-primary/15 dark:text-primary dark:ring-primary/25",
+  "bg-brand-accent/12 text-brand-accent ring-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
+  "bg-brand-accent/12 text-brand-accent ring-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
+  "bg-brand-accent/12 text-brand-accent ring-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
+  "bg-brand-accent/12 text-brand-accent ring-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
 ];
 
 function getSchoolInitials(name: string): string {
@@ -62,29 +62,29 @@ function getRoleMeta(role: string) {
   if (upper.includes("SUPER_ADMIN") || upper.includes("ADMIN")) {
     return {
       icon: ShieldCheck,
-      badge: "bg-indigo-500/10 text-indigo-700 border-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:border-indigo-400/25",
-      iconWrap: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300",
+      badge: "bg-primary/10 text-primary border-primary/20 dark:bg-primary/15 dark:text-primary dark:border-primary/25",
+      iconWrap: "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
     };
   }
   if (upper === "TEACHER" || upper === "STAFF") {
     return {
       icon: BookOpen,
-      badge: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/25",
-      iconWrap: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+      badge: "bg-brand-accent/10 text-brand-accent border-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:border-brand-accent/25",
+      iconWrap: "bg-brand-accent/10 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent",
     };
   }
   if (upper === "STUDENT") {
     return {
       icon: GraduationCap,
-      badge: "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/25",
-      iconWrap: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+      badge: "bg-brand-accent/10 text-brand-accent border-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:border-brand-accent/25",
+      iconWrap: "bg-brand-accent/10 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent",
     };
   }
   if (upper === "PARENT") {
     return {
       icon: Users,
-      badge: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/25",
-      iconWrap: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
+      badge: "bg-brand-accent/10 text-brand-accent border-brand-accent/20 dark:bg-brand-accent/15 dark:text-brand-accent dark:border-brand-accent/25",
+      iconWrap: "bg-brand-accent/10 text-brand-accent dark:bg-brand-accent/15 dark:text-brand-accent",
     };
   }
   return {
@@ -200,7 +200,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
   const activePath = typeof activeSchool === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(activeSchool) ? "/" + activeSchool : "/choose-school";
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-background px-4 py-5 text-foreground sm:px-7 lg:px-9 lg:py-7 xl:px-12">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,rgba(99,102,241,.13),transparent_45%),radial-gradient(ellipse_at_85%_75%,rgba(139,92,246,.11),transparent_45%)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,color-mix(in_srgb,var(--primary)_13%,transparent),transparent_45%),radial-gradient(ellipse_at_85%_75%,color-mix(in_srgb,var(--brand-accent)_11%,transparent),transparent_45%)]" aria-hidden="true" />
       <div className="schooldb-aurora schooldb-aurora-one" aria-hidden="true" />
       <div className="schooldb-aurora schooldb-aurora-two" aria-hidden="true" />
       <div className="schooldb-auth-stars pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
         <AuthOrbitHero />
         <section aria-labelledby="universal-login-heading" className="mx-auto w-full min-w-0 max-w-[540px] xl:ml-auto xl:mr-0">
           <div className="schooldb-auth-card relative overflow-hidden rounded-[30px] border border-border bg-card p-5 text-card-foreground shadow-xl shadow-primary/10 sm:rounded-[36px] sm:p-8 xl:p-9">
-            <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/70 to-transparent" aria-hidden="true" />
+            <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" aria-hidden="true" />
             <div className="pointer-events-none absolute -right-20 -top-20 size-52 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
             <div className="relative">
               <div className="flex items-center justify-between gap-3">

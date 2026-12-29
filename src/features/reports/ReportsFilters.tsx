@@ -182,7 +182,7 @@ export function ReportsFilters({
         </label>
         <div className="flex items-end">
           <Button
-            className="h-10 w-full rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-5 text-xs font-semibold text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C] sm:h-9 xl:w-auto"
+            className="h-10 w-full rounded-xl bg-gradient-to-b from-primary to-primary px-5 text-xs font-semibold text-primary-foreground shadow-sm hover:from-primary/90 hover:to-primary/90 sm:h-9 xl:w-auto"
             onClick={applyFilters}
             disabled={!academicYearId || !from || !to || invalidDateRange}
           >

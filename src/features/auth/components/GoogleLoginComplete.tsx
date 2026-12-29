@@ -2,7 +2,6 @@
 
 import { useClerk, useSignIn, useUser } from "@clerk/nextjs";
 import { SchoolSignInTransition, navigateAfterSchoolBrand } from "./SchoolSignInTransition";
-import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 import Link from "next/link";
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -143,11 +142,6 @@ export function GoogleLoginComplete({ schoolSlug, schoolName, schoolLogo, status
   const [error, setError] = useState("");
   const [verified, setVerified] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void applySchoolLogoBrandColor(schoolSlug, schoolLogo, controller.signal);
-    return () => controller.abort();
-  }, [schoolSlug, schoolLogo]);
 
   useEffect(() => {
     if (status !== "ready" || !isLoaded || fetchStatus === "fetching" || started.current) return;

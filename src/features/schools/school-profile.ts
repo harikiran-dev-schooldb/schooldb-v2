@@ -1,4 +1,4 @@
-export type ProfileField = { key: string; label: string; kind?: "email" | "url" | "date" | "time" | "number" | "select" | "textarea"; options?: readonly string[]; placeholder?: string };
+export type ProfileField = { key: string; label: string; kind?: "email" | "url" | "date" | "time" | "number" | "select" | "textarea" | "color"; options?: readonly string[]; placeholder?: string };
 export const PROFILE_SECTIONS: { key: string; title: string; description: string; fields: ProfileField[] }[] = [
   { key: "general", title: "General information", description: "School identity and registration details.", fields: [
     {key:"schoolCode",label:"School code"}, {key:"affiliationNumber",label:"Affiliation number"}, {key:"udiseCode",label:"UDISE+ code"},
@@ -12,6 +12,8 @@ export const PROFILE_SECTIONS: { key: string; title: string; description: string
     {key:"phone",label:"Official phone"},{key:"email",label:"Official email",kind:"email"},{key:"website",label:"School website",kind:"url"},{key:"mapsUrl",label:"Map location URL",kind:"url"},{key:"admissionsPhone",label:"Admissions contact"},{key:"supportPhone",label:"Support contact"}
   ]},
   {key:"branding",title:"Branding",description:"School identity and document branding information.",fields:[
+    {key:"primaryColor",label:"Primary color",kind:"color",placeholder:"Automatic from school logo"},
+    {key:"accentColor",label:"Accent color",kind:"color",placeholder:"Use primary color"},
     {key:"motto",label:"School motto"},{key:"letterheadText",label:"Letterhead text",kind:"textarea"},{key:"signatoryName",label:"Authorised signatory"},{key:"signatoryTitle",label:"Signatory designation"},{key:"sealText",label:"School seal reference"}
   ]},
   {key:"billing",title:"Subscription & billing",description:"Administrative tracking only — does not charge, suspend or change module access.",fields:[
@@ -38,6 +40,7 @@ export function validateSchoolProfile(input: unknown): Record<string,string> {
     if (!field || typeof raw !== "string") throw new Error("Unknown or invalid school profile field.");
     const value = raw.trim();
     if (!value) continue;
+    if (field.kind === "color" && !/^#[\da-f]{6}$/i.test(value)) throw new Error(field.label+" must be a six-digit hex color, such as #2345C8.");
     if (value.length > (field.kind === "textarea" ? 2000 : 500)) throw new Error(field.label+" is too long.");
     if (field.options && !field.options.includes(value)) throw new Error("Invalid "+field.label+".");
     if (field.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("Invalid "+field.label+".");

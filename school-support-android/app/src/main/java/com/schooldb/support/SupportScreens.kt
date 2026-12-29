@@ -270,13 +270,13 @@ internal fun TicketDashboard(school: String, tickets: List<TicketSummary>, summa
         if (selectedTab == "Overview") {
             item {
                 Surface(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(24.dp), color = Navy) {
-                    Box(Modifier.background(Brush.linearGradient(listOf(Navy, Color(0xFF263D83))))) {
+                    Box(Modifier.background(Brush.linearGradient(listOf(Navy, Navy)))) {
                         Box(Modifier.matchParentSize()) {
                             Box(Modifier.size(150.dp).align(Alignment.TopEnd).background(Color.White.copy(alpha = .045f), CircleShape))
                         }
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(if (admin) "SCHOOL WORKSPACE" else "PERSONAL WORKSPACE",
-                                style = MaterialTheme.typography.labelSmall, color = Color(0xFFC7D2FE))
+                                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .85f))
                             val unresolved = if (ticketsLoaded) summary[0] + summary[1] else null
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -813,7 +813,7 @@ private fun LoadingTicketCard() {
             Text("Loading your support desk", color = Muted, style = MaterialTheme.typography.labelMedium)
             repeat(3) { index ->
                 Box(Modifier.fillMaxWidth(if (index == 1) .85f else .55f).height(if (index == 0) 22.dp else 14.dp)
-                    .background(Color(0xFFEEF2FF), RoundedCornerShape(8.dp)))
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)))
             }
         }
     }

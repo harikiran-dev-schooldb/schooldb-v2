@@ -84,20 +84,20 @@ const textAreaClass =
 
 const metricTones = {
   indigo: {
-    ring: "ring-indigo-500/15",
-    icon: "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+    ring: "ring-primary/15",
+    icon: "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary",
   },
   emerald: {
-    ring: "ring-emerald-500/15",
-    icon: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+    ring: "ring-brand-accent/15",
+    icon: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
   amber: {
-    ring: "ring-amber-500/15",
-    icon: "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+    ring: "ring-brand-accent/15",
+    icon: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
   violet: {
-    ring: "ring-violet-500/15",
-    icon: "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+    ring: "ring-brand-accent/15",
+    icon: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
 } as const;
 

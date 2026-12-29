@@ -324,7 +324,7 @@ export default async function ManagementAnalyticsPage({ params, searchParams }: 
                   { label: "Low attendance", value: report.attendance.lowCount, route: "attendance/reports/low", accent: "border-l-amber-500 bg-amber-50/35 dark:bg-amber-500/8" },
                   { label: "Overdue fee installments", value: report.fees.overdueAlert.count, route: "fees/outstanding", accent: "border-l-rose-500 bg-rose-50/35 dark:bg-rose-500/8" },
                   { label: "Admissions under review", value: report.admissions.underReview, route: "admissions/reviews", accent: "border-l-primary bg-primary/[0.04]" },
-                  { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library", accent: "border-l-violet-500 bg-violet-50/35 dark:bg-violet-500/8" },
+                  { label: "Overdue library loans", value: report.operations.overdueLoans, route: "library", accent: "border-l-brand-accent bg-brand-accent/[0.0175] dark:bg-brand-accent/8" },
                 ]
                   .filter((item) => isRouteAllowed(membership.school, item.route) && isMemberRouteAllowed(membership, item.route))
                   .map((item) => (
@@ -759,7 +759,7 @@ function TargetCard({
 const tones = {
   indigo: "bg-primary/10 text-primary ring-primary/20",
   emerald: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
-  blue: "bg-blue-50 text-blue-600 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25",
+  blue: "bg-brand-accent/5 text-brand-accent ring-brand-accent/[0.175] dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
   amber: "bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25",
 };
 

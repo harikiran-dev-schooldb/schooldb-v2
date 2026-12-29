@@ -52,7 +52,7 @@ export function StudentClassReport() {
   return (
     <div className="space-y-4">
       <section className="premium-card overflow-hidden rounded-2xl border border-primary/20">
-        <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+        <div className="h-[3px] w-full bg-gradient-to-r from-primary via-primary to-primary dark:from-primary dark:via-primary dark:to-primary" />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 bg-muted/30 px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">

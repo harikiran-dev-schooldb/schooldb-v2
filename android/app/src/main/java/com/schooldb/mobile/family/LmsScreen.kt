@@ -81,7 +81,8 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
-private val LmsIndigo = Color(0xFF2345C8)
+private val LmsIndigo: Color
+    @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.primary
 private val LmsGreen = Color(0xFF059669)
 private val LmsRed = Color(0xFFDC2626)
 private val LmsAmber = Color(0xFFD97706)

@@ -93,7 +93,7 @@ function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
         >
           <span
             className="h-2 w-8 rounded-full"
-            style={{ backgroundColor: "#2e54e4" }}
+            style={{ backgroundColor: "var(--school-brand-light, var(--primary))" }}
           />
           <span
             className="h-6 rounded-md border"
@@ -110,7 +110,7 @@ function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
         >
           <span
             className="h-2 w-8 rounded-full"
-            style={{ backgroundColor: "#6f95ff" }}
+            style={{ backgroundColor: "var(--school-brand-dark, var(--primary))" }}
           />
           <span
             className="h-6 rounded-md border"
@@ -138,7 +138,7 @@ function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
       >
         <span
           className="h-2 w-full rounded-sm"
-          style={{ backgroundColor: dark ? "#6f95ff" : "#2e54e4" }}
+          style={{ backgroundColor: dark ? "var(--school-brand-dark, var(--primary))" : "var(--school-brand-light, var(--primary))" }}
         />
         <span
           className="h-1.5 w-full rounded-sm"

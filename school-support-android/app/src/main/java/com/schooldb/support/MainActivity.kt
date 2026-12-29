@@ -108,6 +108,22 @@ internal fun SupportApp(
     onNotificationConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
+    val authViewModel: SupportAuthViewModel = viewModel()
+    val authState by authViewModel.state.collectAsStateWithLifecycle()
+    val school = embeddedSchool ?: authState.school.ifBlank { context.getSharedPreferences("support_session", 0).getString("school", "").orEmpty() }
+    val dark = MaterialTheme.colorScheme.background.red < .3f
+    com.schooldb.mobile.ui.theme.SchoolBrandingTheme(school, BuildConfig.API_BASE_URL, dark) {
+        SupportAppContent(notificationTicketId, notificationSchool, embeddedSchool, onExitWorkspace, onNotificationConsumed)
+    }
+}
+
+@Composable
+private fun SupportAppContent(
+    notificationTicketId: String?, notificationSchool: String?,
+    embeddedSchool: String? = null, onExitWorkspace: () -> Unit = {},
+    onNotificationConsumed: () -> Unit,
+) {
+    val context = LocalContext.current
     val preferences = context.getSharedPreferences("support_session", 0)
     val api = remember { SupportRepository() }
     val ticketCache = remember { SupportTicketCache(context) }

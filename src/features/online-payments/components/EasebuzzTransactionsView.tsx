@@ -114,7 +114,7 @@ export function EasebuzzTransactionsView({
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
-              <ShieldCheck className="size-4 text-teal-600" />
+              <ShieldCheck className="size-4 text-brand-accent" />
               Easebuzz Orders & Settlements
             </CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">

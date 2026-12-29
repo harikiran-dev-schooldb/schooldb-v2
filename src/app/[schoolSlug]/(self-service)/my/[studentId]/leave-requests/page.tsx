@@ -46,7 +46,7 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary dark:text-primary">Your requests</p><h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Leave history</h2></div>
           {requests.length > 0 && <div className="rounded-full border border-primary/20 bg-secondary/50 px-3 py-1.5 text-xs font-semibold text-primary shadow-sm">{total} matching</div>}
         </div>
         <div>
@@ -62,10 +62,10 @@ export default async function StudentLeaveRequestsPage({ params, searchParams }:
             <article key={request.id} className="premium-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-indigo-500/10 dark:text-indigo-400"><CalendarDays className="size-5" /></div>
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 dark:text-primary"><CalendarDays className="size-5" /></div>
                   <div>
                   <p className="font-bold tracking-[-0.01em]">{formatDate(request.startDate)}{request.endDate.getTime() !== request.startDate.getTime() ? ` – ${formatDate(request.endDate)}` : ""}</p>
-                  <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">{duration} {duration === 1 ? "day" : "days"} leave</p>
+                  <p className="mt-1 text-xs font-semibold text-primary dark:text-primary">{duration} {duration === 1 ? "day" : "days"} leave</p>
                   <p className="mt-1 text-xs text-muted-foreground">Requested {formatDate(request.createdAt)}</p>
                   </div>
                 </div>

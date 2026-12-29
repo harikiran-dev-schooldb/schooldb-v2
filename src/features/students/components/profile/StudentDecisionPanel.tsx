@@ -315,10 +315,10 @@ export async function StudentDecisionPanel(props: Props) {
                   scorePct === null
                     ? "bg-slate-300"
                     : scorePct >= 75
-                      ? "bg-gradient-to-r from-emerald-500 to-teal-400"
+                      ? "bg-gradient-to-r from-emerald-500 to-brand-accent"
                       : scorePct >= 55
                         ? "bg-gradient-to-r from-amber-500 to-orange-400"
-                        : "bg-gradient-to-r from-rose-500 to-pink-500";
+                        : "bg-gradient-to-r from-rose-500 to-brand-accent";
                 const scoreTone =
                   scorePct === null
                     ? "text-muted-foreground"

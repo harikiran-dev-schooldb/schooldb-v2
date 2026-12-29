@@ -254,7 +254,7 @@ export function PromotionFileImport() {
       <CardHeader className="border-b border-border/60 px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent">
               <FileSpreadsheet className="size-5" />
             </div>
             <div>

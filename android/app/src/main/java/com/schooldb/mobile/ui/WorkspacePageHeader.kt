@@ -22,7 +22,7 @@ internal fun WorkspacePageHeader(
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
     val headerBrush = Brush.horizontalGradient(
-        if (isLight) listOf(Color(0xFFEEF2FF), colors.surface)
+        if (isLight) listOf(colors.primaryContainer, colors.surface)
         else listOf(colors.surfaceContainerHigh, colors.surface),
     )
     Column(modifier.fillMaxWidth()) {

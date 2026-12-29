@@ -1321,7 +1321,7 @@ function StudentCard({
 
         isLate && "border-t-2 border-t-amber-400 bg-amber-500/[0.015]",
 
-        isLeave && "border-t-2 border-t-blue-400 bg-blue-500/[0.015]",
+        isLeave && "border-t-2 border-t-info bg-info/[0.015]",
       )}
     >
       <CardContent className="p-4">
@@ -1333,7 +1333,7 @@ function StudentCard({
                 isPresent && "bg-emerald-500/10 text-emerald-600",
                 isAbsent && "bg-red-500/10 text-red-600",
                 isLate && "bg-amber-500/10 text-amber-600",
-                isLeave && "bg-blue-500/10 text-blue-600",
+                isLeave && "bg-info/10 text-info",
               )}
             >
               {initials}
@@ -1370,7 +1370,7 @@ function StudentCard({
             )}
 
             {isLeave && (
-              <div className="flex size-7 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <div className="flex size-7 items-center justify-center rounded-full bg-info/10 text-info dark:text-info">
                 <span className="text-[11px] font-bold">LV</span>
               </div>
             )}
@@ -1396,7 +1396,7 @@ function StudentCard({
 
               isLate && "bg-amber-500/10 text-amber-600",
 
-              isLeave && "bg-blue-500/10 text-blue-600",
+              isLeave && "bg-info/10 text-info",
             )}
           >
             {student.status}
@@ -1437,7 +1437,7 @@ function StudentCard({
               active={isLeave}
               onClick={() => onStatusChange(student.studentId, "LEAVE")}
               disabled={saving}
-              activeClass="bg-blue-500 text-white hover:bg-blue-600"
+              activeClass="bg-info text-white hover:bg-info"
             />
           </div>
         )}

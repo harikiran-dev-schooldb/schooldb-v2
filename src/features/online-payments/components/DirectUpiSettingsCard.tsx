@@ -77,7 +77,7 @@ export function DirectUpiSettingsCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Landmark className="size-5 text-emerald-600" />
+          <Landmark className="size-5 text-brand-accent" />
           Direct UPI collection
         </CardTitle>
         <CardDescription>

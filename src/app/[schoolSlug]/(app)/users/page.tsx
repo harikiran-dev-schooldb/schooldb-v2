@@ -213,7 +213,7 @@ export default async function StaffUsersPage({ params }: Props) {
         <div className="premium-card overflow-hidden">
           <div className="flex items-center justify-between gap-4 border-b border-border/70 px-5 py-5 md:px-6">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-primary">
                 <Clock3 className="size-4.5" />
               </div>
               <div>
@@ -243,7 +243,7 @@ export default async function StaffUsersPage({ params }: Props) {
         <div className="premium-card overflow-hidden">
           <div className="border-b border-border/70 px-5 py-5 md:px-6">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent dark:text-brand-accent">
                 <Smartphone className="size-4.5" />
               </div>
               <div>
@@ -264,8 +264,8 @@ export default async function StaffUsersPage({ params }: Props) {
                   users registered
                 </p>
               </div>
-              <div className="rounded-2xl bg-blue-500/[0.08] px-4 py-3 text-right">
-                <p className="text-xl font-bold tabular-nums text-blue-700 dark:text-blue-300">
+              <div className="rounded-2xl bg-brand-accent/8 px-4 py-3 text-right">
+                <p className="text-xl font-bold tabular-nums text-brand-accent dark:text-brand-accent">
                   {androidDevices.length}
                 </p>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -275,7 +275,7 @@ export default async function StaffUsersPage({ params }: Props) {
             </div>
             <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-500"
+                className="h-full rounded-full bg-gradient-to-r from-primary to-primary"
                 style={{
                   width: `${rows.length ? Math.min(100, Math.round((androidUserIds.size / rows.length) * 100)) : 0}%`,
                 }}
@@ -305,7 +305,7 @@ export default async function StaffUsersPage({ params }: Props) {
       >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 px-5 py-5 md:px-7">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-brand-accent/10 text-brand-accent dark:text-brand-accent">
               <BarChart3 className="size-4.5" />
             </div>
             <div>
@@ -318,11 +318,11 @@ export default async function StaffUsersPage({ params }: Props) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/[0.08] px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-accent/8 px-3 py-1.5 text-xs font-semibold text-brand-accent dark:text-brand-accent">
               <Smartphone className="size-3.5" />
               {androidUserIds.size} Android
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/[0.08] px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/8 px-3 py-1.5 text-xs font-semibold text-primary dark:text-primary">
               <Globe2 className="size-3.5" />
               {webUserIds.size} Web push
             </span>
@@ -385,7 +385,7 @@ export default async function StaffUsersPage({ params }: Props) {
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-indigo-500"
+                      className="h-full rounded-full bg-primary"
                       style={{
                         width: `${item.total && item.signedIn !== null ? Math.round((item.signedIn / item.total) * 100) : 0}%`,
                       }}
@@ -448,9 +448,9 @@ export default async function StaffUsersPage({ params }: Props) {
       )}
 
       <section className="premium-card overflow-hidden">
-        <div className="flex flex-col gap-4 border-b border-border/70 bg-gradient-to-r from-card via-card to-indigo-500/[0.04] px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7 md:py-6">
+        <div className="flex flex-col gap-4 border-b border-border/70 bg-gradient-to-r from-card via-card to-primary/4 px-5 py-5 md:flex-row md:items-center md:justify-between md:px-7 md:py-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 ring-1 ring-inset ring-indigo-500/10 dark:text-indigo-300">
+            <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/10 dark:text-primary">
               <Search className="size-4" strokeWidth={2} />
             </div>
 
@@ -496,11 +496,11 @@ function AnalyticsCard({
   tone?: "indigo" | "emerald" | "amber" | "violet" | "blue";
 }) {
   const tones = {
-    indigo: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
+    indigo: "bg-primary/10 text-primary dark:text-primary",
     emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
     amber: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
-    violet: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
-    blue: "bg-blue-500/10 text-blue-600 dark:text-blue-300",
+    violet: "bg-brand-accent/10 text-brand-accent dark:text-brand-accent",
+    blue: "bg-brand-accent/10 text-brand-accent dark:text-brand-accent",
   };
 
   return (
@@ -597,7 +597,7 @@ function RecentSignIn({
     .toUpperCase();
   return (
     <div className="flex items-center gap-3 py-3.5">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-[11px] font-black text-indigo-700 dark:text-indigo-300">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-[11px] font-black text-primary dark:text-primary">
         {initials || "U"}
       </div>
       <div className="min-w-0 flex-1">

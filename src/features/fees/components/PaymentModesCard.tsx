@@ -43,51 +43,51 @@ function getModeStyle(mode: string) {
       return {
         icon: Banknote,
         badge:
-          "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
-        bar: "bg-gradient-to-r from-emerald-500 to-teal-500",
-        hex: "#059669",
+          "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20",
+        bar: "bg-gradient-to-r from-brand-accent to-brand-accent",
+        hex: "var(--brand-accent)",
       };
     case "UPI":
       return {
         icon: Smartphone,
         badge: "bg-secondary text-primary",
         bar: "bg-primary",
-        hex: "#2345C8",
+        hex: "var(--primary)",
       };
     case "CARD":
       return {
         icon: CreditCard,
         badge: "bg-secondary text-primary",
-        bar: "bg-indigo-500",
-        hex: "#4F46E5",
+        bar: "bg-primary",
+        hex: "var(--primary)",
       };
     case "BANK_TRANSFER":
       return {
         icon: Landmark,
         badge: "bg-secondary text-primary",
-        bar: "bg-sky-500",
-        hex: "#0284C7",
+        bar: "bg-brand-accent",
+        hex: "var(--brand-accent)",
       };
     case "CHEQUE":
       return {
         icon: Building2,
-        badge: "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
-        bar: "bg-amber-500",
-        hex: "#D97706",
+        badge: "bg-primary/12 text-primary dark:bg-primary/20",
+        bar: "bg-primary/60",
+        hex: "var(--primary)",
       };
     case "ONLINE":
       return {
         icon: ReceiptIndianRupee,
-        badge: "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-        bar: "bg-teal-600",
-        hex: "#0D9488",
+        badge: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20",
+        bar: "bg-brand-accent",
+        hex: "var(--brand-accent)",
       };
     default:
       return {
         icon: WalletCards,
         badge: "bg-muted text-muted-foreground",
         bar: "bg-primary/60",
-        hex: "#64748B",
+        hex: "var(--muted-foreground)",
       };
   }
 }
@@ -132,7 +132,7 @@ export function PaymentModesCard({
             </p>
           </div>
 
-          <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary">
             <WalletCards className="size-5" />
           </div>
         </div>
@@ -244,7 +244,7 @@ export function PaymentModesCard({
                 </p>
               </div>
 
-              <p className="text-lg font-bold text-indigo-600 tabular-nums dark:text-indigo-400">
+              <p className="text-lg font-bold text-primary tabular-nums dark:text-primary">
                 {money(totalAmount)}
               </p>
             </div>

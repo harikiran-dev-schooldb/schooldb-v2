@@ -1,3 +1,4 @@
+import { readSchoolBrandColors, schoolBrandPalette } from "@/lib/school-brand-palette";
 import { deliverAnnouncementPushDurably } from "@/features/notifications/push-queue";
 import { queueAutomatedWhatsappAlert } from "@/features/whatsapp/service";
 import { contactPrivacyEnforced } from "@/features/contact-access/enforcement";
@@ -359,7 +360,7 @@ export async function processQueuedCommunications(limit = 50) {
       message: { status: { in: ["QUEUED", "SCHEDULED", "PROCESSING"] } },
     },
     include: {
-      message: { include: { school: { select: { name: true, logo: true } } } },
+      message: { include: { school: { select: { name: true, logo: true, administrationProfile: { select: { profile: true } } } } } },
     },
     orderBy: { nextAttemptAt: "asc" },
     take: limit,
@@ -569,6 +570,7 @@ export async function processQueuedCommunications(limit = 50) {
         const rendered = renderBrandedEmail({
           schoolName: msg.school.name,
           schoolLogoUrl: resolvedLogoUrl,
+          accentColor: schoolBrandPalette(readSchoolBrandColors(msg.school.administrationProfile?.profile).accentColor ?? readSchoolBrandColors(msg.school.administrationProfile?.profile).primaryColor ?? "#2345C8").light,
           language: (recipient.language === "te" || recipient.language === "hi"
             ? recipient.language
             : "en"),

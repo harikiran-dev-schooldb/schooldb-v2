@@ -32,7 +32,7 @@ export function ContactInventoryPanel({ schoolSlug }: { schoolSlug: string }) {
 
   return <Card className="overflow-hidden border-border/70 shadow-sm">
     <CardHeader className="border-b bg-muted/15 sm:flex sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-      <div className="space-y-1.5"><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><Database className="size-4" /></span><CardTitle>Contact storage inventory</CardTitle></div><CardDescription className="max-w-3xl">Read-only, school-scoped counts for explicitly tracked contact columns. The scan never returns contact values.</CardDescription></div>
+      <div className="space-y-1.5"><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Database className="size-4" /></span><CardTitle>Contact storage inventory</CardTitle></div><CardDescription className="max-w-3xl">Read-only, school-scoped counts for explicitly tracked contact columns. The scan never returns contact values.</CardDescription></div>
       <Button className="mt-3 shrink-0 sm:mt-0" variant="outline" disabled={busy} onClick={() => void scan()}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}{busy ? "Scanning…" : data ? "Scan again" : "Scan contact storage"}</Button>
     </CardHeader>
     <CardContent className="p-0">

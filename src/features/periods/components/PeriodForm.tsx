@@ -237,7 +237,7 @@ export function PeriodForm({ mode, periodId, onSuccess }: Props) {
 
         <div className="flex items-center justify-between rounded-2xl border bg-muted/20 p-4">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+            <div className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-brand-accent/10 text-brand-accent">
               <CheckCircle2 className="size-4" />
             </div>
 

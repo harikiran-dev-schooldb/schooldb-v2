@@ -87,7 +87,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
         <header className="border-b border-border/70 bg-primary/[0.025] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/5 text-primary ring-1 ring-primary/15 dark:bg-primary/15 dark:text-primary dark:ring-primary/25">
                 {view === "create" ? (
                   <UserPlus className="size-5" />
                 ) : (
@@ -231,11 +231,11 @@ export function PickupManager({ data }: { data: OperationsData }) {
                       </Field>
                     </div>
 
-                    <label className="group flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/40 has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50/70 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/10 dark:has-[:checked]:border-indigo-400/50 dark:has-[:checked]:bg-indigo-500/15">
+                    <label className="group flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-primary/25 hover:bg-primary/[0.02] has-[:checked]:border-primary/40 has-[:checked]:bg-primary/[0.035] dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-primary/40 dark:hover:bg-primary/10 dark:has-[:checked]:border-primary/50 dark:has-[:checked]:bg-primary/15">
                       <input
                         type="checkbox"
                         name="recurring"
-                        className="mt-0.5 size-4 accent-indigo-600"
+                        className="mt-0.5 size-4 accent-primary"
                       />
                       <span className="flex min-w-0 flex-1 gap-3">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-sm ring-1 ring-border transition group-has-[:checked]:text-primary group-has-[:checked]:ring-primary/30">
@@ -261,9 +261,9 @@ export function PickupManager({ data }: { data: OperationsData }) {
                       />
                     </Field>
 
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/55 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/10">
+                    <div className="rounded-2xl border border-primary/15 bg-primary/[0.0275] p-4 dark:border-primary/25 dark:bg-primary/10">
                       <div className="flex gap-3">
-                        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-indigo-600" />
+                        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                         <p className="text-xs leading-5 text-slate-600">
                           A unique pickup code will be generated. Verify the code
                           and the person&apos;s ID before releasing the student.
@@ -286,7 +286,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
           </CardContent>
         ) : (
           <CardContent className="px-5 py-6 sm:px-6 sm:py-7">
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/45 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/10 sm:flex sm:items-center sm:justify-between sm:gap-5">
+            <div className="rounded-2xl border border-primary/15 bg-primary/[0.0225] p-4 dark:border-primary/25 dark:bg-primary/10 sm:flex sm:items-center sm:justify-between sm:gap-5">
               <div className="flex items-start gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-sm ring-1 ring-border">
                   <ListChecks className="size-4" />
@@ -302,7 +302,7 @@ export function PickupManager({ data }: { data: OperationsData }) {
               </div>
               <Badge
                 variant="outline"
-                className="mt-3 border-indigo-200 bg-card px-3 py-1.5 text-primary shadow-sm dark:border-indigo-800/50 sm:mt-0"
+                className="mt-3 border-primary/25 bg-card px-3 py-1.5 text-primary shadow-sm dark:border-primary/50 sm:mt-0"
               >
                 {filtered.length} {filtered.length === 1 ? "record" : "records"}
               </Badge>
@@ -416,8 +416,8 @@ function SummaryItem({
 }) {
   const colors = {
     emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25",
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25",
-    violet: "bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25",
+    indigo: "bg-primary/5 text-primary ring-primary/15 dark:bg-primary/15 dark:text-primary dark:ring-primary/25",
+    violet: "bg-brand-accent/5 text-brand-accent ring-brand-accent/15 dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25",
   }[tone];
 
   return (
@@ -459,7 +459,7 @@ function FormPanel({
       )}
     >
       <div className="mb-5 flex items-start gap-3 border-b border-border/70 pb-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xs font-black text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-xs font-black text-primary ring-1 ring-primary/15 dark:bg-primary/15 dark:text-primary dark:ring-primary/25">
           {number}
         </span>
         <div>
@@ -484,7 +484,7 @@ function AuthorizationCard({
   const isActive = row.status === "ACTIVE";
 
   return (
-    <article className="group relative overflow-hidden rounded-2xl border border-border/90 bg-card shadow-[0_8px_28px_rgba(15,23,42,0.045)] transition hover:border-primary/30 hover:shadow-[0_14px_35px_rgba(79,70,229,0.08)] dark:shadow-none">
+    <article className="group relative overflow-hidden rounded-2xl border border-border/90 bg-card shadow-[0_8px_28px_rgba(15,23,42,0.045)] transition hover:border-primary/30 hover:shadow-[0_14px_35px_color-mix(in_srgb,var(--primary)_8%,transparent)] dark:shadow-none">
       <div
         className={cn(
           "absolute inset-y-0 left-0 w-1",
@@ -621,9 +621,9 @@ function VerifyDialog({
             student.
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-indigo-50/55 dark:border-indigo-500/25 dark:bg-indigo-500/10">
-          <div className="border-b border-indigo-100 px-4 py-5 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
+        <div className="overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.0275] dark:border-primary/25 dark:bg-primary/10">
+          <div className="border-b border-primary/15 px-4 py-5 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
               Pickup code
             </p>
             <p className="mt-2 font-mono text-2xl font-black tracking-widest text-slate-950">

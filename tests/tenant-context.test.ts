@@ -141,3 +141,9 @@ test("student routes reject IDs outside the authenticated account scope", () => 
   assert.equal(isStudentIdAccessible(linkedStudents, "student-a"), true);
   assert.equal(isStudentIdAccessible(linkedStudents, "student-c"), false);
 });
+
+
+test("workspace chooser is authenticated and cannot be treated as a school slug", () => {
+  assert.equal(isPublicPath("/workspaces"), false);
+  assert.equal(schoolSlugFromPath("/workspaces"), null);
+});

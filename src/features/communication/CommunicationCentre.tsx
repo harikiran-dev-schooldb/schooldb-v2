@@ -973,7 +973,7 @@ export function CommunicationCentre({ schoolSlug }: { schoolSlug: string }) {
                   tplPreviewDevice === "mobile" ? "w-[320px]" : "w-full"
                 }`}
               >
-                <div className="bg-primary px-5 py-4 text-white">
+                <div className="bg-primary px-5 py-4 text-primary-foreground">
                   <p className="text-[10px] font-bold uppercase tracking-widest opacity-85">
                     SchoolDB Branded Email · {tplLang.toUpperCase()}
                   </p>

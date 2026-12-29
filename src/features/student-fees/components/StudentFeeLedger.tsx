@@ -175,7 +175,7 @@ function getStatusBadge(status: Installment["status"], dueDate: string) {
         return {
           label: "Upcoming",
           className:
-            "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300",
+            "border-info/25 bg-info/5 text-info dark:border-info/60 dark:bg-info/[0.075] dark:text-info",
         };
       }
       if (dueKey && todayKey && dueKey === todayKey) {

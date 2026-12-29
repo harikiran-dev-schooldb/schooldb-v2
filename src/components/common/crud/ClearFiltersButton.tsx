@@ -27,7 +27,7 @@ export function ClearFiltersButton({
         "bg-gradient-to-b from-card to-primary/[0.045] px-3.5",
         "font-semibold text-foreground shadow-[0_4px_14px_rgb(15_23_42_/_0.06)]",
         "transition-all duration-200 hover:-translate-y-px hover:border-primary/35",
-        "hover:bg-primary/[0.07] hover:text-primary hover:shadow-[0_8px_20px_rgb(79_70_229_/_0.12)]",
+        "hover:bg-primary/[0.07] hover:text-primary hover:shadow-[0_8px_20px_color-mix(in_srgb,var(--primary)_12%,transparent)]",
         "active:translate-y-0 active:shadow-sm",
         className,
       )}

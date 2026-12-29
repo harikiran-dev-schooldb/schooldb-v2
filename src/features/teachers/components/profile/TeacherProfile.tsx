@@ -378,7 +378,7 @@ function TeacherProfileHeader({
   return (
     <section className="premium-card relative overflow-hidden rounded-2xl border border-primary/20">
       {/* Single-hue cobalt optical top accent bar */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#1E3BB5] via-[#2E54E4] to-[#1E3BB5] dark:from-[#6F95FF] dark:via-[#8AA9FF] dark:to-[#6F95FF]" />
+      <div className="h-[3px] w-full bg-gradient-to-r from-primary via-primary to-primary dark:from-primary dark:via-primary dark:to-primary" />
 
       {/* Primary Profile Content with fine architectural dot grid */}
       <div className="relative flex flex-col gap-4 bg-[radial-gradient(color-mix(in_oklab,var(--primary)_10%,transparent)_1px,transparent_1px),linear-gradient(125deg,color-mix(in_oklab,var(--secondary)_52%,var(--card))_0%,var(--card)_62%)] [background-size:16px_16px,100%_100%] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -392,7 +392,7 @@ function TeacherProfileHeader({
                 className="size-15 rounded-2xl object-cover shadow-[0_6px_18px_-6px_rgb(11_18_32/0.25)] ring-2 ring-card ring-offset-2 ring-offset-primary/25 sm:size-18"
               />
             ) : (
-              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] text-lg font-bold tracking-tight text-white shadow-[0_8px_20px_-6px_rgb(35_69_200/0.5),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:size-18 sm:text-xl">
+              <div className="flex size-15 items-center justify-center rounded-2xl bg-gradient-to-b from-primary to-primary text-lg font-bold tracking-tight text-primary-foreground shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--primary)_50%,transparent),inset_0_1px_0_rgb(255_255_255/0.28)] ring-2 ring-card ring-offset-2 ring-offset-primary/20 dark:from-primary dark:to-primary dark:text-primary-foreground sm:size-18 sm:text-xl">
                 {getInitials(teacher.fullName)}
               </div>
             )}
@@ -1446,7 +1446,7 @@ export function TeacherProfile({
               type="button"
               size="sm"
               onClick={() => setEditOpen(true)}
-              className="h-11 rounded-lg bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-3.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.42)] hover:from-[#2648CF] hover:to-[#18319C] dark:from-[#8AA9FF] dark:to-[#6F95FF] dark:text-[#0B1542] sm:h-8 sm:px-3"
+              className="h-11 rounded-lg bg-gradient-to-b from-primary to-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_color-mix(in_srgb,var(--primary)_42%,transparent)] hover:from-primary/90 hover:to-primary/90 dark:from-primary dark:to-primary dark:text-primary-foreground sm:h-8 sm:px-3"
             >
               <Pencil className="size-3.5" />
               Edit profile
@@ -1465,7 +1465,7 @@ export function TeacherProfile({
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="group relative min-h-11 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-secondary/60 hover:text-foreground data-[state=active]:bg-gradient-to-b data-[state=active]:from-[#2E54E4] data-[state=active]:to-[#1E3BB5] data-[state=active]:text-white data-[state=active]:shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_rgb(35_69_200/0.48),inset_0_1px_0_rgb(255_255_255/0.24)] dark:data-[state=active]:from-[#8AA9FF] dark:data-[state=active]:to-[#6F95FF] dark:data-[state=active]:text-[#0B1542] sm:min-h-9 sm:text-[13px]"
+                    className="group relative min-h-11 shrink-0 gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-secondary/60 hover:text-foreground data-[state=active]:bg-gradient-to-b data-[state=active]:from-primary data-[state=active]:to-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-[0_1px_2px_rgb(11_18_32/0.14),0_6px_14px_-5px_color-mix(in_srgb,var(--primary)_48%,transparent),inset_0_1px_0_rgb(255_255_255/0.24)] dark:data-[state=active]:from-primary dark:data-[state=active]:to-primary dark:data-[state=active]:text-primary-foreground sm:min-h-9 sm:text-[13px]"
                   >
                     <Icon className="size-4" />
                     <span>{tab.label}</span>

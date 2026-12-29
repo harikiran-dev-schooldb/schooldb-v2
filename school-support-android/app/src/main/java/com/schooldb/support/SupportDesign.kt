@@ -28,10 +28,13 @@ import androidx.compose.ui.unit.dp
 internal val Ink = Color(0xFF0F172A)
 internal val Muted = Color(0xFF475569)
 internal val Canvas = Color(0xFFF5F7FA)
-internal val Indigo = SchoolBrand.primary
+internal val Indigo: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
 internal val Line = Color(0xFFE2E8F0)
-internal val Navy = Color(0xFF172554)
-internal val Violet = SchoolBrand.secondary
+internal val Navy: Color
+    @Composable get() = com.schooldb.mobile.ui.theme.LocalSchoolDocumentPrimary.current
+internal val Violet: Color
+    @Composable get() = MaterialTheme.colorScheme.tertiary
 internal val SchoolGreen = Color(0xFF008B83)
 internal val SchoolGold = SchoolBrand.accent
 internal val SchoolRed = SchoolBrand.danger
@@ -91,7 +94,7 @@ internal fun statusTint(status: String): Color = when (status) {
     "RESOLVED", "CLOSED" -> Color(0xFF15976C)
     "IN_PROGRESS", "ASSIGNED" -> Color(0xFF365FC7)
     "WAITING" -> Color(0xFFBA7B1B)
-    else -> Indigo
+    else -> Color(0xFF365FC7)
 }
 
 internal fun priorityTint(priority: String): Color = when (priority) {

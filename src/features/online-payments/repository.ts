@@ -13,7 +13,7 @@ export async function findPublicCashfreeOrder(params: {
       amount: true,
       status: true,
       paymentSessionId: true,
-      school: { select: { name: true } },
+      school: { select: { name: true, slug: true, logo: true, updatedAt: true, administrationProfile: { select: { profile: true } } } },
     },
   });
 }

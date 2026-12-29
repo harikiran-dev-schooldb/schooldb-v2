@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -122,10 +123,24 @@ private val PremiumShapes = Shapes(
 @Composable
 fun SchoolDbTheme(
     darkTheme: Boolean = false,
+    primaryColor: Color? = null,
+    accentColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
+    val base = if (darkTheme) DarkColors else LightColors
+    val primary = primaryColor ?: base.primary
+    val accent = accentColor ?: if (primaryColor != null) primary else base.tertiary
+    val foreground = if (darkTheme) Color(0xFF0B1220) else Color.White
+    val colors = if (primaryColor == null && accentColor == null) base else base.copy(
+        primary = primary, onPrimary = foreground,
+        primaryContainer = lerp(primary, base.surface, if (darkTheme) .82f else .88f), onPrimaryContainer = primary,
+        secondary = accent, onSecondary = foreground,
+        secondaryContainer = lerp(accent, base.surface, if (darkTheme) .82f else .88f), onSecondaryContainer = accent,
+        tertiary = accent, onTertiary = foreground,
+        tertiaryContainer = lerp(accent, base.surface, if (darkTheme) .82f else .88f), onTertiaryContainer = accent,
+    )
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colors,
         typography = PremiumTypography,
         shapes = PremiumShapes,
         content = { WorkspaceTheme(content = content) },

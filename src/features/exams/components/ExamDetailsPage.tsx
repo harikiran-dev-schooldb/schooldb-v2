@@ -83,7 +83,7 @@ function getStatusClass(status: string) {
     return "border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300";
   if (normalized.includes("complete") || normalized.includes("closed"))
     return "border-muted-foreground/15 bg-muted text-muted-foreground";
-  return "border-blue-500/15 bg-blue-500/[0.08] text-blue-700 dark:text-blue-300";
+  return "border-info/15 bg-info/8 text-info dark:text-info";
 }
 
 export function ExamDetailsPage({ schoolSlug, examId }: Props) {

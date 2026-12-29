@@ -64,7 +64,7 @@ export function FeeDashboardHeader({
               <Button
                 asChild
                 size="sm"
-                className="h-10 rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-3.5 text-xs font-semibold text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C] sm:h-9"
+                className="h-10 rounded-xl bg-gradient-to-b from-primary to-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:from-primary/90 hover:to-primary/90 sm:h-9"
               >
                 <Link href={`/${schoolSlug}/fees/collection`}>
                   <Wallet className="size-3.5" />

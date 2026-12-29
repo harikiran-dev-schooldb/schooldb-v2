@@ -5,6 +5,8 @@ import com.schooldb.mobile.ui.theme.WebTopAppBar as TopAppBar
 import com.schooldb.mobile.ui.WorkspaceFilterChip
 import com.schooldb.mobile.ui.WorkspacePanel
 import android.content.Intent
+import androidx.compose.ui.graphics.toArgb
+import com.schooldb.mobile.ui.theme.LocalSchoolDocumentPrimary
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -134,7 +136,8 @@ import com.schooldb.mobile.ui.SchoolDbRoleHeader
 import com.schooldb.mobile.ui.StudentAvatar
 import com.schooldb.mobile.preferences.AppPreferences
 
-private val FamilyIndigo = Color(0xFF2345C8)
+private val FamilyIndigo: Color
+    @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.primary
 private val FamilyGreen = Color(0xFF059669)
 private val FamilyRed = Color(0xFFDC2626)
 private val FamilyAmber = Color(0xFFD97706)
@@ -1454,12 +1457,13 @@ private fun YearlyPerformanceCard(
     schoolName: String = "SchoolDB",
     admissionNo: String? = null,
 ) {
+    val documentBrand = LocalSchoolDocumentPrimary.current.toArgb()
     val context = LocalContext.current
     val saveReport = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null) {
-            val saved = writeYearlyPerformancePdf(context, uri, schoolName, studentName, admissionNo, item)
+            val saved = writeYearlyPerformancePdf(context, uri, schoolName, studentName, admissionNo, item, documentBrand)
             Toast.makeText(context, if (saved) "Year report saved" else "Could not save year report", Toast.LENGTH_SHORT).show()
         }
     }
@@ -2149,7 +2153,7 @@ private fun StudentMoreTab(
     modifier: Modifier,
 ) {
     val blue = Color(0xFF2563EB)
-    val violet = Color(0xFF2345C8)
+    val violet = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val slate = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -2889,10 +2893,11 @@ private fun LibraryTab(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier,
-) = DetailList(modifier, dashboard, student, "My library", state, onSelect, onRefresh, onBack) { details ->
+) {
+    val libraryViolet = MaterialTheme.colorScheme.primary
+    return DetailList(modifier, dashboard, student, "My library", state, onSelect, onRefresh, onBack) { details ->
     val active = details.libraryLoans.filter { it.returnedAt == null }
     val history = details.libraryLoans.filter { it.returnedAt != null }
-    val libraryViolet = Color(0xFF2345C8)
     item {
         WorkspaceCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(
@@ -2936,6 +2941,7 @@ private fun LibraryTab(
             items(history, key = { it.id }) { LibraryLoanCard(it) }
         }
     }
+}
 }
 
 @Composable
@@ -3611,13 +3617,14 @@ private fun InstallmentCard(
 
 @Composable
 private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName: String) {
+    val documentBrand = LocalSchoolDocumentPrimary.current.toArgb()
     val context = LocalContext.current
     val filename = "${item.receiptNo ?: "SchoolDB-receipt"}.pdf"
     val saveReceipt = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null) {
-            val saved = writeReceiptPdf(context, uri, schoolName, studentName, item)
+            val saved = writeReceiptPdf(context, uri, schoolName, studentName, item, documentBrand)
             Toast.makeText(context, if (saved) "Receipt saved" else "Could not save receipt", Toast.LENGTH_SHORT).show()
         }
     }
@@ -3680,7 +3687,7 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
                     Text("Save PDF", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
-                    onClick = { shareReceipt(context, schoolName, studentName, item) },
+                    onClick = { shareReceipt(context, schoolName, studentName, item, documentBrand) },
                     modifier = Modifier.weight(1f).height(38.dp),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
@@ -3693,12 +3700,12 @@ private fun PaymentCard(item: FamilyFeePayment, schoolName: String, studentName:
 }
 
 
-private fun shareReceipt(context: Context, schoolName: String, studentName: String, payment: FamilyFeePayment) {
+private fun shareReceipt(context: Context, schoolName: String, studentName: String, payment: FamilyFeePayment, documentBrand: Int) {
     runCatching {
         val directory = File(context.cacheDir, "receipt-shares").apply { mkdirs() }
         val file = File(directory, "${payment.receiptNo ?: payment.id}.pdf")
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        check(writeReceiptPdf(context, uri, schoolName, studentName, payment))
+        check(writeReceiptPdf(context, uri, schoolName, studentName, payment, documentBrand))
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -3717,6 +3724,7 @@ private fun ResultCard(
     schoolName: String = "SchoolDB",
     student: FamilyStudent? = null,
 ) {
+    val documentBrand = LocalSchoolDocumentPrimary.current.toArgb()
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val isLight = colors.surface.luminance() > 0.5f
@@ -3725,7 +3733,7 @@ private fun ResultCard(
         ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
         if (uri != null && studentName != null) {
-            val saved = writeResultPdf(context, uri, schoolName, student, studentName, item)
+            val saved = writeResultPdf(context, uri, schoolName, student, studentName, item, documentBrand)
             Toast.makeText(context, if (saved) "Report card saved" else "Could not save report card", Toast.LENGTH_SHORT).show()
         }
     }
@@ -4073,13 +4081,14 @@ private fun statusColor(status: String): Color {
     }
 }
 
+@Composable
 private fun calendarColor(category: String) = when (category) {
-    "HOLIDAY" -> FamilyGreen
-    "EXAM" -> Color(0xFF2345C8)
+    "HOLIDAY" -> MaterialTheme.colorScheme.tertiary
+    "EXAM" -> androidx.compose.material3.MaterialTheme.colorScheme.primary
     "FEE_DEADLINE" -> FamilyAmber
-    "PARENT_MEETING" -> Color(0xFFDB2777)
+    "PARENT_MEETING" -> MaterialTheme.colorScheme.tertiary
     "HOMEWORK" -> FamilyIndigo
-    else -> Color(0xFF2563EB)
+    else -> MaterialTheme.colorScheme.primary
 }
 
 private fun calendarDate(value: String) = runCatching { LocalDate.parse(value.take(10)) }.getOrNull()

@@ -189,9 +189,9 @@ export default function SchoolsPage() {
 
       <section aria-label="School portfolio summary" className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: "School workspaces", value: schools.length, detail: "Managed in this portfolio", icon: Building2, tone: "bg-indigo-50 text-indigo-600 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25" },
+          { label: "School workspaces", value: schools.length, detail: "Managed in this portfolio", icon: Building2, tone: "bg-primary/5 text-primary ring-primary/[0.175] dark:bg-primary/15 dark:text-primary dark:ring-primary/25" },
           { label: "Branded schools", value: schools.filter(item => Boolean(item.logo)).length, detail: "Logo and visual identity ready", icon: ImageUp, tone: "bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25" },
-          { label: "Central controls", value: "Protected", detail: "Routes and access managed", icon: ShieldCheck, tone: "bg-violet-50 text-violet-600 ring-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25" },
+          { label: "Central controls", value: "Protected", detail: "Routes and access managed", icon: ShieldCheck, tone: "bg-brand-accent/5 text-brand-accent ring-brand-accent/[0.175] dark:bg-brand-accent/15 dark:text-brand-accent dark:ring-brand-accent/25" },
         ].map(({ label, value, detail, icon: Icon, tone }) => (
           <div key={label} className="flex min-w-0 items-center gap-3.5 rounded-2xl border border-border/80 bg-card px-4 py-3.5">
             <span className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ${tone}`}>
@@ -286,7 +286,7 @@ export default function SchoolsPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {!filteredSchools.length && <div className="col-span-full rounded-2xl border border-dashed p-10 text-center"><Building2 className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-semibold">{search ? "No matching schools" : "No schools available"}</p><p className="mt-1 text-sm text-muted-foreground">{search ? "Try another school name or URL." : "Use Add School to create a workspace."}</p></div>}
           {filteredSchools.map((item) => (
-            <Card key={item.id} className="premium-card group overflow-hidden rounded-2xl border border-border/80 bg-card transition-all hover:border-indigo-300/70 hover:shadow-md dark:hover:border-indigo-400/30">
+            <Card key={item.id} className="premium-card group overflow-hidden rounded-2xl border border-border/80 bg-card transition-all hover:border-primary/[0.28] hover:shadow-md dark:hover:border-primary/30">
               <CardContent className="p-0">
                 <div className="flex items-start gap-3.5 border-b border-border/70 bg-muted/20 p-4">
                   <SchoolLogo
@@ -303,7 +303,7 @@ export default function SchoolsPage() {
                       </span>
                     </div>
                     <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-background px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      <Globe2 className="size-3 shrink-0 text-indigo-500" />
+                      <Globe2 className="size-3 shrink-0 text-primary" />
                       <span className="truncate">/{item.slug}</span>
                     </p>
                   </div>
@@ -315,11 +315,11 @@ export default function SchoolsPage() {
                     <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP · max 5 MB</span>
                   </div>
                   <div className="flex gap-2">
-                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold shadow-xs transition hover:border-indigo-300 hover:bg-muted/50 has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50 dark:hover:border-indigo-400/30">
+                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold shadow-xs transition hover:border-primary/40 hover:bg-muted/50 has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50 dark:hover:border-primary/30">
                       {logoActionId === item.id ? (
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (
-                        <ImageUp className="size-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <ImageUp className="size-3.5 text-primary dark:text-primary" />
                       )}
                       {item.logo ? "Replace logo" : "Upload logo"}
                       <input

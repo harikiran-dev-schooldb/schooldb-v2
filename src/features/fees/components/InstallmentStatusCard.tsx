@@ -81,16 +81,16 @@ export function InstallmentStatusCard({
       description: isStudentMode ? "Fully settled" : "Fully collected",
       icon: CheckCircle2,
       iconClass:
-        "bg-teal-500/12 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300",
-      valueClass: "text-teal-600 dark:text-teal-400",
+        "bg-success/12 text-success dark:bg-success/20 dark:text-success",
+      valueClass: "text-success dark:text-success",
     },
     {
       label: "Waived",
       value: effectiveWaived,
       description: isStudentMode ? "100% waived" : "Payment waived",
       icon: CircleOff,
-      iconClass: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
-      valueClass: "text-indigo-600 dark:text-indigo-300",
+      iconClass: "bg-info/10 text-info dark:bg-info/20 dark:text-info",
+      valueClass: "text-info dark:text-info",
     },
   ];
 
@@ -135,8 +135,8 @@ export function InstallmentStatusCard({
             </Select>
           ) : null}
 
-          <div className="w-fit rounded-xl bg-teal-500/12 px-3 py-1.5 text-sm ring-1 ring-teal-500/15 dark:bg-teal-500/20 dark:ring-teal-400/20">
-            <span className="font-bold text-teal-700 tabular-nums dark:text-teal-300">
+          <div className="w-fit rounded-xl bg-success/12 px-3 py-1.5 text-sm ring-1 ring-success/15 dark:bg-success/20 dark:ring-success/20">
+            <span className="font-bold text-success tabular-nums dark:text-success">
               {badgePercentage}%
             </span>
             <span className="ml-1.5 text-xs text-muted-foreground">
@@ -156,7 +156,7 @@ export function InstallmentStatusCard({
             >
               {effectivePaid > 0 ? (
                 <div
-                  className="bg-teal-500 transition-all duration-300"
+                  className="bg-success transition-all duration-300"
                   style={{ width: `${(effectivePaid / totalCount) * 100}%` }}
                   title={`Paid: ${effectivePaid}`}
                 />
@@ -177,7 +177,7 @@ export function InstallmentStatusCard({
               ) : null}
               {effectiveWaived > 0 ? (
                 <div
-                  className="bg-indigo-500 transition-all duration-300"
+                  className="bg-info transition-all duration-300"
                   style={{ width: `${(effectiveWaived / totalCount) * 100}%` }}
                   title={`Waived: ${effectiveWaived}`}
                 />

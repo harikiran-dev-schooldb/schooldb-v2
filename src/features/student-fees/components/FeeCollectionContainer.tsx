@@ -217,11 +217,11 @@ export function FeeCollectionContainer({
     <>
       {!selectedStudent ? (
         <div className="w-full space-y-3">
-          <div className="rounded-2xl border border-indigo-200/70 bg-indigo-50/50 p-3.5 sm:p-4 dark:border-indigo-400/20 dark:bg-indigo-400/8">
-            <ol className="grid gap-2 text-xs font-semibold text-indigo-900 sm:grid-cols-3 dark:text-indigo-200">
+          <div className="rounded-2xl border border-primary/[0.175] bg-primary/[0.025] p-3.5 sm:p-4 dark:border-primary/20 dark:bg-primary/8">
+            <ol className="grid gap-2 text-xs font-semibold text-primary sm:grid-cols-3 dark:text-primary">
               {["Find student", "Review dues", "Record payment"].map((step, index) => (
                 <li key={step} className="flex items-center gap-2">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-600 text-[11px] font-bold text-white dark:bg-indigo-400 dark:text-indigo-950">{index + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground dark:bg-primary dark:text-primary">{index + 1}</span>
                   {step}
                 </li>
               ))}

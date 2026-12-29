@@ -69,17 +69,17 @@ function getInitials(name: string | null | undefined) {
 function getPaymentModeClass(mode: string) {
   switch (mode) {
     case "CASH":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300";
+      return "border-brand-accent/25 bg-brand-accent/10 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "UPI":
       return "border-primary/25 bg-primary/10 text-primary";
     case "CARD":
-      return "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300";
+      return "border-primary/25 bg-primary/5 text-primary dark:border-primary/30 dark:bg-primary/15 dark:text-primary";
     case "BANK_TRANSFER":
-      return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300";
+      return "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "CHEQUE":
-      return "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300";
+      return "border-brand-accent/25 bg-brand-accent/10 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     case "ONLINE":
-      return "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300";
+      return "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
     default:
       return "border-border bg-muted text-muted-foreground";
   }

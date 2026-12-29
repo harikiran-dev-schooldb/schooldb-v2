@@ -50,13 +50,13 @@ export async function StudentJourneyPanel({
                 href={`/${schoolSlug}/students/${studentId}/academic-performance?academicYearId=${encodeURIComponent(year.id)}`}
                 className={`group rounded-2xl border p-4 transition-all ${
                   isSelected
-                    ? "border-indigo-500/50 bg-indigo-500/[0.06] ring-1 ring-indigo-500/30 dark:bg-indigo-500/15"
-                    : "bg-muted/15 hover:border-indigo-500/35 hover:bg-muted/30"
+                    ? "border-primary/50 bg-primary/6 ring-1 ring-primary/30 dark:bg-primary/15"
+                    : "bg-muted/15 hover:border-primary/35 hover:bg-muted/30"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold tabular-nums">
-                    <CalendarDays className="size-4 text-indigo-600 dark:text-indigo-400" />
+                    <CalendarDays className="size-4 text-primary dark:text-primary" />
                     {year.name}
                   </span>
                   {year.active ? (
@@ -87,7 +87,7 @@ export async function StudentJourneyPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
                 Matched Subject Evidence ·{" "}
-                <span className="text-indigo-600 dark:text-indigo-400">
+                <span className="text-primary dark:text-primary">
                   {journey.previous} → {journey.selected}
                 </span>
               </h3>

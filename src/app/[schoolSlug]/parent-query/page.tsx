@@ -15,7 +15,7 @@ export default async function ParentQueryPage({ params }: { params: Promise<{ sc
   return (
     <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:py-12">
       <div className="mx-auto max-w-2xl">
-        <header className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_10px_28px_-14px_rgba(35,69,200,0.16)] sm:p-7">
+        <header className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-6 shadow-[0_10px_28px_-14px_color-mix(in_srgb,var(--primary)_16%,transparent)] sm:p-7">
           <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
           <div className="pl-2">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-primary">Parent support</p>

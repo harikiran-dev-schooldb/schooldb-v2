@@ -27,8 +27,8 @@ const STORAGE_KEY = "schooldb-sidebar-collapsed";
 
 // Refined light-native active selection treatment aligned with AppHeader.
 const ACTIVE_NAV_CLASS =
-  "bg-primary/[0.10] text-primary font-semibold shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_20%,transparent)] dark:bg-primary/20 dark:text-primary-foreground";
-const ACTIVE_NAV_ICON_CLASS = "text-primary dark:text-primary-foreground";
+  "bg-primary/[0.10] text-primary font-semibold shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_20%,transparent)] dark:bg-primary/20";
+const ACTIVE_NAV_ICON_CLASS = "text-primary";
 const ACTIVE_NAV_INDICATOR_CLASS = "bg-primary";
 
 /* ==========================================================================
@@ -292,7 +292,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                 schoolName={school.name}
                 priority
                 sizes="40px"
-                className="size-9 shrink-0 rounded-xl shadow-[0_6px_14px_rgba(79,70,229,0.14)] transition group-hover:scale-[1.03]"
+                className="size-9 shrink-0 rounded-xl shadow-[0_6px_14px_color-mix(in_srgb,var(--primary)_14%,transparent)] transition group-hover:scale-[1.03]"
               />
               <span
                 title="Workspace online"
@@ -579,7 +579,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                                     className={cn(
                                       "size-1.5 shrink-0 rounded-full transition-all duration-200",
                                       active
-                                        ? "bg-primary-foreground shadow-[0_0_6px_rgba(255,255,255,0.65)]"
+                                        ? "bg-primary shadow-[0_0_6px_color-mix(in_srgb,var(--primary)_35%,transparent)]"
                                         : "bg-slate-400 group-hover:bg-primary dark:bg-slate-600 dark:group-hover:bg-primary",
                                     )}
                                   />
@@ -699,7 +699,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                   <PendingNavIndicator />
 
                   {active && (
-                    <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-primary dark:bg-primary-foreground" />
+                    <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-primary" />
                   )}
                 </Link>
               );
@@ -749,7 +749,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                     Settings
                     <PendingNavIndicator />
                     {settingsActive && (
-                      <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary dark:bg-primary-foreground" />
+                      <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary" />
                     )}
                   </Link>
                 )}
@@ -775,7 +775,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
               </div>
 
               <Link
-                href="/login?status=choose"
+                href="/workspaces"
                 onClick={handleNavigation}
                 className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/75 px-2.5 py-2 text-xs font-medium text-muted-foreground transition-all hover:border-primary/30 hover:bg-card hover:text-foreground"
               >
@@ -804,7 +804,7 @@ export function AppSidebar({ mobile = false, onNavigate }: Props) {
                 </Link>
               )}
               <Link
-                href="/login?status=choose"
+                href="/workspaces"
                 aria-label="Switch workspace"
                 title="Switch workspace"
                 onClick={handleNavigation}

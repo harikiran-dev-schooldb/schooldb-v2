@@ -16,13 +16,13 @@ export function SchoolDbIdentity({ className }: { className?: string }) {
         alt=""
         width={44}
         height={44}
-        className="size-11 rounded-2xl object-cover shadow-[0_10px_28px_rgba(30,64,175,0.18)]"
+        className="size-11 rounded-2xl object-cover shadow-[0_10px_28px_color-mix(in_srgb,var(--primary)_18%,transparent)]"
       />
       <span>
         <span className="block text-lg font-black tracking-[-0.035em] text-slate-950">
           SchoolDB
         </span>
-        <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+        <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
           School Operations
         </span>
       </span>
@@ -48,16 +48,16 @@ export function AuthPolicyLinks({
         <ShieldCheck className="size-3.5 text-emerald-600" />
         {message}
       </span>
-      <Link href="/security" className="transition hover:text-indigo-600">
+      <Link href="/security" className="transition hover:text-primary">
         Security
       </Link>
-      <Link href="/privacy-policy" className="transition hover:text-indigo-600">
+      <Link href="/privacy-policy" className="transition hover:text-primary">
         Privacy
       </Link>
-      <Link href="/terms" className="transition hover:text-indigo-600">
+      <Link href="/terms" className="transition hover:text-primary">
         Terms
       </Link>
-      <Link href="/contact" className="transition hover:text-indigo-600">
+      <Link href="/contact" className="transition hover:text-primary">
         Help
       </Link>
     </div>

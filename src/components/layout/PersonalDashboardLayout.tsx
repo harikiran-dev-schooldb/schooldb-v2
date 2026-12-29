@@ -18,7 +18,7 @@ export function PersonalDashboardLayout({storageKey,widgets}:{storageKey:string;
  function modify(id:string,patch:Partial<Pick<WidgetLayout,"hidden"|"wide">>){setDraft(current.map(item=>item.id===id?{...item,...patch}:item));}
  function save(){try{localStorage.setItem(storageKey,JSON.stringify(current));window.dispatchEvent(new Event(EVENT));setDraft(null);setNotice("Layout saved on this device.");}catch{setNotice("Browser storage unavailable. Your draft remains open.");}}
  return <section aria-label="Personal dashboard layout" className="space-y-3">
- <div className={editing ? "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 dark:border-indigo-500/25 dark:bg-indigo-500/10" : "flex flex-wrap items-center justify-between gap-2 px-0.5"}>
+ <div className={editing ? "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/[0.02] p-3 dark:border-primary/25 dark:bg-primary/10" : "flex flex-wrap items-center justify-between gap-2 px-0.5"}>
   <div className="flex items-center gap-2">
    {editing ? (
     <div><h2 className="text-sm font-semibold">Customizing dashboard layout</h2><p className="text-xs text-muted-foreground">Drag widgets or use buttons to reorder, resize, or hide. Saved on this device only.</p></div>

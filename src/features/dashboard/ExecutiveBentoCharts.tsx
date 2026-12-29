@@ -166,7 +166,7 @@ export function InteractiveDonutCard({
                   style={{
                     opacity: isDimmed ? 0.25 : 1,
                     filter: isSelected
-                      ? `drop-shadow(0 0 8px ${arc.color}66)`
+                      ? `drop-shadow(0 0 8px color-mix(in srgb, ${arc.color} 40.000%, transparent))`
                       : "none",
                   }}
                   onMouseEnter={() => setActiveId(arc.id)}
@@ -214,8 +214,8 @@ export function InteractiveDonutCard({
                 isSelected ? "-translate-y-0.5 shadow-sm" : "hover:-translate-y-0.5",
               );
               const tileStyle = {
-                backgroundColor: isSelected ? `${arc.color}18` : `${arc.color}0C`,
-                borderColor: isSelected ? `${arc.color}66` : `${arc.color}24`,
+                backgroundColor: isSelected ? `color-mix(in srgb, ${arc.color} 9.412%, transparent)` : `color-mix(in srgb, ${arc.color} 4.706%, transparent)`,
+                borderColor: isSelected ? `color-mix(in srgb, ${arc.color} 40.000%, transparent)` : `color-mix(in srgb, ${arc.color} 14.118%, transparent)`,
                 opacity: isDimmed ? 0.55 : 1,
               };
               const inner = (
@@ -447,7 +447,7 @@ export function InteractiveSemiGaugeCard({
                   style={{
                     opacity: isDimmed ? 0.25 : 1,
                     filter: isSelected
-                      ? `drop-shadow(0 0 8px ${seg.color}66)`
+                      ? `drop-shadow(0 0 8px color-mix(in srgb, ${seg.color} 40.000%, transparent))`
                       : "none",
                   }}
                   onMouseEnter={() => setActiveId(seg.id)}
@@ -495,8 +495,8 @@ export function InteractiveSemiGaugeCard({
                 isSelected ? "-translate-y-0.5 shadow-sm" : "hover:-translate-y-0.5",
               );
               const tileStyle = {
-                backgroundColor: isSelected ? `${seg.color}18` : `${seg.color}0C`,
-                borderColor: isSelected ? `${seg.color}66` : `${seg.color}26`,
+                backgroundColor: isSelected ? `color-mix(in srgb, ${seg.color} 9.412%, transparent)` : `color-mix(in srgb, ${seg.color} 4.706%, transparent)`,
+                borderColor: isSelected ? `color-mix(in srgb, ${seg.color} 40.000%, transparent)` : `color-mix(in srgb, ${seg.color} 14.902%, transparent)`,
                 opacity: isDimmed ? 0.55 : 1,
               };
               const inner = (
@@ -739,7 +739,7 @@ export function InteractiveBarChartCard({
                 className="w-full max-w-16 rounded-t-xl transition-[height,opacity,transform] duration-200"
                 style={{
                   height: `${pct}%`,
-                  background: `linear-gradient(180deg, ${bar.color} 0%, ${bar.color}CC 100%)`,
+                  background: `linear-gradient(180deg, ${bar.color} 0%, color-mix(in srgb, ${bar.color} 80.000%, transparent) 100%)`,
                   opacity: dimmed ? 0.35 : 1,
                   transform: active ? "translateY(-2px)" : "none",
                 }}
@@ -1128,7 +1128,7 @@ export function InteractiveAreaTrendCard({
                         height: isActive ? 11 : 6,
                         borderColor: tab.color,
                         backgroundColor: isActive ? tab.color : "var(--card)",
-                        boxShadow: isActive ? `0 0 0 4px ${tab.color}26` : "none",
+                        boxShadow: isActive ? `0 0 0 4px color-mix(in srgb, ${tab.color} 14.902%, transparent)` : "none",
                       }}
                     />
                   </button>
@@ -1174,7 +1174,7 @@ export function InteractiveAreaTrendCard({
 export function RadialProgressRing({
   value,
   target,
-  color = "#4338CA",
+  color = "var(--primary)",
   size = 64,
 }: {
   value: number;

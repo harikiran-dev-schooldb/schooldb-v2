@@ -76,7 +76,7 @@ export const subjectColumns: ColumnDef<SubjectListItem>[] = [
           className={
             scholastic
               ? "gap-1.5 border-primary/20 bg-primary/5 text-primary"
-              : "gap-1.5 border-violet-500/20 bg-violet-500/5 text-violet-600"
+              : "gap-1.5 border-brand-accent/20 bg-brand-accent/5 text-brand-accent"
           }
         >
           {scholastic ? (

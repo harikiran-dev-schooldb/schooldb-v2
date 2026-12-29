@@ -78,7 +78,7 @@ export function FeeSummaryCard({
 
           <div className="flex items-center justify-between gap-4 rounded-xl px-2.5 py-2 transition-colors hover:bg-muted/35">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent">
                 <TrendingDown className="size-3.5" />
               </div>
               <span className="text-sm text-muted-foreground">Concessions</span>
@@ -126,7 +126,7 @@ export function FeeSummaryCard({
 
             <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-amber-500/15">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#2345C8] to-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-primary to-brand-accent transition-all duration-300"
                 style={{ width: `${Math.min(100, Math.max(0, collectionPercentage))}%` }}
               />
             </div>

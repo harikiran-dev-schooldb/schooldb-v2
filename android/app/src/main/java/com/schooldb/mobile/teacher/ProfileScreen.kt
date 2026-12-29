@@ -157,7 +157,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
                     value = profile.classCount.toString(),
                     description = "Assigned sections",
                     icon = Icons.Outlined.Groups,
-                    accent = Color(0xFF2345C8),
+                    accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
                 WorkspaceMetric(
@@ -165,7 +165,7 @@ private fun ProfileContent(profile: TeacherProfile, modifier: Modifier) {
                     value = profile.subjectCount.toString(),
                     description = "Active subjects",
                     icon = Icons.Outlined.School,
-                    accent = Color(0xFF2345C8),
+                    accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -352,7 +352,7 @@ private fun ProfileDetailsCard(rows: List<ProfileDetail>) {
 
 @Composable
 private fun AllocationRow(allocation: ProfileAllocation) {
-    val accent = Color(0xFF2563EB)
+    val accent = MaterialTheme.colorScheme.primary
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(38.dp),

@@ -21,7 +21,7 @@ const categories = [
   { value: "GENERAL", label: "General" },
 ];
 
-const fieldClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100";
+const fieldClass = "mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 const labelClass = "block text-sm font-semibold text-slate-800";
 
 export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
@@ -201,7 +201,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       <p className="mt-3 text-slate-600">The principal and school administration have received it.</p>
       <p className="mt-5 rounded-xl bg-slate-100 px-4 py-3 font-semibold">Reference: {ticketNo}</p>
       <p className="mt-3 text-sm text-slate-500">Keep this number if you need to follow up with the school.</p>
-      <button type="button" className="mt-5 rounded-xl bg-indigo-700 px-5 py-3 font-bold text-white" onClick={() => { setTicketNo(""); setVerificationToken(""); setOtpSent(false); setMode("track"); }}>Track my queries</button>
+      <button type="button" className="mt-5 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground" onClick={() => { setTicketNo(""); setVerificationToken(""); setOtpSent(false); setMode("track"); }}>Track my queries</button>
     </div>
   );
 
@@ -247,15 +247,15 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
       {otpSent ? (
         <div className="space-y-3">
-          <button type="button" onClick={verifyOtp} disabled={verifyingOtp || otp.length !== 6} className="w-full rounded-xl bg-indigo-700 px-5 py-3.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50">
+          <button type="button" onClick={verifyOtp} disabled={verifyingOtp || otp.length !== 6} className="w-full rounded-xl bg-primary px-5 py-3.5 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
             {verifyingOtp ? "Verifying…" : "Verify and continue"}
           </button>
-          <button type="button" onClick={sendOtp} disabled={sendingOtp} className="w-full text-sm font-semibold text-indigo-700 disabled:opacity-50">
+          <button type="button" onClick={sendOtp} disabled={sendingOtp} className="w-full text-sm font-semibold text-primary disabled:opacity-50">
             {sendingOtp ? "Sending…" : "Send a new code"}
           </button>
         </div>
       ) : (
-        <button type="button" onClick={sendOtp} disabled={sendingOtp || parentPhone.length !== 10} className="w-full rounded-xl bg-indigo-700 px-5 py-3.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50">
+        <button type="button" onClick={sendOtp} disabled={sendingOtp || parentPhone.length !== 10} className="w-full rounded-xl bg-primary px-5 py-3.5 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
           {sendingOtp ? "Sending…" : "Send WhatsApp code"}
         </button>
       )}
@@ -267,20 +267,20 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">My school queries</h2>
-        <button type="button" disabled={tracking} onClick={() => loadTracking(verificationToken)} className="text-sm font-bold text-indigo-700">Refresh</button>
+        <button type="button" disabled={tracking} onClick={() => loadTracking(verificationToken)} className="text-sm font-bold text-primary">Refresh</button>
       </div>
       <p className="text-sm text-slate-600">Latest 50 queries submitted using this verified number for your currently linked students.</p>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
       {tracking && <p role="status">Loading…</p>}
       {!tracking && !error && tracked.length === 0 && <p className="rounded-xl bg-slate-50 p-4">No queries found.</p>}
       {tracked.map((ticket) => <article key={ticket.ticketNo} className="space-y-3 rounded-2xl border border-slate-200 p-4">
-        <p className="text-xs font-semibold text-indigo-700">{ticket.ticketNo}</p>
+        <p className="text-xs font-semibold text-primary">{ticket.ticketNo}</p>
         <h3 className="font-bold">{ticket.subject}</h3>
         <p className="text-sm font-medium text-slate-600">{ticket.status.replaceAll("_", " ")} · Updated {new Date(ticket.updatedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
         {ticket.messages.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-semibold">Recent school replies</summary><div className="mt-3 space-y-2">{ticket.messages.map((message, index) => <p key={index} className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3">{message.body}</p>)}</div></details>}
-        {ticket.parentConfirmedAt ? <p className="text-sm font-semibold text-emerald-700">Resolution confirmed</p> : ["RESOLVED", "CLOSED"].includes(ticket.status) && <button disabled={tracking} type="button" onClick={() => confirmResolution(ticket.ticketNo)} className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">Confirm issue is resolved</button>}
+        {ticket.parentConfirmedAt ? <p className="text-sm font-semibold text-emerald-700">Resolution confirmed</p> : ["RESOLVED", "CLOSED"].includes(ticket.status) && <button disabled={tracking} type="button" onClick={() => confirmResolution(ticket.ticketNo)} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Confirm issue is resolved</button>}
       </article>)}
-      <button type="button" disabled={tracking} className="text-sm font-bold text-indigo-700" onClick={() => { setTracked([]); setVerificationToken(""); setOtpSent(false); setMode("create"); setError(""); }}>Exit tracking</button>
+      <button type="button" disabled={tracking} className="text-sm font-bold text-primary" onClick={() => { setTracked([]); setVerificationToken(""); setOtpSent(false); setMode("create"); setError(""); }}>Exit tracking</button>
     </div>
   );
 
@@ -308,7 +308,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       {students.length > 0 && <div className="divide-y rounded-xl border border-slate-200" role="listbox" aria-label="Students linked to this mobile number">
           {students.map((item) => <button key={item.id} type="button" role="option" aria-selected={student?.id === item.id} onClick={() => {
             setStudent(item); setComplaintBy(""); setComplaintByOtherName(""); setError("");
-          }} className={`block w-full px-4 py-4 text-left text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/15 ${student?.id === item.id ? "bg-indigo-50 ring-2 ring-inset ring-indigo-600 dark:bg-indigo-500/20 dark:ring-indigo-400" : ""}`}>
+          }} className={`block w-full px-4 py-4 text-left text-sm hover:bg-primary/5 dark:hover:bg-primary/15 ${student?.id === item.id ? "bg-primary/5 ring-2 ring-inset ring-primary dark:bg-primary/20 dark:ring-primary" : ""}`}>
             <span className="font-bold text-slate-900">{item.name}</span>
             <span className="ml-2 text-xs text-slate-500">Admission ending {item.admissionHint}</span>
             <span className="mt-2 grid gap-1 text-slate-600 sm:grid-cols-2">
@@ -330,7 +330,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       </label>
       <button type="button" onClick={() => {
         setVerificationToken(""); setOtpSent(false); setStudent(null); setStudents([]); setComplaintBy(""); setComplaintByOtherName(""); setError("");
-      }} className="-mt-3 text-sm font-semibold text-indigo-700">Use a different number</button>
+      }} className="-mt-3 text-sm font-semibold text-primary">Use a different number</button>
       <div className="border-t border-slate-200 pt-6">
         <h2 className="text-lg font-bold">Your query</h2>
       </div>
@@ -369,7 +369,7 @@ export function ParentQueryForm({ schoolSlug }: { schoolSlug: string }) {
       </label>
       <div className="hidden" aria-hidden="true"><label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
-      <button type="submit" disabled={submitting || !student || !complaintBy || (complaintBy === "OTHER" && complaintByOtherName.trim().length < 2)} className="w-full rounded-xl bg-indigo-700 px-5 py-3.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50">
+      <button type="submit" disabled={submitting || !student || !complaintBy || (complaintBy === "OTHER" && complaintByOtherName.trim().length < 2)} className="w-full rounded-xl bg-primary px-5 py-3.5 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
         {submitting ? "Submitting…" : "Send query to school"}
       </button>
       <p className="text-center text-xs text-slate-500">Your verified number receives WhatsApp updates as the query moves through resolution.</p>

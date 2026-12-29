@@ -24,7 +24,7 @@ import com.schooldb.mobile.ui.ObserveConnectivity
 import com.schooldb.mobile.ui.SchoolDbApp
 import com.schooldb.mobile.ui.SchoolDbUpdateController
 import com.schooldb.mobile.ui.UpdateReadyBanner
-import com.schooldb.mobile.ui.theme.SchoolDbTheme
+import com.schooldb.mobile.ui.theme.SchoolBrandingTheme
 
 class MainActivity : ComponentActivity() {
     private val authViewModel: AuthViewModel by viewModels()
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            SchoolDbTheme(darkTheme = darkTheme) {
+            SchoolBrandingTheme(schoolSlug = prefs.lastSchoolCode, apiBaseUrl = BuildConfig.API_BASE_URL, darkTheme = darkTheme) {
                 ObserveConnectivity {
                     Box(Modifier.fillMaxSize()) {
                         SchoolDbApp(

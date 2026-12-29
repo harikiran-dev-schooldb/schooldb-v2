@@ -52,7 +52,7 @@ const DEFAULT_SETTING: IdCardSetting = {
 function SchoolMark({ school, compact = false }: { school: Props["school"]; compact?: boolean }) {
   return (
     <div
-      className={cn("flex shrink-0 items-center justify-center bg-white bg-contain bg-center bg-no-repeat font-black text-indigo-700 shadow-sm ring-1 ring-black/5", compact ? "size-7 rounded-lg text-xs" : "size-9 rounded-xl text-sm")}
+      className={cn("flex shrink-0 items-center justify-center bg-white bg-contain bg-center bg-no-repeat font-black text-primary shadow-sm ring-1 ring-black/5", compact ? "size-7 rounded-lg text-xs" : "size-9 rounded-xl text-sm")}
       style={school.logo ? { backgroundImage: `url(${JSON.stringify(school.logo)})` } : undefined}
       role={school.logo ? "img" : undefined}
       aria-label={school.logo ? `${school.name} logo` : undefined}
@@ -66,7 +66,7 @@ function StudentPhoto({ name, imageUrl, portrait }: { name: string; imageUrl: st
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden border-[3px] border-white bg-indigo-50 bg-cover bg-center font-black text-indigo-600 shadow-[0_8px_24px_rgba(30,27,75,0.18)] ring-1 ring-indigo-100",
+        "flex shrink-0 items-center justify-center overflow-hidden border-[3px] border-white bg-primary/5 bg-cover bg-center font-black text-primary shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_18%,transparent)] ring-1 ring-primary/15",
         portrait ? "h-[29mm] w-[23mm] rounded-[5mm] text-3xl" : "h-[23mm] w-[18.5mm] rounded-[3mm] text-2xl",
       )}
       style={imageUrl ? { backgroundImage: `url(${JSON.stringify(imageUrl)})` } : undefined}
@@ -101,16 +101,16 @@ export function StudentIdCard({ school, student, setting = DEFAULT_SETTING }: Pr
 
   return (
     <article className={cn("id-card-pair theme-force-light flex flex-wrap justify-center gap-5", portrait ? "is-portrait" : "is-landscape")} style={dimensionStyle}>
-      <section className="id-card-side relative flex shrink-0 flex-col overflow-hidden border border-indigo-200 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.16)] print:shadow-none">
-        <div className="pointer-events-none absolute -right-10 top-8 size-32 rounded-full bg-violet-300/20 blur-2xl" />
-        <div className="pointer-events-none absolute -left-10 bottom-2 size-28 rounded-full bg-cyan-300/15 blur-2xl" />
+      <section className="id-card-side relative flex shrink-0 flex-col overflow-hidden border border-primary/25 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.16)] print:shadow-none">
+        <div className="pointer-events-none absolute -right-10 top-8 size-32 rounded-full bg-brand-accent/6 blur-2xl" />
+        <div className="pointer-events-none absolute -left-10 bottom-2 size-28 rounded-full bg-brand-accent/[0.045] blur-2xl" />
 
-        <header className={cn("relative bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 text-white", portrait ? "px-3.5 pb-7 pt-3.5" : "px-3 py-2")}>
+        <header className={cn("relative bg-gradient-to-br from-slate-950 via-primary to-brand-accent text-white", portrait ? "px-3.5 pb-7 pt-3.5" : "px-3 py-2")}>
           <div className={cn("flex items-center gap-2.5", portrait && "justify-center")}>
             <SchoolMark school={school} compact={!portrait} />
             <div className={cn("min-w-0 flex-1", portrait && "max-w-[34mm]")}>
               <p className={cn("font-black uppercase leading-tight tracking-tight", portrait ? "text-center text-[9px]" : "truncate text-[11px]")}>{school.name}</p>
-              <p className={cn("mt-0.5 font-bold uppercase tracking-[0.2em] text-cyan-300", portrait ? "text-center text-[5px]" : "text-[6px]")}>Student identity card</p>
+              <p className={cn("mt-0.5 font-bold uppercase tracking-[0.2em] text-white/85", portrait ? "text-center text-[5px]" : "text-[6px]")}>Student identity card</p>
               <p className={cn("mt-1 font-black uppercase tracking-[0.12em] text-white", portrait ? "text-center text-[6px]" : "text-[7px]")}>Academic year {student.enrollment?.academicYear ?? "-"}</p>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function StudentIdCard({ school, student, setting = DEFAULT_SETTING }: Pr
           <div className="relative -mt-6 flex min-h-0 flex-1 flex-col items-center px-3 pb-2 text-center">
             <StudentPhoto name={studentName} imageUrl={student.imageUrl} portrait />
             <h2 className="mt-2.5 max-w-full truncate text-[12px] font-black uppercase tracking-tight text-slate-950">{studentName}</h2>
-            <p className="mt-1 rounded-full bg-indigo-50 px-3 py-1 text-[8px] font-extrabold text-indigo-700">{classLabel}</p>
+            <p className="mt-1 rounded-full bg-primary/5 px-3 py-1 text-[8px] font-extrabold text-primary">{classLabel}</p>
             <dl className="mt-3 grid w-full grid-cols-2 gap-x-2 gap-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-left">
               <Detail label="Admission no.">{student.admissionNo}</Detail>
               <Detail label="Roll no.">{student.enrollment?.rollNo ?? "-"}</Detail>
@@ -132,9 +132,9 @@ export function StudentIdCard({ school, student, setting = DEFAULT_SETTING }: Pr
           <div className="relative flex min-h-0 flex-1 items-center gap-3 px-3 py-2">
             <StudentPhoto name={studentName} imageUrl={student.imageUrl} portrait={false} />
             <div className="min-w-0 flex-1">
-              <p className="text-[6px] font-bold uppercase tracking-[0.18em] text-indigo-500">School identity</p>
+              <p className="text-[6px] font-bold uppercase tracking-[0.18em] text-primary">School identity</p>
               <h2 className="mt-1 truncate text-[13px] font-black uppercase tracking-tight text-slate-950">{studentName}</h2>
-              <p className="mt-1 text-[9px] font-extrabold text-indigo-700">{classLabel}</p>
+              <p className="mt-1 text-[9px] font-extrabold text-primary">{classLabel}</p>
               <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl bg-slate-50 p-2">
                 <Detail label="Admission no.">{student.admissionNo}</Detail>
                 <Detail label="Roll no.">{student.enrollment?.rollNo ?? "-"}</Detail>
@@ -144,15 +144,15 @@ export function StudentIdCard({ school, student, setting = DEFAULT_SETTING }: Pr
             </div>
           </div>
         )}
-        <div className="relative h-1.5 bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500" />
+        <div className="relative h-1.5 bg-gradient-to-r from-brand-accent via-primary to-brand-accent" />
       </section>
 
       {setting.showBack ? (
-        <section className="id-card-side relative flex shrink-0 flex-col overflow-hidden border border-indigo-200 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.16)] print:shadow-none">
-          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500" />
-          <header className={cn("flex items-center gap-2.5 border-b border-indigo-100 bg-indigo-50/70", portrait ? "px-3.5 pb-3 pt-4" : "px-3 pb-2 pt-3")}>
-            <ShieldCheck className="size-4 shrink-0 text-indigo-600" />
-            <div className="min-w-0"><p className="truncate text-[9px] font-black uppercase text-slate-900">{school.name}</p><p className="text-[5px] font-bold uppercase tracking-[0.18em] text-indigo-500">School information</p></div>
+        <section className="id-card-side relative flex shrink-0 flex-col overflow-hidden border border-primary/25 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.16)] print:shadow-none">
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand-accent via-primary to-brand-accent" />
+          <header className={cn("flex items-center gap-2.5 border-b border-primary/15 bg-primary/[0.035]", portrait ? "px-3.5 pb-3 pt-4" : "px-3 pb-2 pt-3")}>
+            <ShieldCheck className="size-4 shrink-0 text-primary" />
+            <div className="min-w-0"><p className="truncate text-[9px] font-black uppercase text-slate-900">{school.name}</p><p className="text-[5px] font-bold uppercase tracking-[0.18em] text-primary">School information</p></div>
           </header>
 
           <div className={cn("flex min-h-0 flex-1 flex-col items-center justify-center text-center", portrait ? "gap-4 px-4 py-5" : "gap-2 px-6 py-2")}>
@@ -178,7 +178,7 @@ function SchoolBackImage({ school, imageUrl, portrait }: { school: Props["school
   const source = imageUrl || school.logo;
   return (
     <div
-      className={cn("flex shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat font-black text-indigo-700", portrait ? "size-[24mm] text-4xl" : "size-[14mm] text-3xl")}
+      className={cn("flex shrink-0 items-center justify-center bg-contain bg-center bg-no-repeat font-black text-primary", portrait ? "size-[24mm] text-4xl" : "size-[14mm] text-3xl")}
       style={source ? { backgroundImage: `url(${JSON.stringify(source)})` } : undefined}
       role={source ? "img" : undefined}
       aria-label={source ? `${school.name} emblem` : undefined}

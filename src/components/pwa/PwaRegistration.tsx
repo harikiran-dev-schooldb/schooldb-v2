@@ -285,7 +285,7 @@ export function PwaRegistration() {
         <DialogContent
           showCloseButton={false}
           overlayClassName="bg-slate-950/60 backdrop-blur-[2px]"
-          className="isolate max-w-[640px] gap-5 overflow-x-hidden rounded-[28px] border-primary/20 bg-card p-5 text-card-foreground shadow-[0_24px_80px_-20px_rgb(49_46_129_/_0.45)] sm:rounded-[32px] sm:p-8"
+          className="isolate max-w-[640px] gap-5 overflow-x-hidden rounded-[28px] border-primary/20 bg-card p-5 text-card-foreground shadow-[0_24px_80px_-20px_color-mix(in_srgb,var(--primary)_45%,transparent)] sm:rounded-[32px] sm:p-8"
         >
           <div
             aria-hidden="true"

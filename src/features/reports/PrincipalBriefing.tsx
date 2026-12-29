@@ -62,8 +62,8 @@ export async function PrincipalBriefing({ actor }: { actor: StudioActor }) {
         threshold: String(report.settings.lowAttendanceThreshold),
       })}`,
       iconClass:
-        "bg-blue-500/12 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300",
-      ringClass: "ring-blue-500/12 dark:ring-blue-400/15",
+        "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary",
+      ringClass: "ring-primary/12 dark:ring-primary/15",
     },
     {
       icon: CircleDollarSign,

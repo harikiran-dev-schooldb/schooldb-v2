@@ -180,7 +180,7 @@ export default async function SystemHealthPage({
             </p>
             <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#2E54E4] to-emerald-500 transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-primary to-brand-accent transition-all"
                 style={{ width: `${Math.round((readyCount / checks.length) * 100)}%` }}
               />
             </div>
@@ -232,7 +232,7 @@ export default async function SystemHealthPage({
             {
               title: "Device notifications",
               icon: BellRing,
-              iconTone: "bg-sky-500/12 text-sky-600 ring-sky-500/20",
+              iconTone: "bg-brand-accent/12 text-brand-accent ring-brand-accent/20",
               rows: pushJobs,
               states: ["QUEUED", "PROCESSING", "COMPLETED", "FAILED"],
               route: "notification-inbox",
@@ -240,7 +240,7 @@ export default async function SystemHealthPage({
             {
               title: "Report export jobs",
               icon: FileSpreadsheet,
-              iconTone: "bg-violet-500/12 text-violet-600 ring-violet-500/20",
+              iconTone: "bg-brand-accent/12 text-brand-accent ring-brand-accent/20",
               rows: exportJobs,
               states: ["QUEUED", "PROCESSING", "READY", "FAILED", "EXPIRED"],
               route: "reports",
@@ -452,7 +452,7 @@ export default async function SystemHealthPage({
           <CardHeader className="border-b border-border/60 pb-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 ring-1 ring-sky-500/20">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-accent/12 text-brand-accent ring-1 ring-brand-accent/20">
                   <Cloud className="size-4" />
                 </span>
                 <div>

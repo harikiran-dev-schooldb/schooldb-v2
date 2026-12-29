@@ -20,8 +20,8 @@ export function StatusBadge({
     >
       {active && (
         <span className="relative flex size-1.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-75"></span>
-          <span className="relative inline-flex size-1.5 rounded-full bg-teal-500"></span>
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75"></span>
+          <span className="relative inline-flex size-1.5 rounded-full bg-success"></span>
         </span>
       )}
       {!active && <span className="size-1.5 rounded-full bg-slate-300" />}

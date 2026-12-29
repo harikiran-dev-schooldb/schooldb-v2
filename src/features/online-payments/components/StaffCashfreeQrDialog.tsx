@@ -312,7 +312,7 @@ function StaffQrFlow({
           strategy="afterInteractive"
           onReady={() => setSdkReady(true)}
         />
-        <div className="flex flex-col items-center rounded-3xl border border-indigo-100 bg-gradient-to-b from-indigo-50/80 to-white p-6 text-center">
+        <div className="flex flex-col items-center rounded-3xl border border-primary/15 bg-gradient-to-b from-primary/[0.04] to-white p-6 text-center">
           {paid ? (
             <span className="flex size-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
               <CheckCircle2 className="size-8" />
@@ -380,9 +380,9 @@ function StaffQrFlow({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-500/25 dark:bg-indigo-500/10">
+      <div className="rounded-2xl border border-primary/15 bg-primary/3 p-4 dark:border-primary/25 dark:bg-primary/10">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-white"><CreditCard className="size-5" /></span>
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><CreditCard className="size-5" /></span>
           <div>
             <p className="font-semibold">Accept an online payment</p>
             <p className="text-xs text-muted-foreground">Use Cashfree checkout on this device or let the parent scan a QR.</p>

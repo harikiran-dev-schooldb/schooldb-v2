@@ -89,13 +89,14 @@ private fun formatPaymentDateLabel(iso: String): String = runCatching {
     LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
 }.getOrDefault(iso.take(10))
 
+@Composable
 private fun modeAccentColor(mode: String): Color = when (mode.uppercase()) {
-    "UPI", "ONLINE" -> Color(0xFF4F46E5) // Indigo
-    "CASH" -> Color(0xFF059669) // Emerald
-    "BANK_TRANSFER" -> Color(0xFF0284C7) // Sky
-    "CARD" -> Color(0xFF7C3AED) // Violet
-    "CHEQUE", "DD" -> Color(0xFFD97706) // Amber
-    else -> Color(0xFF64748B) // Slate
+    "UPI", "ONLINE" -> androidx.compose.material3.MaterialTheme.colorScheme.primary // Indigo
+    "CASH" -> MaterialTheme.colorScheme.tertiary // Emerald
+    "BANK_TRANSFER" -> androidx.compose.material3.MaterialTheme.colorScheme.tertiary // Sky
+    "CARD" -> androidx.compose.material3.MaterialTheme.colorScheme.tertiary // Violet
+    "CHEQUE", "DD" -> MaterialTheme.colorScheme.tertiary // Amber
+    else -> MaterialTheme.colorScheme.tertiary // Slate
 }
 
 private val PERIOD_TABS = listOf(
@@ -383,7 +384,7 @@ internal fun AdminPaymentHistoryScreen(
                             "$todayCount ${if (todayCount == 1) "receipt" else "receipts"}"
                         },
                         icon = Lucide.WalletCards,
-                        accent = Color(0xFF2345C8),
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
                 }
             }

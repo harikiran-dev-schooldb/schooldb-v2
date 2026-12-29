@@ -49,13 +49,13 @@ export function SchoolLogo({
       data-state={state}
       className={cn(
         "relative isolate flex shrink-0 items-center justify-center overflow-hidden",
-        "bg-[radial-gradient(circle_at_30%_20%,#ffffff_0%,#eef2ff_48%,#e2e8f0_100%)]",
-        "text-indigo-600 ring-1 ring-inset ring-slate-200/80",
+        "bg-[radial-gradient(circle_at_30%_20%,#ffffff_0%,var(--secondary)_48%,#e2e8f0_100%)]",
+        "text-primary ring-1 ring-inset ring-slate-200/80",
         className,
       )}
     >
       <span
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,.62),transparent_48%,rgba(99,102,241,.06))]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,.62),transparent_48%,color-mix(in_srgb,var(--primary)_6%,transparent))]"
         aria-hidden="true"
       />
 
@@ -85,7 +85,7 @@ export function SchoolLogo({
 
       {state === "loading" ? (
         <span
-          className="absolute inset-0 z-20 animate-pulse bg-gradient-to-br from-slate-100/85 via-white/90 to-indigo-100/75"
+          className="absolute inset-0 z-20 animate-pulse bg-gradient-to-br from-slate-100/85 via-white/90 to-primary/[0.075]"
           aria-hidden="true"
         />
       ) : null}

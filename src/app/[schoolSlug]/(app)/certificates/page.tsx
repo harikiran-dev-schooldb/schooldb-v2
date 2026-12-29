@@ -129,7 +129,7 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
       <section className="mt-5 overflow-hidden rounded-2xl border bg-card shadow-xs">
         <div className="flex items-center justify-between gap-3 border-b bg-muted/20 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <FileBadge2 className="size-4 text-indigo-600 dark:text-indigo-400" />
+            <FileBadge2 className="size-4 text-primary dark:text-primary" />
             <h2 className="text-sm font-semibold">Issued Certificates</h2>
           </div>
           <span className="rounded-full border bg-background px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
@@ -225,8 +225,8 @@ export default async function CertificateRegisterPage({ params, searchParams }: 
 
 const statTones = {
   indigo: {
-    ring: "ring-indigo-500/15",
-    icon: "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300",
+    ring: "ring-primary/15",
+    icon: "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary",
     value: "text-foreground",
   },
   emerald: {

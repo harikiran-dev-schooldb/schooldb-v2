@@ -167,7 +167,7 @@ export function StudentCashfreeQrDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <QrCode className="size-5 text-indigo-600" />
+            <QrCode className="size-5 text-primary" />
             Pay fees by UPI / QR
           </DialogTitle>
           <DialogDescription>
@@ -176,7 +176,7 @@ export function StudentCashfreeQrDialog({
         </DialogHeader>
 
         <div className="space-y-5">
-          <div className="flex flex-col items-center rounded-3xl border border-indigo-100 bg-indigo-50/50 p-5 text-center dark:border-indigo-500/25 dark:bg-indigo-500/10">
+          <div className="flex flex-col items-center rounded-3xl border border-primary/15 bg-primary/[0.025] p-5 text-center dark:border-primary/25 dark:bg-primary/10">
             {paid ? (
               <span className="flex size-52 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <CheckCircle2 className="size-16" />
@@ -186,7 +186,7 @@ export function StudentCashfreeQrDialog({
                 <QRCode value={order.publicUrl} size={210} level="M" />
               </div>
             )}
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               Amount payable
             </p>
             <p className="mt-1 text-3xl font-bold tracking-tight">
@@ -206,7 +206,7 @@ export function StudentCashfreeQrDialog({
               <Button
                 type="button"
                 size="xl"
-                className="w-full bg-indigo-600 hover:bg-indigo-700"
+                className="w-full bg-primary hover:bg-primary/90"
                 onClick={() => void openCheckout()}
                 disabled={opening}
               >

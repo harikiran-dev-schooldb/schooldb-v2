@@ -95,9 +95,9 @@ export function PaymentStatusCard({
 
   return (
     <Card className="mx-auto max-w-xl overflow-hidden border-white/80 bg-white/95 shadow-[0_24px_70px_rgba(15,23,42,0.10)]">
-      <div className={`h-1.5 ${paid ? "bg-emerald-500" : review ? "bg-amber-500" : "bg-indigo-500"}`} />
+      <div className={`h-1.5 ${paid ? "bg-emerald-500" : review ? "bg-amber-500" : "bg-info"}`} />
       <CardContent className="flex flex-col items-center px-6 py-10 text-center sm:px-10">
-        <span className={`flex size-16 items-center justify-center rounded-3xl ${paid ? "bg-emerald-50 text-emerald-600" : review ? "bg-amber-50 text-amber-600" : "bg-indigo-50 text-indigo-600"}`}>
+        <span className={`flex size-16 items-center justify-center rounded-3xl ${paid ? "bg-emerald-50 text-emerald-600" : review ? "bg-amber-50 text-amber-600" : "bg-info/5 text-info"}`}>
           {checking ? (
             <LoaderCircle className="size-8 animate-spin" />
           ) : paid ? (

@@ -53,7 +53,7 @@ export const studentEnrollmentColumns: ColumnDef<StudentEnrollmentListItem>[] =
 
         if (item.nextEnrollmentStatus === "GRADUATING") {
           return (
-            <div className="flex items-center gap-2 font-semibold text-violet-700">
+            <div className="flex items-center gap-2 font-semibold text-brand-accent">
               <GraduationCap className="size-4" />
               Completing final class
             </div>

@@ -66,7 +66,7 @@ export default async function StudentFeesPage({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:min-w-80">
-            <div className="min-w-0 rounded-xl border border-border/70 bg-card p-3"><IndianRupee className="size-4 text-blue-600" /><p className="mt-2 break-words text-lg font-bold tabular-nums text-foreground">{formatCurrency(summary.payable)}</p><p className="mt-1 text-xs text-muted-foreground">Total payable</p></div>
+            <div className="min-w-0 rounded-xl border border-border/70 bg-card p-3"><IndianRupee className="size-4 text-primary" /><p className="mt-2 break-words text-lg font-bold tabular-nums text-foreground">{formatCurrency(summary.payable)}</p><p className="mt-1 text-xs text-muted-foreground">Total payable</p></div>
             <div className="min-w-0 rounded-xl border border-border/70 bg-card p-3"><CheckCircle2 className="size-4 text-emerald-600" /><p className="mt-2 break-words text-lg font-bold tabular-nums text-foreground">{formatCurrency(summary.paid)}</p><p className="mt-1 text-xs text-muted-foreground">Paid so far</p></div>
           </div>
         </div>

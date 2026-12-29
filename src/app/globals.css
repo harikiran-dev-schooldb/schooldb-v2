@@ -29,6 +29,8 @@
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-foreground: var(--brand-accent-foreground);
 
   --color-destructive: var(--destructive);
 
@@ -111,6 +113,8 @@
 
   --accent: #CCFBF1;
   --accent-foreground: #0F766E;
+  --brand-accent: #0F766E;
+  --brand-accent-foreground: #FFFFFF;
 
   --destructive: #B91C1C;
 
@@ -191,6 +195,8 @@
 
   --accent: #13383B;
   --accent-foreground: #5EEAD4;
+  --brand-accent: #5EEAD4;
+  --brand-accent-foreground: #0B1220;
 
   --destructive: #FCA5A5;
 
@@ -226,6 +232,61 @@
 
   --sidebar-border: #2B3952;
   --sidebar-ring: #7FA2FF;
+}
+
+/* School identity is inherited by portals as well as the page itself. */
+@media screen {
+  :root[data-school-brand],
+  :root:has(style[data-school-theme]) {
+    --primary: var(--school-brand-light);
+    --primary-foreground: #FFFFFF;
+    --secondary: color-mix(in srgb, var(--primary) 12%, white);
+    --secondary-foreground: var(--primary);
+    --brand-accent: var(--school-accent-light);
+    --brand-accent-foreground: var(--primary-foreground);
+    --accent: color-mix(in srgb, var(--brand-accent) 12%, var(--card));
+    --accent-foreground: var(--brand-accent);
+    --teal: var(--brand-accent);
+    --teal-soft: var(--accent);
+    --violet: var(--brand-accent);
+    --violet-soft: var(--accent);
+    --ring: var(--primary);
+    --chart-1: var(--primary);
+    --chart-2: var(--brand-accent);
+    --chart-3: color-mix(in srgb, var(--primary), var(--brand-accent));
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--primary);
+    --sidebar-accent-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--primary);
+  }
+
+  :root.dark[data-school-brand],
+  :root.dark:has(style[data-school-theme]) {
+    --primary: var(--school-brand-dark);
+    --primary-foreground: #0B1220;
+    --brand-accent: var(--school-accent-dark);
+    --secondary: color-mix(in srgb, var(--primary) 18%, #0B1220);
+    --secondary-foreground: var(--primary);
+  }
+}
+
+/* Documents keep white paper and the school's light, readable brand palette,
+   including when the workspace itself is in dark mode. */
+.theme-force-light,
+.dark .schooldb-theme-scope .theme-force-light {
+  --primary: var(--school-brand-light, #2345C8);
+  --primary-foreground: #FFFFFF;
+  --brand-accent: var(--school-accent-light, #0F766E);
+  --brand-accent-foreground: #FFFFFF;
+  --secondary: color-mix(in srgb, var(--primary) 12%, white);
+  --secondary-foreground: var(--primary);
+  --accent: color-mix(in srgb, var(--brand-accent) 12%, white);
+  --accent-foreground: var(--brand-accent);
+  --success: #047857;
+  --warning: #B45309;
+  --destructive: #B91C1C;
+  --info: #1D4ED8;
 }
 
 /* ==========================================================================
@@ -440,7 +501,7 @@
     border-color: color-mix(in oklab, var(--primary) 46%, var(--border));
     box-shadow:
       0 1px 2px rgb(11 18 32 / 0.05),
-      0 12px 28px -14px rgb(35 69 200 / 0.24),
+      0 12px 28px -14px color-mix(in srgb, var(--primary) 24%, transparent),
       0 4px 12px -6px rgb(11 18 32 / 0.10),
       inset 0 1px 0 rgb(255 255 255 / 0.96);
   }
@@ -473,7 +534,7 @@
     .schooldb-workspace {
       --workspace-panel-radius: 0.95rem;
       --workspace-control-radius: 0.7rem;
-      --workspace-table-heading: #DFE6F2;
+      --workspace-table-heading: color-mix(in srgb, var(--primary) 12%, var(--card));
       --workspace-panel-shadow:
         0 1px 1px rgb(11 18 32 / 0.04),
         0 4px 10px -4px rgb(11 18 32 / 0.08),
@@ -494,7 +555,7 @@
     }
 
     .dark .schooldb-workspace {
-      --workspace-table-heading: #162236;
+      --workspace-table-heading: color-mix(in srgb, var(--primary) 12%, var(--card));
       --workspace-panel-shadow:
         0 1px 2px rgb(0 0 0 / 0.36),
         0 12px 28px -18px rgb(0 0 0 / 0.65),
@@ -535,11 +596,11 @@
       position: absolute;
       inset: 0 auto 0 0;
       width: 4px;
-      background: linear-gradient(180deg, #2E54E4 0%, #1E3BB5 100%);
+      background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 80%, var(--foreground)));
     }
 
     .dark .schooldb-workspace .workspace-page-header::before {
-      background: linear-gradient(180deg, #8AA9FF 0%, #6F95FF 100%);
+      background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 80%, var(--foreground)));
     }
 
     /* Elevated optical depth on active sidebar links without altering semantic class names */
@@ -604,7 +665,7 @@
 
     .schooldb-workspace a:is(:hover, :focus-visible) > [data-slot="card"] {
       border-color: color-mix(in oklab, var(--primary) 42%, var(--border));
-      box-shadow: 0 12px 26px -18px rgb(35 69 200 / 0.35), 0 2px 6px rgb(11 18 32 / 0.06);
+      box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--primary) 35%, transparent), 0 2px 6px rgb(11 18 32 / 0.06);
       transform: translateY(-1px);
     }
 
@@ -694,17 +755,17 @@
 .schooldb-choose-scene {
   isolation: isolate;
   background-image:
-    radial-gradient(circle at 18% 15%, rgb(224 231 255 / 0.9), transparent 30%),
-    radial-gradient(circle at 82% 80%, rgb(237 233 254 / 0.9), transparent 32%),
-    linear-gradient(145deg, #fbfcff, #f5f6ff 48%, #faf8ff);
+    radial-gradient(circle at 18% 15%, color-mix(in srgb, var(--primary) 10.8%, transparent), transparent 30%),
+    radial-gradient(circle at 82% 80%, color-mix(in srgb, var(--brand-accent) 10.8%, transparent), transparent 32%),
+    linear-gradient(145deg, var(--card), var(--background) 48%, var(--background-soft));
 }
 
 .schooldb-choose-mesh {
   inset: -45%;
   opacity: 0.34;
   background-image:
-    linear-gradient(rgb(99 102 241 / 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(99 102 241 / 0.08) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--primary) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 8%, transparent) 1px, transparent 1px);
   background-size: 62px 62px;
   mask-image: radial-gradient(circle at center, black, transparent 58%);
   transform: perspective(700px) rotateX(62deg) rotateZ(-12deg) scale(1.3);
@@ -722,7 +783,7 @@
 }
 
 .schooldb-portal-ring {
-  box-shadow: inset 0 0 45px rgb(99 102 241 / 0.035);
+  box-shadow: inset 0 0 45px color-mix(in srgb, var(--primary) 3.5%, transparent);
   transition: border-color 500ms ease, box-shadow 500ms ease;
 }
 
@@ -750,7 +811,7 @@
 }
 
 .schooldb-portal-scan {
-  background: conic-gradient(from 0deg, transparent 0 78%, rgb(99 102 241 / 0.18) 90%, transparent 100%);
+  background: conic-gradient(from 0deg, transparent 0 78%, color-mix(in srgb, var(--primary) 18%, transparent) 90%, transparent 100%);
   mask-image: radial-gradient(circle, transparent 0 56%, black 58% 62%, transparent 64%);
   animation: schooldb-portal-scan 8s linear infinite;
 }
@@ -761,8 +822,8 @@
   height: 10px;
   border: 2px solid white;
   border-radius: 999px;
-  background: #6366f1;
-  box-shadow: 0 0 0 7px rgb(99 102 241 / 0.1), 0 0 22px rgb(99 102 241 / 0.35);
+  background: var(--primary);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 10%, transparent), 0 0 22px color-mix(in srgb, var(--primary) 35%, transparent);
   animation: schooldb-portal-node 3.2s ease-in-out infinite;
 }
 
@@ -774,14 +835,14 @@
 .schooldb-portal-node-two {
   top: 29%;
   right: 17%;
-  background: #8b5cf6;
+  background: var(--brand-accent);
   animation-delay: -1.1s;
 }
 
 .schooldb-portal-node-three {
   right: 25%;
   bottom: 16%;
-  background: #2563eb;
+  background: color-mix(in srgb, var(--primary) 78%, var(--brand-accent));
   animation-delay: -2.2s;
 }
 
@@ -790,8 +851,8 @@
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background: #818cf8;
-  box-shadow: 0 0 14px rgb(99 102 241 / 0.55);
+  background: color-mix(in srgb, var(--primary) 70%, white);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 55%, transparent);
   animation: schooldb-portal-particle 4.8s ease-in-out infinite;
 }
 
@@ -817,7 +878,7 @@
   border-color: rgb(167 243 208 / 0.95);
   box-shadow:
     0 34px 90px rgb(16 185 129 / 0.12),
-    0 8px 28px rgb(79 70 229 / 0.08),
+    0 8px 28px color-mix(in srgb, var(--primary) 8%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 0.95);
 }
 
@@ -877,7 +938,7 @@
   isolation: isolate;
   background-color: #E7EDF7;
   background-image:
-    radial-gradient(circle at 12% 16%, rgb(35 69 200 / 0.19), transparent 36%),
+    radial-gradient(circle at 12% 16%, color-mix(in srgb, var(--primary) 19%, transparent), transparent 36%),
     radial-gradient(circle at 86% 18%, rgb(13 148 136 / 0.15), transparent 34%),
     radial-gradient(circle at 60% 90%, rgb(109 40 217 / 0.11), transparent 36%),
     linear-gradient(145deg, #E8EFFC 0%, #EEF2F9 48%, #E6F5F3 100%);
@@ -913,8 +974,8 @@
 .schooldb-workspace-grid {
   opacity: 0.18;
   background-image:
-    linear-gradient(rgb(99 102 241 / 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(99 102 241 / 0.12) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--primary) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 12%, transparent) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(circle at center, black, transparent 72%);
   transform: perspective(700px) rotateX(62deg) scale(1.45);
@@ -972,7 +1033,7 @@
 }
 
 .schooldb-workspace-ring {
-  box-shadow: inset 0 0 28px rgb(99 102 241 / 0.04);
+  box-shadow: inset 0 0 28px color-mix(in srgb, var(--primary) 4%, transparent);
 }
 
 .schooldb-workspace-ring-one {
@@ -1006,8 +1067,8 @@
 .schooldb-auth-stars {
   opacity: 0.42;
   background-image:
-    radial-gradient(circle, rgb(79 70 229 / 0.35) 0 1px, transparent 1.4px),
-    radial-gradient(circle, rgb(124 58 237 / 0.24) 0 1px, transparent 1.4px);
+    radial-gradient(circle, color-mix(in srgb, var(--primary) 35%, transparent) 0 1px, transparent 1.4px),
+    radial-gradient(circle, color-mix(in srgb, var(--brand-accent) 24%, transparent) 0 1px, transparent 1.4px);
   background-position: 0 0, 36px 54px;
   background-size: 92px 92px, 137px 137px;
   mask-image: linear-gradient(to bottom, black, transparent 86%);
@@ -1043,7 +1104,7 @@
 
 .schooldb-gradient-text {
   color: transparent;
-  background: linear-gradient(100deg, #4f46e5 5%, #2563eb 52%, #7c3aed 95%);
+  background: linear-gradient(100deg, var(--primary) 5%, color-mix(in srgb, var(--primary) 60%, var(--brand-accent)) 52%, var(--brand-accent) 95%);
   background-size: 200% 100%;
   background-clip: text;
   animation: schooldb-gradient-shift 7s ease-in-out infinite;
@@ -1151,19 +1212,19 @@
   height: 8px;
   content: "";
   border-radius: 999px;
-  background: #6366f1;
-  box-shadow: 0 0 16px 2px rgb(99 102 241 / 0.35);
+  background: var(--primary);
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
 .schooldb-orbit::after {
   right: -4px;
   left: auto;
-  background: #8b5cf6;
-  box-shadow: 0 0 16px 2px rgb(139 92 246 / 0.3);
+  background: var(--brand-accent);
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--brand-accent) 30%, transparent);
 }
 
 .schooldb-data-path {
-  stroke: rgb(79 70 229 / 0.34);
+  stroke: color-mix(in srgb, var(--primary) 34%, transparent);
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-dasharray: 4 10;
@@ -1171,7 +1232,7 @@
 }
 
 .schooldb-data-path-delay {
-  stroke: rgb(124 58 237 / 0.3);
+  stroke: color-mix(in srgb, var(--brand-accent) 30%, transparent);
   animation-delay: -4s;
 }
 
@@ -1497,6 +1558,17 @@
 }
 
 @media print {
+  :root[data-school-brand],
+  :root:has(style[data-school-theme]) {
+    --primary: var(--school-brand-light);
+    --primary-foreground: #FFFFFF;
+    --brand-accent: var(--school-accent-light);
+    --brand-accent-foreground: #FFFFFF;
+    --secondary: color-mix(in srgb, var(--primary) 12%, white);
+    --secondary-foreground: var(--primary);
+    --accent: color-mix(in srgb, var(--brand-accent) 12%, white);
+    --accent-foreground: var(--brand-accent);
+  }
   @page {
     size: A4 portrait;
     margin: 5mm;
@@ -1584,7 +1656,7 @@
     --muted-foreground: #475569;
     --border: #d7dfec;
     --input: #d7dfec;
-    --primary: #1e3bb5;
+    --primary: var(--school-brand-light, #2345C8);
     --primary-foreground: #ffffff;
     --secondary: #f1f5f9;
     --secondary-foreground: #0f172a;
@@ -1695,7 +1767,7 @@
     overflow: hidden;
     border: 1px solid #c9d3e2;
     border-radius: 5mm;
-    background: linear-gradient(145deg, #ffffff 0%, #f8fafe 62%, #edf2ff 100%) !important;
+    background: linear-gradient(145deg, #ffffff 0%, var(--card) 62%, var(--secondary) 100%) !important;
     padding: 9mm;
     break-after: page;
     page-break-after: always;
@@ -1706,7 +1778,7 @@
     position: absolute;
     right: -4mm;
     bottom: 20mm;
-    color: rgba(35, 69, 200, 0.04) !important;
+    color: color-mix(in srgb, var(--primary) 4%, transparent) !important;
     font-size: 29mm;
     font-weight: 900;
     letter-spacing: -2mm;
@@ -1717,7 +1789,7 @@
     position: absolute;
     inset: 0 0 auto;
     height: 2.2mm;
-    background: linear-gradient(90deg, #0b1220, #1e3bb5, #2345c8, #0f766e) !important;
+    background: linear-gradient(90deg, #0b1220, var(--primary), var(--primary), var(--brand-accent)) !important;
   }
 
   .student-overall-report-print .student-report-cover-header {
@@ -1725,7 +1797,7 @@
     z-index: 1;
     overflow: hidden;
     border-radius: 4mm;
-    background: linear-gradient(120deg, #0b1220 0%, #172b7a 62%, #2345c8 100%) !important;
+    background: linear-gradient(120deg, #0b1220 0%, var(--primary) 62%, var(--primary) 100%) !important;
     padding: 8mm;
     color: #ffffff !important;
     box-shadow: 0 5mm 12mm -8mm rgba(23, 43, 122, 0.65);
@@ -1760,7 +1832,7 @@
 
   .student-overall-report-print .student-report-document-type {
     margin-top: 0.5mm;
-    color: #c7d2fe !important;
+    color: color-mix(in srgb, var(--primary-foreground) 85%, var(--primary)) !important;
     font-size: 2.5mm;
     font-weight: 600;
     text-transform: uppercase;
@@ -1785,7 +1857,7 @@
   }
 
   .student-overall-report-print .student-report-title-block > p {
-    color: #c7d2fe !important;
+    color: color-mix(in srgb, var(--primary-foreground) 85%, var(--primary)) !important;
     font-size: 3mm;
     font-weight: 800;
     text-transform: uppercase;
@@ -1805,7 +1877,7 @@
     display: flex;
     gap: 8mm;
     margin-top: 5mm;
-    color: #e0e7ff !important;
+    color: color-mix(in srgb, var(--primary-foreground) 90%, var(--primary)) !important;
     font-size: 2.8mm;
   }
 
@@ -1871,7 +1943,7 @@
   .student-overall-report-print .student-report-section-heading {
     border-bottom: 0 !important;
     border-radius: 3mm 3mm 0 0;
-    background: linear-gradient(110deg, #0b1220 0%, #1e3bb5 100%) !important;
+    background: linear-gradient(110deg, #0b1220 0%, var(--primary) 100%) !important;
     padding: 4.5mm 5.5mm !important;
     color: #ffffff !important;
   }
@@ -1882,7 +1954,7 @@
   }
 
   .student-overall-report-print .student-report-section-kicker {
-    color: #bfdbfe !important;
+    color: color-mix(in srgb, var(--primary-foreground) 85%, var(--primary)) !important;
   }
 
   .student-overall-report-print table {
@@ -1895,13 +1967,13 @@
   }
 
   .student-overall-report-print .student-report-table-head {
-    background: #dce6ff !important;
-    color: #172b7a !important;
+    background: var(--secondary) !important;
+    color: var(--primary) !important;
   }
 
   .student-overall-report-print .student-report-table-head th {
     border-color: #c9d3e2 !important;
-    color: #172b7a !important;
+    color: var(--primary) !important;
     font-weight: 800 !important;
     text-transform: uppercase;
     letter-spacing: 0.06mm;
@@ -1909,7 +1981,7 @@
   }
 
   .student-overall-report-print tbody tr:nth-child(even) {
-    background: #f8fafe !important;
+    background: var(--card) !important;
   }
 
   .student-overall-report-print td {
@@ -2217,7 +2289,7 @@
 .dark .schooldb-auth-scene,
 .dark .schooldb-choose-scene {
   background-color: var(--background);
-  background-image: radial-gradient(ellipse at 15% 20%, rgb(99 102 241 / 0.13), transparent 45%), radial-gradient(ellipse at 85% 75%, rgb(139 92 246 / 0.11), transparent 45%);
+  background-image: radial-gradient(ellipse at 15% 20%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 45%), radial-gradient(ellipse at 85% 75%, color-mix(in srgb, var(--brand-accent) 11%, transparent), transparent 45%);
 }
 
 /* Decorative sign-in effects are static on compact devices; keep the same brand

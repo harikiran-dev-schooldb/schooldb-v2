@@ -120,7 +120,7 @@ export function WhatsappCampaignForm({
       action={action}
       className="overflow-hidden rounded-[24px] border bg-card shadow-[0_18px_50px_rgba(15,23,42,0.06)]"
     >
-      <div className="border-b bg-gradient-to-br from-emerald-500/[0.10] via-card to-teal-500/[0.08] p-6">
+      <div className="border-b bg-gradient-to-br from-emerald-500/[0.10] via-card to-brand-accent/8 p-6">
         <div className="flex gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
             <MessageCircleMore className="size-6" />

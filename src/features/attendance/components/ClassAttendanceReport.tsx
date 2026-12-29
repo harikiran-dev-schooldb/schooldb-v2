@@ -461,7 +461,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
               label="Leave"
               value={data.summary.leave}
               icon={<FileText className="h-4 w-4" />}
-              className="text-blue-600"
+              className="text-info"
             />
 
             <SummaryCard
@@ -617,7 +617,7 @@ export function ClassAttendanceReport({ schoolSlug }: Props) {
                         <td className="px-5 py-4 text-center">
                           <StatusCount
                             value={student.leave}
-                            className="bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                            className="bg-info/10 text-info dark:text-info"
                           />
                         </td>
 

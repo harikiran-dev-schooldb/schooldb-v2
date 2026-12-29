@@ -58,7 +58,7 @@ function getExamStatus(startDate: string, endDate: string) {
     return {
       label: "Upcoming",
       className:
-        "border-blue-500/15 bg-blue-500/[0.07] text-blue-700 dark:text-blue-300",
+        "border-info/15 bg-info/[0.07] text-info dark:text-info",
     };
   }
 

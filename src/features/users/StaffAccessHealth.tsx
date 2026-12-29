@@ -9,11 +9,11 @@ export function StaffAccessHealth({ records }: { records: readonly StaffAccessRe
   ];
   return (
     <section aria-labelledby="staff-access-health" className="overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_20px_55px_-38px_rgba(15,23,42,0.3)]">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 bg-gradient-to-r from-indigo-500/[0.055] via-transparent to-transparent px-5 py-5 md:px-7 md:py-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 bg-gradient-to-r from-primary/[0.055] via-transparent to-transparent px-5 py-5 md:px-7 md:py-6">
         <div className="flex items-start gap-3">
-          <div className="rounded-2xl bg-indigo-500/10 p-3 text-indigo-600 ring-1 ring-inset ring-indigo-500/10 dark:text-indigo-300"><ShieldCheck className="size-5" aria-hidden="true" /></div>
+          <div className="rounded-2xl bg-primary/10 p-3 text-primary ring-1 ring-inset ring-primary/10 dark:text-primary"><ShieldCheck className="size-5" aria-hidden="true" /></div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-300">Access readiness</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary dark:text-primary">Access readiness</p>
             <h2 id="staff-access-health" className="mt-1 text-xl font-bold tracking-tight">Staff login health</h2>
             <p className="mt-1 text-sm text-muted-foreground">Review contact coverage and recovery options for active staff in this school.</p>
           </div>
@@ -23,7 +23,7 @@ export function StaffAccessHealth({ records }: { records: readonly StaffAccessRe
       <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-2 md:p-7">
         {measures.map(({ label, value, count, icon: Icon }) => (
           <div key={label} className="relative overflow-hidden rounded-2xl border border-border/70 bg-muted/[0.18] p-5">
-            <div className="absolute -right-6 -top-8 size-24 rounded-full bg-indigo-500/[0.05] blur-2xl" />
+            <div className="absolute -right-6 -top-8 size-24 rounded-full bg-primary/5 blur-2xl" />
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-primary"><Icon className="size-4" aria-hidden="true" /></span>{label}</p>
               <p className="text-2xl font-black tracking-tight tabular-nums">{value === null ? "—" : value + "%"}</p>

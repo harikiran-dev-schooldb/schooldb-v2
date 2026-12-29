@@ -103,8 +103,8 @@ function FormatBadge({ format }: { format: ReportDefinition["format"] }) {
     format === "XLSX"
       ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
       : format === "CSV"
-        ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300"
-        : "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300";
+        ? "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent"
+        : "border-brand-accent/25 bg-brand-accent/5 text-brand-accent dark:border-brand-accent/30 dark:bg-brand-accent/15 dark:text-brand-accent";
   return (
     <Badge variant="outline" className={cn("gap-1 rounded-lg text-[10px] font-bold tracking-wide", tone)}>
       <Icon className="size-3" />{format}

@@ -42,9 +42,9 @@ function formatIstDate(value: string | Date) {
 }
 
 const TALKING_POINT_STYLES = {
-  attendance: "border-l-sky-500 bg-sky-50/50 dark:bg-sky-950/20",
+  attendance: "border-l-brand-accent bg-brand-accent/[0.025] dark:bg-brand-accent/3",
   strength: "border-l-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20",
-  trend: "border-l-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20",
+  trend: "border-l-primary bg-primary/[0.025] dark:bg-primary/3",
   focus: "border-l-amber-500 bg-amber-50/50 dark:bg-amber-950/20",
   followup: "border-l-primary bg-muted/40",
 } as const;

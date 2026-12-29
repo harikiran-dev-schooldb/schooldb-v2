@@ -79,12 +79,17 @@ fun PremiumNotificationData.matches(filter: NotificationFilter) = when (filter) 
 
 private data class CategoryStyle(val icon: ImageVector, val light: Color, val dark: Color)
 
-private fun categoryStyle(category: String) = when {
-    category.contains("LEAVE") -> CategoryStyle(Lucide.CalendarCheck, Color(0xFF7557E8), Color(0xFFC5B7FF))
-    category.contains("ATTENDANCE") -> CategoryStyle(Lucide.ClipboardCheck, Color(0xFF008B83), Color(0xFF72D8CF))
-    category.contains("EXAM") || category.contains("RESULT") ->
-        CategoryStyle(Lucide.GraduationCap, Color(0xFF3154D9), Color(0xFF8DB8FF))
-    else -> CategoryStyle(Lucide.Bell, Color(0xFF2345C8), Color(0xFF7FA2FF))
+@Composable
+private fun categoryStyle(category: String): CategoryStyle {
+    val colors = MaterialTheme.colorScheme
+    val icon = when {
+        category.contains("LEAVE") -> Lucide.CalendarCheck
+        category.contains("ATTENDANCE") -> Lucide.ClipboardCheck
+        category.contains("EXAM") || category.contains("RESULT") -> Lucide.GraduationCap
+        else -> Lucide.Bell
+    }
+    val accent = if (category.contains("LEAVE") || category.contains("ATTENDANCE")) colors.tertiary else colors.primary
+    return CategoryStyle(icon, accent, accent)
 }
 
 @Composable

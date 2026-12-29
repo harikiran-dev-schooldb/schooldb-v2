@@ -892,8 +892,8 @@ export default function DashboardPage() {
                       value: activeTermBucket
                         ? activeTermBucket.paidCount
                         : fees.summary.paidCount,
-                      color: "#0D9488",
-                      gradientTo: "#10B981",
+                      color: "var(--success)",
+                      gradientTo: "var(--success)",
                       href: `/${school.slug}/fees/payments`,
                     },
                     {
@@ -922,8 +922,8 @@ export default function DashboardPage() {
                       value: activeTermBucket
                         ? activeTermBucket.waivedCount
                         : fees.summary.waivedCount,
-                      color: "#6366F1",
-                      gradientTo: "#94A3B8",
+                      color: "var(--info)",
+                      gradientTo: "var(--info)",
                       href: `/${school.slug}/fees/dashboard`,
                     },
                   ]
@@ -945,7 +945,7 @@ export default function DashboardPage() {
                       label: "This month",
                       value: fees.collection.thisMonth,
                       displayValue: formatCurrency(fees.collection.thisMonth),
-                      color: "#4F46E5",
+                      color: "var(--primary)",
                       note:
                         data.analyticsSettings.monthlyCollectionTarget > 0
                           ? `${Math.round((fees.collection.thisMonth / data.analyticsSettings.monthlyCollectionTarget) * 100)}% of target`
@@ -968,7 +968,7 @@ export default function DashboardPage() {
                       label: "Today",
                       value: fees.collection.today,
                       displayValue: formatCurrency(fees.collection.today),
-                      color: "#0D9488",
+                      color: "var(--brand-accent)",
                       note: `${fees.collection.todayPaymentCount.toLocaleString("en-IN")} payments`,
                       href: `/${school.slug}/fees/collection`,
                     },
@@ -1073,7 +1073,7 @@ export default function DashboardPage() {
                                           : fees.summary.collectionEfficiency,
                                       ),
                                     )}%`,
-                                    background: "linear-gradient(90deg, #0D9488 0%, #4F46E5 100%)",
+                                    background: "linear-gradient(90deg, var(--brand-accent) 0%, var(--primary) 100%)",
                                   }}
                                 />
                               </div>
@@ -1290,7 +1290,7 @@ export default function DashboardPage() {
                                 {
                                   label: "Leave",
                                   value: attendance.summary.leave,
-                                  color: "bg-sky-500",
+                                  color: "bg-info",
                                 },
                                 {
                                   label: "Absent",
@@ -1463,7 +1463,7 @@ export default function DashboardPage() {
                               {
                                 id: "attendance",
                                 label: "Attendance",
-                                color: "#2345C8",
+                                color: "var(--primary)",
                                 points: att30,
                                 pointsByRange: { "7d": att7, "30d": att30 },
                                 targetValue: data.analyticsSettings.attendanceTarget,
@@ -2385,7 +2385,7 @@ function AttendanceCount({
     emerald: "bg-emerald-500",
     rose: "bg-rose-500",
     amber: "bg-amber-500",
-    sky: "bg-sky-500",
+    sky: "bg-info",
   }[tone];
 
   return (

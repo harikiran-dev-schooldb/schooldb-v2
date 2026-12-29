@@ -37,7 +37,7 @@ export default function ExamsPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_8px_20px_rgb(15_118_110_/_0.18)] transition-all hover:bg-primary/90 hover:shadow-[0_10px_25px_rgb(15_118_110_/_0.24)] active:scale-[0.98]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_8px_20px_color-mix(in_srgb,var(--brand-accent)_18%,transparent)] transition-all hover:bg-primary/90 hover:shadow-[0_10px_25px_color-mix(in_srgb,var(--brand-accent)_24%,transparent)] active:scale-[0.98]"
           >
             <span className="text-base">+</span>
             Create Exam

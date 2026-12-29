@@ -128,25 +128,25 @@ const REPORT_CHOICES = {
     title: "Attendance",
     description: "Find students needing support",
     icon: CalendarCheck2,
-    tone: "bg-blue-500/12 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300",
+    tone: "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary",
   },
   fees: {
     title: "Outstanding fees",
     description: "Review balances and terms",
     icon: IndianRupee,
-    tone: "bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+    tone: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
   academics: {
     title: "Academics",
     description: "Understand subject performance",
     icon: BookOpenCheck,
-    tone: "bg-violet-500/12 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+    tone: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
   admissions: {
     title: "Admissions",
     description: "Follow enquiries and progress",
     icon: UserRoundPlus,
-    tone: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+    tone: "bg-brand-accent/12 text-brand-accent dark:bg-brand-accent/20 dark:text-brand-accent",
   },
   management: {
     title: "Management",
@@ -720,7 +720,7 @@ export function ReportStudio({
                   )}
 
                   <Button
-                    className="h-10 w-full whitespace-nowrap rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-3.5 text-xs font-semibold text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C] sm:col-span-2 md:col-span-4 sm:h-9 xl:col-span-1 xl:w-auto"
+                    className="h-10 w-full whitespace-nowrap rounded-xl bg-gradient-to-b from-primary to-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:from-primary/90 hover:to-primary/90 sm:col-span-2 md:col-span-4 sm:h-9 xl:col-span-1 xl:w-auto"
                     type="button"
                     aria-label="Generate report"
                     onClick={() => void generate()}
@@ -1292,7 +1292,7 @@ export function ReportStudio({
                   placeholder="e.g. Class 8 attendance below 75% this month"
                 />
                 <Button
-                  className="h-11 shrink-0 rounded-xl bg-gradient-to-b from-[#2E54E4] to-[#1E3BB5] px-5 text-white shadow-sm hover:from-[#2648CF] hover:to-[#18319C]"
+                  className="h-11 shrink-0 rounded-xl bg-gradient-to-b from-primary to-primary px-5 text-primary-foreground shadow-sm hover:from-primary/90 hover:to-primary/90"
                   disabled={busy || !question.trim()}
                   type="submit"
                 >

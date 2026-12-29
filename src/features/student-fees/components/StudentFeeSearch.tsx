@@ -108,7 +108,7 @@ export function StudentFeeSearch({ onSelectStudent }: Props) {
       <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
         <CardContent className="p-0">
           {/* Header */}
-          <div className="border-b border-indigo-100 bg-indigo-50/40 px-5 py-4 sm:px-6 dark:border-indigo-400/15 dark:bg-indigo-400/5">
+          <div className="border-b border-primary/15 bg-primary/[0.02] px-5 py-4 sm:px-6 dark:border-primary/15 dark:bg-primary/5">
             <div className="flex items-start gap-4">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
                 <Search className="size-5 text-primary" />

@@ -19,7 +19,6 @@ import { toast } from "sonner";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
 import { isSelfServiceRole } from "@/lib/access-control";
-import { applySchoolLogoBrandColor } from "@/lib/logo-brand-color";
 
 import OTPLogin from "./OTPLogin";
 import { AuthOrbitHero } from "./AuthOrbitHero";
@@ -85,13 +84,6 @@ export function TenantOtpSignIn({
   const otpInputRef = useRef<HTMLInputElement>(null);
   const workspaceTransitionStartedRef = useRef(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    void applySchoolLogoBrandColor(schoolSlug, schoolLogo, controller.signal);
-
-    return () => controller.abort();
-  }, [schoolLogo, schoolSlug]);
 
   const enterWorkspace = useCallback(
     (destination: string) => {
@@ -382,7 +374,7 @@ export function TenantOtpSignIn({
               src={schoolLogo || "/pwa-192.png"}
               schoolName={schoolName}
               sizes="88px"
-              className="schooldb-shared-logo size-[88px] rounded-[24px] shadow-[0_24px_70px_rgba(30,27,75,.18)]"
+              className="schooldb-shared-logo size-[88px] rounded-[24px] shadow-[0_24px_70px_color-mix(in_srgb,var(--primary)_18%,transparent)]"
               priority
             />
             <p className="mt-5 text-[10px] font-black uppercase tracking-[0.24em] text-primary">
@@ -397,7 +389,7 @@ export function TenantOtpSignIn({
       <div className="schooldb-aurora schooldb-aurora-one" aria-hidden="true" />
       <div className="schooldb-aurora schooldb-aurora-two" aria-hidden="true" />
       <div className="schooldb-auth-stars absolute inset-0" aria-hidden="true" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_110%,rgba(99,102,241,0.10),transparent_43%)]" aria-hidden="true" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_110%,color-mix(in_srgb,var(--primary)_10%,transparent),transparent_43%)]" aria-hidden="true" />
 
       <header className="relative z-20 mx-auto flex w-full max-w-[1680px] items-center justify-between">
         <div className="flex items-center gap-3.5">
@@ -407,7 +399,7 @@ export function TenantOtpSignIn({
             width={48}
             height={48}
             priority
-            className="schooldb-logo-glow size-11 rounded-2xl object-cover shadow-[0_10px_30px_rgba(79,70,229,.18)] sm:size-12"
+            className="schooldb-logo-glow size-11 rounded-2xl object-cover shadow-[0_10px_30px_color-mix(in_srgb,var(--primary)_18%,transparent)] sm:size-12"
           />
           <div>
             <p className="text-lg font-black tracking-[-0.035em] sm:text-xl">SchoolDB</p>
@@ -430,9 +422,9 @@ export function TenantOtpSignIn({
 
         <section className="flex w-full min-w-0 items-center justify-center xl:justify-end">
           <div className="w-full min-w-0 max-w-[530px]">
-            <div className="schooldb-auth-card relative overflow-hidden rounded-[30px] border border-border bg-card/95 p-5 shadow-[0_35px_100px_rgba(79,70,229,.14),0_8px_30px_rgba(15,23,42,.06),inset_0_1px_0_rgba(255,255,255,.95)] backdrop-blur-2xl sm:rounded-[36px] sm:p-8 xl:p-9">
-              <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/70 to-transparent" />
-              <div className="pointer-events-none absolute -right-20 -top-20 size-52 rounded-full bg-indigo-300/20 blur-3xl" />
+            <div className="schooldb-auth-card relative overflow-hidden rounded-[30px] border border-border bg-card/95 p-5 shadow-[0_35px_100px_color-mix(in_srgb,var(--primary)_14%,transparent),0_8px_30px_rgba(15,23,42,.06),inset_0_1px_0_rgba(255,255,255,.95)] backdrop-blur-2xl sm:rounded-[36px] sm:p-8 xl:p-9">
+              <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+              <div className="pointer-events-none absolute -right-20 -top-20 size-52 rounded-full bg-primary/6 blur-3xl" />
               <div className="schooldb-card-sheen pointer-events-none absolute inset-y-0 -left-1/2 w-1/3" aria-hidden="true" />
                 <div className="relative mb-7">
                   <div className="mb-5 flex items-center gap-3">
@@ -611,7 +603,7 @@ export function TenantOtpSignIn({
                           type="button"
                           disabled={isSending}
                           onClick={() => void handleAccountSelect(account.id)}
-                          className="group flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_14px_30px_rgba(79,70,229,.10)] disabled:cursor-wait disabled:opacity-60"
+                          className="group flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_14px_30px_color-mix(in_srgb,var(--primary)_10%,transparent)] disabled:cursor-wait disabled:opacity-60"
                         >
                           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/5 text-primary">
                             <UserRoundCog className="size-5" />
