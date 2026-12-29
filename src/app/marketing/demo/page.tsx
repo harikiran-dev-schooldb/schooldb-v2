@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, LockKeyhole, RotateCcw, Sparkles } from "lucide-react";
 import { DemoWorkspace } from "./DemoWorkspace";
+import { PublicMotion } from "@/components/public-site/PublicMotion";
 
 export const metadata: Metadata = {
   title: "SchoolDB interactive preview",
@@ -51,9 +52,10 @@ export default function DemoPage() {
         </div>
       </header>
 
+      <PublicMotion>
       <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <section className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="max-w-3xl">
+          <div className="schooldb-hero-copy max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-xl border border-[#2345C8]/15 bg-white/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#2345C8] shadow-sm">
               <Sparkles className="size-3.5" aria-hidden="true" />
               Guided product sandbox
@@ -77,10 +79,11 @@ export default function DemoPage() {
           </div>
         </section>
 
-        <section id="demo-workspace" className="mt-10 scroll-mt-24" aria-label="Interactive SchoolDB preview">
+        <section data-public-reveal id="demo-workspace" className="mt-10 scroll-mt-24" aria-label="Interactive SchoolDB preview">
           <DemoWorkspace />
         </section>
       </div>
+      </PublicMotion>
     </main>
   );
 }

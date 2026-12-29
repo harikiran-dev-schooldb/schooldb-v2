@@ -32,7 +32,7 @@ export function FeeSavingsCalculator() {
       className="scroll-mt-24 border-y border-slate-200 bg-gradient-to-br from-[#F0FDF9] via-white to-[#EEF2FF] px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
     >
       <div className="mx-auto max-w-6xl">
-        <div className="max-w-2xl">
+        <div data-public-reveal className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
             <IndianRupee className="size-3.5" />
             Fee Gateway Savings Calculator
@@ -47,7 +47,7 @@ export function FeeSavingsCalculator() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div data-public-reveal className="mt-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">

@@ -99,8 +99,8 @@ export default function SecurityPage() {
                 key={num}
                 className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs font-semibold text-slate-700"
               >
-                <span className="text-[10px] font-black text-[#2345C8]">{num}</span>
-                <span className="truncate">{label}</span>
+                <span className="shrink-0 text-[10px] font-black text-[#2345C8]">{num}</span>
+                <span className="min-w-0 leading-5">{label}</span>
               </div>
             ))}
           </div>

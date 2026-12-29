@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 import { FloatingWhatsApp } from "./BrandMotion";
+import { PublicMotion } from "./PublicMotion";
 import { publicBusiness } from "@/lib/public-business";
 
 const headerLinks = [
@@ -83,7 +84,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {children}
+      <PublicMotion>{children}</PublicMotion>
 
       <FloatingWhatsApp
         href={`https://wa.me/${publicBusiness.phoneHref.replace(/\D/g, "")}?text=${encodeURIComponent("Hello SchoolDB, I would like a personalised demo for my school. Please share the available modules and onboarding details.")}`}
@@ -193,7 +194,7 @@ export function PublicPage({
             aside ? "grid gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:items-center" : ""
           }`}
         >
-          <div>
+          <div className="schooldb-hero-copy">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#2345C8]/20 bg-white/90 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8] shadow-xs">
               <Sparkles className="size-3" /> {eyebrow}
             </div>
@@ -204,11 +205,11 @@ export function PublicPage({
               {intro}
             </p>
           </div>
-          {aside && <div className="relative">{aside}</div>}
+          {aside && <div data-public-reveal className="relative">{aside}</div>}
         </div>
       </section>
       <section className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <div className="mx-auto max-w-[1440px] space-y-6">{children}</div>
+        <div className="schooldb-public-content mx-auto max-w-[1440px] space-y-6">{children}</div>
       </section>
     </PublicSiteShell>
   );
@@ -228,6 +229,7 @@ export function ContentCard({
   return (
     <section
       id={id}
+      data-public-reveal
       className="relative scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition duration-200 hover:border-[#2345C8]/35 hover:shadow-[0_14px_38px_rgba(35,69,200,0.06)] sm:p-8"
     >
       <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-3 border-r border-t border-[#2345C8]/25" />

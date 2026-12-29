@@ -35,6 +35,7 @@ import {
   ScrollSpyHeader,
 } from "@/components/public-site/BrandShowcase";
 import { SchoolDbHero } from "@/components/public-site/SchoolDbHero";
+import { PublicMotion } from "@/components/public-site/PublicMotion";
 import { InteractiveScopeConfigurator } from "@/components/public-site/BrandUpgrades";
 import { FeeSavingsCalculator } from "@/components/public-site/FeeSavingsCalculator";
 import { DemoEnquiry } from "./MarketingActions";
@@ -228,6 +229,8 @@ export default function MarketingPage() {
 
       <SchoolDbHero />
 
+      <PublicMotion>
+
       <section className="px-4 py-7 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mx-auto grid max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)] md:grid-cols-3">
@@ -341,7 +344,7 @@ export default function MarketingPage() {
               title="The school day in every family’s reach."
               text="SchoolDB gives students, families and school teams one unified Android app—delivering a calm, role-aware experience for daily school work."
             />
-            <div className="overflow-hidden rounded-2xl border border-[#2345C8]/15 bg-white p-5 shadow-[0_18px_50px_rgba(35,69,200,0.08)] sm:p-6">
+            <div data-public-reveal className="overflow-hidden rounded-2xl border border-[#2345C8]/15 bg-white p-5 shadow-[0_18px_50px_rgba(35,69,200,0.08)] sm:p-6">
               <div className="flex items-center gap-3">
                 <Image
                   src="/schooldb-app-logo.png"
@@ -611,6 +614,7 @@ export default function MarketingPage() {
         </Reveal>
       </section>
 
+      </PublicMotion>
       <FloatingWhatsApp href={whatsappDemo} />
       <Footer />
     </main>
@@ -656,7 +660,7 @@ function SectionHeading({
   text: string;
 }) {
   return (
-    <div className="max-w-2xl">
+    <div data-public-reveal className="max-w-2xl">
       <div className="mb-3 flex items-center gap-2">
         <div className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
           {icon}

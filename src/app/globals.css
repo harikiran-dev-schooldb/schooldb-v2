@@ -1730,6 +1730,113 @@ select:not([multiple]):not([size])::-ms-expand {
   }
 }
 
+/* Public pages share calm entrances and interaction timing. */
+.schooldb-public-motion .schooldb-page-enter {
+  animation-duration: 650ms;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .schooldb-public-motion article {
+    transition-duration: 350ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schooldb-public-motion *,
+  .schooldb-public-motion *::before,
+  .schooldb-public-motion *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  .schooldb-public-motion *,
+  .schooldb-hero-copy > *,
+  .schooldb-hero-preview {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Homepage choreography stays in normal document flow at every screen size. */
+.schooldb-hero-copy > * {
+  animation: schooldb-hero-enter 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.schooldb-hero-copy > :nth-child(2) { animation-delay: 100ms; }
+.schooldb-hero-copy > :nth-child(3) { animation-delay: 200ms; }
+.schooldb-hero-copy > :nth-child(4) { animation-delay: 300ms; }
+.schooldb-hero-copy > :nth-child(5) { animation-delay: 400ms; }
+
+.schooldb-hero-preview {
+  animation: schooldb-hero-preview-enter 1200ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.schooldb-hero-preview .schooldb-page-enter {
+  animation-duration: 700ms;
+}
+
+.schooldb-hero-atmosphere {
+  animation: schooldb-hero-drift 18s ease-in-out infinite alternate;
+}
+
+.schooldb-hero-copy a {
+  transition: transform 250ms ease, box-shadow 250ms ease, background-color 250ms ease, border-color 250ms ease, color 250ms ease;
+}
+
+@media (hover: hover) {
+  .schooldb-hero-copy a:hover { transform: translateY(-3px); }
+}
+
+@keyframes schooldb-hero-enter {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes schooldb-hero-preview-enter {
+  from { opacity: 0; transform: perspective(1200px) translateY(36px) rotateY(-5deg) scale(0.97); }
+  to { opacity: 1; transform: perspective(1200px) translateY(0) rotateY(0) scale(1); }
+}
+
+@keyframes schooldb-hero-drift {
+  from { transform: translate3d(-12px, 0, 0) scale(1); }
+  to { transform: translate3d(16px, 12px, 0) scale(1.04); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .schooldb-hero-preview-motion {
+      animation: schooldb-hero-scroll linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes schooldb-hero-scroll {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-40px) scale(0.97); }
+}
+
+@media (max-width: 767px) {
+  .schooldb-hero-preview { animation-name: schooldb-hero-enter; }
+  .schooldb-hero-atmosphere { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schooldb-hero-copy > *,
+  .schooldb-hero-preview,
+  .schooldb-hero-preview-motion,
+  .schooldb-hero-atmosphere {
+    animation: none !important;
+  }
+  .schooldb-hero-copy a { transition: none; }
+  .schooldb-hero-copy a:hover { transform: none; }
+}
+
 @media print {
   :root[data-school-brand],
   :root:has(style[data-school-theme]) {

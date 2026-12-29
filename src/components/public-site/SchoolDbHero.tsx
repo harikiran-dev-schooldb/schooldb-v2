@@ -8,14 +8,14 @@ export function SchoolDbHero() {
     <section
       id="main-content"
       aria-labelledby="schooldb-hero-title"
-      className="relative isolate overflow-hidden border-b border-slate-200 bg-[#F7F9FC] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
+      className="schooldb-marketing-hero relative isolate overflow-hidden border-b border-slate-200 bg-[#F7F9FC] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_90%_20%,#DCE6FF_0%,transparent_55%),radial-gradient(ellipse_at_10%_90%,#E6F7F4_0%,transparent_45%)]"
+        className="schooldb-hero-atmosphere pointer-events-none absolute -inset-12 -z-10 bg-[radial-gradient(ellipse_at_90%_20%,#DCE6FF_0%,transparent_55%),radial-gradient(ellipse_at_10%_90%,#E6F7F4_0%,transparent_45%)]"
       />
       <div className="mx-auto grid max-w-[1376px] min-w-0 items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-        <div className="min-w-0 max-w-xl">
+        <div className="schooldb-hero-copy min-w-0 max-w-xl">
           <p className="inline-flex items-center gap-2 rounded-full border border-[#2345C8]/15 bg-white px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.13em] text-[#2345C8]">
             <MonitorSmartphone className="size-4 shrink-0" aria-hidden="true" />
             Built for Indian schools
@@ -43,8 +43,10 @@ export function SchoolDbHero() {
             ))}
           </ul>
         </div>
-        <div className="min-w-0 w-full max-w-[720px] justify-self-center lg:justify-self-end">
-          <InteractiveHeroPreview />
+        <div className="schooldb-hero-preview min-w-0 w-full max-w-[720px] justify-self-center lg:justify-self-end">
+          <div className="schooldb-hero-preview-motion">
+            <InteractiveHeroPreview />
+          </div>
         </div>
       </div>
     </section>

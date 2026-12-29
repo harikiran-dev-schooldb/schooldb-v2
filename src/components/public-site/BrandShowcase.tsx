@@ -880,7 +880,7 @@ export function InteractiveMobileShowcase({
       </div>
 
       {/* Guided Interactive Stage */}
-      <div className="mt-6 grid gap-8 rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_22px_60px_rgba(15,23,42,0.08)] sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+      <div data-public-reveal className="mt-6 grid gap-8 rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_22px_60px_rgba(15,23,42,0.08)] sm:p-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
         <div className="space-y-3">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">

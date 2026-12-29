@@ -43,8 +43,9 @@ export function Reveal({
   return (
     <div
       ref={ref}
+      data-public-reveal-wrapper
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-500 ease-out will-change-transform motion-reduce:transform-none motion-reduce:transition-none ${
+      className={`transition-[opacity,transform] duration-700 ease-out will-change-transform motion-reduce:transform-none motion-reduce:transition-none motion-reduce:opacity-100 ${
         visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
       } ${className}`}
     >
@@ -122,7 +123,7 @@ export function SmoothFaqList({
               </span>
             </button>
             <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+              className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out motion-reduce:transition-none ${
                 isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
               }`}
             >
