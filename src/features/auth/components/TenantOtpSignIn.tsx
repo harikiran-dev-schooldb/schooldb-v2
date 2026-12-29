@@ -365,6 +365,14 @@ export function TenantOtpSignIn({
 
   return (
     <main className={"schooldb-auth-scene relative min-h-screen overflow-hidden bg-background px-4 py-5 text-foreground sm:px-7 lg:px-9 lg:py-7 xl:px-12 " + (isArriving ? "is-arriving" : "")}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="schooldb-anime-speedlines absolute left-1/2 top-1/2 size-[140vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.08]" />
+        <div className="schooldb-anime-slash schooldb-anime-slash-one" />
+        <span className="absolute left-4 top-4 h-7 w-7 border-l-2 border-t-2 border-primary/45 sm:left-7 sm:top-6" />
+        <span className="absolute right-4 top-4 h-7 w-7 border-r-2 border-t-2 border-primary/45 sm:right-7 sm:top-6" />
+        <span className="absolute bottom-4 left-4 h-7 w-7 border-b-2 border-l-2 border-brand-accent/50 sm:bottom-6 sm:left-7" />
+        <span className="absolute bottom-4 right-4 h-7 w-7 border-b-2 border-r-2 border-brand-accent/50 sm:bottom-6 sm:right-7" />
+      </div>
       {isEnteringWorkspace && <SchoolSignInTransition schoolName={schoolName} schoolLogo={schoolLogo} verified />}
       {isArriving && !isEnteringWorkspace && (
         <div className="schooldb-auth-arrival pointer-events-none fixed inset-0 z-50 flex items-center justify-center" aria-hidden="true">

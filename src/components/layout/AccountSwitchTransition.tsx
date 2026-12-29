@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { SchoolLogo } from "@/components/branding/SchoolLogo";
+import { AnimeEmblemSparks, AnimeLaunchBackdrop } from "@/components/layout/AnimeLaunchBackdrop";
 
 type AccountSwitchTransitionDetail = {
   schoolName: string;
@@ -49,28 +50,28 @@ export function AccountSwitchTransition() {
       aria-live="polite"
       aria-label={`Switching account for ${detail.schoolName}`}
     >
-      <div className="schooldb-workspace-grid absolute inset-0" aria-hidden="true" />
-      <div className="schooldb-workspace-launch-flare absolute size-44 rounded-full" aria-hidden="true" />
+      <AnimeLaunchBackdrop />
       <div className="schooldb-workspace-launch-content relative flex w-[min(88vw,420px)] flex-col items-center text-center">
         <div className="relative flex size-36 items-center justify-center sm:size-40">
-          <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border border-primary/[0.175]" />
-          <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-primary/15" />
+          <AnimeEmblemSparks />
+          <div className="schooldb-workspace-ring schooldb-workspace-ring-one absolute inset-0 rounded-full border-2 border-primary/35" />
+          <div className="schooldb-workspace-ring schooldb-workspace-ring-two absolute inset-4 rounded-full border border-dashed border-brand-accent/45" />
           <div className="schooldb-workspace-logo-halo absolute inset-7 rounded-[32px]" />
           <SchoolLogo
             src={detail.schoolLogo}
             schoolName={detail.schoolName}
-            sizes="88px"
-            className="schooldb-shared-logo relative size-[88px] rounded-[25px] border-white shadow-[0_20px_55px_rgba(15,23,42,.16)] ring-8 ring-white/70"
+            sizes="92px"
+            className="schooldb-shared-logo schooldb-anime-logo-pop relative size-[92px] rounded-[25px] border-white shadow-[0_22px_60px_rgba(15,23,42,.20)] ring-4 ring-white"
             priority
           />
-          <span className="absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/15 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-primary shadow-lg">
+          <span className="absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/20 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-primary shadow-lg">
             <LoaderCircle className="size-3.5 animate-spin" />
             Switching
           </span>
         </div>
-        <p className="mt-8 text-[10px] font-black uppercase tracking-[0.22em] text-primary">
-          Secure account change
-        </p>
+        <span className="schooldb-anime-ribbon mt-8 inline-block bg-primary px-4 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-white shadow-md">
+          <span className="inline-block skew-x-12">Role switch</span>
+        </span>
         <h2 className="mt-3 text-2xl font-black tracking-[-0.035em] text-slate-950 sm:text-3xl">
           Switching account or role
         </h2>

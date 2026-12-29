@@ -200,6 +200,14 @@ export function UniversalGoogleLogin({ status }: { status: string }) {
   const activePath = typeof activeSchool === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(activeSchool) ? "/" + activeSchool : "/choose-school";
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-background px-4 py-5 text-foreground sm:px-7 lg:px-9 lg:py-7 xl:px-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="schooldb-anime-speedlines absolute left-1/2 top-1/2 size-[140vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.07]" />
+        <div className="schooldb-anime-slash schooldb-anime-slash-one" />
+        <span className="absolute left-4 top-4 h-7 w-7 border-l-2 border-t-2 border-primary/40 sm:left-7 sm:top-6" />
+        <span className="absolute right-4 top-4 h-7 w-7 border-r-2 border-t-2 border-primary/40 sm:right-7 sm:top-6" />
+        <span className="absolute bottom-4 left-4 h-7 w-7 border-b-2 border-l-2 border-brand-accent/45 sm:bottom-6 sm:left-7" />
+        <span className="absolute bottom-4 right-4 h-7 w-7 border-b-2 border-r-2 border-brand-accent/45 sm:bottom-6 sm:right-7" />
+      </div>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,color-mix(in_srgb,var(--primary)_13%,transparent),transparent_45%),radial-gradient(ellipse_at_85%_75%,color-mix(in_srgb,var(--brand-accent)_11%,transparent),transparent_45%)]" aria-hidden="true" />
       <div className="schooldb-aurora schooldb-aurora-one" aria-hidden="true" />
       <div className="schooldb-aurora schooldb-aurora-two" aria-hidden="true" />
