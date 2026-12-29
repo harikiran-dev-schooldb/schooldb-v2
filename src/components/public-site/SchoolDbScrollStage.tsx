@@ -97,8 +97,10 @@ export function SchoolDbScrollStage() {
   const coreRotateY = (p - 0.5) * 38;
   const coreRotateX = Math.sin(p * Math.PI * 2) * 8;
   const coreScale = 0.94 + Math.sin(p * Math.PI) * 0.12;
+  const coreShiftX = act2 * -18 + act3 * 18;
+  const coreOpacity = clamp(1 - act4 * 0.78, 0.2, 1);
   const ringAngle = p * 320;
-  const orbitSpread = 132 + act2 * 40 - act4 * 24;
+  const orbitSpread = 132 + act2 * 36 + act4 * 62;
 
   const atmosphereStyle = {
     background: `radial-gradient(circle at ${18 + p * 60}% ${30 + Math.sin(p * Math.PI) * 18}%, rgba(35, 69, 200, ${0.13 + act4 * 0.06}), transparent 44%),
@@ -204,7 +206,8 @@ export function SchoolDbScrollStage() {
             <div
               className="relative flex size-[260px] items-center justify-center transition-transform duration-75 ease-out sm:size-[360px] lg:size-[430px]"
               style={{
-                transform: `rotateY(${coreRotateY}deg) rotateX(${coreRotateX}deg) scale(${coreScale})`,
+                opacity: coreOpacity,
+                transform: `translateX(${coreShiftX}%) rotateY(${coreRotateY}deg) rotateX(${coreRotateX}deg) scale(${coreScale})`,
                 transformStyle: "preserve-3d",
               }}
             >
@@ -253,7 +256,7 @@ export function SchoolDbScrollStage() {
               {/* Orbiting 3D Module Chips */}
               <div
                 className="pointer-events-none absolute inset-0 hidden items-center justify-center sm:flex"
-                style={{ opacity: clamp(act2 * 1.2 + act4 * 0.65) }}
+                style={{ opacity: clamp(act2 * 1.15 - act4 * 0.9) }}
               >
                 {ORBIT_MODULES.map((mod) => {
                   const Icon = mod.icon;

@@ -30,13 +30,13 @@ export default function PrivacyPolicyPage() {
       title="Privacy policy"
       intro="This policy explains how SchoolDB Education Technologies handles information when schools, staff, students and guardians use SchoolDB."
       aside={
-        <div className="rounded-2xl border border-indigo-100 bg-white/95 p-5 shadow-[0_16px_45px_rgba(79,70,229,0.08)] sm:p-6">
+        <div className="rounded-2xl border border-[#2345C8]/15 bg-white/95 p-5 shadow-[0_16px_45px_rgba(35,69,200,0.08)] sm:p-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
               <ShieldCheck className="size-4" />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                 Privacy at a glance
               </p>
               <p className="text-sm font-bold text-slate-900">
@@ -59,7 +59,7 @@ export default function PrivacyPolicyPage() {
           <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <Link
               href="/security"
-              className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#2345C8] hover:text-[#2345C8]"
             >
               View Data Security &amp; Trust <ArrowRight className="size-3.5" />
             </Link>
@@ -69,7 +69,7 @@ export default function PrivacyPolicyPage() {
     >
       <div className="grid gap-6 lg:grid-cols-[270px_1fr] lg:items-start">
         <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] lg:sticky lg:top-24">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
             <FileText className="size-3.5" /> On this page
           </div>
           <nav aria-label="Privacy policy sections" className="mt-4 space-y-1">
@@ -77,9 +77,9 @@ export default function PrivacyPolicyPage() {
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-indigo-50/70 hover:text-indigo-700"
+                className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-[#EEF2FF] hover:text-[#2345C8]"
               >
-                <span className="text-[10px] font-black text-indigo-500/80 group-hover:text-indigo-600">
+                <span className="text-[10px] font-black text-[#2345C8]/80 group-hover:text-[#2345C8]">
                   {sec.number}
                 </span>
                 <span className="truncate">{sec.title}</span>
@@ -88,7 +88,7 @@ export default function PrivacyPolicyPage() {
           </nav>
           <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 text-[11px] leading-5 text-slate-500">
             <p className="font-bold text-slate-700">Related policies</p>
-            <div className="mt-2 flex flex-col gap-1.5 font-semibold text-indigo-600">
+            <div className="mt-2 flex flex-col gap-1.5 font-semibold text-[#2345C8]">
               <Link href="/terms" className="hover:underline">Terms of service</Link>
               <Link href="/refund-policy" className="hover:underline">Refund policy</Link>
               <Link href="/account-deletion" className="hover:underline">Account deletion</Link>
@@ -179,7 +179,7 @@ export default function PrivacyPolicyPage() {
               about privacy, consent withdrawal or a security concern at{" "}
               <a
                 href={`mailto:${publicBusiness.email}`}
-                className="font-semibold text-indigo-600 hover:text-indigo-700"
+                className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
               >
                 {publicBusiness.email}
               </a>

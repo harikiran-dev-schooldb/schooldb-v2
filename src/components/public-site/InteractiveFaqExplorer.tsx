@@ -58,7 +58,7 @@ export function InteractiveFaqExplorer({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search questions (e.g. pricing, Android app, CSV import, security)..."
               aria-label="Search frequently asked questions"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#2345C8]/15 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2345C8]/15"
             />
             {query && (
               <button
@@ -84,8 +84,8 @@ export function InteractiveFaqExplorer({
               onClick={() => setActiveGroup("all")}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 activeGroup === "all"
-                  ? "bg-[#4338ca] text-white shadow-[0_6px_16px_rgba(79,70,229,0.22)]"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                  ? "bg-[#2345C8] text-white shadow-[0_6px_16px_rgba(35,69,200,0.22)]"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-[#2345C8]/35 hover:text-[#2345C8]"
               }`}
             >
               All topics
@@ -101,8 +101,8 @@ export function InteractiveFaqExplorer({
                   onClick={() => setActiveGroup(group.id)}
                   className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     active
-                      ? "bg-[#4338ca] text-white shadow-[0_6px_16px_rgba(79,70,229,0.22)]"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                      ? "bg-[#2345C8] text-white shadow-[0_6px_16px_rgba(35,69,200,0.22)]"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-[#2345C8]/35 hover:text-[#2345C8]"
                   }`}
                 >
                   {group.shortLabel}
@@ -125,7 +125,7 @@ export function InteractiveFaqExplorer({
                 setQuery("");
                 setActiveGroup("all");
               }}
-              className="font-bold text-indigo-600 hover:text-indigo-700"
+              className="font-bold text-[#2345C8] hover:text-[#2345C8]"
             >
               Reset filters
             </button>
@@ -139,13 +139,13 @@ export function InteractiveFaqExplorer({
           {filteredGroups.map((group) => (
             <section
               key={group.id}
-              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_34px_rgba(15,23,42,0.045)] transition hover:border-indigo-100 sm:p-7"
+              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_34px_rgba(15,23,42,0.045)] transition hover:border-[#2345C8]/35 sm:p-7"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                   {group.title}
                 </p>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[10px] font-bold text-[#2345C8]">
                   {group.questions.length}{" "}
                   {group.questions.length === 1 ? "answer" : "answers"}
                 </span>
@@ -160,7 +160,7 @@ export function InteractiveFaqExplorer({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-indigo-100 bg-white p-8 text-center shadow-sm">
+        <div className="rounded-2xl border border-[#2345C8]/15 bg-white p-8 text-center shadow-sm">
           <p className="text-base font-bold text-slate-900">
             No matching questions found for &ldquo;{query.trim()}&rdquo;
           </p>
@@ -169,7 +169,7 @@ export function InteractiveFaqExplorer({
           </p>
           <a
             href={`mailto:${email}?subject=${encodeURIComponent(`SchoolDB Question: ${query.trim()}`)}`}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#2345C8] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1B37A6]"
           >
             Ask SchoolDB directly <ArrowRight className="size-4" />
           </a>

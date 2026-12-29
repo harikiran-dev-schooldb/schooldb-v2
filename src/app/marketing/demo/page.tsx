@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(99,102,241,0.12),_transparent_34%),linear-gradient(180deg,#f8faff_0%,#f5f7fb_48%,#ffffff_100%)] text-slate-950">
-      <a href="#demo-workspace" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-indigo-700 focus:shadow-xl">
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(35,69,200,0.12),_transparent_34%),linear-gradient(180deg,#f8faff_0%,#f5f7fb_48%,#ffffff_100%)] text-slate-950">
+      <a href="#demo-workspace" className="sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-[#2345C8] focus:shadow-xl">
         Skip to interactive preview
       </a>
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
@@ -30,7 +30,7 @@ export default function DemoPage() {
               <span className="block text-[17px] font-black tracking-tight text-slate-950">
                 SchoolDB
               </span>
-              <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
+              <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-[#2345C8] sm:block">
                 Interactive Preview
               </span>
             </span>
@@ -40,10 +40,10 @@ export default function DemoPage() {
               <ArrowLeft className="size-4" aria-hidden="true" />
               Product overview
             </Link>
-            <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-indigo-600 md:inline-flex">
+            <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#2345C8] md:inline-flex">
               Login
             </Link>
-            <Link href="/#demo" className="inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(79,70,229,0.22)] transition hover:bg-indigo-700">
+            <Link href="/#demo" className="inline-flex items-center gap-2 rounded-xl bg-[#2345C8] px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(35,69,200,0.22)] transition hover:bg-[#1B37A6]">
               Request a real demo
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
@@ -54,7 +54,7 @@ export default function DemoPage() {
       <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <section className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700 shadow-sm">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#2345C8]/15 bg-white/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#2345C8] shadow-sm">
               <Sparkles className="size-3.5" aria-hidden="true" />
               Guided product sandbox
             </div>
@@ -71,7 +71,7 @@ export default function DemoPage() {
               Fictional records only
             </p>
             <p className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/75 px-4 py-3 shadow-sm backdrop-blur">
-              <RotateCcw className="size-4 text-indigo-600" aria-hidden="true" />
+              <RotateCcw className="size-4 text-[#2345C8]" aria-hidden="true" />
               Resets when you reload
             </p>
           </div>

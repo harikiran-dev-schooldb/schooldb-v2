@@ -35,7 +35,7 @@ export default function AccountDeletionPage() {
         <p>
           <a
             href={deletionEmail}
-            className="inline-flex rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] hover:bg-indigo-700"
+            className="inline-flex rounded-xl bg-[#2345C8] px-5 py-3 font-semibold text-white shadow-[0_8px_20px_rgba(35,69,200,0.18)] hover:bg-[#1B37A6]"
           >
             Request account deactivation and data deletion
           </a>
@@ -44,7 +44,7 @@ export default function AccountDeletionPage() {
           You can also email{" "}
           <a
             href={`mailto:${publicBusiness.email}`}
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             {publicBusiness.email}
           </a>{" "}
@@ -122,14 +122,14 @@ export default function AccountDeletionPage() {
           {` ${publicBusiness.legalName}`} at{" "}
           <a
             href={`mailto:${publicBusiness.email}`}
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             {publicBusiness.email}
           </a>{" "}
           or{" "}
           <a
             href={`tel:${publicBusiness.phoneHref}`}
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             {publicBusiness.phone}
           </a>

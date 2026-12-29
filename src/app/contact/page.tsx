@@ -23,7 +23,7 @@ export default function ContactPage() {
     >
       <div className="grid gap-5 md:grid-cols-3">
         <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-none">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/50">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
             <Mail className="size-5" />
           </div>
           <h2 className="mt-5 text-base font-bold text-foreground">Email</h2>
@@ -40,7 +40,7 @@ export default function ContactPage() {
         </article>
 
         <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-none">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/50">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
             <Phone className="size-5" />
           </div>
           <h2 className="mt-5 text-base font-bold text-foreground">
@@ -59,7 +59,7 @@ export default function ContactPage() {
         </article>
 
         <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-none">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/50">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
             <Building2 className="size-5" />
           </div>
           <h2 className="mt-5 text-base font-bold text-foreground">
@@ -98,7 +98,7 @@ export default function ContactPage() {
           </p>
         </ContentCard>
 
-        <section className="rounded-2xl border border-indigo-200/70 bg-card p-6 shadow-[0_14px_40px_rgba(79,70,229,0.08)] dark:border-indigo-900/50 dark:shadow-none sm:p-8">
+        <section className="rounded-2xl border border-[#2345C8]/15 bg-card p-6 shadow-[0_14px_40px_rgba(35,69,200,0.08)] sm:p-8">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
             Direct enquiry
           </p>

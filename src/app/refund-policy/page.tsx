@@ -67,14 +67,14 @@ export default function RefundPolicyPage() {
           Email{" "}
           <a
             href={`mailto:${publicBusiness.email}`}
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             {publicBusiness.email}
           </a>{" "}
           or call{" "}
           <a
             href={`tel:${publicBusiness.phoneHref}`}
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             {publicBusiness.phone}
           </a>

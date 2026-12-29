@@ -73,11 +73,11 @@ function PhoneShell({
         {/* App Top Bar */}
         <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-3.5 pb-2.5 pt-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-black text-indigo-700 shadow-xs">
+            <div className="flex size-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-black text-[#2345C8] shadow-xs">
               SDB
             </div>
             <div>
-              <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-indigo-600">
+              <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#2345C8]">
                 ABC Public School
               </p>
               <p className="text-sm font-black leading-tight tracking-tight text-slate-950">
@@ -92,7 +92,7 @@ function PhoneShell({
                 {isAdmin ? "4" : "22"}
               </span>
             </div>
-            <div className="flex size-7 items-center justify-center rounded-full bg-[#4338ca] text-[10px] font-bold text-white">
+            <div className="flex size-7 items-center justify-center rounded-full bg-[#2345C8] text-[10px] font-bold text-white">
               {isAdmin ? "AD" : "SK"}
             </div>
           </div>
@@ -112,14 +112,14 @@ function PhoneShell({
               <div key={tab.id} className="flex flex-col items-center gap-0.5">
                 <div
                   className={`flex h-6 w-11 items-center justify-center rounded-full transition-colors ${
-                    active ? "bg-indigo-50 text-[#4338ca]" : "text-slate-400"
+                    active ? "bg-[#EEF2FF] text-[#2345C8]" : "text-slate-400"
                   }`}
                 >
                   <Icon className="size-3.5" />
                 </div>
                 <span
                   className={`text-[9px] font-semibold ${
-                    active ? "text-[#4338ca]" : "text-slate-500"
+                    active ? "text-[#2345C8]" : "text-slate-500"
                   }`}
                 >
                   {tab.label}
@@ -189,24 +189,24 @@ function StudentOverviewScreen() {
     <PhoneShell title="Student Portal" activeTab="home">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-10 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-xs font-black text-indigo-700">
+          <div className="flex size-10 items-center justify-center rounded-full border-2 border-[#2345C8]/15 bg-[#EEF2FF] text-xs font-black text-[#2345C8]">
             SK
           </div>
           <div>
-            <p className="text-[9px] font-bold text-indigo-600">Sunday, 20 Dec</p>
+            <p className="text-[9px] font-bold text-[#2345C8]">Sunday, 20 Dec</p>
             <p className="text-sm font-black text-slate-950">Sanjana Kumar</p>
             <p className="text-[9px] text-slate-500">Admission no. DEMO26-0065</p>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {["X · B", "2026-27", "Roll 1002"].map((tag) => (
-            <span key={tag} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold text-indigo-700">
+            <span key={tag} className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[9px] font-bold text-[#2345C8]">
               {tag}
             </span>
           ))}
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-          <span className="rounded-xl bg-[#4338ca] py-1.5 text-center text-[10px] font-bold text-white">
+          <span className="rounded-xl bg-[#2345C8] py-1.5 text-center text-[10px] font-bold text-white">
             View homework
           </span>
           <span className="rounded-xl border border-slate-200 bg-white py-1.5 text-center text-[10px] font-bold text-slate-700">
@@ -226,7 +226,7 @@ function StudentOverviewScreen() {
       <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-bold text-slate-900">School update</p>
-          <span className="text-[9px] font-bold text-indigo-600">View all</span>
+          <span className="text-[9px] font-bold text-[#2345C8]">View all</span>
         </div>
         <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-slate-50 p-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
@@ -302,9 +302,9 @@ function StudentAttendanceScreen() {
                 onClick={() => setSelectedDay(day)}
                 className={`mx-auto flex size-6 items-center justify-center rounded-full text-[9px] font-bold transition ${
                   isSelected
-                    ? "ring-2 ring-indigo-600 " + (st ? st.tone : "bg-indigo-50 text-indigo-700")
+                    ? "ring-2 ring-[#2345C8]/30 " + (st ? st.tone : "bg-[#EEF2FF] text-[#2345C8]")
                     : st
-                      ? st.tone + " hover:ring-1 hover:ring-indigo-300"
+                      ? st.tone + " hover:ring-1 hover:ring-[#2345C8]/15"
                       : "text-slate-400 hover:bg-slate-100"
                 }`}
               >
@@ -370,7 +370,7 @@ function StudentResultsScreen() {
               type="button"
               onClick={() => setSelectedExam(idx)}
               className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition ${
-                selectedExam === idx ? "bg-indigo-50/50" : "hover:bg-slate-50"
+                selectedExam === idx ? "bg-[#EEF2FF]" : "hover:bg-slate-50"
               }`}
             >
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
@@ -428,7 +428,7 @@ function StudentHomeworkScreen() {
       {assignments.map((item) => (
         <div key={item.title} className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
           <div className="flex items-center gap-1.5">
-            <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[8px] font-extrabold text-indigo-700">
+            <span className="rounded-md bg-[#EEF2FF] px-2 py-0.5 text-[8px] font-extrabold text-[#2345C8]">
               {item.subject}
             </span>
             <span
@@ -441,10 +441,10 @@ function StudentHomeworkScreen() {
           </div>
           <p className="mt-2 text-xs font-black text-slate-950">{item.title}</p>
           <p className="mt-1 text-[10px] leading-4 text-slate-600">{item.desc}</p>
-          <p className="mt-2 text-[10px] font-bold text-[#4338ca]">Read full instructions</p>
+          <p className="mt-2 text-[10px] font-bold text-[#2345C8]">Read full instructions</p>
           <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[8px] font-semibold">
             <span className="text-slate-500">Assigned {item.assigned}</span>
-            <span className={item.urgent ? "text-rose-600" : "text-indigo-600"}>{item.due}</span>
+            <span className={item.urgent ? "text-rose-600" : "text-[#2345C8]"}>{item.due}</span>
           </div>
         </div>
       ))}

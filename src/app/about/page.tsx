@@ -44,7 +44,7 @@ export default function AboutPage() {
             key={title}
             className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
           >
-            <div className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <div className="flex size-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
               <Icon className="size-5" />
             </div>
             <h2 className="mt-5 text-base font-bold text-slate-900">{title}</h2>
@@ -106,7 +106,7 @@ export default function AboutPage() {
             collected.{" "}
             <Link
               href="/contact"
-              className="font-semibold text-indigo-600 hover:text-indigo-700"
+              className="font-semibold text-[#2345C8] hover:text-[#2345C8]"
             >
               Contact us for a quotation.
             </Link>

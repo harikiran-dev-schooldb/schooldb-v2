@@ -45,7 +45,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
               <span className="block text-[17px] font-black tracking-tight text-slate-950">
                 SchoolDB
               </span>
-              <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 sm:block">
+              <span className="hidden text-[9px] font-bold uppercase tracking-[0.2em] text-[#2345C8] sm:block">
                 School Operations
               </span>
             </span>
@@ -59,7 +59,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className="transition hover:text-indigo-600"
+                className="transition hover:text-[#2345C8]"
               >
                 {label}
               </Link>
@@ -69,13 +69,13 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <Link
               href="/login"
-              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-indigo-600"
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#2345C8]"
             >
               Login
             </Link>
             <Link
               href="/#demo"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#4338ca] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(79,70,229,0.18)] transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2345C8] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(35,69,200,0.18)] transition hover:bg-[#1B37A6]"
             >
               Book a demo <ArrowRight className="size-4" />
             </Link>
@@ -104,7 +104,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
                 <span className="block text-base font-black tracking-tight text-slate-950">
                   {publicBusiness.brandName}
                 </span>
-                <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+                <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#2345C8]">
                   School Operations
                 </span>
               </span>
@@ -125,7 +125,7 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className="transition hover:text-indigo-600"
+                className="transition hover:text-[#2345C8]"
               >
                 {label}
               </Link>
@@ -135,19 +135,19 @@ export function PublicSiteShell({ children }: { children: ReactNode }) {
             <p className="font-bold text-slate-700">Talk to SchoolDB</p>
             <a
               href={`mailto:${publicBusiness.email}`}
-              className="mt-2 block hover:text-indigo-600"
+              className="mt-2 block hover:text-[#2345C8]"
             >
               {publicBusiness.email}
             </a>
             <a
               href={`tel:${publicBusiness.phoneHref}`}
-              className="mt-1 block hover:text-indigo-600"
+              className="mt-1 block hover:text-[#2345C8]"
             >
               {publicBusiness.phone}
             </a>
             <Link
               href="/login"
-              className="mt-4 inline-flex items-center gap-1 font-bold text-indigo-600"
+              className="mt-4 inline-flex items-center gap-1 font-bold text-[#2345C8]"
             >
               School login <ArrowRight className="size-3.5" />
             </Link>
@@ -173,23 +173,29 @@ export function PublicPage({
 }) {
   return (
     <PublicSiteShell>
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-white to-indigo-50/35 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#EAF0FF] via-[#F7F9FC] to-[#E6F7F4] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-28 size-96 rounded-full bg-indigo-200/35 blur-3xl"
+          className="pointer-events-none absolute inset-0 opacity-[0.3]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(35,69,200,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(35,69,200,0.08) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+            maskImage: "radial-gradient(ellipse 80% 75% at 50% 50%, black 35%, transparent 100%)",
+          }}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 left-1/3 size-72 rounded-full bg-violet-100/40 blur-3xl"
-        />
+        <span aria-hidden="true" className="pointer-events-none absolute left-4 top-4 h-6 w-6 border-l-2 border-t-2 border-[#2345C8]/40 sm:left-7 sm:top-5" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-4 top-4 h-6 w-6 border-r-2 border-t-2 border-[#2345C8]/40 sm:right-7 sm:top-5" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 h-6 w-6 border-b-2 border-l-2 border-[#0F766E]/40 sm:bottom-5 sm:left-7" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 h-6 w-6 border-b-2 border-r-2 border-[#0F766E]/40 sm:bottom-5 sm:right-7" />
         <div
           className={`relative mx-auto max-w-[1440px] ${
             aside ? "grid gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:items-center" : ""
           }`}
         >
           <div>
-            <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/90 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700 shadow-2xs">
-              <Sparkles className="size-3.5" /> {eyebrow}
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#2345C8]/20 bg-white/90 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8] shadow-xs">
+              <Sparkles className="size-3" /> {eyebrow}
             </div>
             <h1 className="mt-5 max-w-4xl text-4xl font-bold tracking-[-0.035em] text-slate-950 sm:text-5xl">
               {title}
@@ -222,11 +228,12 @@ export function ContentCard({
   return (
     <section
       id={id}
-      className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition duration-200 hover:border-indigo-200/80 hover:shadow-[0_14px_38px_rgba(79,70,229,0.06)] sm:p-8"
+      className="relative scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition duration-200 hover:border-[#2345C8]/35 hover:shadow-[0_14px_38px_rgba(35,69,200,0.06)] sm:p-8"
     >
+      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-3 border-r border-t border-[#2345C8]/25" />
       <div className="flex items-center gap-3">
         {number && (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xs font-black text-indigo-700 ring-1 ring-indigo-100">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] text-xs font-black text-[#2345C8] ring-1 ring-[#2345C8]/15">
             {number}
           </span>
         )}

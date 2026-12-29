@@ -55,7 +55,7 @@ export function DemoWorkspace() {
       <div id="demo-panel" role="tabpanel" aria-labelledby={`demo-tab-${view}`} className="p-5 sm:p-7 lg:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">{current.name} workspace</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">{current.name} workspace</p>
             <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-950">Today&apos;s workflow</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">{current.description}</p>
           </div>
@@ -63,7 +63,7 @@ export function DemoWorkspace() {
             type="button"
             onClick={() => setChanges({})}
             disabled={changeCount === 0}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:border-[#2345C8]/35 hover:bg-[#EEF2FF] hover:text-[#2345C8] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             Reset sample{changeCount > 0 ? ` (${changeCount})` : ""}
@@ -75,9 +75,9 @@ export function DemoWorkspace() {
             const total = current.records.filter(record => (changes[record[0]] ?? record[2]) === stage).length;
             return (
               <article key={stage} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-                <span className="absolute right-3 top-2 text-5xl font-black tracking-[-0.08em] text-indigo-100" aria-hidden="true">0{index + 1}</span>
+                <span className="absolute right-3 top-2 text-5xl font-black tracking-[-0.08em] text-[#2345C8]/40" aria-hidden="true">0{index + 1}</span>
                 <p className="relative text-xs font-bold text-slate-600">{stage}</p>
-                <p className="relative mt-3 text-3xl font-black tracking-tight text-indigo-700">{total}</p>
+                <p className="relative mt-3 text-3xl font-black tracking-tight text-[#2345C8]">{total}</p>
                 <p className="relative mt-1 text-[11px] text-slate-500">sample record{total === 1 ? "" : "s"}</p>
               </article>
             );
@@ -110,7 +110,7 @@ export function DemoWorkspace() {
                         aria-label={`Sample stage ${record[0]}`}
                         value={status}
                         onChange={event => setChanges(previous => ({ ...previous, [record[0]]: event.target.value }))}
-                        className="min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+                        className="min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-[#2345C8]/40 focus:ring-4 focus:ring-[#2345C8]/15"
                       >
                         {current.columns.map(stage => <option key={stage}>{stage}</option>)}
                       </select>

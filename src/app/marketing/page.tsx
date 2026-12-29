@@ -305,7 +305,7 @@ export default function MarketingPage() {
           />
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {audiences.map(([Icon, label, title, text], index) => (
-              <Reveal key={label} delay={index * 65}>
+              <Reveal key={label} delay={index * 25}>
                 <article className="group relative h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#F7F9FC] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#2345C8]/35 hover:bg-white hover:shadow-[0_16px_38px_rgba(35,69,200,0.08)]">
                   <span className="absolute right-4 top-4 font-mono text-4xl font-black tracking-[-0.06em] text-[#2345C8]/12 transition-transform duration-300 group-hover:scale-110">
                     0{index + 1}

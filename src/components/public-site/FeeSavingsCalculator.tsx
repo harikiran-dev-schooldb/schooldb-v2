@@ -66,7 +66,7 @@ export function FeeSavingsCalculator() {
                 step={50}
                 value={students}
                 onChange={(e) => setStudents(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#2345C8]"
               />
             </div>
 
@@ -87,7 +87,7 @@ export function FeeSavingsCalculator() {
                 step={1000}
                 value={annualFee}
                 onChange={(e) => setAnnualFee(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#2345C8]"
               />
             </div>
 
@@ -108,7 +108,7 @@ export function FeeSavingsCalculator() {
                 step={5}
                 value={onlineShare}
                 onChange={(e) => setOnlineShare(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#2345C8]"
               />
             </div>
 
@@ -129,7 +129,7 @@ export function FeeSavingsCalculator() {
                 step={0.05}
                 value={gatewayFeePct}
                 onChange={(e) => setGatewayFeePct(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-full accent-[#2345C8]"
               />
               <p className="text-xs text-slate-500">
                 Typical Indian PG rate is 1.95% + 18% GST ≈ 2.30%.

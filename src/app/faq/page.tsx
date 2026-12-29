@@ -121,13 +121,13 @@ export default function FrequentlyAskedQuestionsPage() {
       title="Frequently asked questions"
       intro="Clear answers for school leaders, administrators, teachers and families evaluating or using SchoolDB."
       aside={
-        <div className="rounded-2xl border border-indigo-100 bg-white/95 p-5 shadow-[0_16px_45px_rgba(79,70,229,0.08)] sm:p-6">
+        <div className="rounded-2xl border border-[#2345C8]/15 bg-white/95 p-5 shadow-[0_16px_45px_rgba(35,69,200,0.08)] sm:p-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
               <HelpCircle className="size-4" />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                 16 verified answers · 4 topics
               </p>
               <p className="text-sm font-bold text-slate-900">
@@ -149,13 +149,13 @@ export default function FrequentlyAskedQuestionsPage() {
           <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <Link
               href="/#pricing"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4338ca] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2345C8] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#1B37A6]"
             >
               Configure school scope <ArrowRight className="size-3.5" />
             </Link>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#2345C8]/35 hover:text-[#2345C8]"
             >
               Contact team
             </Link>

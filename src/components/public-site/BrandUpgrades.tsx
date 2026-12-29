@@ -187,7 +187,7 @@ export function InteractiveScopeConfigurator({
                 onClick={() => toggleModule(mod.id)}
                 className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-all duration-200 ${
                   active
-                    ? "border-indigo-300 bg-[#EEF2FF]/70 shadow-xs"
+                    ? "border-[#2345C8]/15 bg-[#EEF2FF]/70 shadow-xs"
                     : "border-slate-200/80 bg-white hover:border-[#2345C8]/25"
                 }`}
               >

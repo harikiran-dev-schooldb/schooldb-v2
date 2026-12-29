@@ -17,15 +17,15 @@ export function MarketingMobileMenu({ whatsappDemo }: { whatsappDemo: string }) 
         {open ? <X className="size-5" /> : <Menu className="size-5" />}
       </button>
       {open && <nav id="marketing-mobile-nav" aria-label="Mobile navigation" className="absolute right-0 top-full mt-3 grid w-52 gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm font-semibold shadow-xl">
-        {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="rounded-lg p-3 hover:bg-indigo-50 focus-visible:bg-indigo-50">{label}</a>)}
-        <a href={whatsappDemo} onClick={() => setOpen(false)} className="rounded-lg bg-indigo-600 p-3 text-white">Book a demo</a>
+        {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="rounded-lg p-3 hover:bg-[#EEF2FF] focus-visible:bg-[#EEF2FF]">{label}</a>)}
+        <a href={whatsappDemo} onClick={() => setOpen(false)} className="rounded-lg bg-[#2345C8] p-3 text-white">Book a demo</a>
       </nav>}
     </div>
   );
 }
 
 const moduleOptions = ["Admissions", "School Support", "Complete School ERP"] as const;
-const inputClass = "min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600";
+const inputClass = "min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-[#2345C8]";
 const subscribeToHydration = () => () => {};
 const getClientHydrationSnapshot = () => true;
 const getServerHydrationSnapshot = () => false;
@@ -75,7 +75,7 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-semibold text-slate-700">Interested in</legend>
           {moduleOptions.map(module => <label key={module} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">
-            <input type="checkbox" checked={modules.includes(module)} onChange={event => setModules(previous => event.target.checked ? [...previous, module] : previous.filter(item => item !== module))} className="size-4 accent-indigo-600" />{module}
+            <input type="checkbox" checked={modules.includes(module)} onChange={event => setModules(previous => event.target.checked ? [...previous, module] : previous.filter(item => item !== module))} className="size-4 accent-[#2345C8]" />{module}
           </label>)}
         </fieldset>
         <form aria-label="Request a callback" data-hydrated={hydrated ? "true" : "false"} onSubmit={event=>{event.preventDefault();void submitEnquiry();}} className="grid gap-3 border-t border-slate-200 pt-4">
@@ -84,12 +84,12 @@ export function DemoEnquiry({ email, phone }: { email: string; phone: string }) 
           <label className="grid gap-1 text-sm">Work email<input required type="email" maxLength={160} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} autoComplete="email" className={inputClass}/></label>
           <label className="grid gap-1 text-sm">Contact phone<input required type="tel" maxLength={18} value={contactPhone} onChange={e=>setContactPhone(e.target.value)} autoComplete="tel" className={inputClass}/></label>
           <div aria-hidden="true" className="hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
-          <label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>I agree to SchoolDB storing these business contact details and contacting me about this enquiry. <Link href="/privacy-policy" className="text-indigo-700 underline">Privacy policy</Link>.</span></label>
-          <button type="submit" disabled={!hydrated || submitting || !consent || school.trim().length<2} className="rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting?"Submitting…":"Submit demo enquiry"}</button>
+          <label className="flex items-start gap-2 text-xs leading-5 text-slate-600"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/><span>I agree to SchoolDB storing these business contact details and contacting me about this enquiry. <Link href="/privacy-policy" className="text-[#2345C8] underline">Privacy policy</Link>.</span></label>
+          <button type="submit" disabled={!hydrated || submitting || !consent || school.trim().length<2} className="rounded-xl bg-[#2345C8] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting?"Submitting…":"Submit demo enquiry"}</button>
           {result&&<p role="status" className={"text-sm "+(result.ok?"text-emerald-700":"text-red-700")}>{result.message}</p>}
         </form>
         <div className="grid gap-2 sm:grid-cols-2">
-          <a href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message())}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-3 text-center text-sm font-bold text-white hover:bg-indigo-700"><MessageSquareText className="size-4 shrink-0" /> WhatsApp <ArrowRight className="size-4 shrink-0" /></a>
+          <a href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message())}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2345C8] px-3 py-3 text-center text-sm font-bold text-white hover:bg-[#1B37A6]"><MessageSquareText className="size-4 shrink-0" /> WhatsApp <ArrowRight className="size-4 shrink-0" /></a>
           <a href={`mailto:${email}?subject=${encodeURIComponent("SchoolDB demo request")}&body=${encodeURIComponent(message())}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"><Mail className="size-4" /> Email enquiry</a>
         </div>
         <p className="text-xs leading-5 text-slate-500">WhatsApp and email links prepare a message for you to send. The callback form stores only your submitted business contact details with consent. Do not include student records or passwords.</p>

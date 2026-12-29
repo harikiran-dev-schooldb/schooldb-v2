@@ -1021,7 +1021,7 @@ export function InteractiveMobileShowcase({
                   className={`h-2 rounded-full transition-all duration-300 ${
                     index === selectedIndex
                       ? "w-8 bg-[#2345C8]"
-                      : "w-2 bg-[#2345C8]/20 hover:bg-indigo-300"
+                      : "w-2 bg-[#2345C8]/20 hover:bg-[#2345C8]/15"
                   }`}
                 />
               ))}

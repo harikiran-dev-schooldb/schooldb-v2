@@ -96,11 +96,11 @@ export function SmoothFaqList({
             className={`rounded-2xl border transition-colors duration-200 ${
               variant === "subtle"
                 ? isOpen
-                  ? "border-indigo-200 bg-indigo-50/35"
+                  ? "border-[#2345C8]/15 bg-[#EEF2FF]"
                   : "border-slate-200/80 bg-slate-50/55 hover:border-slate-300"
                 : isOpen
-                  ? "border-indigo-200 bg-white shadow-[0_12px_32px_rgba(79,70,229,0.08)]"
-                  : "border-slate-200/80 bg-white shadow-[0_8px_28px_rgba(15,23,42,0.035)] hover:border-indigo-100"
+                  ? "border-[#2345C8]/15 bg-white shadow-[0_12px_32px_rgba(35,69,200,0.08)]"
+                  : "border-slate-200/80 bg-white shadow-[0_8px_28px_rgba(15,23,42,0.035)] hover:border-[#2345C8]/35"
             }`}
           >
             <button
@@ -113,8 +113,8 @@ export function SmoothFaqList({
               <span
                 className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-lg font-medium transition-transform duration-300 ${
                   isOpen
-                    ? "rotate-45 bg-indigo-600 text-white"
-                    : "bg-indigo-50 text-indigo-600"
+                    ? "rotate-45 bg-[#2345C8] text-white"
+                    : "bg-[#EEF2FF] text-[#2345C8]"
                 }`}
               >
                 +
@@ -180,11 +180,11 @@ export function ScreenshotGallery({
         <div className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
           {screens.map((screen, index) => (
             <Reveal key={screen.title} delay={index * 70} className="min-w-[78vw] snap-center sm:min-w-[340px] lg:min-w-0">
-              <article className="group h-full overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-1.5 hover:border-indigo-200 hover:shadow-[0_24px_65px_rgba(79,70,229,0.14)]">
+              <article className="group h-full overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-1.5 hover:border-[#2345C8]/35 hover:shadow-[0_24px_65px_rgba(35,69,200,0.14)]">
                 <button
                   type="button"
                   onClick={() => setActiveIndex(index)}
-                  className="relative block w-full overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-indigo-50/80 to-slate-50 p-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="relative block w-full overflow-hidden rounded-[1.35rem] bg-gradient-to-b from-[#EAF0FF] to-slate-50 p-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2345C8]/30"
                   aria-label={`Zoom ${screen.title} screenshot`}
                 >
                   <Image
@@ -201,7 +201,7 @@ export function ScreenshotGallery({
                 </button>
                 <div className="px-3 pb-4 pt-5 sm:px-4">
                   {screen.eyebrow && (
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                       {screen.eyebrow}
                     </p>
                   )}
@@ -226,7 +226,7 @@ export function ScreenshotGallery({
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`Zoom ${screen.title} screenshot`}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-indigo-50/70 to-slate-50 p-2.5 text-left transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_18px_40px_rgba(79,70,229,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-b from-[#EAF0FF] to-slate-50 p-2.5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#2345C8]/35 hover:shadow-[0_18px_40px_rgba(35,69,200,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2345C8]/30"
             >
               <Image
                 src={screen.src}

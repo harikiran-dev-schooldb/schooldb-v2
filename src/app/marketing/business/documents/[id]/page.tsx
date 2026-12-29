@@ -33,7 +33,7 @@ export default async function Page({
         <div className="mb-8 flex justify-between print:hidden">
           <Link
             href="/marketing/business#documents"
-            className="text-indigo-700"
+            className="text-[#2345C8]"
           >
             Back to business
           </Link>
@@ -41,7 +41,7 @@ export default async function Page({
         </div>
         <div className="flex flex-wrap justify-between gap-5 border-b border-slate-300 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-indigo-800">SchoolDB</h1>
+            <h1 className="text-3xl font-bold text-[#2345C8]">SchoolDB</h1>
             <p>{publicBusiness.legalName}</p>
             <p className="text-sm">{publicBusiness.businessEmail}</p>
             <p className="text-sm">{publicBusiness.phone}</p>

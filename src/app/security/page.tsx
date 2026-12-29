@@ -74,13 +74,13 @@ export default function SecurityPage() {
       title="Clear boundaries around school data."
       intro="SchoolDB uses layered application controls to authenticate users, resolve their school and role, restrict records, protect uploaded files and preserve operational accountability."
       aside={
-        <div className="rounded-2xl border border-indigo-100 bg-white/95 p-5 shadow-[0_16px_45px_rgba(79,70,229,0.08)] sm:p-6">
+        <div className="rounded-2xl border border-[#2345C8]/15 bg-white/95 p-5 shadow-[0_16px_45px_rgba(35,69,200,0.08)] sm:p-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#4338ca] text-white shadow-sm">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#2345C8] text-white shadow-sm">
               <ShieldCheck className="size-4" />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
                 Request verification pipeline
               </p>
               <p className="text-sm font-bold text-slate-900">
@@ -99,7 +99,7 @@ export default function SecurityPage() {
                 key={num}
                 className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs font-semibold text-slate-700"
               >
-                <span className="text-[10px] font-black text-indigo-600">{num}</span>
+                <span className="text-[10px] font-black text-[#2345C8]">{num}</span>
                 <span className="truncate">{label}</span>
               </div>
             ))}
@@ -109,11 +109,11 @@ export default function SecurityPage() {
     >
       <section className="overflow-hidden rounded-2xl border border-primary/15 bg-card p-6 shadow-[0_12px_38px_rgba(35,69,200,0.06)] sm:p-8">
         <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_10px_24px_rgba(79,70,229,0.22)]">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#2345C8] text-white shadow-[0_10px_24px_rgba(35,69,200,0.22)]">
             <ShieldCheck className="size-6" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2345C8]">
               Security approach
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
@@ -134,7 +134,7 @@ export default function SecurityPage() {
             key={title}
             className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#2345C8] ring-1 ring-[#2345C8]/15">
               <Icon className="size-5" />
             </span>
             <h2 className="mt-5 text-base font-bold text-slate-900">{title}</h2>
@@ -155,7 +155,7 @@ export default function SecurityPage() {
               key={number}
               className="flex gap-3 rounded-xl border border-slate-200/70 bg-slate-50/60 p-4"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-[10px] font-black text-white">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#2345C8] text-[10px] font-black text-white">
                 {number}
               </span>
               <span>
@@ -185,7 +185,7 @@ export default function SecurityPage() {
           </ul>
           <Link
             href="/privacy-policy"
-            className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1 font-semibold text-[#2345C8] hover:text-[#2345C8]"
           >
             Read the privacy policy <ArrowRight className="size-3.5" />
           </Link>
