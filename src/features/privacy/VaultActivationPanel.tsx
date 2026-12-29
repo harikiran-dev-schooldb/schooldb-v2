@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { KeyRound, Laptop, LoaderCircle, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Laptop,
+  LoaderCircle,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
@@ -318,20 +327,406 @@ export function VaultActivationPanel({ schoolSlug, initialSnapshot, onSnapshotCh
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not revoke device."); }
     finally { setBusy(false); }
   }
-  return <Card className="overflow-hidden border-border/70 shadow-sm"><CardHeader className="border-b bg-muted/15"><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><KeyRound className="size-4"/></span>Private Data Vault</CardTitle><Badge variant={snapshot.vault?.status==="ACTIVE"?"success":"warning"}>{snapshot.vault?.status?.replaceAll("_"," ") ?? "Not initialized"}</Badge></div><CardDescription>The raw school key is generated locally and never sent to SchoolDB.</CardDescription></CardHeader><CardContent className="space-y-3 p-5 sm:p-6">
-    <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-muted/20 p-3 text-center"><div><p className="text-lg font-bold tabular-nums">{snapshot.vault?.activeKeyVersion ?? "—"}</p><p className="text-[11px] text-muted-foreground">Key version</p></div><div className="border-x"><p className="text-lg font-bold tabular-nums">{snapshot.devices.filter((device)=>device.status==="APPROVED").length}</p><p className="text-[11px] text-muted-foreground">Devices</p></div><div><p className="text-lg font-bold tabular-nums">{verifiedRecoveryCount}/2</p><p className="text-[11px] text-muted-foreground">Recovery</p></div></div>
-    {!snapshot.vault && <Button disabled={busy} onClick={()=>void activate()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Initialize Contact Vault</Button>}
-    {snapshot.vault?.status === "ACTIVE" && (!localDeviceId || (!snapshot.currentUserDeviceIds.includes(localDeviceId) && !snapshot.currentUserPendingDeviceIds.includes(localDeviceId))) && <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Authorize this browser</p><p className="text-sm text-muted-foreground">Create a private key on this browser, then approve its fingerprint from an already authorized Principal browser.</p><Button disabled={busy} variant="outline" onClick={()=>void requestDevice()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<Laptop className="size-4"/>}Request this browser</Button></div>}
-    {localDeviceId && snapshot.currentUserPendingDeviceIds.includes(localDeviceId) && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100">This browser is awaiting approval. Its fingerprint is <strong className="break-all">{snapshot.devices.find((device)=>device.id===localDeviceId)?.publicKeyFingerprint}</strong>. Compare it on an authorized Principal browser before approval and keep this browser&apos;s local data intact.</p>}
-    {snapshot.vault?.status==="ACTIVE" && recoveryOptions.length===0 && pendingRecovery.length===0 && <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Lost every usable vault device?</p><p className="text-sm text-muted-foreground">Recover access with one verified offline code. Successful recovery revokes previous devices and replaces old codes only after both new codes are saved and verified.</p><Button variant="outline" disabled={busy} onClick={()=>void beginLostDeviceRecovery()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<KeyRound className="size-4"/>}Recover lost-device access</Button></div>}
-    {recoveryOptions.length>0 && <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100"><p className="font-bold">Recover vault access</p><p className="text-sm">Choose the offline copy you have. The recovery code is processed in this browser and is never sent to SchoolDB. Old devices are revoked only after both replacement codes are saved and verified.</p><div className="flex flex-wrap gap-2">{recoveryOptions.map((item)=><Button key={item.id} type="button" variant={selectedRecoveryId===item.id?"default":"outline"} disabled={busy} onClick={()=>setSelectedRecoveryId(item.id)}>{item.label}</Button>)}</div><Input type="password" autoComplete="off" aria-label="Offline recovery code" placeholder="Enter offline recovery code" value={lostDeviceRecoveryCode} onChange={(event)=>setLostDeviceRecoveryCode(event.target.value)}/><div className="flex flex-wrap gap-2"><Button variant="destructive" disabled={busy || !selectedRecoveryId || !lostDeviceRecoveryCode.trim()} onClick={()=>void recoverLostDevice()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Prepare replacement recovery codes</Button><Button variant="ghost" disabled={busy} onClick={()=>{setRecoveryOptions([]);setSelectedRecoveryId("");setRecoveryKeyVersion(null);setLostDeviceRecoveryCode("");}}>Cancel</Button></div></div>}
-    {snapshot.vault?.status==="ACTIVE" && pendingRecovery.length===0 && snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <div className={`space-y-2 rounded-xl border p-3 ${verifiedRecoveryCount<2 ? "border-red-300 bg-red-50 text-red-950 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-100" : ""}`}><p className="font-bold">{verifiedRecoveryCount<2 ? "Recovery protection is incomplete" : "Replace recovery codes"}</p><p className="text-sm">Create and verify fresh offline recovery copies if the previous codes were exposed. Existing copies remain valid until both new codes are confirmed.</p><Button variant="destructive" disabled={busy} onClick={()=>void replaceRecoveryCopies()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Create replacement recovery copies</Button></div>}
-    {snapshot.vault?.status==="PENDING_RECOVERY" && pendingRecovery.length===0 && <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Finish recovery setup</p><p className="text-sm text-muted-foreground">Use the original authorized browser and your two saved offline codes. Signing in again may be required.</p><Button disabled={busy} onClick={()=>void resumePendingRecovery()}>Resume recovery verification</Button></div>}
-    {snapshot.vault?.status==="PENDING_RECOVERY" && !replacementDraft && snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-semibold">Lost or exposed recovery codes?</p><p className="text-sm text-muted-foreground">Generate two fresh codes on this authorized browser. The existing key and old recovery arrangements remain unchanged until you verify both new copies.</p><Button variant="outline" disabled={busy} onClick={()=>void regeneratePendingRecovery()}>{busy?<LoaderCircle className="size-4 animate-spin"/>:<ShieldCheck className="size-4"/>}Regenerate pending recovery codes</Button></div>}
-    {recoveryError && <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-950 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-100">{recoveryError}</p>}
-    {pendingRecovery.length>0&&<div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100"><p className="font-bold">Save both recovery codes offline now</p><p className="text-sm">Store both codes in separate school-controlled locations. Do not share screenshots or send them in messages.</p>{pendingRecovery.map(item=><div key={item.id} className="rounded-xl bg-white p-3 dark:bg-card"><p className="text-xs font-semibold">{item.label}</p>{showCodes ? <code className="mt-1 block break-all text-xs">{item.code}</code> : <Input type="password" autoComplete="off" aria-label={`Re-enter ${item.label}`} value={recoveryInputs[item.id] ?? ""} onChange={e=>setRecoveryInputs(current=>({...current,[item.id]:e.target.value}))}/>}</div>)}{showCodes ? <Button disabled={busy} onClick={()=>setShowCodes(false)}>I saved both codes — hide and re-enter</Button> : <Button disabled={busy || pendingRecovery.some(item=>!(recoveryInputs[item.id] ?? "").trim())} onClick={()=>void verifyRecovery()}>Test both recovery codes</Button>}{!showCodes && pendingRecovery.every(item=>item.code) && <Button variant="outline" disabled={busy} onClick={()=>{setRecoveryInputs({});setRecoveryError("");setShowCodes(true);}}>Review original codes privately</Button>}{replacementDraft && <Button variant="ghost" disabled={busy} onClick={()=>{setReplacementDraft(null);setPendingRecovery([]);setRecoveryInputs({});setRecoveryError("");}}>Cancel replacement</Button>}</div>}
-    {snapshot.devices.length>0 && <div className="space-y-2"><p className="font-semibold text-sm">Vault devices</p>{snapshot.devices.filter(device=>device.status!=="REVOKED").map(device=><div key={device.id} className="rounded-xl border p-3 text-sm"><p className="font-medium">{device.name} · {device.status}{device.id===localDeviceId && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">This browser</span>}</p><p className="break-all text-xs text-muted-foreground">Fingerprint: {device.publicKeyFingerprint}</p>{device.status==="PENDING" && device.publicKeyJwk && <div className="mt-2 space-y-2"><p className="text-xs text-muted-foreground">Compare this fingerprint with the requesting browser before approval. Approval encrypts the active vault key to that browser.</p><div className="flex flex-wrap gap-2">{snapshot.currentUserDeviceIds.includes(localDeviceId ?? "") && <Button variant="outline" disabled={busy} onClick={()=>void approveDevice(device)}>Approve device</Button>}<Button variant="ghost" disabled={busy} onClick={()=>void revokeDevice(device.id)}>Cancel request</Button></div></div>}{device.status==="APPROVED" && snapshot.devices.filter(d=>d.status==="APPROVED").length>1 && (revokeId===device.id ? <div className="mt-2 space-y-2"><p>Revocation blocks future access but cannot erase previously copied keys or data.</p><Button variant="destructive" disabled={busy} onClick={()=>void revokeDevice(device.id)}>Confirm revoke</Button><Button variant="ghost" onClick={()=>setRevokeId(null)}>Cancel</Button></div> : <Button className="mt-2" variant="outline" disabled={busy} onClick={()=>setRevokeId(device.id)}>Revoke device</Button>)}</div>)}</div>}
-    {revokedDevices.length>0 && <details className="rounded-xl border p-3 text-sm"><summary className="cursor-pointer font-medium">Device history ({revokedDevices.length} revoked)</summary><div className="mt-2 space-y-2">{revokedDevices.map(device=><div key={device.id} className="rounded-lg bg-muted/50 p-2"><p>{device.name} · REVOKED{device.id===localDeviceId ? " · This browser" : ""}</p><p className="break-all text-xs text-muted-foreground">{device.publicKeyFingerprint}</p></div>)}</div></details>}
-    {snapshot.vault?.status==="ACTIVE"&&verifiedRecoveryCount>=2&&<p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-100">Recovery arrangements have been recorded as verified. Only an authorized browser holding its private key can unlock encrypted contact records.</p>}
-  </CardContent></Card>;
+  const approvedDeviceCount = snapshot.devices.filter((device) => device.status === "APPROVED").length;
+  const activeDevices = snapshot.devices.filter((device) => device.status !== "REVOKED");
+  const isCurrentBrowserApproved = Boolean(localDeviceId && snapshot.currentUserDeviceIds.includes(localDeviceId));
+  const isCurrentBrowserPending = Boolean(localDeviceId && snapshot.currentUserPendingDeviceIds.includes(localDeviceId));
+  const isVaultActive = snapshot.vault?.status === "ACTIVE";
+  const isPendingRecovery = snapshot.vault?.status === "PENDING_RECOVERY";
+  const shortFingerprint = (fp: string) => fp.length > 16 ? `${fp.slice(0, 8)}…${fp.slice(-8)}` : fp;
+  const statusLabel = !snapshot.vault
+    ? "Not set up"
+    : isPendingRecovery
+      ? "Backup verification needed"
+      : verifiedRecoveryCount < 2
+        ? "Backup codes incomplete"
+        : "Protected & Active";
+  const statusVariant = isVaultActive && verifiedRecoveryCount >= 2 ? "success" : "warning";
+
+  return (
+    <Card className="overflow-hidden border-border/70 shadow-sm">
+      <CardHeader className="border-b bg-gradient-to-r from-primary/[0.06] via-card to-emerald-500/[0.04] pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <KeyRound className="size-5" />
+            </span>
+            <div>
+              <CardTitle className="text-lg">School Encryption &amp; Approved Computers</CardTitle>
+              <CardDescription className="mt-0.5 max-w-xl">
+                Only your approved school computers can unlock encrypted student contacts. SchoolDB never receives your school&apos;s secret key.
+              </CardDescription>
+            </div>
+          </div>
+          <Badge variant={statusVariant} className="gap-1.5 px-3 py-1">
+            {statusVariant === "success" ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
+            {statusLabel}
+          </Badge>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-5 p-5 sm:p-6">
+        {/* Clean 3-metric organization summary */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border bg-muted/20 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Encryption Key</p>
+            <p className="mt-1.5 text-xl font-bold tabular-nums">
+              {snapshot.vault ? `Active (v${snapshot.vault.activeKeyVersion})` : "Not created"}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Created inside your browser</p>
+          </div>
+          <div className="rounded-2xl border bg-muted/20 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Approved Computers</p>
+            <p className="mt-1.5 text-xl font-bold tabular-nums">
+              {approvedDeviceCount} {approvedDeviceCount === 1 ? "computer" : "computers"}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {approvedDeviceCount >= 2 ? "Backup computer ready" : "Recommend adding a backup"}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-muted/20 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Offline Backup Codes</p>
+            <p className="mt-1.5 text-xl font-bold tabular-nums">{verifiedRecoveryCount} of 2 verified</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {verifiedRecoveryCount >= 2 ? "Stored safely offline" : "Save both codes offline"}
+            </p>
+          </div>
+        </div>
+
+        {/* This browser's status — clear one-glance answer */}
+        {isVaultActive ? (
+          <div
+            className={
+              isCurrentBrowserApproved
+                ? "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 text-sm text-emerald-950 dark:text-emerald-100"
+                : isCurrentBrowserPending
+                  ? "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm text-amber-950 dark:text-amber-100"
+                  : "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/[0.05] p-4 text-sm"
+            }
+          >
+            <div className="flex items-start gap-3">
+              {isCurrentBrowserApproved ? (
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              ) : isCurrentBrowserPending ? (
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <Lock className="mt-0.5 size-5 shrink-0 text-primary" />
+              )}
+              <div>
+                <p className="font-semibold">
+                  {isCurrentBrowserApproved
+                    ? "This computer is approved"
+                    : isCurrentBrowserPending
+                      ? "Waiting for approval from your other computer"
+                      : "This computer is not approved yet"}
+                </p>
+                <p className="mt-0.5 text-xs leading-5 opacity-85">
+                  {isCurrentBrowserApproved
+                    ? "You can unlock encrypted contacts, approve new computers, and review staff requests on this browser. Do not clear browser storage."
+                    : isCurrentBrowserPending
+                      ? `Open this page on an already approved Principal computer, match code ${shortFingerprint(snapshot.devices.find((device) => device.id === localDeviceId)?.publicKeyFingerprint ?? "")}, and click Approve.`
+                      : "To use encrypted contacts on this computer, request approval below and confirm it from an already approved Principal computer."}
+                </p>
+              </div>
+            </div>
+            {!isCurrentBrowserApproved && !isCurrentBrowserPending ? (
+              <Button disabled={busy} onClick={() => void requestDevice()}>
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Laptop className="size-4" />}
+                Request approval for this computer
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* First-time setup */}
+        {!snapshot.vault ? (
+          <div className="space-y-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5">
+            <div>
+              <h3 className="text-base font-bold">Ready to turn on school encryption?</h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Do this once on your main school computer. Your browser will create a private school key and give you <strong>2 offline backup codes</strong> to store safely (one with the Principal, one in the school safe).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button disabled={busy} onClick={() => void activate()}>
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                Set up school encryption
+              </Button>
+              <span className="text-xs text-muted-foreground">Takes about 2 minutes · One-time setup</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Pending initial recovery setup */}
+        {isPendingRecovery && pendingRecovery.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
+            <div>
+              <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">Finish saving your 2 backup codes</p>
+              <p className="mt-0.5 text-xs text-amber-900/80 dark:text-amber-100/75">
+                Use the same browser where you started setup and enter both offline codes to activate encryption.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => void resumePendingRecovery()}>
+                Verify backup codes
+              </Button>
+              {!replacementDraft && isCurrentBrowserApproved ? (
+                <Button variant="outline" disabled={busy} onClick={() => void regeneratePendingRecovery()}>
+                  Create new codes
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {recoveryError ? (
+          <p role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-950 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-100">
+            {recoveryError}
+          </p>
+        ) : null}
+
+        {/* Guided 2-code backup save & verification */}
+        {pendingRecovery.length > 0 ? (
+          <div className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+              <div>
+                <p className="font-bold">
+                  {showCodes ? "Step 1 of 2: Write down both backup codes" : "Step 2 of 2: Re-enter both codes to confirm"}
+                </p>
+                <p className="mt-0.5 text-xs leading-5 opacity-90">
+                  Keep Copy 1 and Copy 2 in <strong>two separate offline places</strong>. Never send them on WhatsApp, email, or screenshots.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {pendingRecovery.map((item, idx) => (
+                <div key={item.id} className="rounded-xl border border-amber-200 bg-white p-3.5 dark:border-amber-500/20 dark:bg-card">
+                  <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                    Copy {idx + 1}: {item.label}
+                  </p>
+                  {showCodes ? (
+                    <code className="mt-2 block break-all rounded-lg bg-muted px-2.5 py-2 font-mono text-xs text-foreground">
+                      {item.code}
+                    </code>
+                  ) : (
+                    <Input
+                      className="mt-2"
+                      type="password"
+                      autoComplete="off"
+                      placeholder={`Enter ${item.label}`}
+                      aria-label={`Re-enter ${item.label}`}
+                      value={recoveryInputs[item.id] ?? ""}
+                      onChange={(e) => setRecoveryInputs((current) => ({ ...current, [item.id]: e.target.value }))}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {showCodes ? (
+                <Button disabled={busy} onClick={() => setShowCodes(false)}>
+                  I saved both codes — continue to verify
+                </Button>
+              ) : (
+                <Button disabled={busy || pendingRecovery.some((item) => !(recoveryInputs[item.id] ?? "").trim())} onClick={() => void verifyRecovery()}>
+                  {busy ? <LoaderCircle className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+                  Verify &amp; activate encryption
+                </Button>
+              )}
+              {!showCodes && pendingRecovery.every((item) => item.code) ? (
+                <Button variant="outline" disabled={busy} onClick={() => { setRecoveryInputs({}); setRecoveryError(""); setShowCodes(true); }}>
+                  Show codes again
+                </Button>
+              ) : null}
+              {replacementDraft ? (
+                <Button variant="ghost" disabled={busy} onClick={() => { setReplacementDraft(null); setPendingRecovery([]); setRecoveryInputs({}); setRecoveryError(""); }}>
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Active lost-device recovery form */}
+        {recoveryOptions.length > 0 ? (
+          <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100">
+            <div>
+              <p className="font-bold">Recover access with an offline backup code</p>
+              <p className="mt-0.5 text-xs leading-5 opacity-90">
+                Your code stays inside this browser and is never sent to SchoolDB. Old computers will be removed only after you verify 2 new backup codes.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {recoveryOptions.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  size="sm"
+                  variant={selectedRecoveryId === item.id ? "default" : "outline"}
+                  disabled={busy}
+                  onClick={() => setSelectedRecoveryId(item.id)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+            <Input
+              type="password"
+              autoComplete="off"
+              aria-label="Offline recovery code"
+              placeholder="Enter your 43-character offline backup code"
+              value={lostDeviceRecoveryCode}
+              onChange={(event) => setLostDeviceRecoveryCode(event.target.value)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="destructive" disabled={busy || !selectedRecoveryId || !lostDeviceRecoveryCode.trim()} onClick={() => void recoverLostDevice()}>
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                Continue &amp; create new backup codes
+              </Button>
+              <Button variant="ghost" disabled={busy} onClick={() => { setRecoveryOptions([]); setSelectedRecoveryId(""); setRecoveryKeyVersion(null); setLostDeviceRecoveryCode(""); }}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Clean approved & pending computers list */}
+        {activeDevices.length > 0 ? (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold">School computers ({activeDevices.length})</p>
+              <span className="text-xs text-muted-foreground">Match the verification code before approving</span>
+            </div>
+            <div className="grid gap-2.5">
+              {activeDevices.map((device) => (
+                <div key={device.id} className="rounded-2xl border bg-card p-3.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Laptop className="size-4 text-muted-foreground" />
+                      <span className="font-semibold">{device.name}</span>
+                      <Badge variant={device.status === "APPROVED" ? "success" : "warning"}>
+                        {device.status === "APPROVED" ? "Approved" : "Waiting"}
+                      </Badge>
+                      {device.id === localDeviceId ? (
+                        <Badge variant="outline">This computer</Badge>
+                      ) : null}
+                    </div>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      Code: {shortFingerprint(device.publicKeyFingerprint)}
+                    </span>
+                  </div>
+
+                  <details className="mt-2 text-xs text-muted-foreground">
+                    <summary className="cursor-pointer hover:text-foreground">View full SHA-256 verification code</summary>
+                    <p className="mt-1 break-all rounded-lg bg-muted/60 p-2 font-mono text-[11px]">
+                      {device.publicKeyFingerprint}
+                    </p>
+                  </details>
+
+                  {device.status === "PENDING" && device.publicKeyJwk ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+                      {isCurrentBrowserApproved ? (
+                        <Button size="sm" disabled={busy} onClick={() => void approveDevice(device)}>
+                          <CheckCircle2 className="size-3.5" />
+                          Approve this computer
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => void revokeDevice(device.id)}>
+                        Cancel request
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {device.status === "APPROVED" && approvedDeviceCount > 1 ? (
+                    revokeId === device.id ? (
+                      <div className="mt-3 space-y-2 rounded-xl border border-destructive/30 bg-destructive/[0.04] p-3 text-xs">
+                        <p>Removing this computer stops future unlocks. It cannot erase keys already copied from it.</p>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void revokeDevice(device.id)}>
+                            Yes, remove computer
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setRevokeId(null)}>Cancel</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2.5 flex justify-end">
+                        <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => setRevokeId(device.id)}>
+                          Remove computer
+                        </Button>
+                      </div>
+                    )
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Emergency & recovery actions tucked neatly away so routine use stays calm */}
+        {isVaultActive && recoveryOptions.length === 0 && pendingRecovery.length === 0 ? (
+          <details
+            open={verifiedRecoveryCount < 2}
+            className={
+              verifiedRecoveryCount < 2
+                ? "rounded-2xl border border-red-300 bg-red-50/70 p-4 text-red-950 dark:border-red-500/35 dark:bg-red-500/10 dark:text-red-100"
+                : "rounded-2xl border border-dashed bg-muted/15 p-4"
+            }
+          >
+            <summary className="cursor-pointer text-sm font-semibold">
+              {verifiedRecoveryCount < 2
+                ? "Action needed: Complete your 2 offline backup codes"
+                : "Emergency recovery: Lost computer or replace backup codes"}
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-xl border bg-background p-3.5 text-foreground">
+                <p className="text-sm font-semibold">Lost every approved computer?</p>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Use 1 offline backup code to set up a new computer and replace old codes.
+                </p>
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void beginLostDeviceRecovery()}>
+                  <KeyRound className="size-3.5" />
+                  Recover with backup code
+                </Button>
+              </div>
+              {isCurrentBrowserApproved ? (
+                <div className="space-y-2 rounded-xl border bg-background p-3.5 text-foreground">
+                  <p className="text-sm font-semibold">Backup codes exposed or missing?</p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Create 2 fresh offline codes. Old codes stay active until you verify the new ones.
+                  </p>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void replaceRecoveryCopies()}>
+                    <ShieldCheck className="size-3.5" />
+                    Create new backup codes
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
+
+        {revokedDevices.length > 0 ? (
+          <details className="rounded-2xl border p-3.5 text-sm">
+            <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+              Past removed computers ({revokedDevices.length})
+            </summary>
+            <div className="mt-2.5 space-y-2">
+              {revokedDevices.map((device) => (
+                <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <span className="font-medium">
+                    {device.name} · Removed{device.id === localDeviceId ? " · This computer" : ""}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {shortFingerprint(device.publicKeyFingerprint)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
 }
