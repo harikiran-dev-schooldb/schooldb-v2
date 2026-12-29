@@ -2,10 +2,20 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { isOperationalRole, isSelfServiceRole } from "@/lib/access-control";
 import { currentTeacherAccess,requireMembership } from "@/lib/auth";
+import { ApiError } from "@/lib/errors";
 import { resolveWorkspaceLanding } from "@/lib/navigation-access";
 export default async function SchoolEntryPage({params}:{params:Promise<{schoolSlug:string}>}){
  const {schoolSlug}=await params;
- const membership=await requireMembership(schoolSlug);
+ let membership;
+ try {
+   membership=await requireMembership(schoolSlug);
+ } catch (error) {
+   if (error instanceof ApiError) {
+     if (error.status === 401) redirect("/"+schoolSlug+"/login");
+     if (error.status === 403 || error.status === 404) redirect("/workspaces");
+   }
+   throw error;
+ }
  if(isSelfServiceRole(membership.role))redirect("/"+schoolSlug+"/my");
  if(!isOperationalRole(membership.role))redirect("/");
  const teacherAccess=membership.role==="TEACHER"?await currentTeacherAccess(membership.schoolId):null;

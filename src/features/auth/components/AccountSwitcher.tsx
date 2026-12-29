@@ -47,7 +47,6 @@ export function AccountSwitcher({
   schoolLogo: string | null;
 }) {
   const clerk = useClerk();
-  const { session } = clerk;
   const { fetchStatus, signIn } = useSignIn();
   const [accounts, setAccounts] = useState<AccountChoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,16 +113,34 @@ export function AccountSwitcher({
       if (result.data.current) return void (await navigateToPortal());
       if (!result.data.token) throw new Error("Account switch could not be completed.");
 
-      // Clerk multi-session is not required for SchoolDB account switching.
-      // End the current session first, then consume the short-lived ticket for
-      // the selected account. The school root resolves the new role and sends
-      // the user to the correct portal.
-      // End only the active session. Clerk's top-level signOut() performs its
-      // configured post-sign-out navigation, which briefly exposes the public
+      // End all active sessions on this Clerk client without triggering Clerk's
+      // top-level post-sign-out navigation, which briefly exposes the public
       // schooldb.co.in page before the replacement ticket is redeemed.
-      await session?.end();
+      const endActiveSessions = async () => {
+        const activeSessions = clerk.client?.signedInSessions ?? [];
+        const targets = activeSessions.length > 0
+          ? activeSessions
+          : clerk.session
+            ? [clerk.session]
+            : [];
+        for (const active of targets) {
+          await active.end().catch(() => undefined);
+        }
+        await clerk.setActive({ session: null }).catch(() => undefined);
+      };
 
-      const ticketResult = await signIn.ticket({ ticket: result.data.token });
+      await endActiveSessions();
+
+      let ticketResult = await signIn.ticket({ ticket: result.data.token });
+      if (ticketResult.error) {
+        const message = ticketResult.error.message ?? "";
+        const code = "code" in ticketResult.error ? String(ticketResult.error.code) : "";
+        if (code === "session_exists" || /already signed in/i.test(message)) {
+          await endActiveSessions();
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          ticketResult = await signIn.ticket({ ticket: result.data.token });
+        }
+      }
       if (ticketResult.error) throw ticketResult.error;
       if (signIn.status !== "complete") {
         throw new Error("Account switch could not be completed.");
@@ -205,7 +222,7 @@ export function AccountSwitcher({
           )}
 
           <div className="mt-7 border-t pt-5">
-            <Button asChild variant="ghost" className="text-red-600 hover:text-destructive">
+            <Button asChild variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
               <Link href={`/${schoolSlug}/logout`}><LogOut className="size-4" />Sign out completely</Link>
             </Button>
           </div>
