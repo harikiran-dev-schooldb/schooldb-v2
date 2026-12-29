@@ -16,8 +16,10 @@ import {
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StudentPhoneValue } from "./StudentPhoneValue";
 
 type Student = {
+  hasEncryptedContacts?: boolean;
   admissionNo: string;
   fullName: string | null;
   gender: string;
@@ -79,7 +81,7 @@ function InfoTile({
 }: {
   icon: React.ElementType;
   label: string;
-  value: string;
+  value: React.ReactNode;
   tone?: "cobalt" | "violet" | "emerald" | "amber" | "rose" | "teal";
   mono?: boolean;
   href?: string;
@@ -207,8 +209,7 @@ export function StudentOverviewTab({ student }: Props) {
           <InfoTile
             icon={Phone}
             label="Primary Phone"
-            value={student.phone || "—"}
-            href={student.phone ? `tel:${student.phone}` : undefined}
+            value={<StudentPhoneValue label="primary phone" value={student.phone} vaultProtected={student.hasEncryptedContacts} />}
             mono
           />
           <InfoTile

@@ -9,6 +9,7 @@ import { requireRole, requireTeacherFeatureAccess, requireTeacherStudent, requir
 import { createStudentSchema } from "@/features/students/schemas/student.schema";
 import { studentService } from "@/features/students/services/student.service";
 import { recordAuditLog } from "@/lib/audit";
+import { prisma } from "@/lib/prisma";
 
 export async function PUT(
   req: NextRequest,
@@ -52,6 +53,14 @@ export async function GET(
       await requireTeacherStudent(id);
     }
     const student = await studentService.get(id, tenant.schoolId);
-    return ApiResponse.success(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student);
+    // Expose presence only: ciphertext and key material stay behind the vault API.
+    const encryptedContact = await prisma.encryptedStudentData.findUnique({
+      where: { schoolId_studentId_category: { schoolId: tenant.schoolId, studentId: id, category: "CONTACT" } },
+      select: { id: true },
+    });
+    return ApiResponse.success({
+      ...(await contactPrivacyEnforced(tenant.schoolId) ? redactContactPhones(student) : student),
+      hasEncryptedContacts: Boolean(encryptedContact),
+    });
   });
 }

@@ -11,12 +11,16 @@ import { useSchool } from "@/contexts/school-context";
 import { decryptContactPayload, encryptContactPayload, unwrapVaultKeyForDevice } from "./vault-crypto";
 import { loadDeviceKeyPair } from "./vault-device-store";
 import type { ContactVaultPayload } from "./vault-contract";
+import { canOwnSchoolVault } from "./privacy-policy-core";
 
 const fields: Array<[keyof ContactVaultPayload, string]> = [["phone","Student phone"],["fatherPhone","Father's phone"],["motherPhone","Mother's phone"],["guardianPhone","Guardian phone"],["email","Student email"],["alternatePhone","Alternate phone"],["fatherEmail","Father email"],["motherEmail","Mother email"],["address","Residential address"],["city","City"],["district","District"],["state","State"],["pincode","Postal code"],["country","Country"],["doctorPhone","Doctor phone"]];
 
 export function StudentContactVaultCard({ studentId }: { studentId: string }) {
-  const { school } = useSchool();
-  return <ScopedContactVault key={`${school.id}:${studentId}`} studentId={studentId} />;
+  const { school, membership } = useSchool();
+  if (!canOwnSchoolVault(membership)) {
+    return <Card className="overflow-hidden rounded-2xl border shadow-sm"><CardHeader className="bg-muted/20"><CardTitle className="flex items-center gap-2"><LockKeyhole className="size-5" />Contact Vault · Principal-only access</CardTitle><CardDescription>Encrypted contact details can only be unlocked by the designated Principal on an authorized browser. Your assigned student and attendance access remains available.</CardDescription></CardHeader></Card>;
+  }
+  return <ScopedContactVault key={`${school.id}:${membership.id}:${studentId}`} studentId={studentId} />;
 }
 
 function ScopedContactVault({ studentId }: { studentId: string }) {

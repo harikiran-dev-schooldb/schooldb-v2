@@ -49,6 +49,7 @@ type Enrollment = {
 };
 
 export type StudentProfileData = {
+  hasEncryptedContacts?: boolean;
   contactPrivacyPreview?: boolean;
   id: string;
   admissionNo: string;

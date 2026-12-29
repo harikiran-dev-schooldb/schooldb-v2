@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Download,
   History,
@@ -34,8 +35,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AccountSecurityPanel } from "@/features/auth/components/AccountSecurityPanel";
-import { ContactChangeInbox } from "@/features/contact-access/ContactChangeInbox";
-import { ContactDeliveryInbox } from "@/features/contact-access/ContactDeliveryInbox";
 import { cn } from "@/lib/utils";
 import { ContactInventoryPanel } from "./ContactInventoryPanel";
 import { ContactMigrationPanel } from "./ContactMigrationPanel";
@@ -49,6 +48,7 @@ import type {
   PrivacyReadiness,
   PrivacyRolloutState,
 } from "./privacy-rollout-core";
+import { StaffAccessHub } from "./StaffAccessHub";
 import {
   VaultActivationPanel,
   type VaultSnapshot,
@@ -77,15 +77,14 @@ type Readiness = {
 };
 
 type IconComponent = ComponentType<{ className?: string }>;
-type TabKey = "overview" | "access" | "devices" | "privacy" | "vault" | "audit";
+type TabKey = "overview" | "staff" | "vault" | "signin" | "activity";
 
 const TABS: Array<{ key: TabKey; label: string; icon: IconComponent }> = [
   { key: "overview", label: "Overview", icon: ShieldCheck },
-  { key: "access", label: "Access & Sign-in", icon: MailCheck },
-  { key: "devices", label: "Trusted Devices", icon: Laptop },
-  { key: "privacy", label: "Privacy & Migration", icon: LockKeyhole },
-  { key: "vault", label: "Vault & Keys", icon: KeyRound },
-  { key: "audit", label: "Retention & Audit", icon: History },
+  { key: "staff", label: "Staff Requests", icon: Users },
+  { key: "vault", label: "Contact Vault", icon: KeyRound },
+  { key: "signin", label: "Sign-in & Safety", icon: LockKeyhole },
+  { key: "activity", label: "Activity & Rules", icon: History },
 ];
 
 const POLICY_KEYS = [
@@ -95,6 +94,37 @@ const POLICY_KEYS = [
   "parentSelfRegistrationEnabled",
   "mode",
 ] as const;
+
+const PROTECTED_SUMMARY = [
+  {
+    title: "Student contact copies",
+    detail: "Phone, email, address & family details",
+    status: "Encrypted",
+    tone: "success" as const,
+    note: "Encrypted in your Principal browser before upload.",
+  },
+  {
+    title: "Standard contact fields",
+    detail: "Existing records outside the Vault",
+    status: "Separate",
+    tone: "outline" as const,
+    note: "Saving to Vault does not auto-encrypt old fields.",
+  },
+  {
+    title: "Academics, fees & medical",
+    detail: "Login IDs, marks, fees, documents",
+    status: "Standard DB",
+    tone: "outline" as const,
+    note: "Protected by school tenant isolation & TLS.",
+  },
+  {
+    title: "Keys & recovery codes",
+    detail: "Vault key, device private key & codes",
+    status: "Browser only",
+    tone: "info" as const,
+    note: "Never sent to SchoolDB servers.",
+  },
+];
 
 function csvCell(value: string) {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -117,7 +147,7 @@ function MetricCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-background/85 p-4 shadow-xs",
+        "rounded-2xl border bg-background/90 p-4 shadow-xs",
         tone === "success" && "border-emerald-500/20 bg-emerald-500/[0.04]",
         tone === "warning" && "border-amber-500/25 bg-amber-500/[0.05]",
       )}
@@ -167,7 +197,7 @@ function Setting({
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{label}</p>
           <Badge variant={checked ? "success" : "outline"}>
-            {checked ? "Enabled" : "Disabled"}
+            {checked ? "On" : "Off"}
           </Badge>
         </div>
         <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
@@ -246,12 +276,12 @@ function ChannelImpactStrip({
     },
     {
       channel: "SMS (future)",
-      status: mode === "STANDARD" ? "Policy permits" : "Blocked",
+      status: mode === "STANDARD" ? "Allowed" : "Blocked",
       ok: mode === "STANDARD",
     },
     {
       channel: "External Email",
-      status: mode === "STANDARD" ? "Standard" : "Auth link only for PII",
+      status: mode === "STANDARD" ? "Standard" : "Auth link only",
       ok: true,
     },
   ];
@@ -260,7 +290,7 @@ function ChannelImpactStrip({
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-muted/20 p-3 text-xs">
       <span className="inline-flex items-center gap-1.5 font-bold text-muted-foreground">
         <MessageSquare className="size-3.5 text-primary" />
-        Communication channel impact:
+        Messaging impact:
       </span>
       {items.map((item) => (
         <span
@@ -289,11 +319,13 @@ export function PrivacySecurityCenter({
   initialRollout,
   migrationPreviewEnabled,
   modulePreviewEnabled,
+  contactAccessEnabled,
   canRecordReview,
 }: {
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
   modulePreviewEnabled: boolean;
+  contactAccessEnabled: boolean;
   canRecordReview: boolean;
   initialPolicy: Policy;
   readiness: Readiness;
@@ -367,33 +399,33 @@ export function PrivacySecurityCenter({
   }> = [
     {
       key: "vault",
-      label: "Initialize Contact Vault",
+      label: "Turn on Contact Vault",
       done: vaultActive,
       tab: "vault",
       detail: vaultActive
-        ? `Key version ${vaultSnapshot.vault?.activeKeyVersion ?? "—"} active`
-        : "Set up from an approved Principal browser",
+        ? `Active · Key v${vaultSnapshot.vault?.activeKeyVersion ?? "—"}`
+        : "One-time setup on your main browser",
     },
     {
       key: "recovery",
-      label: "Verify 2 offline recovery codes",
+      label: "Save 2 recovery codes",
       done: verifiedRecoveries >= 2,
       tab: "vault",
-      detail: `${verifiedRecoveries}/2 recovery copies verified`,
+      detail: `${verifiedRecoveries}/2 offline copies verified`,
+    },
+    {
+      key: "backup",
+      label: "Add a backup browser",
+      done: approvedDevices >= 2,
+      tab: "vault",
+      detail: `${approvedDevices} approved browser${approvedDevices === 1 ? "" : "s"}`,
     },
     {
       key: "fallback",
-      label: "Confirm email login fallback",
+      label: "Check staff email login",
       done: readiness.readyToDisableMobileOtp,
-      tab: "access",
-      detail: `${emailReadyAccounts}/${readiness.activeAccountCount} active accounts ready`,
-    },
-    {
-      key: "migration",
-      label: "Verify encrypted contact coverage",
-      done: policy.contactMigrationStatus === "VERIFIED",
-      tab: "privacy",
-      detail: `Current status: ${policy.contactMigrationStatus.replaceAll("_", " ").toLowerCase()}`,
+      tab: "signin",
+      detail: `${emailReadyAccounts}/${readiness.activeAccountCount} accounts ready`,
     },
   ];
   const completedSteps = readinessSteps.filter((step) => step.done).length;
@@ -482,19 +514,30 @@ export function PrivacySecurityCenter({
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Principal Control Room"
+        eyebrow="Principal Privacy Center"
         title="Privacy & Security"
-        description="Control school sign-in methods, Contact Vault encryption, recovery custody, and audit evidence — all enforced server-side."
+        description="Protect student contacts with school-controlled keys, approve teacher and staff requests, and manage sign-in rules in one place."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/${schoolSlug}/privacy-security/vault-guide`}>
-              Contact Vault guide
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={activeTab === "staff" ? "default" : "outline"}
+              onClick={() => setActiveTab("staff")}
+            >
+              <Users className="size-3.5" />
+              Staff Requests
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/${schoolSlug}/privacy-security/vault-guide`}>
+                <BookOpen className="size-3.5" />
+                Setup Guide
+              </Link>
+            </Button>
+          </div>
         }
       />
 
-      {/* Single-line tabbed navigation */}
+      {/* Clean 5-tab navigation */}
       <nav
         aria-label="Privacy & Security sections"
         className="mb-5 flex flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs [scrollbar-width:thin]"
@@ -502,6 +545,8 @@ export function PrivacySecurityCenter({
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const selected = activeTab === tab.key;
+          const badgeCount =
+            tab.key === "signin" ? readiness.mobileOnlyAccountCount : 0;
           return (
             <button
               key={tab.key}
@@ -509,7 +554,7 @@ export function PrivacySecurityCenter({
               onClick={() => setActiveTab(tab.key)}
               aria-pressed={selected}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors",
                 selected
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -517,7 +562,7 @@ export function PrivacySecurityCenter({
             >
               <Icon className="size-3.5 shrink-0" aria-hidden="true" />
               {tab.label}
-              {tab.key === "access" && readiness.mobileOnlyAccountCount > 0 ? (
+              {badgeCount > 0 ? (
                 <span
                   className={cn(
                     "ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
@@ -526,7 +571,7 @@ export function PrivacySecurityCenter({
                       : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
                   )}
                 >
-                  {readiness.mobileOnlyAccountCount}
+                  {badgeCount}
                 </span>
               ) : null}
             </button>
@@ -541,10 +586,10 @@ export function PrivacySecurityCenter({
         >
           <AlertTriangle className="mt-0.5 size-5 shrink-0" />
           <div>
-            <p className="font-semibold">Recent authentication required</p>
+            <p className="font-semibold">Quick sign-in check needed</p>
             <p className="mt-1 text-amber-900/80 dark:text-amber-100/75">
-              Sign out and sign in again before saving sensitive policy changes.
-              Elevated sessions last 15 minutes.
+              For your school&apos;s safety, sign out and sign back in before
+              changing privacy policies or approving Vault keys.
             </p>
           </div>
         </div>
@@ -553,6 +598,7 @@ export function PrivacySecurityCenter({
       {/* OVERVIEW */}
       {activeTab === "overview" ? (
         <div className="space-y-5">
+          {/* Plain-English Hero */}
           <section className="relative overflow-hidden rounded-[26px] border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-emerald-500/[0.06] p-5 shadow-xs sm:p-6">
             <div
               aria-hidden
@@ -567,33 +613,35 @@ export function PrivacySecurityCenter({
                     ) : (
                       <AlertTriangle className="size-3" />
                     )}
-                    {vaultActive ? "Vault active" : "Vault setup required"}
+                    {vaultActive ? "Contact Vault Active" : "Setup Needed"}
                   </Badge>
                   <Badge variant="outline">
-                    Mode: {policy.mode.replaceAll("_", " ")}
+                    {policy.mode === "SCHOOL_ENCRYPTED"
+                      ? "School-Encrypted Mode"
+                      : policy.mode === "NO_COLLECTION"
+                        ? "No Collection"
+                        : "Standard Mode"}
                   </Badge>
                   <Badge variant={recentlyAuthenticated ? "info" : "warning"}>
-                    {recentlyAuthenticated
-                      ? "Sensitive session verified"
-                      : "Re-authentication required"}
+                    {recentlyAuthenticated ? "Session Verified" : "Sign in again"}
                   </Badge>
                 </div>
 
                 <div>
                   <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                    School privacy posture
+                    Your school. Your data. Your key.
                   </h2>
                   <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
-                    Encryption keys stay inside authorised Principal browsers.
-                    The Contact Vault protects encrypted contact copies (not
-                    medical, identity, or uploaded document records).
+                    Only your approved Principal browser can unlock encrypted
+                    student contacts. Teachers and staff can request temporary,
+                    audited access anytime without ever getting your Vault key.
                   </p>
                 </div>
 
                 <div className="space-y-1.5 pt-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-muted-foreground">
-                      School-encrypted readiness
+                      School setup checklist
                     </span>
                     <span className="font-bold tabular-nums text-foreground">
                       {completedSteps} of {readinessSteps.length} complete
@@ -611,27 +659,41 @@ export function PrivacySecurityCenter({
                   </div>
                 </div>
 
-                {nextStep ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {nextStep ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setActiveTab(nextStep.tab)}
+                    >
+                      Next: {nextStep.label}
+                      <ArrowRight className="size-3.5" />
+                    </Button>
+                  ) : (
+                    <Button size="sm" onClick={() => setActiveTab("staff")}>
+                      Review Staff Requests
+                      <ArrowRight className="size-3.5" />
+                    </Button>
+                  )}
                   <Button
                     size="sm"
-                    onClick={() => setActiveTab(nextStep.tab)}
-                    className="mt-1"
+                    variant="outline"
+                    onClick={() => setActiveTab("staff")}
                   >
-                    Next: {nextStep.label}
-                    <ArrowRight className="size-3.5" />
+                    <Users className="size-3.5" />
+                    Manage Staff Access
                   </Button>
-                ) : null}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <MetricCard
                   icon={ShieldCheck}
                   label="Vault"
-                  value={vaultActive ? "Active" : "Not active"}
+                  value={vaultActive ? "Active" : "Off"}
                   detail={
                     vaultActive
                       ? `Key v${vaultSnapshot.vault?.activeKeyVersion ?? "—"}`
-                      : "Initialize in Vault & Keys"
+                      : "Set up in Contact Vault"
                   }
                   tone={vaultActive ? "success" : "warning"}
                 />
@@ -639,31 +701,30 @@ export function PrivacySecurityCenter({
                   icon={KeyRound}
                   label="Recovery"
                   value={`${verifiedRecoveries}/2`}
-                  detail="Offline recovery copies"
+                  detail="Offline backup codes"
                   tone={verifiedRecoveries >= 2 ? "success" : "warning"}
                 />
                 <MetricCard
                   icon={Smartphone}
-                  label="Devices"
+                  label="Browsers"
                   value={String(approvedDevices)}
-                  detail="Approved Principal browsers"
+                  detail="Approved Principal devices"
                   tone={approvedDevices > 0 ? "success" : "warning"}
                 />
                 <MetricCard
                   icon={MailCheck}
-                  label="Email fallback"
+                  label="Email Ready"
                   value={`${emailReadyAccounts}/${readiness.activeAccountCount}`}
-                  detail="Accounts with proven path"
+                  detail="Staff login fallback"
                   tone={readiness.readyToDisableMobileOtp ? "success" : "warning"}
                 />
               </div>
             </div>
           </section>
 
-          <ChannelImpactStrip mode={policy.mode} />
-
+          {/* Quick Jump Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {readinessSteps.map((step) => (
+            {readinessSteps.map((step, index) => (
               <button
                 key={step.key}
                 type="button"
@@ -671,11 +732,18 @@ export function PrivacySecurityCenter({
                 className="group flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  {step.done ? (
-                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
-                  )}
+                  <span className="flex items-center gap-2">
+                    {step.done ? (
+                      <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <span className="flex size-5 items-center justify-center rounded-full bg-amber-500/15 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                        {index + 1}
+                      </span>
+                    )}
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {step.done ? "Done" : "Step " + (index + 1)}
+                    </span>
+                  </span>
                   <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                 </div>
                 <div>
@@ -688,6 +756,44 @@ export function PrivacySecurityCenter({
             ))}
           </div>
 
+          {/* What Is (and Isn't) Encrypted — straight from the Onboarding Sheet */}
+          <Card className="border-border/70 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">
+                What is (and isn&apos;t) protected by the Contact Vault
+              </CardTitle>
+              <CardDescription>
+                A quick summary so you always know where your school&apos;s data
+                lives.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {PROTECTED_SUMMARY.map((item) => (
+                <div
+                  key={item.title}
+                  className="flex flex-col justify-between rounded-xl border bg-muted/15 p-3.5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold">{item.title}</p>
+                      <Badge variant={item.tone} className="shrink-0 text-[10px]">
+                        {item.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {item.detail}
+                    </p>
+                  </div>
+                  <p className="mt-2.5 text-[11px] leading-4 text-muted-foreground">
+                    {item.note}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <ChannelImpactStrip mode={policy.mode} />
+
           <PrivacyAssurancePanel
             vaultStatus={vaultSnapshot.vault?.status ?? null}
             verifiedRecoveryCopies={verifiedRecoveries}
@@ -698,147 +804,134 @@ export function PrivacySecurityCenter({
         </div>
       ) : null}
 
-      {/* ACCESS & SIGN-IN */}
-      {activeTab === "access" ? (
-        <div className="grid items-start gap-4 xl:grid-cols-2">
-          <Card className="border-border/70 shadow-sm">
-            <CardHeader>
-              <CardTitle>Sign-in methods</CardTitle>
-              <CardDescription>
-                Keep at least one verified access path available for every
-                active account.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Setting
-                label="Google Sign-In"
-                description="Available when the platform Google provider is configured."
-                checked={policy.googleSignInEnabled}
-                onChange={(value) => set("googleSignInEnabled", value)}
-              />
-              <Setting
-                label="Email OTP"
-                description={
-                  readiness.emailOtpConfigured
-                    ? "Email delivery is configured; users verify ownership through a one-time code."
-                    : "Email delivery is not configured. Keep another sign-in method available."
-                }
-                checked={policy.emailOtpEnabled}
-                onChange={(value) => set("emailOtpEnabled", value)}
-              />
-              <Setting
-                label="Mobile OTP"
-                description={
-                  readiness.readyToDisableMobileOtp
-                    ? "Every active staff account has a verified email fallback."
-                    : `${readiness.mobileOnlyAccountCount} active account(s) still lack a proven compatible email fallback.`
-                }
-                checked={policy.mobileOtpEnabled}
-                onChange={(value) => set("mobileOtpEnabled", value)}
-              />
-              <Setting
-                label="Parent self-registration"
-                description="Parents must use a single-use school invitation and receive staff approval."
-                checked={policy.parentSelfRegistrationEnabled}
-                onChange={(value) =>
-                  set("parentSelfRegistrationEnabled", value)
-                }
-              />
-            </CardContent>
-          </Card>
+      {/* STAFF REQUESTS (Unified Principal Inbox + Per-Staff Permissions) */}
+      {activeTab === "staff" ? (
+        <StaffAccessHub
+          canRecordReview={canRecordReview}
+          vaultActive={vaultActive}
+          contactAccessEnabled={contactAccessEnabled}
+          onOpenVaultSetup={() => setActiveTab("vault")}
+        />
+      ) : null}
 
-          <Card className="border-border/70 shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="size-5 text-primary" />
-                Account readiness
-              </CardTitle>
-              <CardDescription>
-                Accounts that must retain a compatible sign-in path before
-                mobile access changes.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <MetricCard
-                  icon={Users}
-                  label="Active"
-                  value={String(readiness.activeAccountCount)}
-                  detail="Accounts in scope"
-                />
-                <MetricCard
-                  icon={AlertTriangle}
-                  label="Fallback gaps"
-                  value={String(readiness.mobileOnlyAccountCount)}
-                  detail="Need attention"
-                  tone={
-                    readiness.mobileOnlyAccountCount === 0
-                      ? "success"
-                      : "warning"
-                  }
-                />
+      {/* CONTACT VAULT */}
+      {activeTab === "vault" ? (
+        <div className="space-y-5">
+          {/* Plain-English 3-Step Setup Strip */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  A
+                </span>
+                <p className="text-sm font-semibold">Initialize Vault</p>
               </div>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                One-time setup on a school-controlled browser. Creates your
+                school&apos;s private encryption key.
+              </p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  B
+                </span>
+                <p className="text-sm font-semibold">Save 2 Recovery Codes</p>
+              </div>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                Store one copy with the Principal and one in the school safe.
+                Never share them on WhatsApp or email.
+              </p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4 shadow-xs">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  C
+                </span>
+                <p className="text-sm font-semibold">Add Backup Browser</p>
+              </div>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                Authorize a second school browser so you never lose access if
+                one computer is replaced.
+              </p>
+            </div>
+          </div>
 
-              {readiness.affectedAccounts.length > 0 ? (
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-sm font-semibold">
-                      Accounts needing attention
-                    </p>
-                    <Badge variant="warning">
-                      {readiness.affectedAccounts.length}
-                    </Badge>
-                  </div>
-                  <ul className="max-h-72 space-y-2 overflow-auto pr-1 text-sm">
-                    {readiness.affectedAccounts.map((account) => (
-                      <li
-                        key={account.membershipId}
-                        className="flex items-center justify-between gap-3 rounded-xl border bg-muted/25 p-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{account.name}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {account.role.replaceAll("_", " ")}
-                          </p>
-                        </div>
-                        <Badge variant="outline">
-                          {account.status.replaceAll("_", " ").toLowerCase()}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4">
-                  <CheckCircle2 className="mt-0.5 size-5 text-emerald-600" />
-                  <div>
-                    <p className="text-sm font-semibold">
-                      All active accounts have a compatible fallback
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      No account-level migration gaps were detected.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <div
+            id="vault-operations-heading"
+            className="min-w-0 scroll-mt-6"
+          >
+            {canRecordReview ? (
+              <VaultActivationPanel
+                key={schoolSlug}
+                schoolSlug={schoolSlug}
+                initialSnapshot={initialVault}
+                onSnapshotChange={setVaultSnapshot}
+              />
+            ) : (
+              <Card className="border-border/70 shadow-sm">
+                <CardHeader>
+                  <CardTitle>Private Data Vault</CardTitle>
+                  <CardDescription>
+                    Only the designated Principal can initialize, unlock, or
+                    manage school Vault keys.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Badge variant={vaultActive ? "success" : "warning"}>
+                    {vaultSnapshot.vault?.status ?? "Not initialized"}
+                  </Badge>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Clear warning box */}
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 text-sm text-amber-950 dark:text-amber-100">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div>
+              <p className="font-semibold">Keep your recovery codes safe offline</p>
+              <p className="mt-0.5 text-xs leading-5 text-amber-900/80 dark:text-amber-100/75">
+                If all approved browsers and both recovery codes are lost,
+                encrypted Vault contacts cannot be recovered — even by SchoolDB
+                support.
+              </p>
+            </div>
+          </div>
+
+          {/* Advanced key rotation & migration tools tucked neatly away */}
+          {canRecordReview && vaultActive ? (
+            <details className="rounded-2xl border border-dashed border-border/80 bg-muted/15 p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-foreground">
+                Advanced: Key rotation &amp; migration tools
+              </summary>
+              <div className="mt-4 grid min-w-0 items-start gap-4 xl:grid-cols-2">
+                <VaultKeyRotationPanel
+                  key={schoolSlug}
+                  schoolSlug={schoolSlug}
+                  approvedDeviceIds={vaultSnapshot.currentUserDeviceIds}
+                />
+                {migrationPreviewEnabled ? (
+                  <ContactMigrationPanel
+                    key={schoolSlug}
+                    schoolSlug={schoolSlug}
+                  />
+                ) : null}
+              </div>
+            </details>
+          ) : null}
         </div>
       ) : null}
 
-      {/* TRUSTED DEVICES */}
-      {activeTab === "devices" ? <AccountSecurityPanel /> : null}
-
-      {/* PRIVACY & MIGRATION */}
-      {activeTab === "privacy" ? (
+      {/* SIGN-IN & SAFETY */}
+      {activeTab === "signin" ? (
         <div className="space-y-5">
           <Card className="border-border/70 shadow-sm">
             <CardHeader>
               <CardTitle>Privacy operating mode</CardTitle>
               <CardDescription>
-                Restricted modes stay locked until all technical and account
-                prerequisites are verified. Privacy rules automatically override
-                Communication Centre automations and channel fallbacks.
+                Choose how strictly your school handles contact data and
+                messaging channels.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -847,7 +940,7 @@ export function PrivacySecurityCenter({
                   title="Standard"
                   badge={policy.mode === "STANDARD" ? "Current" : "Available"}
                   selected={policy.mode === "STANDARD"}
-                  description="Access controls with optional mobile OTP and WhatsApp workflows."
+                  description="Role-based access controls with optional mobile OTP and WhatsApp workflows."
                   onSelect={() =>
                     setPolicy((current) => ({ ...current, mode: "STANDARD" }))
                   }
@@ -859,8 +952,8 @@ export function PrivacySecurityCenter({
                   selected={policy.mode === "SCHOOL_ENCRYPTED"}
                   description={
                     encryptedModeReady
-                      ? "Vault and migration prerequisites are complete. Mobile OTP will be disabled."
-                      : "Requires active vault, 2 recovery copies, verified coverage, and email fallbacks."
+                      ? "All Vault and email prerequisites are complete. Mobile OTP will be turned off."
+                      : "Unlocks once Vault is active, 2 codes verified, coverage verified, and email fallbacks ready."
                   }
                   onSelect={() =>
                     setPolicy((current) => ({
@@ -874,95 +967,172 @@ export function PrivacySecurityCenter({
                   title="No collection"
                   badge="Planned"
                   disabled
-                  description="Requires every protected write and dependent communication path to reject plaintext safely."
+                  description="Requires every protected form and message path to reject plaintext safely."
                 />
               </div>
-
               <ChannelImpactStrip mode={policy.mode} />
             </CardContent>
           </Card>
 
-          <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug} />
-          <MigrationReadinessPanel
-            key={schoolSlug}
-            schoolSlug={schoolSlug}
-            canRecordReview={canRecordReview && recentlyAuthenticated}
-          />
-          {modulePreviewEnabled && vaultActive ? (
-            <details className="rounded-2xl border border-dashed border-border/80 bg-muted/15 p-4">
-              <summary className="cursor-pointer text-sm font-semibold text-foreground">
-                Advanced: Module Contact Preview
-              </summary>
-              <div className="mt-4">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            <Card className="border-border/70 shadow-sm">
+              <CardHeader>
+                <CardTitle>Sign-in methods</CardTitle>
+                <CardDescription>
+                  Always keep at least one working sign-in option for every
+                  active staff member.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Setting
+                  label="Google Sign-In"
+                  description="Allow sign-in with Google when configured for this workspace."
+                  checked={policy.googleSignInEnabled}
+                  onChange={(value) => set("googleSignInEnabled", value)}
+                />
+                <Setting
+                  label="Email OTP"
+                  description={
+                    readiness.emailOtpConfigured
+                      ? "One-time codes sent to verified email addresses."
+                      : "Email delivery is not configured yet. Keep another method enabled."
+                  }
+                  checked={policy.emailOtpEnabled}
+                  onChange={(value) => set("emailOtpEnabled", value)}
+                />
+                <Setting
+                  label="Mobile OTP"
+                  description={
+                    readiness.readyToDisableMobileOtp
+                      ? "All active staff accounts already have a verified email fallback."
+                      : `${readiness.mobileOnlyAccountCount} active account(s) still need a verified email fallback.`
+                  }
+                  checked={policy.mobileOtpEnabled}
+                  onChange={(value) => set("mobileOtpEnabled", value)}
+                />
+                <Setting
+                  label="Parent self-registration"
+                  description="Parents use a single-use school invite and still need staff approval."
+                  checked={policy.parentSelfRegistrationEnabled}
+                  onChange={(value) =>
+                    set("parentSelfRegistrationEnabled", value)
+                  }
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/70 shadow-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="size-5 text-primary" />
+                  Staff email readiness
+                </CardTitle>
+                <CardDescription>
+                  Accounts that need an email fallback before turning off Mobile
+                  OTP.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <MetricCard
+                    icon={Users}
+                    label="Active"
+                    value={String(readiness.activeAccountCount)}
+                    detail="Total active accounts"
+                  />
+                  <MetricCard
+                    icon={AlertTriangle}
+                    label="Need email"
+                    value={String(readiness.mobileOnlyAccountCount)}
+                    detail="Fallback gaps"
+                    tone={
+                      readiness.mobileOnlyAccountCount === 0
+                        ? "success"
+                        : "warning"
+                    }
+                  />
+                </div>
+
+                {readiness.affectedAccounts.length > 0 ? (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-sm font-semibold">
+                        Accounts needing attention
+                      </p>
+                      <Badge variant="warning">
+                        {readiness.affectedAccounts.length}
+                      </Badge>
+                    </div>
+                    <ul className="max-h-72 space-y-2 overflow-auto pr-1 text-sm">
+                      {readiness.affectedAccounts.map((account) => (
+                        <li
+                          key={account.membershipId}
+                          className="flex items-center justify-between gap-3 rounded-xl border bg-muted/25 p-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">
+                              {account.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {account.role.replaceAll("_", " ")}
+                            </p>
+                          </div>
+                          <Badge variant="outline">
+                            {account.status.replaceAll("_", " ").toLowerCase()}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4">
+                    <CheckCircle2 className="mt-0.5 size-5 text-emerald-600" />
+                    <div>
+                      <p className="text-sm font-semibold">
+                        All active accounts are email-ready
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        No account fallback gaps were found.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 px-1">
+              <Laptop className="size-4 text-primary" />
+              <h3 className="text-sm font-bold">Your trusted devices &amp; sessions</h3>
+            </div>
+            <AccountSecurityPanel />
+          </div>
+
+          <details className="rounded-2xl border border-dashed border-border/80 bg-muted/15 p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-foreground">
+              Advanced: Storage scan &amp; migration readiness
+            </summary>
+            <div className="mt-4 space-y-4">
+              <ContactInventoryPanel key={schoolSlug} schoolSlug={schoolSlug} />
+              <MigrationReadinessPanel
+                key={schoolSlug}
+                schoolSlug={schoolSlug}
+                canRecordReview={canRecordReview && recentlyAuthenticated}
+              />
+              {modulePreviewEnabled && vaultActive ? (
                 <ModuleContactPreviewPanel
                   key={schoolSlug}
                   schoolSlug={schoolSlug}
                 />
-              </div>
-            </details>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* VAULT & KEYS */}
-      {activeTab === "vault" ? (
-        <div className="space-y-5">
-          {canRecordReview && vaultActive ? <ContactDeliveryInbox /> : null}
-          {canRecordReview && vaultActive ? <ContactChangeInbox /> : null}
-          <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
-            <div className="min-w-0">
-              {canRecordReview ? (
-                <VaultActivationPanel
-                  key={schoolSlug}
-                  schoolSlug={schoolSlug}
-                  initialSnapshot={initialVault}
-                  onSnapshotChange={setVaultSnapshot}
-                />
-              ) : (
-                <Card className="border-border/70 shadow-sm">
-                  <CardHeader>
-                    <CardTitle>Private Data Vault</CardTitle>
-                    <CardDescription>
-                      Only the designated Principal can manage vault devices,
-                      recovery codes, and key rotation.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Badge variant={vaultActive ? "success" : "warning"}>
-                      {vaultSnapshot.vault?.status ?? "Not initialized"}
-                    </Badge>
-                  </CardContent>
-                </Card>
-              )}
+              ) : null}
             </div>
-            {canRecordReview && vaultActive ? (
-              <div className="grid min-w-0 content-start gap-4">
-                <VaultKeyRotationPanel
-                  key={schoolSlug}
-                  schoolSlug={schoolSlug}
-                  approvedDeviceIds={vaultSnapshot.currentUserDeviceIds}
-                />
-                {migrationPreviewEnabled ? (
-                  <details className="rounded-2xl border border-dashed border-border/80 bg-muted/15 p-4">
-                    <summary className="cursor-pointer text-sm font-semibold text-foreground">
-                      Advanced: Contact Migration Preview
-                    </summary>
-                    <div className="mt-4">
-                      <ContactMigrationPanel
-                        key={schoolSlug}
-                        schoolSlug={schoolSlug}
-                      />
-                    </div>
-                  </details>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          </details>
         </div>
       ) : null}
 
-      {/* RETENTION & AUDIT */}
-      {activeTab === "audit" ? (
+      {/* ACTIVITY & RULES */}
+      {activeTab === "activity" ? (
         <div className="space-y-5">
           {canRecordReview ? (
             <DataRetentionPanel schoolSlug={schoolSlug} />
@@ -976,8 +1146,8 @@ export function PrivacySecurityCenter({
               <div>
                 <CardTitle>Privacy audit log</CardTitle>
                 <CardDescription>
-                  Showing {filteredAudit.length} of {audit.length} school-scoped
-                  events. Protected values and raw keys are never recorded.
+                  Showing {filteredAudit.length} of {audit.length} events. Raw
+                  keys and contact values are never logged.
                 </CardDescription>
               </div>
               <Button
@@ -996,7 +1166,7 @@ export function PrivacySecurityCenter({
                   <Input
                     value={auditQuery}
                     onChange={(event) => setAuditQuery(event.target.value)}
-                    placeholder="Filter events by keyword or actor…"
+                    placeholder="Search events or actor…"
                     className="h-9 pl-9"
                   />
                 </div>
@@ -1032,7 +1202,7 @@ export function PrivacySecurityCenter({
                       : "No events match your filter"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Policy and vault activity will appear here.
+                    Policy, staff access, and Vault activity will appear here.
                   </p>
                 </div>
               ) : (
@@ -1061,7 +1231,7 @@ export function PrivacySecurityCenter({
         <div className="sticky bottom-4 z-20 mt-6 flex justify-end">
           <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-amber-500/30 bg-background/95 p-2.5 shadow-lg backdrop-blur">
             <span className="pl-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-              Unsaved policy changes
+              Unsaved changes
             </span>
             <Button
               variant="ghost"
@@ -1076,7 +1246,7 @@ export function PrivacySecurityCenter({
               disabled={saving || !recentlyAuthenticated}
               onClick={() => void save()}
             >
-              {saving ? "Saving…" : "Save privacy settings"}
+              {saving ? "Saving…" : "Save changes"}
             </Button>
           </div>
         </div>

@@ -89,18 +89,36 @@ function ApprovalRow({ request, classes, busy, onAction }: { request: RequestRow
   </article>;
 }
 
-export function ContactAccessWorkspace() {
+export function ContactAccessWorkspace({
+  initialTab = "inbox",
+  embedded = false,
+}: {
+  initialTab?: "inbox" | "grants" | "activity";
+  embedded?: boolean;
+} = {}) {
   const { school, membership } = useSchool();
-  return <ContactAccessWorkspaceContent key={school.id + ":" + membership.id}/>;
+  return (
+    <ContactAccessWorkspaceContent
+      key={school.id + ":" + membership.id + ":" + initialTab}
+      initialTab={initialTab}
+      embedded={embedded}
+    />
+  );
 }
 
-function ContactAccessWorkspaceContent() {
+function ContactAccessWorkspaceContent({
+  initialTab,
+  embedded,
+}: {
+  initialTab: "inbox" | "grants" | "activity";
+  embedded: boolean;
+}) {
   const { school, membership, role } = useSchool();
   const [data, setData] = useState<Workspace | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDisableStaff, setConfirmDisableStaff] = useState<{ id: string; name: string } | null>(null);
-  const [tab, setTab] = useState<"inbox"|"grants"|"activity">("inbox");
+  const [tab, setTab] = useState<"inbox"|"grants"|"activity">(initialTab);
   const [purpose, setPurpose] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
   const [staffFilter, setStaffFilter] = useState("");
@@ -135,8 +153,8 @@ function ContactAccessWorkspaceContent() {
   const staffReady = data.staffPage ? data.staffPage.page === staffPage && data.staffPage.search === staffFilter : staffPage === 0 && !staffFilter;
   const pending = data.requests.filter(r => r.status === "PENDING");
   const active = data.grants.filter(g => g.state === "ACTIVE");
-  return <Card className="rounded-2xl border bg-card">
-    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="size-5 text-primary"/> Contact privacy centre</CardTitle><p className="text-xs text-muted-foreground">Development preview · {formatTime(data.refreshedAt)}</p></div><Button variant="outline" size="sm" onClick={() => void refresh()}>Refresh</Button></CardHeader>
+  return <Card className={embedded ? "rounded-2xl border-border/70 bg-card shadow-sm" : "rounded-2xl border bg-card"}>
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="size-5 text-primary"/> {embedded ? "Staff access requests & permissions" : "Contact privacy centre"}</CardTitle><p className="text-xs text-muted-foreground">{embedded ? "Approve scoped requests, toggle teacher/staff access, or revoke anytime." : "Development preview"} · {formatTime(data.refreshedAt)}</p></div><Button variant="outline" size="sm" onClick={() => void refresh()}>Refresh</Button></CardHeader>
     <CardContent className="space-y-4">
       <div className="grid grid-cols-3 gap-2">{[["Pending",pending.length],["Active grants",active.length],["Privacy alerts",data.alerts.length]].map(([label,count]) => <div key={label} className="rounded-xl border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums">{count}</p></div>)}</div>
       {error && <p role="alert" className="rounded-lg border border-destructive/40 p-2 text-sm text-destructive">{error}</p>}

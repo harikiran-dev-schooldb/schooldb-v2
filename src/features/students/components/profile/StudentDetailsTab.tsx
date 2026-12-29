@@ -15,6 +15,7 @@ import { formatSchoolDateTimeMedium } from "@/lib/date-time";
 
 import type { StudentProfileData } from "./StudentProfile";
 import { StudentContactVaultCard } from "@/features/privacy/StudentContactVaultCard";
+import { StudentPhoneValue } from "./StudentPhoneValue";
 
 type Props = {
   student: StudentProfileData;
@@ -192,8 +193,8 @@ export function StudentDetailsTab({ student }: Props) {
         icon={Home}
         tone="sky"
       >
-        <DetailItem label="Primary Phone" value={student.phone} />
-        <DetailItem label="Alternate Phone" value={student.alternatePhone} />
+        <DetailItem label="Primary Phone" value={<StudentPhoneValue label="primary phone" value={student.phone} vaultProtected={student.hasEncryptedContacts} />} />
+        <DetailItem label="Alternate Phone" value={<StudentPhoneValue label="alternate phone" value={student.alternatePhone} vaultProtected={student.hasEncryptedContacts} />} />
         <DetailItem label="Student Email" value={student.email} />
         <DetailItem label="Address" value={student.address} />
         <DetailItem label="City" value={student.city} />
@@ -210,7 +211,7 @@ export function StudentDetailsTab({ student }: Props) {
         tone="rose"
       >
         <DetailItem label="Father's Name" value={student.fatherName} />
-        <DetailItem label="Father's Phone" value={student.fatherPhone} />
+        <DetailItem label="Father's Phone" value={<StudentPhoneValue label="father's phone" value={student.fatherPhone} vaultProtected={student.hasEncryptedContacts} />} />
         <DetailItem label="Father's Email" value={student.fatherEmail} />
         <DetailItem
           label="Father's Aadhaar"
@@ -227,7 +228,7 @@ export function StudentDetailsTab({ student }: Props) {
           value={formatIncome(student.fatherIncome)}
         />
         <DetailItem label="Mother's Name" value={student.motherName} />
-        <DetailItem label="Mother's Phone" value={student.motherPhone} />
+        <DetailItem label="Mother's Phone" value={<StudentPhoneValue label="mother's phone" value={student.motherPhone} vaultProtected={student.hasEncryptedContacts} />} />
         <DetailItem label="Mother's Email" value={student.motherEmail} />
         <DetailItem
           label="Mother's Aadhaar"
@@ -244,7 +245,7 @@ export function StudentDetailsTab({ student }: Props) {
           value={formatIncome(student.motherIncome)}
         />
         <DetailItem label="Guardian Name" value={student.guardianName} />
-        <DetailItem label="Guardian Phone" value={student.guardianPhone} />
+        <DetailItem label="Guardian Phone" value={<StudentPhoneValue label="guardian phone" value={student.guardianPhone} vaultProtected={student.hasEncryptedContacts} />} />
         <DetailItem
           label="Guardian Relationship"
           value={student.guardianRelation}
@@ -258,7 +259,7 @@ export function StudentDetailsTab({ student }: Props) {
         tone="amber"
       >
         <DetailItem label="Doctor Name" value={student.doctorName} />
-        <DetailItem label="Doctor Phone" value={student.doctorPhone} />
+        <DetailItem label="Doctor Phone" value={<StudentPhoneValue label="doctor phone" value={student.doctorPhone} vaultProtected={student.hasEncryptedContacts} />} />
         <DetailItem
           label="Medical Conditions"
           value={student.medicalConditions}

@@ -11,8 +11,10 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { StudentPhoneValue } from "./StudentPhoneValue";
 
 type Student = {
+  hasEncryptedContacts?: boolean;
   fatherName: string | null;
   fatherPhone: string | null;
   fatherEmail: string | null;
@@ -62,6 +64,7 @@ function ParentCard({
   income,
   aadhar,
   icon: Icon,
+  vaultProtected = false,
 }: {
   title: string;
   name: string | null;
@@ -72,9 +75,10 @@ function ParentCard({
   income: string | number | null;
   aadhar: string | null;
   icon: typeof UserRound;
+  vaultProtected?: boolean;
 }) {
   const hasDetails =
-    !!name ||
+    vaultProtected || !!name ||
     !!phone ||
     !!email ||
     !!occupation ||
@@ -97,7 +101,7 @@ function ParentCard({
           </div>
 
           <Badge variant={hasDetails ? "success" : "outline"}>
-            {hasDetails ? "Available" : "Not provided"}
+            {vaultProtected ? "Protected" : hasDetails ? "Available" : "Not provided"}
           </Badge>
         </div>
       </CardHeader>
@@ -121,7 +125,7 @@ function ParentCard({
                 <Phone className="size-3.5 text-muted-foreground" />
                 <p className="text-xs font-medium text-muted-foreground">Phone</p>
               </div>
-              <p className="mt-1 font-medium tabular-nums">{display(phone)}</p>
+              <div className="mt-1 font-medium tabular-nums"><StudentPhoneValue label={`${title.toLowerCase()}'s phone`} value={phone} vaultProtected={vaultProtected} /></div>
             </div>
 
             <div>
@@ -183,7 +187,7 @@ function ParentCard({
 
 export function StudentParentsTab({ student }: Props) {
   const hasGuardian = Boolean(
-    student.guardianName || student.guardianRelation || student.guardianPhone,
+    student.hasEncryptedContacts || student.guardianName || student.guardianRelation || student.guardianPhone,
   );
 
   return (
@@ -199,6 +203,7 @@ export function StudentParentsTab({ student }: Props) {
           income={student.fatherIncome}
           aadhar={student.fatherAadhar}
           icon={UserRound}
+          vaultProtected={student.hasEncryptedContacts}
         />
 
         <ParentCard
@@ -211,6 +216,7 @@ export function StudentParentsTab({ student }: Props) {
           income={student.motherIncome}
           aadhar={student.motherAadhar}
           icon={UserRound}
+          vaultProtected={student.hasEncryptedContacts}
         />
       </div>
 
@@ -229,7 +235,7 @@ export function StudentParentsTab({ student }: Props) {
               </div>
             </div>
             <Badge variant={hasGuardian ? "success" : "outline"}>
-              {hasGuardian ? "Available" : "Not provided"}
+              {student.hasEncryptedContacts ? "Protected" : hasGuardian ? "Available" : "Not provided"}
             </Badge>
           </div>
         </CardHeader>
@@ -268,9 +274,9 @@ export function StudentParentsTab({ student }: Props) {
                     Phone
                   </p>
                 </div>
-                <p className="mt-1 font-semibold tabular-nums">
-                  {display(student.guardianPhone)}
-                </p>
+                <div className="mt-1 font-semibold tabular-nums">
+                  <StudentPhoneValue label="guardian phone" value={student.guardianPhone} vaultProtected={student.hasEncryptedContacts} />
+                </div>
               </div>
             </div>
           )}

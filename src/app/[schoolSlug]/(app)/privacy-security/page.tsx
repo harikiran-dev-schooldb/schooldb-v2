@@ -11,6 +11,7 @@ import { listPrivacySecurityAuditLogs } from "@/features/privacy/service";
 import { vaultSnapshot } from "@/features/privacy/vault.service";
 import { moduleContactPreviewEnabled } from "@/features/privacy/module-contact-core";
 import { contactMigrationPreviewEnabled } from "@/features/privacy/contact-migration-core";
+import { contactAccessPreviewEnabled } from "@/features/contact-access/preview";
 import { establishSensitiveSession, requireSensitiveSession } from "@/lib/sensitive-session";
 import { privacyRolloutSnapshot } from "@/features/privacy/privacy-rollout.service";
 
@@ -38,6 +39,7 @@ export default async function PrivacySecurityPage({ params }: { params: Promise<
     initialVault={vault}
     initialRollout={{ ...rollout, rollout: { ...rollout.rollout, updatedAt: rollout.rollout.updatedAt.toISOString() }, events: rollout.events.map(event => ({ ...event, createdAt: event.createdAt.toISOString() })) }}
     canRecordReview={canOwnSchoolVault(actor)}
+    contactAccessEnabled={contactAccessPreviewEnabled(actor.schoolId)}
     modulePreviewEnabled={canOwnSchoolVault(actor) && moduleContactPreviewEnabled(process.env)}
     migrationPreviewEnabled={canOwnSchoolVault(actor) && contactMigrationPreviewEnabled(process.env)}
   />;
