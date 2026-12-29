@@ -154,7 +154,7 @@ function ContactAccessWorkspaceContent({
   const pending = data.requests.filter(r => r.status === "PENDING");
   const active = data.grants.filter(g => g.state === "ACTIVE");
   return <Card className={embedded ? "rounded-2xl border-border/70 bg-card shadow-sm" : "rounded-2xl border bg-card"}>
-    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="size-5 text-primary"/> {embedded ? "Staff access requests & permissions" : "Contact privacy centre"}</CardTitle><p className="text-xs text-muted-foreground">{embedded ? "Approve scoped requests, toggle teacher/staff access, or revoke anytime." : "Development preview"} · {formatTime(data.refreshedAt)}</p></div><Button variant="outline" size="sm" onClick={() => void refresh()}>Refresh</Button></CardHeader>
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="size-5 text-primary"/> {embedded ? "Staff access requests & permissions" : "Contact privacy centre"}</CardTitle><p className="text-xs text-muted-foreground">{embedded ? "Approve scoped requests, toggle teacher/staff access, or revoke anytime." : "School-scoped access control"} · {formatTime(data.refreshedAt)}</p></div><Button variant="outline" size="sm" onClick={() => void refresh()}>Refresh</Button></CardHeader>
     <CardContent className="space-y-4">
       <div className="grid grid-cols-3 gap-2">{[["Pending",pending.length],["Active grants",active.length],["Privacy alerts",data.alerts.length]].map(([label,count]) => <div key={label} className="rounded-xl border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums">{count}</p></div>)}</div>
       {error && <p role="alert" className="rounded-lg border border-destructive/40 p-2 text-sm text-destructive">{error}</p>}
@@ -166,11 +166,82 @@ function ContactAccessWorkspaceContent({
           {data.alerts.map((a,i) => <p key={i} className="rounded-lg border border-amber-500/40 p-2 text-sm">{a.type.replaceAll("_"," ")} · {a.actor} · {a.count} in the past hour</p>)}
           {data.events.length ? data.events.map(e => <article key={e.id} className="space-y-1 rounded-lg border p-3 text-xs"><p className="font-semibold text-sm">{e.actorName} · {e.action}</p><p>{e.actorRole} · {formatTime(e.createdAt)} · {e.decisionCode}</p><p className="break-all text-muted-foreground">{e.studentId ? "Student: "+e.studentId : ""} {e.classId ? "Class: "+e.classId : ""} {e.sectionId ? "Section: "+e.sectionId : ""} {e.field || ""} {e.reason || ""}</p><p className="break-all text-muted-foreground">Session: {e.sessionFingerprint || "Unavailable"} · Device hint: {e.deviceFingerprint || "Unavailable"}</p></article>) : <p className="text-sm text-muted-foreground">No activity recorded.</p>}
         </div>}
-      </> : <div className="space-y-3">
-        {data.requests.map(r => <p key={r.id} className="text-sm">{r.status} · {scopeText(r.scope)} · {formatTime(r.createdAt)}</p>)}
-        {data.grants.map(g => <p key={g.id} className="text-sm">{g.state} · {scopeText(g.scope)} · {expiryLabel(g.expiresAt)}</p>)}
-        {!data.requestsEnabled && <p className="text-sm text-muted-foreground">The Principal has turned off contact access requests for this account.</p>}
-        {data.requestsEnabled && !pending.length && !active.length && <><label className="block text-sm font-medium">Reason for requesting access<textarea className={control} maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Explain why contact access is needed."/></label><ScopePicker teacher={data.role==="TEACHER"} classes={data.classes} selection={selection} onChange={setSelection}/><Button disabled={busy || purpose.trim().length<3 || (selection.scope==="SELECTED"&&!selection.classIds.length&&!selection.sectionIds.length)} onClick={() => void action({ action:"request", input:{...selection,purpose:purpose.trim()} })}>Request Principal approval</Button></>}
+      </> : <div className="space-y-4">
+        {data.requests.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your requests</p>
+            {data.requests.map(r => (
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+                <div>
+                  <p className="font-semibold">{scopeText(r.scope)}</p>
+                  <p className="text-xs text-muted-foreground">{formatTime(r.createdAt)}</p>
+                </div>
+                <span className={
+                  r.status === "APPROVED"
+                    ? "rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                    : r.status === "REJECTED"
+                      ? "rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                      : "rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                }>
+                  {r.status === "PENDING" ? "Waiting for Principal" : r.status === "APPROVED" ? "Approved" : "Rejected"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {data.grants.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your active access</p>
+            {data.grants.map(g => (
+              <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-sm">
+                <div>
+                  <p className="font-semibold">{scopeText(g.scope)}</p>
+                  <p className="text-xs text-muted-foreground">{expiryLabel(g.expiresAt)}</p>
+                </div>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  {g.state === "ACTIVE" ? "Active" : g.state}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {!data.requestsEnabled && (
+          <div className="rounded-xl border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
+            The Principal has turned off contact access requests for this account. Ask your Principal if you need access.
+          </div>
+        )}
+        {data.requestsEnabled && !pending.length && !active.length && (
+          <div className="space-y-3 rounded-xl border bg-muted/15 p-4">
+            <div>
+              <p className="text-sm font-semibold">Need student contact numbers?</p>
+              <p className="text-xs text-muted-foreground">Send a quick request to the Principal. Most requests take under 10 seconds.</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Quick reason</p>
+              <div className="flex flex-wrap gap-1.5">
+                {["Attendance follow-up", "Parent meeting call", "Emergency contact check", "Office records update"].map(preset => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setPurpose(preset)}
+                    className={purpose === preset
+                      ? "rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+                      : "rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground"}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="block text-sm font-medium">Reason for requesting access
+              <textarea className={control} maxLength={500} value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Explain briefly why you need contact access."/>
+            </label>
+            <ScopePicker teacher={data.role==="TEACHER"} classes={data.classes} selection={selection} onChange={setSelection}/>
+            <Button disabled={busy || purpose.trim().length<3 || (selection.scope==="SELECTED"&&!selection.classIds.length&&!selection.sectionIds.length)} onClick={() => void action({ action:"request", input:{...selection,purpose:purpose.trim()} })}>
+              Send Request to Principal
+            </Button>
+          </div>
+        )}
       </div>}
     </CardContent>
     <ConfirmDialog
@@ -234,7 +305,18 @@ function RevealField({ studentId, field, label, claimReveal }: { studentId: stri
       setPhone(value);timer.current=setTimeout(clear,remainingMs);
     }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:"Contact unavailable.");}finally{if(!abort.signal.aborted)setBusy(false);}
   }
-  return <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium">{label}</p><div className="flex items-center justify-between gap-2"><span className="font-mono text-sm" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant="outline" aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":"Reveal"}</Button></div><select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select><ContactChangeRequestForm studentId={studentId} field={field}/>{error&&<p role="alert" className="text-xs text-destructive">{error}</p>}</div>;
+  return <div className={phone ? "space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-3" : "space-y-2 rounded-xl border bg-card p-3"}>
+    <div className="flex items-center justify-between gap-2">
+      <p className="text-sm font-semibold">{label}</p>
+      <span className={phone ? "rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300" : "rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"}>
+        {phone ? "Revealed · 30s" : "Locked"}
+      </span>
+    </div>
+    <div className="flex items-center justify-between gap-2"><span className="font-mono text-sm font-semibold tracking-wide" aria-live="polite">{phone||"•••• ••••••"}</span><Button size="sm" variant={phone?"secondary":"outline"} aria-label={phone?"Hide "+label:"Reveal "+label} disabled={busy||(!phone&&!reason)} onClick={()=>phone?clear():void reveal()}>{phone?<EyeOff className="size-4"/>:<Eye className="size-4"/>}{phone?"Hide":busy?"Requesting…":"Reveal"}</Button></div>
+    <select aria-label={"Viewing reason for "+label} className={control} value={reason} onChange={e=>{clear();setReason(e.target.value);}}><option value="">1. Choose viewing reason</option><option value="ATTENDANCE">Attendance</option><option value="EMERGENCY">Emergency</option><option value="PARENT_MEETING">Parent meeting</option><option value="OTHER">Other</option></select>
+    <ContactChangeRequestForm studentId={studentId} field={field}/>
+    {error&&<p role="alert" className="text-xs text-destructive">{error}</p>}
+  </div>;
 }
 export function ProtectedStudentContacts({ studentId }: { studentId: string }) {
   const {school,membership}=useSchool();

@@ -31,15 +31,20 @@ export function StaffAccessHub({
   canRecordReview,
   vaultActive,
   contactAccessEnabled,
+  pendingCounts,
   onOpenVaultSetup,
 }: {
   canRecordReview: boolean;
   vaultActive: boolean;
   contactAccessEnabled: boolean;
+  pendingCounts?: { access: number; reveals: number; changes: number };
   onOpenVaultSetup: () => void;
 }) {
+  const accessPending = pendingCounts?.access ?? 0;
+  const encryptedPending =
+    (pendingCounts?.reveals ?? 0) + (pendingCounts?.changes ?? 0);
   const [section, setSection] = useState<HubSection>(
-    contactAccessEnabled ? "requests" : "encrypted",
+    contactAccessEnabled || accessPending > 0 ? "requests" : "encrypted",
   );
 
   return (
@@ -55,8 +60,8 @@ export function StaffAccessHub({
               </Badge>
               <Badge variant={contactAccessEnabled ? "success" : "secondary"}>
                 {contactAccessEnabled
-                  ? "Scoped requests active"
-                  : "Preview mode off"}
+                  ? "Enabled for school"
+                  : "Not enabled"}
               </Badge>
             </div>
             <h2 className="mt-2 text-lg font-bold tracking-tight">
@@ -124,6 +129,18 @@ export function StaffAccessHub({
         >
           <UserCheck className="size-3.5" />
           Access Requests
+          {accessPending > 0 ? (
+            <span
+              className={cn(
+                "ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                section === "requests"
+                  ? "bg-white/20 text-white"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+              )}
+            >
+              {accessPending}
+            </span>
+          ) : null}
         </button>
         <button
           type="button"
@@ -150,6 +167,18 @@ export function StaffAccessHub({
         >
           <KeyRound className="size-3.5" />
           Encrypted Reveal &amp; Edits
+          {encryptedPending > 0 ? (
+            <span
+              className={cn(
+                "ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                section === "encrypted"
+                  ? "bg-white/20 text-white"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+              )}
+            >
+              {encryptedPending}
+            </span>
+          ) : null}
         </button>
       </div>
 

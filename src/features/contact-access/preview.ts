@@ -1,7 +1,14 @@
-// Development-only, explicitly scoped to one synthetic test school. Never enable
-// the unfinished contact access rollout in a deployed production build.
+// Development-only boundary flag scoped to one synthetic test school. Do not
+// enable legacy phone redaction globally for Standard-mode schools.
 export function contactAccessPreviewEnabled(schoolId: string) {
   return process.env.NODE_ENV !== "production" && process.env.CONTACT_ACCESS_PREVIEW_SCHOOL_ID === schoolId && Boolean(schoolId);
+}
+
+// Scoped staff contact access requests & Principal approvals are enabled for
+// all active schools. Legacy phone redaction remains governed separately by
+// contactPrivacyEnforced().
+export function contactAccessWorkspaceEnabled(schoolId: string) {
+  return Boolean(schoolId);
 }
 
 export function contactPrivacyBoundaryActive(input: {

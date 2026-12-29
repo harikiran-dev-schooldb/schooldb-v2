@@ -320,12 +320,14 @@ export function PrivacySecurityCenter({
   migrationPreviewEnabled,
   modulePreviewEnabled,
   contactAccessEnabled,
+  pendingCounts,
   canRecordReview,
 }: {
   schoolSlug: string;
   migrationPreviewEnabled: boolean;
   modulePreviewEnabled: boolean;
   contactAccessEnabled: boolean;
+  pendingCounts?: { access: number; reveals: number; changes: number };
   canRecordReview: boolean;
   initialPolicy: Policy;
   readiness: Readiness;
@@ -370,6 +372,10 @@ export function PrivacySecurityCenter({
   const approvedDevices = vaultSnapshot.devices.filter(
     (device) => device.status === "APPROVED",
   ).length;
+  const totalPendingRequests =
+    (pendingCounts?.access ?? 0) +
+    (pendingCounts?.reveals ?? 0) +
+    (pendingCounts?.changes ?? 0);
   const verifiedRecoveries = vaultSnapshot.recovery.filter(
     (item) => item.verifiedAt,
   ).length;
@@ -526,6 +532,11 @@ export function PrivacySecurityCenter({
             >
               <Users className="size-3.5" />
               Staff Requests
+              {totalPendingRequests > 0 ? (
+                <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums">
+                  {totalPendingRequests}
+                </span>
+              ) : null}
             </Button>
             <Button asChild variant="outline" size="sm">
               <Link href={`/${schoolSlug}/privacy-security/vault-guide`}>
@@ -546,7 +557,11 @@ export function PrivacySecurityCenter({
           const Icon = tab.icon;
           const selected = activeTab === tab.key;
           const badgeCount =
-            tab.key === "signin" ? readiness.mobileOnlyAccountCount : 0;
+            tab.key === "staff"
+              ? totalPendingRequests
+              : tab.key === "signin"
+                ? readiness.mobileOnlyAccountCount
+                : 0;
           return (
             <button
               key={tab.key}
@@ -810,6 +825,7 @@ export function PrivacySecurityCenter({
           canRecordReview={canRecordReview}
           vaultActive={vaultActive}
           contactAccessEnabled={contactAccessEnabled}
+          pendingCounts={pendingCounts}
           onOpenVaultSetup={() => setActiveTab("vault")}
         />
       ) : null}

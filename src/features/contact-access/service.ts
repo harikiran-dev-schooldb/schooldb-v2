@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Prisma, Role } from "@/generated/prisma/client";
 import { requireTenant, requireTeacherFeatureAccess } from "@/lib/auth";
 import { hasModuleAccess } from "@/lib/staff-permissions";
-import { contactAccessPreviewEnabled } from "./preview";
+import { contactAccessWorkspaceEnabled } from "./preview";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -42,7 +42,7 @@ async function authenticatedContext(): Promise<Context> {
   if (!identity.userId || !identity.sessionId || identity.userId !== membership.user.clerkUserId) {
     throw new ApiError(401, "An authenticated session is required.");
   }
-  if (!contactAccessPreviewEnabled(membership.schoolId)) throw new ApiError(404, "Contact access preview unavailable.");
+  if (!contactAccessWorkspaceEnabled(membership.schoolId)) throw new ApiError(404, "Contact access unavailable.");
   if (!canApproveContactAccess(membership) && (!isContactRequester(membership) || !hasModuleAccess(membership, "STUDENTS", "VIEW"))) throw new ApiError(403, "Student directory access required.");
   if (membership.role === "TEACHER") await requireTeacherFeatureAccess("STUDENTS");
   const agent = requestHeaders.get("user-agent");
